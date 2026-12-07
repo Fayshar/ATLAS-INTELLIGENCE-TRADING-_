@@ -1,0 +1,13 @@
+node_modules
+dist
+.git
+.venv
+.atlas-data
+*.log
+.env
+.env.*
+!.env.example
+**/*.test.ts
+**/*.test.tsx
+backend/__pycache__
+public/assets/aistudio

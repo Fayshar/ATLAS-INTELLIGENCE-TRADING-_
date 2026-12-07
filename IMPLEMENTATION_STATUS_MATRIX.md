@@ -1,0 +1,77 @@
+# ATLAS Implementation Status Matrix (`IMPLEMENTATION_STATUS_MATRIX.md`)
+
+- **Classification Legend (Zero Assumptions Rule)**:
+  - `VERIFIED`: Implemented in codebase AND directly verified by passing Vitest unit/integration tests (`70 files / 331 tests passed`) + `tsc` + domain-purity/rules lint.
+  - `IMPLEMENTED_TS`: Real deterministic logic implemented in TypeScript; partial or baseline test coverage; external/live runtime or scale evidence pending.
+  - `PARTIAL`: Core structure exists, but omits required target modules, algorithms, or dual-system unification.
+  - `ON_DISK_UNVERIFIED`: Present in files (e.g., Python FastAPI / PostgreSQL / Redis sidecar or Windows MT5 bridge), not runtime-verified in this container.
+  - `SKELETON`: Architectural barrel / directory / contract descriptor only; delegates to `src/` or awaits extraction/implementation.
+  - `MISSING`: Specified in `ATLAS_150-Lesson-to-Engineering_Master_Blueprint` or `ATLAS_Master_System_Skeleton`, not yet implemented as a standalone module.
+
+---
+
+## 1. Master Architecture Foundations & Cross-Cutting Infrastructure
+
+| Capability Area | Target Skeleton / Blueprint Ref | Actual File(s) in Repo | Status | Evidence & Notes |
+| --- | --- | --- | --- | --- |
+| **Application Entry Points** | `server.ts`, `src/server/app.ts`, `index.html`, `src/main.tsx`, `src/App.tsx` | Same (`ATLAS/apps/*` are non-breaking re-export barrels) | `VERIFIED` | `tsc --noEmit`, `vite`, Express 16 route modules & WS verified in server tests |
+| **Canonical Contracts & Replay** | `src/domain/contracts.ts`, `intelligenceResult.ts` | `src/domain/contracts.ts`, `ATLAS/intelligence/contracts/intelligenceResult.ts` | `VERIFIED` | Tested in `contracts.test.ts`, `intelligenceContractAndGraph.test.ts` |
+| **Identity, 7-Role RBAC & MFA** | `D13` Auth/Permissions/StepUpMFA | `src/domain/authSecurity.ts`, `src/lib/serverAuth.ts`, `src/domain/operatorVerification.ts` | `VERIFIED` | Scrypt, JWT+JTI revocation, TOTP MFA, WebAuthn biometrics verified in `phase1Security.test.ts`, `operatorVerification.test.ts` |
+| **Secrets & AES-256-GCM Vault** | `D13`/`D14` Secret Management & Encryption | `src/lib/cryptoEnvelope.ts`, `src/lib/brokerCredentialVault.ts` | `VERIFIED` | AAD-bound KEK/DEK tested in `brokerVaultAndGuardian.test.ts`, `phase3ProductionHardening.test.ts` |
+| **Audit Chain (SHA-256 Hash Chain)** | `D13` AuditTrailEngine | `src/domain/auditChain.ts`, `src/server/services/ledgerArchiveService.ts` | `VERIFIED` | Tested in `auditChain.test.ts`, `fxproMt5Bridge.test.ts` |
+| **Domain Purity Enforcement** | Pure Domain Boundary (`src/domain/`) | `scripts/check_domain_purity.ts` | `VERIFIED` | `npm run lint:domain` exits 0 (`phase1ExitGate.test.ts` confirms 0 I/O violations) |
+| **Active Node Persistence (JSONL + AES DR)** | Phase 3 Persistence | `src/lib/durableServerStore.ts`, `src/server/services/ledgerArchiveService.ts`, `src/lib/historicalDataStore.ts` | `VERIFIED (JSON)` | Atomic writes & encrypted backup drills verified; single-node file store (not Postgres) |
+| **Firestore Rules & Multi-Tenant Blueprint** | Persistence (`Firestore`) | `firestore.rules`, `firebase-blueprint.json`, `src/lib/atlasPersistence.ts` | `PARTIAL` | `eslint firestore.rules` passes cleanly; client SDK uses `/users/{userId}/*` while rules include 11 `Atlas/*` collections; live Firestore sync soak unverified here |
+| **PostgreSQL 15 + Redis 7 Sidecar** | `backend/` Alembic/FastAPI | `backend/app/*.py`, `backend/alembic/versions/{0001,0002}*.py`, `docker-compose.yml` | `ON_DISK_UNVERIFIED` | `.venv` missing in container; `npm run infra:test` cannot run locally; Node server does NOT route transactional writes to PG |
+| **Event Bus & Outbox Relay** | `D14` / Event Infrastructure | `src/domain/eventOutboxCatalog.ts`, `src/server/workers/outboxRelayWorker.ts`, `ATLAS/core/event_bus/index.ts` | `VERIFIED` | 44 entities + dead-letter relay; lease recovery/Firestore projection partial |
+
+---
+
+## 2. 14 Master Engineering Domains (`D01..D14` — 150-Lesson Blueprint)
+
+| Domain ID & Name | Lessons | Existing Repo Modules | Status | Verified Gaps vs. Blueprint Target |
+| --- | --- | --- | --- | --- |
+| **`D01` Foundational Market Intelligence** | `1–106` | `src/domain/marketInfrastructure.ts`, `src/domain/arateEngine.ts`, `src/domain/smcStructureEngine.ts`, `src/domain/mcdeEngine.ts`, `ATLAS/divisions/analytical_intelligence/MathematicalCandleDecompositionEngine.ts`, `src/domain/quantAnalytics.ts` | `VERIFIED` (Core) / `PARTIAL` (Catalog) | Core price-action, swings, FVG, OB, volatility, trend, MCDE verified; individual Lessons `1–106` taxonomy not yet split into standalone `algorithms/` packages |
+| **`D02` Advanced Auction Intelligence** | `107–110` | `src/domain/alaiIntelligence.ts`, `src/domain/liquiditySweepPocStrategies.ts`, `src/domain/quantAnalytics.ts` | `IMPLEMENTED_TS` | `ALAI` & rolling POC auction metrics verified in `alaiCeiIbfi.test.ts`; standalone `MarketProfileEngine`, `ValueMigrationEngine`, `MultiAuctionAnalyzer` in `auction-theory/` not yet split |
+| **`D03` Market Microstructure** | `111–114` | `src/domain/marketInfrastructure.ts` (`buildServerOrderBook`), `src/domain/quantAnalytics.ts` (OFI, MicroPrice, VPIN, depth imbalance), `src/domain/microstructureCharts.ts` | `VERIFIED` (Core) / `PARTIAL` (L2 Depth) | Spread, MicroPrice, OBI, VPIN implemented; `QueuePriorityResearch`, `FragmentationAnalyzer`, true multi-venue tick L2 depth limited by public/sandbox feeds |
+| **`D04` Financial Instruments & Derivatives** | `115–118` | `src/domain/brokerCapabilityRegistry.ts`, `src/domain/portfolioSizing.ts`, `src/data/mockInstrumentData.ts`, `src/components/InstrumentMasterStudio.tsx` | `PARTIAL` | FX/Crypto/CFD/CME specs exist; **missing** derivatives stack: `OptionsAnalyticsEngine`, `GreeksCalculator`, `ImpliedVolatilityEngine`, `VolatilitySurfaceEngine`, `FuturesContractEngine` (rollover), `DealerExposureResearch` |
+| **`D05` Macroeconomic & Fundamental Intelligence** | `119–122` | `src/domain/totalMarketIntelligence.ts`, `src/domain/economicCalendar.ts`, `src/lib/marketDataConnectors.ts` (ECB/Frankfurter) | `PARTIAL` | 12-domain TMI uses curated profiles (`isSyntheticOrCurated: true`) + ECB FX; dedicated `CentralBankIntelligence`, `InflationAnalyzer`, `GDPAnalyzer`, `SovereignRiskAnalyzer` & live PIT macro feeds not yet modularized |
+| **`D06` Intermarket & Cross-Asset Intelligence** | `123–126` | `src/domain/adaptiveIntelligence.ts` (`computeIntermarketSignals`), `src/domain/soiEngine.ts` (`sessionRelations`), `ATLAS/divisions/relationship_intelligence/index.ts`, `ATLAS/intelligence/knowledge_graph/knowledgeGraph.ts` | `IMPLEMENTED_TS` | Cross-asset signals & session p-values work; `CointegrationResearchEngine`, `CapitalRotationEngine`, `ContagionDetector`, `TailDependenceEngine` missing as dedicated modules |
+| **`D07` Event-Driven Market Intelligence** | `127–130` | `src/domain/economicCalendar.ts`, `src/domain/gmosCalendar.ts`, `src/domain/mccTelemetry.ts` (`ConfiguredMacroEvent`), `src/domain/contracts.ts` (`FundamentalEventRiskWindowV1`) | `PARTIAL` | Calendar categories (`RG-04`) & EAT DST session engine verified (`masterFormulaRegister.test.ts`); automated external macro calendar ingestion & post-event engines (`PanicBuyingDetector`, `EventShockDetector`, `EventProfitCaptureEngine`) missing |
+| **`D08` Quantitative Intelligence** | `131–134` | `src/domain/quantAnalytics.ts`, `src/domain/tradingIntelligence.ts`, `src/domain/formulaRegistry.ts`, `backend/app/intelligence_engine.py` | `VERIFIED` | Welford, GARCH(1,1), OU, Kaufman ER, HMM posteriors, OLS/Ridge, PCA, Platt/PAVA/ECE/Brier/LogLoss, Jacobi PSD verified (`masterFormulaRegister.test.ts`, `phase2QuantCiee.test.ts`). ML/Bayesian engines mostly deterministic statistical filters (no heavy ML training pipeline yet) |
+| **`D09` Strategy Engineering** | `135–138` | `src/domain/strategyOrchestrator.ts`, `src/domain/ciee/*`, `src/domain/adaptiveIntelligence.ts`, `src/domain/liquiditySweepPocStrategies.ts`, `src/domain/dualLaneStrategies.ts`, `src/domain/executionStructureFramework.ts`, `ATLAS/divisions/strategy_intelligence/strategyLifecycle.ts` | `VERIFIED` | 11-step `decisionLifecycle.ts` with `BUY/SELL/WAIT/NO-TRADE` & 4-way utility `U(a)`, CIEE `F01..F15` + 5 detectors + 5-state OB FSM, 8/9-state strategy lifecycle verified |
+| **`D10` Execution & Trading Operations** | `139–140` | `src/domain/orderLifecycleFsm.ts`, `src/domain/brokerIntegration.ts`, `src/domain/brokerCapabilityRegistry.ts`, `src/lib/brokerExecutionAdapters.ts`, `bridge/fxpro_mt5/*` | `VERIFIED` (Paper/FSM) / `SANDBOX_ONLY` | 12-state Order FSM + `UNKNOWN` zero-retry halt + FxPro Phase D2 bridge (16 failure-injection scenarios) verified; TWAP/VWAP slicing & Almgren-Chriss impact partial; live broker execution locked OFF |
+| **`D11` Portfolio & Risk Intelligence** | `141–142` | `src/domain/riskAuthorization.ts`, `src/domain/riskInvariants.ts`, `src/domain/killSwitchFsm.ts`, `src/domain/portfolioSizing.ts`, `src/domain/paperTradingEngine.ts`, `src/domain/atlasCeiIntelligence.ts`, `src/lib/riskSigningAuthority.ts`, `src/domain/uraTaxLedger.ts` | `VERIFIED` (v1.0) / `PARTIAL` (RG 2.0) | ECDSA P-256 grants, 96-bit nonces, 3-state Kill Switch, Ledoit-Wolf, 0.25x Kelly, Rockafellar-Uryasev CVaR/CDaR, URA tax ledger verified; full `RG-01..RG-13` decomposition in progress |
+| **`D12` Quantitative Validation & Trading Science** | `143–146` | `src/domain/strategyBacktester.ts`, `src/domain/forensicBacktester.ts`, `src/domain/excursionLabeler.ts`, `src/domain/tradingIntelligence.ts`, `src/domain/qrlResearchEngine.ts` | `VERIFIED` (Engine) / `NEEDS_OOS_DATA` | Purged walk-forward, CSCV PBO, DSR >= 0.95, Monte Carlo, MFE/MAE excursion labeler, QRL verified; **blocker**: requires live `N >= 30` closed-bar OOS samples without synthetic fallback (`N < 30` fails closed as designed) |
+| **`D13` Autonomy & Governance** | `147–150` | `src/domain/masGovernance.ts`, `src/domain/phase3Readiness.ts`, `src/domain/cloudAutonomyEngine.ts`, `src/domain/aaciEngine.ts`, `ATLAS/core/orchestrator/centralOrchestrator.ts` | `VERIFIED` | 10 MAS modules, Maker-Checker dual control, `L0–L5` gates A–F, ADR promotion checks, 10-division orchestrator invariants verified |
+| **`D14` System Assurance & Observability** | Cross-cut | `src/domain/smsMonitor.ts`, `src/domain/productionValidation.ts`, `src/server/middleware/apiRateLimiter.ts`, `src/server/websocket/marketStreamServer.ts`, `ATLAS/infrastructure/monitoring/index.ts`, `src/components/*` | `VERIFIED` (TS) / `PARTIAL` (Prom/DR Live) | SMS 5 layers / 7 drift detectors / Lifecycle != Health, chaos drills, EAT load benchmark, backup tamper drills verified in Vitest |
+
+---
+
+## 3. 21 Master Algorithm Hierarchy Coverage (`A01..A21` Crosswalk)
+
+> **Skeleton Note**: `ATLAS_Master_System_Skeleton` p.4 prints `A01_SYSTEM_ORCHESTRATION` through `A07_VOLUME_INTELLIGENCE` explicitly (`A01..A07` itemized; `A08..A21` represent the remaining algorithm families named across Sections 3–8 of the Skeleton and `D01..D14` of the 150-Lesson Blueprint). All families are tracked honestly below.
+
+| Family ID | Master Skeleton / Blueprint Scope | Authoritative Existing Implementation | Status | Target `algorithms/` Folder |
+| --- | --- | --- | --- | --- |
+| `A01` | System Orchestration (`A01.01–A01.06`) | `ATLAS/core/orchestrator/centralOrchestrator.ts`, `src/server/app.ts`, `src/server/services/autopilotService.ts` | `VERIFIED` | `algorithms/registry/` (+ domain core) |
+| `A02` | Market Data Intelligence (`A02.01–A02.07`) | `src/domain/marketInfrastructure.ts`, `src/lib/marketDataConnectors.ts`, `src/server/services/marketEngineService.ts` | `VERIFIED` | `algorithms/market-data/` (or `src/domain/marketInfrastructure.ts`) |
+| `A03` | Market Structure (`A03.01–A03.07`) | `src/domain/smcStructureEngine.ts`, `src/domain/arateEngine.ts`, `src/domain/soiEngine.ts` | `VERIFIED` | `algorithms/market-structure/` |
+| `A04` | Auction Intelligence (`A04.01–A04.08`) | `src/domain/alaiIntelligence.ts`, `src/domain/liquiditySweepPocStrategies.ts` | `IMPLEMENTED_TS` | `algorithms/auction-theory/` |
+| `A05` | Liquidity Intelligence (`A05.01–A05.08`) | `src/domain/ciee/detectors.ts`, `src/domain/liquiditySweepPocStrategies.ts`, `src/domain/smcStructureEngine.ts` | `IMPLEMENTED_TS` | `algorithms/liquidity/` |
+| `A06` | Order Flow Intelligence (`A06.01–A06.08`) | `src/domain/quantAnalytics.ts` (OFI, VPIN, MicroPrice, OBI), `src/domain/ibfiIntelligence.ts` | `IMPLEMENTED_TS` | `algorithms/order-flow/` |
+| `A07` | Volume Intelligence (`A07.01–A07.02+`) | `src/domain/liquiditySweepPocStrategies.ts` (Rolling POC), `src/domain/quantAnalytics.ts` | `PARTIAL` | `algorithms/volume/` |
+| `A08` | Volatility & Regime Intelligence | `src/domain/quantAnalytics.ts` (GARCH(1,1), HMM posteriors, ATR), `src/domain/arateEngine.ts` | `VERIFIED` | `algorithms/volatility/` |
+| `A09` | Candle Decomposition (MCDE) | `src/domain/mcdeEngine.ts`, `ATLAS/divisions/analytical_intelligence/MathematicalCandleDecompositionEngine.ts` | `VERIFIED` | `algorithms/market-structure/` |
+| `A10` | Session & Time Intelligence | `src/domain/gmosCalendar.ts`, `src/domain/soiEngine.ts` | `VERIFIED` | `algorithms/market-sessions/` |
+| `A11` | Fundamental & Macro Intelligence | `src/domain/totalMarketIntelligence.ts`, `src/domain/economicCalendar.ts` | `PARTIAL` | `algorithms/macro-fundamental/` |
+| `A12` | Event-Driven Intelligence | `src/domain/economicCalendar.ts`, `src/domain/mccTelemetry.ts` (`evaluateMacroCalendarAndShockGuard`) | `PARTIAL` | `algorithms/event-driven/` |
+| `A13` | Intermarket & Cross-Asset | `src/domain/adaptiveIntelligence.ts` (`computeIntermarketSignals`), `src/domain/soiEngine.ts` (`sessionRelations`) | `IMPLEMENTED_TS` | `algorithms/intermarket/` |
+| `A14` | Statistical, Bayesian & ML Core | `src/domain/quantAnalytics.ts`, `src/domain/formulaRegistry.ts`, `src/domain/tradingIntelligence.ts` | `VERIFIED` | `algorithms/{statistical,quantitative,bayesian,machine-learning}/` |
+| `A15` | Concept Registry & CIEE (`F01..F15`) | `src/domain/ciee/{families,detectors,orderBlockFsm}.ts` | `VERIFIED` | `algorithms/registry/` |
+| `A16` | Strategy Discovery, Arbitration & Utility | `src/domain/strategyOrchestrator.ts`, `src/domain/ciee/decisionLifecycle.ts`, `src/domain/adaptiveIntelligence.ts` | `VERIFIED` | `algorithms/strategy-arbitration/` |
+| `A17` | Portfolio Allocation & Sizing | `src/domain/portfolioSizing.ts`, `src/domain/paperTradingEngine.ts` | `VERIFIED` | `algorithms/portfolio/` |
+| `A18` | Risk Guardian & Pre-Trade Gates | `src/domain/riskAuthorization.ts`, `src/domain/riskInvariants.ts`, `src/domain/killSwitchFsm.ts`, `src/domain/atlasCeiIntelligence.ts` | `VERIFIED` | `algorithms/risk/` |
+| `A19` | Execution, Slippage & Reconciliation | `src/domain/orderLifecycleFsm.ts`, `src/domain/brokerIntegration.ts`, `src/domain/quantAnalytics.ts` (execution shortfall) | `VERIFIED (Paper)` | `algorithms/execution/` |
+| `A20` | Validation, Backtest, PBO, DSR, Stress | `src/domain/strategyBacktester.ts`, `src/domain/forensicBacktester.ts`, `src/domain/tradingIntelligence.ts`, `src/domain/qrlResearchEngine.ts` | `VERIFIED` | `algorithms/validation/` |
+| `A21` | Learning, Excursion & Drift (SMS/AACI) | `src/domain/smsMonitor.ts`, `src/domain/excursionLabeler.ts`, `src/domain/aaciEngine.ts`, `src/domain/productionValidation.ts` | `VERIFIED` | `algorithms/validation/` |

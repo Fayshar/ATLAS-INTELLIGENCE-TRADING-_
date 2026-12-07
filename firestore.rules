@@ -1,0 +1,781 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Security & Validation Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'fayshar0092@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp;
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in [
+          'OWNER', 'MASTER_ADMIN', 'ADMIN', 'TRADER',
+          'RESEARCHER', 'VIEWER', 'SYSTEM_AGENT', 'RISK_OFFICER', 'QUANT_ANALYST'
+        ]
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTradingOrder(data, orderId, userId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'symbol', 'side', 'type', 'quantity', 'price',
+          'notional', 'status', 'executionMode', 'venue', 'feeBps', 'timestamp', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'symbol', 'side', 'type', 'quantity', 'price', 'executedPrice',
+          'notional', 'status', 'executionMode', 'venue', 'feeBps', 'idempotencyKey', 'timestamp', 'createdAt'
+        ])
+        && isValidId(data.id) && data.id == orderId
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32
+        && data.side in ['BUY', 'SELL']
+        && data.type in ['MARKET', 'LIMIT', 'TWAP', 'ICEBERG']
+        && data.quantity is number && data.quantity > 0
+        && data.price is number && data.price > 0
+        && (!('executedPrice' in data) || (data.executedPrice is number && data.executedPrice > 0))
+        && data.notional is number && data.notional >= 0
+        && data.status in [
+          'NEW', 'ROUTING', 'CREATED', 'PENDING_SUBMISSION', 'SUBMITTED', 'ACKNOWLEDGED',
+          'PARTIALLY_FILLED', 'FILLED', 'CANCEL_PENDING', 'CANCELLED', 'CANCELED',
+          'REJECTED', 'EXPIRED', 'UNKNOWN', 'RECONCILIATION_REQUIRED'
+        ]
+        && data.executionMode in ['MANUAL', 'ASSISTED', 'AUTO']
+        && data.venue is string && data.venue.size() >= 1 && data.venue.size() <= 64
+        && data.feeBps is number && data.feeBps >= 0
+        && (!('idempotencyKey' in data) || (data.idempotencyKey is string && data.idempotencyKey.size() >= 1 && data.idempotencyKey.size() <= 128))
+        && data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 64
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidRiskState(data, userId) {
+      return data.keys().hasAll(['ownerId', 'killSwitchActive', 'dailyPnL', 'var99Limit', 'leverageCap', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'killSwitchActive', 'dailyPnL', 'var99Limit', 'leverageCap',
+          'dailyLossLimit', 'singleTicketLimit', 'maxConcentrationPct', 'reason', 'updatedAt'
+        ])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && data.killSwitchActive is bool
+        && data.dailyPnL is number
+        && data.var99Limit is number && data.var99Limit > 0
+        && data.leverageCap is number && data.leverageCap > 0 && data.leverageCap <= 20
+        && (!('dailyLossLimit' in data) || (data.dailyLossLimit is number && data.dailyLossLimit >= 1000 && data.dailyLossLimit <= 5000000))
+        && (!('singleTicketLimit' in data) || (data.singleTicketLimit is number && data.singleTicketLimit >= 10000 && data.singleTicketLimit <= 25000000))
+        && (!('maxConcentrationPct' in data) || (data.maxConcentrationPct is number && data.maxConcentrationPct >= 5 && data.maxConcentrationPct <= 100))
+        && (!('reason' in data) || (data.reason is string && data.reason.size() <= 256))
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStrategyState(data, strategyId, userId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'stage', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'stage', 'status', 'updatedAt'])
+        && isValidId(data.id) && data.id == strategyId
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.stage in ['BACKTEST', 'PAPER', 'LIVE']
+        && data.status in ['ACTIVE', 'PAUSED']
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAuditRecord(data, auditId, userId) {
+      return data.keys().hasAll(['id', 'ownerId', 'actor', 'action', 'details', 'plane', 'hash', 'timestamp', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'actor', 'action', 'details', 'plane', 'hash', 'timestamp', 'createdAt'])
+        && isValidId(data.id) && data.id == auditId
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && data.actor is string && data.actor.size() >= 1 && data.actor.size() <= 100
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && data.details is string && data.details.size() >= 1 && data.details.size() <= 500
+        && data.plane is string && data.plane.size() >= 1 && data.plane.size() <= 40
+        && data.hash is string && data.hash.size() >= 1 && data.hash.size() <= 128
+        && data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 64
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSystemIncident(data, incidentId, userId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'plane', 'severity', 'title', 'message',
+          'resolved', 'acknowledged', 'timestamp', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'plane', 'severity', 'title', 'message',
+          'resolved', 'acknowledged', 'timestamp', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == incidentId
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && data.plane is string && data.plane.size() >= 1 && data.plane.size() <= 40
+        && data.severity in ['CRITICAL', 'WARNING', 'INFO']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
+        && data.resolved is bool
+        && data.acknowledged is bool
+        && data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 64
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFeatureFlagsState(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'CIRCUIT_BREAKER_ENFORCED', 'AI_ASSISTED_EXECUTION',
+          'HFT_LOW_LATENCY_GATEWAY', 'DARK_POOL_ROUTING',
+          'LEDGER_REALTIME_RECONCILIATION', 'TIMESCALEDB_AUTO_COMPACTION', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'CIRCUIT_BREAKER_ENFORCED', 'AI_ASSISTED_EXECUTION',
+          'HFT_LOW_LATENCY_GATEWAY', 'DARK_POOL_ROUTING',
+          'LEDGER_REALTIME_RECONCILIATION', 'TIMESCALEDB_AUTO_COMPACTION', 'updatedAt'
+        ])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && data.CIRCUIT_BREAKER_ENFORCED is bool
+        && data.AI_ASSISTED_EXECUTION is bool
+        && data.HFT_LOW_LATENCY_GATEWAY is bool
+        && data.DARK_POOL_ROUTING is bool
+        && data.LEDGER_REALTIME_RECONCILIATION is bool
+        && data.TIMESCALEDB_AUTO_COMPACTION is bool
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidL1CopilotProposal(data, proposalId, userId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'symbol', 'side', 'entryType', 'strategyId',
+          'proposedEntryPrice', 'stopPrice', 'stopDistanceAtrMultiple', 'takeProfitPrice',
+          'quantity', 'notionalUsd', 'frictionCostRatio', 'expectedGainR', 'compositeRankScore',
+          'dossierId', 'provenanceHash', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'symbol', 'side', 'entryType', 'strategyId',
+          'proposedEntryPrice', 'stopPrice', 'stopDistanceAtrMultiple', 'takeProfitPrice',
+          'quantity', 'notionalUsd', 'frictionCostRatio', 'expectedGainR', 'compositeRankScore',
+          'dossierId', 'provenanceHash', 'status', 'decisionNote', 'orderId',
+          'authorizationId', 'executionStatus', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == proposalId
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32
+        && data.side in ['BUY', 'SELL']
+        && data.entryType in ['MARKET', 'LIMIT']
+        && data.strategyId is string && data.strategyId.size() >= 1 && data.strategyId.size() <= 80
+        && data.proposedEntryPrice is number && data.proposedEntryPrice > 0
+        && data.stopPrice is number && data.stopPrice > 0
+        && data.stopDistanceAtrMultiple is number && data.stopDistanceAtrMultiple >= 1.2
+        && data.takeProfitPrice is number && data.takeProfitPrice > 0
+        && data.quantity is number && data.quantity > 0
+        && data.notionalUsd is number && data.notionalUsd > 0
+        && data.frictionCostRatio is number && data.frictionCostRatio >= 0 && data.frictionCostRatio <= 0.1
+        && data.expectedGainR is number && data.expectedGainR >= 0
+        && data.compositeRankScore is number
+        && data.dossierId is string && data.dossierId.size() >= 1 && data.dossierId.size() <= 128
+        && data.provenanceHash is string && data.provenanceHash.size() >= 1 && data.provenanceHash.size() <= 128
+        && data.status in [
+          'PENDING_OPERATOR_SIGNOFF', 'APPROVED_EXECUTED',
+          'REJECTED_BY_OPERATOR', 'EXPIRED', 'VETOED_RISK'
+        ]
+        && (!('decisionNote' in data) || (data.decisionNote is string && data.decisionNote.size() <= 240))
+        && (!('orderId' in data) || (data.orderId is string && data.orderId.size() >= 1 && data.orderId.size() <= 128))
+        && (!('authorizationId' in data) || (data.authorizationId is string && data.authorizationId.size() >= 1 && data.authorizationId.size() <= 128))
+        && (!('executionStatus' in data) || (data.executionStatus is string && data.executionStatus.size() >= 1 && data.executionStatus.size() <= 40))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    // 4. Collection Match Blocks
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) && isEmailVerified()
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'TRADER' || isAdmin());
+      allow update: if isValidId(userId) && isEmailVerified()
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+        );
+      allow delete: if false;
+
+      // Isolated PII
+      match /private/profile {
+        allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create: if isValidId(userId) && isOwner(userId) && isEmailVerified()
+          && isValidPrivateInfo(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && (isOwner(userId) || isAdmin()) && isEmailVerified()
+          && isValidPrivateInfo(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // Persisted OMS Orders (with terminal state lock)
+      match /orders/{orderId} {
+        allow get: if isValidId(userId) && isValidId(orderId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+        allow create: if isValidId(userId) && isValidId(orderId)
+          && isOwner(userId) && isEmailVerified()
+          && isValidTradingOrder(incoming(), orderId, userId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(orderId)
+          && isEmailVerified()
+          && isValidTradingOrder(incoming(), orderId, userId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && !(existing().status in ['FILLED', 'CANCELED', 'REJECTED'])
+          && !(existing().status in ['CANCELLED', 'EXPIRED'])
+          && (isAdmin() || (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'executedPrice'])));
+        allow delete: if false;
+      }
+
+      // Persisted Risk & Capital State
+      match /risk_state/current {
+        allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create: if isValidId(userId) && isOwner(userId) && isEmailVerified()
+          && isValidRiskState(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && (isOwner(userId) || isAdmin()) && isEmailVerified()
+          && isValidRiskState(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'killSwitchActive', 'dailyPnL', 'var99Limit', 'leverageCap',
+            'dailyLossLimit', 'singleTicketLimit', 'maxConcentrationPct', 'reason', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      // Persisted Strategy Lifecycle States
+      match /strategies/{strategyId} {
+        allow get: if isValidId(userId) && isValidId(strategyId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+        allow create: if isValidId(userId) && isValidId(strategyId)
+          && isOwner(userId) && isEmailVerified()
+          && isValidStrategyState(incoming(), strategyId, userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(strategyId)
+          && (isOwner(userId) || isAdmin()) && isEmailVerified()
+          && isValidStrategyState(incoming(), strategyId, userId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'status', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // Append-Only Immutable Audit Logs
+      match /audit_logs/{auditId} {
+        allow get: if isValidId(userId) && isValidId(auditId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+        allow create: if isValidId(userId) && isValidId(auditId)
+          && isOwner(userId) && isEmailVerified()
+          && isValidAuditRecord(incoming(), auditId, userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Persisted System Incidents
+      match /incidents/{incidentId} {
+        allow get: if isValidId(userId) && isValidId(incidentId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+        allow create: if isValidId(userId) && isValidId(incidentId)
+          && isOwner(userId) && isEmailVerified()
+          && isValidSystemIncident(incoming(), incidentId, userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(incidentId)
+          && (isOwner(userId) || isAdmin()) && isEmailVerified()
+          && isValidSystemIncident(incoming(), incidentId, userId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['acknowledged', 'resolved', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // Persisted Feature Flags
+      match /feature_flags/current {
+        allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create: if isValidId(userId) && isOwner(userId) && isEmailVerified()
+          && isValidFeatureFlagsState(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && (isOwner(userId) || isAdmin()) && isEmailVerified()
+          && isValidFeatureFlagsState(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'CIRCUIT_BREAKER_ENFORCED', 'AI_ASSISTED_EXECUTION',
+            'HFT_LOW_LATENCY_GATEWAY', 'DARK_POOL_ROUTING',
+            'LEDGER_REALTIME_RECONCILIATION', 'TIMESCALEDB_AUTO_COMPACTION', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      // User-Scoped Cloud Autonomy & L1 Co-Pilot Telemetry (4-segment collection path)
+      match /telemetry/{telemetryId} {
+        allow get: if isValidId(userId) && isValidId(telemetryId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+        allow create: if isValidId(userId) && isValidId(telemetryId)
+          && isOwner(userId) && isEmailVerified()
+          && isValidAtlasTelemetry(incoming(), telemetryId)
+          && incoming().ownerId == userId
+          && incoming().recordedAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // User-Scoped MCDE & L1 Co-Pilot Signal Snapshots (4-segment collection path)
+      match /signals/{signalId} {
+        allow get: if isValidId(userId) && isValidId(signalId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+        allow create: if isValidId(userId) && isValidId(signalId)
+          && isOwner(userId) && isEmailVerified()
+          && isValidAtlasSignal(incoming(), signalId)
+          && incoming().ownerId == userId
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // User-Scoped L1 Assisted Co-Pilot Proposals (4-segment path with terminal-state lock)
+      match /copilot_proposals/{proposalId} {
+        allow get: if isValidId(userId) && isValidId(proposalId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+        allow create: if isValidId(userId) && isValidId(proposalId)
+          && isOwner(userId) && isEmailVerified()
+          && isValidL1CopilotProposal(incoming(), proposalId, userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(proposalId)
+          && isEmailVerified()
+          && isValidL1CopilotProposal(incoming(), proposalId, userId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().symbol == existing().symbol
+          && incoming().side == existing().side
+          && incoming().strategyId == existing().strategyId
+          && incoming().dossierId == existing().dossierId
+          && incoming().provenanceHash == existing().provenanceHash
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && !(existing().status in ['APPROVED_EXECUTED', 'REJECTED_BY_OPERATOR', 'EXPIRED', 'VETOED_RISK'])
+          && (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'entryType', 'quantity', 'notionalUsd', 'stopPrice',
+                'stopDistanceAtrMultiple', 'takeProfitPrice', 'frictionCostRatio',
+                'expectedGainR', 'compositeRankScore', 'status', 'decisionNote',
+                'orderId', 'authorizationId', 'executionStatus', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if false;
+      }
+    }
+
+    // Admin Assignment Lookup (Server-Provisioned Only)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, create, update, delete: if false;
+    }
+
+    // 5. Spec V1 11 Atlas/* Multi-Tenant Namespaces
+
+    function isBootstrappedOwnerToken() {
+      return isBootstrappedAdmin();
+    }
+
+    function isValidAtlasOrg(data, orgId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'tier', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'tier', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == orgId
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.tier in ['INSTITUTIONAL', 'PROPRIETARY', 'SANDBOX']
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAtlasOrgUser(data, userId) {
+      return data.keys().hasAll(['uid', 'orgId', 'ownerId', 'displayName', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'orgId', 'ownerId', 'displayName', 'role', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid) && data.uid == userId
+        && isValidId(data.orgId)
+        && isValidId(data.ownerId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in [
+          'OWNER', 'MASTER_ADMIN', 'ADMIN', 'TRADER',
+          'RESEARCHER', 'VIEWER', 'SYSTEM_AGENT', 'RISK_OFFICER', 'QUANT_ANALYST'
+        ]
+        && data.status in ['ACTIVE', 'SUSPENDED']
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAtlasConfig(data, configId) {
+      return data.keys().hasAll(['id', 'orgId', 'ownerId', 'scope', 'version', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'ownerId', 'scope', 'version', 'updatedAt'])
+        && isValidId(data.id) && data.id == configId
+        && isValidId(data.orgId)
+        && isValidId(data.ownerId)
+        && data.scope is string && data.scope.size() >= 1 && data.scope.size() <= 64
+        && data.version is number && data.version >= 1
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAtlasStrategy(data, strategyId) {
+      return data.keys().hasAll(['id', 'orgId', 'ownerId', 'name', 'stage', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'ownerId', 'name', 'stage', 'status', 'updatedAt'])
+        && isValidId(data.id) && data.id == strategyId
+        && isValidId(data.orgId)
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.stage in ['RESEARCH', 'BACKTEST', 'PAPER', 'SHADOW', 'CANARY', 'LIVE', 'RETIRED']
+        && data.status in ['ACTIVE', 'PAUSED']
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAtlasSignal(data, signalId) {
+      return data.keys().hasAll(['id', 'orgId', 'ownerId', 'symbol', 'direction', 'confidence', 'createdAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'ownerId', 'symbol', 'direction', 'confidence', 'createdAt'])
+        && isValidId(data.id) && data.id == signalId
+        && isValidId(data.orgId)
+        && isValidId(data.ownerId)
+        && data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32
+        && data.direction in ['BUY', 'SELL', 'NEUTRAL']
+        && data.confidence is number && data.confidence >= 0 && data.confidence <= 100
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAtlasExecution(data, executionId) {
+      return data.keys().hasAll(['id', 'orgId', 'ownerId', 'orderId', 'symbol', 'side', 'status', 'quantity', 'price', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'ownerId', 'orderId', 'symbol', 'side', 'status', 'quantity', 'price', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == executionId
+        && isValidId(data.orgId)
+        && isValidId(data.ownerId)
+        && isValidId(data.orderId)
+        && data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32
+        && data.side in ['BUY', 'SELL']
+        && data.status in [
+          'CREATED', 'PENDING_SUBMISSION', 'SUBMITTED', 'ACKNOWLEDGED',
+          'PARTIALLY_FILLED', 'FILLED', 'CANCEL_PENDING', 'CANCELLED',
+          'REJECTED', 'EXPIRED', 'UNKNOWN', 'RECONCILIATION_REQUIRED'
+        ]
+        && data.quantity is number && data.quantity > 0
+        && data.price is number && data.price > 0
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAtlasPosition(data, positionId) {
+      return data.keys().hasAll(['id', 'orgId', 'ownerId', 'symbol', 'quantity', 'avgPrice', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'ownerId', 'symbol', 'quantity', 'avgPrice', 'updatedAt'])
+        && isValidId(data.id) && data.id == positionId
+        && isValidId(data.orgId)
+        && isValidId(data.ownerId)
+        && data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32
+        && data.quantity is number
+        && data.avgPrice is number && data.avgPrice > 0
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAtlasRiskEvent(data, riskEventId) {
+      return data.keys().hasAll(['id', 'orgId', 'ownerId', 'eventType', 'severity', 'detail', 'createdAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'ownerId', 'eventType', 'severity', 'detail', 'createdAt'])
+        && isValidId(data.id) && data.id == riskEventId
+        && isValidId(data.orgId)
+        && isValidId(data.ownerId)
+        && data.eventType is string && data.eventType.size() >= 1 && data.eventType.size() <= 64
+        && data.severity in ['CRITICAL', 'WARNING', 'INFO']
+        && data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 500
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAtlasTelemetry(data, telemetryId) {
+      return data.keys().hasAll(['id', 'orgId', 'ownerId', 'plane', 'metricName', 'value', 'recordedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'ownerId', 'plane', 'metricName', 'value', 'recordedAt'])
+        && isValidId(data.id) && data.id == telemetryId
+        && isValidId(data.orgId)
+        && isValidId(data.ownerId)
+        && data.plane is string && data.plane.size() >= 1 && data.plane.size() <= 40
+        && data.metricName is string && data.metricName.size() >= 1 && data.metricName.size() <= 80
+        && data.value is number
+        && isValidTimestamp(data.recordedAt);
+    }
+
+    function isValidAtlasAuditLog(data, auditLogId) {
+      return data.keys().hasAll(['id', 'orgId', 'ownerId', 'actor', 'action', 'hash', 'prevHash', 'createdAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'ownerId', 'actor', 'action', 'hash', 'prevHash', 'createdAt'])
+        && isValidId(data.id) && data.id == auditLogId
+        && isValidId(data.orgId)
+        && isValidId(data.ownerId)
+        && data.actor is string && data.actor.size() >= 1 && data.actor.size() <= 120
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && data.hash is string && data.hash.size() >= 1 && data.hash.size() <= 128
+        && data.prevHash is string && data.prevHash.size() >= 1 && data.prevHash.size() <= 128
+        && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAtlasDeployment(data, deploymentId) {
+      return data.keys().hasAll(['id', 'orgId', 'ownerId', 'strategyId', 'stage', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orgId', 'ownerId', 'strategyId', 'stage', 'status', 'approverId', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == deploymentId
+        && isValidId(data.orgId)
+        && isValidId(data.ownerId)
+        && isValidId(data.strategyId)
+        && data.stage in ['PAPER', 'SHADOW', 'CANARY', 'LIVE']
+        && data.status in ['PENDING', 'APPROVED', 'REJECTED', 'ROLLED_BACK']
+        && (!('approverId' in data) || isValidId(data.approverId))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    match /Atlas/organizations/{orgId} {
+      allow get: if isValidId(orgId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isBootstrappedOwnerToken());
+      allow create: if isValidId(orgId) && isEmailVerified()
+        && isValidAtlasOrg(incoming(), orgId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orgId) && isEmailVerified()
+        && isValidAtlasOrg(incoming(), orgId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tier', 'updatedAt'])));
+      allow delete: if false;
+    }
+
+    match /Atlas/users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isBootstrappedOwnerToken());
+      allow create: if isValidId(userId) && isOwner(userId) && isEmailVerified()
+        && isValidAtlasOrgUser(incoming(), userId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role in ['TRADER', 'RESEARCHER', 'VIEWER'] || isAdmin());
+      allow update: if isValidId(userId) && isEmailVerified()
+        && isValidAtlasOrgUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().orgId == existing().orgId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    match /Atlas/configs/{configId} {
+      allow get: if isValidId(configId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isBootstrappedOwnerToken());
+      allow create: if isValidId(configId) && isEmailVerified()
+        && isValidAtlasConfig(incoming(), configId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(configId) && isEmailVerified()
+        && isValidAtlasConfig(incoming(), configId)
+        && incoming().id == existing().id
+        && incoming().orgId == existing().orgId
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['scope', 'version', 'updatedAt'])));
+      allow delete: if false;
+    }
+
+    match /Atlas/strategies/{strategyId} {
+      allow get: if isValidId(strategyId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isBootstrappedOwnerToken());
+      allow create: if isValidId(strategyId) && isEmailVerified()
+        && isValidAtlasStrategy(incoming(), strategyId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(strategyId) && isEmailVerified()
+        && isValidAtlasStrategy(incoming(), strategyId)
+        && incoming().id == existing().id
+        && incoming().orgId == existing().orgId
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'status', 'updatedAt'])));
+      allow delete: if false;
+    }
+
+    match /Atlas/signals/{signalId} {
+      allow get: if isValidId(signalId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isBootstrappedOwnerToken());
+      allow create: if isValidId(signalId) && isEmailVerified()
+        && isValidAtlasSignal(incoming(), signalId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /Atlas/executions/{executionId} {
+      allow get: if isValidId(executionId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isBootstrappedOwnerToken());
+      allow create: if isValidId(executionId) && isEmailVerified()
+        && isValidAtlasExecution(incoming(), executionId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(executionId) && isEmailVerified()
+        && isValidAtlasExecution(incoming(), executionId)
+        && incoming().id == existing().id
+        && incoming().orgId == existing().orgId
+        && incoming().ownerId == existing().ownerId
+        && incoming().orderId == existing().orderId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !(existing().status in ['FILLED', 'CANCELLED', 'CANCELED', 'REJECTED', 'EXPIRED'])
+        && (isAdmin() || (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'price', 'updatedAt'])));
+      allow delete: if false;
+    }
+
+    match /Atlas/positions/{positionId} {
+      allow get: if isValidId(positionId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isBootstrappedOwnerToken());
+      allow create: if isValidId(positionId) && isEmailVerified()
+        && isValidAtlasPosition(incoming(), positionId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(positionId) && isEmailVerified()
+        && isValidAtlasPosition(incoming(), positionId)
+        && incoming().id == existing().id
+        && incoming().orgId == existing().orgId
+        && incoming().ownerId == existing().ownerId
+        && incoming().symbol == existing().symbol
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'avgPrice', 'updatedAt'])));
+      allow delete: if false;
+    }
+
+    match /Atlas/riskEvents/{riskEventId} {
+      allow get: if isValidId(riskEventId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isBootstrappedOwnerToken());
+      allow create: if isValidId(riskEventId) && isEmailVerified()
+        && isValidAtlasRiskEvent(incoming(), riskEventId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /Atlas/telemetry/{telemetryId} {
+      allow get: if isValidId(telemetryId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isBootstrappedOwnerToken());
+      allow create: if isValidId(telemetryId) && isEmailVerified()
+        && isValidAtlasTelemetry(incoming(), telemetryId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().recordedAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /Atlas/auditLogs/{auditLogId} {
+      allow get: if isValidId(auditLogId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isBootstrappedOwnerToken());
+      allow create: if isValidId(auditLogId) && isEmailVerified()
+        && isValidAtlasAuditLog(incoming(), auditLogId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /Atlas/deployments/{deploymentId} {
+      allow get: if isValidId(deploymentId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isBootstrappedOwnerToken());
+      allow create: if isValidId(deploymentId) && isEmailVerified()
+        && isValidAtlasDeployment(incoming(), deploymentId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'PENDING'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(deploymentId) && isEmailVerified()
+        && isValidAtlasDeployment(incoming(), deploymentId)
+        && incoming().id == existing().id
+        && incoming().orgId == existing().orgId
+        && incoming().ownerId == existing().ownerId
+        && incoming().strategyId == existing().strategyId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !(existing().status in ['APPROVED', 'REJECTED', 'ROLLED_BACK'])
+        && (
+          (incoming().status == 'APPROVED' && incoming().approverId != existing().ownerId && isAdmin()) ||
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+  }
+}

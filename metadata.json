@@ -1,0 +1,6 @@
+{
+  "name": "ATLAS Command Centre",
+  "description": "Institutional Quantitative & AI Trading Platform with real-time market observatory, multi-agent intelligence, strategy laboratory, risk guardian, and automated execution plane.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

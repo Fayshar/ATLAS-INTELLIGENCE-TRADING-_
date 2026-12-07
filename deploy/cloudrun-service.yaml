@@ -1,0 +1,49 @@
+# Cloud Run Continuous Background Autonomy Service Manifest
+# Configures minScale=1 and cpu-throttling=false so ATLAS Autopilot runs 24/7
+# without scale-to-zero restarts or CPU freezes when browser clients are offline.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: atlas-autonomous-intelligence
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "1"
+        autoscaling.knative.dev/maxScale: "2"
+        run.googleapis.com/cpu-throttling: "false"
+        run.googleapis.com/startup-cpu-boost: "true"
+    spec:
+      containerConcurrency: 80
+      timeoutSeconds: 300
+      containers:
+        - image: REGION-docker.pkg.dev/PROJECT_ID/atlas/atlas-command-centre:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: ATLAS_CLOUD_STANDALONE
+              value: "true"
+            - name: ATLAS_LIVE_TRADING_ENABLED
+              value: "false"
+            - name: ATLAS_AUTO_START_FASTAPI
+              value: "false"
+          resources:
+            limits:
+              cpu: "2"
+              memory: "2Gi"
+          startupProbe:
+            httpGet:
+              path: /api/ready
+              port: 3000
+            periodSeconds: 5
+            failureThreshold: 12
+          livenessProbe:
+            httpGet:
+              path: /api/cloud/autonomy/heartbeat
+              port: 3000
+            periodSeconds: 30
+            failureThreshold: 3

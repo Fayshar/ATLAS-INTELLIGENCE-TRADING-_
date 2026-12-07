@@ -1,0 +1,733 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Operational identity and RBAC role assignment for an ATLAS user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Operator display name",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "OWNER",
+            "MASTER_ADMIN",
+            "ADMIN",
+            "TRADER",
+            "RESEARCHER",
+            "VIEWER",
+            "SYSTEM_AGENT",
+            "RISK_OFFICER",
+            "QUANT_ANALYST"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII record for an ATLAS user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "TradingOrder": {
+      "title": "TradingOrder",
+      "description": "Persisted institutional order managed by the ATLAS OMS.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "side": {
+          "type": "string",
+          "enum": ["BUY", "SELL"]
+        },
+        "type": {
+          "type": "string",
+          "enum": ["MARKET", "LIMIT", "TWAP", "ICEBERG"]
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "price": {
+          "type": "number"
+        },
+        "executedPrice": {
+          "type": "number"
+        },
+        "notional": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "NEW",
+            "ROUTING",
+            "CREATED",
+            "PENDING_SUBMISSION",
+            "SUBMITTED",
+            "ACKNOWLEDGED",
+            "PARTIALLY_FILLED",
+            "FILLED",
+            "CANCEL_PENDING",
+            "CANCELLED",
+            "CANCELED",
+            "REJECTED",
+            "EXPIRED",
+            "UNKNOWN",
+            "RECONCILIATION_REQUIRED"
+          ]
+        },
+        "executionMode": {
+          "type": "string",
+          "enum": ["MANUAL", "ASSISTED", "AUTO"]
+        },
+        "venue": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "feeBps": {
+          "type": "number"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "timestamp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "symbol",
+        "side",
+        "type",
+        "quantity",
+        "price",
+        "notional",
+        "status",
+        "executionMode",
+        "venue",
+        "feeBps",
+        "timestamp",
+        "createdAt"
+      ]
+    },
+    "RiskState": {
+      "title": "RiskState",
+      "description": "Persisted Risk Guardian circuit breaker and daily P&L state.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "killSwitchActive": {
+          "type": "boolean"
+        },
+        "dailyPnL": {
+          "type": "number"
+        },
+        "var99Limit": {
+          "type": "number"
+        },
+        "leverageCap": {
+          "type": "number"
+        },
+        "dailyLossLimit": {
+          "type": "number"
+        },
+        "singleTicketLimit": {
+          "type": "number"
+        },
+        "maxConcentrationPct": {
+          "type": "number"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "killSwitchActive", "dailyPnL", "var99Limit", "leverageCap", "updatedAt"]
+    },
+    "StrategyState": {
+      "title": "StrategyState",
+      "description": "Persisted strategy lifecycle stage and activation state.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["BACKTEST", "PAPER", "LIVE"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "PAUSED"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "name", "stage", "status", "updatedAt"]
+    },
+    "AuditRecord": {
+      "title": "AuditRecord",
+      "description": "Immutable provenance and audit trail entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "details": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "plane": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "hash": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "timestamp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "actor", "action", "details", "plane", "hash", "timestamp", "createdAt"]
+    },
+    "SystemIncident": {
+      "title": "SystemIncident",
+      "description": "Observability incident and alert triage item.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "plane": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["CRITICAL", "WARNING", "INFO"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "resolved": {
+          "type": "boolean"
+        },
+        "acknowledged": {
+          "type": "boolean"
+        },
+        "timestamp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "plane",
+        "severity",
+        "title",
+        "message",
+        "resolved",
+        "acknowledged",
+        "timestamp",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FeatureFlagsState": {
+      "title": "FeatureFlagsState",
+      "description": "Control plane dynamic feature flag configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "CIRCUIT_BREAKER_ENFORCED": { "type": "boolean" },
+        "AI_ASSISTED_EXECUTION": { "type": "boolean" },
+        "HFT_LOW_LATENCY_GATEWAY": { "type": "boolean" },
+        "DARK_POOL_ROUTING": { "type": "boolean" },
+        "LEDGER_REALTIME_RECONCILIATION": { "type": "boolean" },
+        "TIMESCALEDB_AUTO_COMPACTION": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "CIRCUIT_BREAKER_ENFORCED",
+        "AI_ASSISTED_EXECUTION",
+        "HFT_LOW_LATENCY_GATEWAY",
+        "DARK_POOL_ROUTING",
+        "LEDGER_REALTIME_RECONCILIATION",
+        "TIMESCALEDB_AUTO_COMPACTION",
+        "updatedAt"
+      ]
+    },
+    "AtlasOrganization": {
+      "title": "AtlasOrganization",
+      "description": "Multi-tenant organization root record under Atlas/organizations.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tier": { "type": "string", "enum": ["INSTITUTIONAL", "PROPRIETARY", "SANDBOX"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "tier", "createdAt", "updatedAt"]
+    },
+    "AtlasOrgUser": {
+      "title": "AtlasOrgUser",
+      "description": "Tenant-scoped RBAC operator membership under Atlas/users.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["OWNER", "MASTER_ADMIN", "ADMIN", "TRADER", "RESEARCHER", "VIEWER", "SYSTEM_AGENT", "RISK_OFFICER", "QUANT_ANALYST"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "orgId", "ownerId", "displayName", "role", "status", "createdAt", "updatedAt"]
+    },
+    "AtlasConfig": {
+      "title": "AtlasConfig",
+      "description": "Versioned system and risk policy configuration under Atlas/configs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scope": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "version": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "ownerId", "scope", "version", "updatedAt"]
+    },
+    "AtlasStrategy": {
+      "title": "AtlasStrategy",
+      "description": "Strategy promotion lifecycle state under Atlas/strategies.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "stage": { "type": "string", "enum": ["RESEARCH", "BACKTEST", "PAPER", "SHADOW", "CANARY", "LIVE", "RETIRED"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "ownerId", "name", "stage", "status", "updatedAt"]
+    },
+    "AtlasSignal": {
+      "title": "AtlasSignal",
+      "description": "Immutable market/alpha signal snapshot under Atlas/signals.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "symbol": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "direction": { "type": "string", "enum": ["BUY", "SELL", "NEUTRAL"] },
+        "confidence": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "ownerId", "symbol", "direction", "confidence", "createdAt"]
+    },
+    "AtlasExecution": {
+      "title": "AtlasExecution",
+      "description": "12-state execution lifecycle record under Atlas/executions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "symbol": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "side": { "type": "string", "enum": ["BUY", "SELL"] },
+        "status": {
+          "type": "string",
+          "enum": [
+            "CREATED", "PENDING_SUBMISSION", "SUBMITTED", "ACKNOWLEDGED",
+            "PARTIALLY_FILLED", "FILLED", "CANCEL_PENDING", "CANCELLED",
+            "REJECTED", "EXPIRED", "UNKNOWN", "RECONCILIATION_REQUIRED"
+          ]
+        },
+        "quantity": { "type": "number" },
+        "price": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "ownerId", "orderId", "symbol", "side", "status", "quantity", "price", "createdAt", "updatedAt"]
+    },
+    "AtlasPosition": {
+      "title": "AtlasPosition",
+      "description": "Mark-to-market tenant position ledger under Atlas/positions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "symbol": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "quantity": { "type": "number" },
+        "avgPrice": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "ownerId", "symbol", "quantity", "avgPrice", "updatedAt"]
+    },
+    "AtlasRiskEvent": {
+      "title": "AtlasRiskEvent",
+      "description": "Immutable Risk Guardian & Kill-Switch event log under Atlas/riskEvents.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventType": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "severity": { "type": "string", "enum": ["CRITICAL", "WARNING", "INFO"] },
+        "detail": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "ownerId", "eventType", "severity", "detail", "createdAt"]
+    },
+    "AtlasTelemetry": {
+      "title": "AtlasTelemetry",
+      "description": "Plane SLO and health telemetry sample under Atlas/telemetry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plane": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "metricName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "value": { "type": "number" },
+        "recordedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "ownerId", "plane", "metricName", "value", "recordedAt"]
+    },
+    "AtlasAuditLog": {
+      "title": "AtlasAuditLog",
+      "description": "Append-only SHA-256 hash-chained audit entry under Atlas/auditLogs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actor": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "hash": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "prevHash": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "ownerId", "actor", "action", "hash", "prevHash", "createdAt"]
+    },
+    "AtlasDeployment": {
+      "title": "AtlasDeployment",
+      "description": "Dual-control strategy & MAS promotion record under Atlas/deployments.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "strategyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "stage": { "type": "string", "enum": ["PAPER", "SHADOW", "CANARY", "LIVE"] },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "ROLLED_BACK"] },
+        "approverId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "ownerId", "strategyId", "stage", "status", "createdAt", "updatedAt"]
+    },
+    "AdminAssignment": {
+      "title": "AdminAssignment",
+      "description": "Server-provisioned administrator marker document under admins/{adminId}.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "assignedAt"]
+    },
+    "L1CopilotProposalRecord": {
+      "title": "L1CopilotProposalRecord",
+      "description": "Ranked L1 Assisted Co-Pilot trade proposal & operator sign-off ledger under users/{userId}/copilot_proposals.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "symbol": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "side": { "type": "string", "enum": ["BUY", "SELL"] },
+        "entryType": { "type": "string", "enum": ["MARKET", "LIMIT"] },
+        "strategyId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "proposedEntryPrice": { "type": "number" },
+        "stopPrice": { "type": "number" },
+        "stopDistanceAtrMultiple": { "type": "number" },
+        "takeProfitPrice": { "type": "number" },
+        "quantity": { "type": "number" },
+        "notionalUsd": { "type": "number" },
+        "frictionCostRatio": { "type": "number" },
+        "expectedGainR": { "type": "number" },
+        "compositeRankScore": { "type": "number" },
+        "dossierId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "provenanceHash": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING_OPERATOR_SIGNOFF", "APPROVED_EXECUTED", "REJECTED_BY_OPERATOR", "EXPIRED", "VETOED_RISK"]
+        },
+        "decisionNote": { "type": "string", "maxLength": 240 },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorizationId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "executionStatus": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "ownerId", "symbol", "side", "entryType", "strategyId",
+        "proposedEntryPrice", "stopPrice", "stopDistanceAtrMultiple", "takeProfitPrice",
+        "quantity", "notionalUsd", "frictionCostRatio", "expectedGainR", "compositeRankScore",
+        "dossierId", "provenanceHash", "status", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminAssignment" },
+      "description": "Server-managed administrator role grant lookup."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Operational user profile and RBAC role assignment."
+    },
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Strictly isolated PII document containing user email."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/TradingOrder" },
+      "description": "User's persisted OMS order ledger."
+    },
+    "/users/{userId}/risk_state/current": {
+      "schema": { "$ref": "#/entities/RiskState" },
+      "description": "User's persisted Risk Guardian kill switch and P&L state."
+    },
+    "/users/{userId}/strategies/{strategyId}": {
+      "schema": { "$ref": "#/entities/StrategyState" },
+      "description": "User's persisted strategy lifecycle and status state."
+    },
+    "/users/{userId}/audit_logs/{auditId}": {
+      "schema": { "$ref": "#/entities/AuditRecord" },
+      "description": "Append-only audit and provenance records."
+    },
+    "/users/{userId}/incidents/{incidentId}": {
+      "schema": { "$ref": "#/entities/SystemIncident" },
+      "description": "User's observability incidents and alert triage statuses."
+    },
+    "/users/{userId}/feature_flags/current": {
+      "schema": { "$ref": "#/entities/FeatureFlagsState" },
+      "description": "User's control plane feature flags."
+    },
+    "/users/{userId}/telemetry/{telemetryId}": {
+      "schema": { "$ref": "#/entities/AtlasTelemetry" },
+      "description": "User-scoped Cloud Autonomy & L1 Co-Pilot telemetry points."
+    },
+    "/users/{userId}/signals/{signalId}": {
+      "schema": { "$ref": "#/entities/AtlasSignal" },
+      "description": "User-scoped MCDE and L1 Co-Pilot signal snapshots."
+    },
+    "/users/{userId}/copilot_proposals/{proposalId}": {
+      "schema": { "$ref": "#/entities/L1CopilotProposalRecord" },
+      "description": "User-scoped L1 Assisted Co-Pilot proposals with ATR/friction bounds and terminal sign-off lock."
+    },
+    "/Atlas/organizations/{orgId}": {
+      "schema": { "$ref": "#/entities/AtlasOrganization" },
+      "description": "Multi-tenant organization directory."
+    },
+    "/Atlas/users/{userId}": {
+      "schema": { "$ref": "#/entities/AtlasOrgUser" },
+      "description": "Tenant-scoped RBAC operator membership."
+    },
+    "/Atlas/configs/{configId}": {
+      "schema": { "$ref": "#/entities/AtlasConfig" },
+      "description": "Versioned system & risk policy configurations."
+    },
+    "/Atlas/strategies/{strategyId}": {
+      "schema": { "$ref": "#/entities/AtlasStrategy" },
+      "description": "Strategy promotion lifecycle state."
+    },
+    "/Atlas/signals/{signalId}": {
+      "schema": { "$ref": "#/entities/AtlasSignal" },
+      "description": "Immutable market & alpha signal snapshots."
+    },
+    "/Atlas/executions/{executionId}": {
+      "schema": { "$ref": "#/entities/AtlasExecution" },
+      "description": "12-state execution lifecycle records with terminal lock."
+    },
+    "/Atlas/positions/{positionId}": {
+      "schema": { "$ref": "#/entities/AtlasPosition" },
+      "description": "Tenant mark-to-market position ledger."
+    },
+    "/Atlas/riskEvents/{riskEventId}": {
+      "schema": { "$ref": "#/entities/AtlasRiskEvent" },
+      "description": "Immutable Risk Guardian & Kill-Switch event log."
+    },
+    "/Atlas/telemetry/{telemetryId}": {
+      "schema": { "$ref": "#/entities/AtlasTelemetry" },
+      "description": "Plane SLO and latency telemetry records."
+    },
+    "/Atlas/auditLogs/{auditLogId}": {
+      "schema": { "$ref": "#/entities/AtlasAuditLog" },
+      "description": "Append-only SHA-256 hash-chained audit logs."
+    },
+    "/Atlas/deployments/{deploymentId}": {
+      "schema": { "$ref": "#/entities/AtlasDeployment" },
+      "description": "Dual-control strategy & MAS promotion approvals."
+    }
+  }
+}

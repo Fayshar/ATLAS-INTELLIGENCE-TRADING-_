@@ -15,6 +15,58 @@ import {
 import type { McdeRiskGuardianEnvelope } from './mcdeEngine.ts';
 import type { FundamentalEventRiskWindowV1 } from './contracts.ts';
 import { evaluateEventRiskWindows } from './fundamentalEvents.ts';
+import { computeFractionalKelly } from './portfolioSizing.ts';
+
+export type PreTradeRiskFactorId =
+  | 'USD_FX_FACTOR'
+  | 'CRYPTO_BETA'
+  | 'EQUITY_TECH_GROWTH'
+  | 'REAL_YIELD_PRECIOUS_METALS'
+  | 'ENERGY_INFLATION_COMMODITIES';
+
+export interface PreTradeOpenPosition {
+  symbol: string;
+  marketValueUsd: number;
+  quantity: number;
+  category?: MarketAsset['category'];
+}
+
+export function mapSymbolToRiskFactor(
+  symbol: string,
+  category?: MarketAsset['category']
+): PreTradeRiskFactorId {
+  const s = symbol.toUpperCase();
+  if (category === 'Forex' || s.includes('EUR') || s.includes('GBP') || s.includes('JPY') || s.includes('UGX')) {
+    return 'USD_FX_FACTOR';
+  }
+  if (category === 'Crypto' || s.includes('BTC') || s.includes('ETH') || s.includes('SOL')) {
+    return 'CRYPTO_BETA';
+  }
+  if (s.includes('GOLD') || s.includes('XAU') || s.includes('SILVER')) {
+    return 'REAL_YIELD_PRECIOUS_METALS';
+  }
+  if (category === 'Commodities' || s.includes('WTI') || s.includes('OIL')) {
+    return 'ENERGY_INFLATION_COMMODITIES';
+  }
+  return 'EQUITY_TECH_GROWTH';
+}
+
+export function classifyRiskFactorAndStressCorrelation(
+  symA: string,
+  symB: string
+): { rolling: number; stress: number } {
+  const a = symA.toUpperCase();
+  const b = symB.toUpperCase();
+  const isCrypto = (s: string) => s.includes('BTC') || s.includes('ETH') || s.includes('SOL');
+  const isTech = (s: string) => s.includes('NVDA') || s.includes('NASDAQ') || s.includes('SPY') || s.includes('AAPL');
+  const isShortUsd = (s: string) => s.includes('EUR') || s.includes('GBP') || s.includes('GOLD') || s.includes('XAU');
+
+  if (isCrypto(a) && isCrypto(b)) return { rolling: 0.84, stress: 0.94 };
+  if ((isCrypto(a) && isTech(b)) || (isTech(a) && isCrypto(b))) return { rolling: 0.56, stress: 0.81 };
+  if (isShortUsd(a) && isShortUsd(b)) return { rolling: 0.62, stress: 0.84 };
+  if (isTech(a) && isTech(b)) return { rolling: 0.78, stress: 0.91 };
+  return { rolling: 0.22, stress: 0.58 };
+}
 
 export type AuthorizationStepId =
   | 'IDENTITY_AND_STRATEGY_PERMISSION'
@@ -152,6 +204,15 @@ export interface RiskAuthorizationPipelineInput {
   isRiskReducingClose?: boolean;
   mcdeEnvelope?: McdeRiskGuardianEnvelope | null;
   activeEventWindows?: readonly FundamentalEventRiskWindowV1[];
+  openPositions?: readonly PreTradeOpenPosition[];
+  maxFactorClusterPct?: number;
+  maxPairwiseStressCorrelation?: number;
+  maxCorrelatedPairExposurePct?: number;
+  maxRiskPerTradePct?: number;
+  calibratedWinRate?: number;
+  calibratedPayoffR?: number;
+  currentDrawdownPct?: number;
+  maxDrawdownPct?: number;
   signer?: (fields: RiskGrantCanonicalPayload) => {
     signatureB64: string;
     keyId: string;
@@ -512,12 +573,54 @@ export function evaluateRiskAuthorizationPipeline(
     input.limits.maxConcentrationPct > 0 &&
     Number.isFinite(projectedLeverage) &&
     Number.isFinite(projectedConcentrationPct);
+
+  // Correlation & Factor-Cluster Exposure Check when portfolio open positions are supplied
+  let correlationClusterBreachReason: string | null = null;
+  let projectedFactorPct: number | null = null;
+  const targetFactor = mapSymbolToRiskFactor(input.symbol, input.assetClass);
+  const effectiveFactorCapPct =
+    typeof input.maxFactorClusterPct === 'number' && Number.isFinite(input.maxFactorClusterPct)
+      ? input.maxFactorClusterPct
+      : Math.max(55, input.limits.maxConcentrationPct);
+  const effectivePairCorrLimit =
+    typeof input.maxPairwiseStressCorrelation === 'number' && Number.isFinite(input.maxPairwiseStressCorrelation)
+      ? input.maxPairwiseStressCorrelation
+      : 0.72;
+  const effectivePairExposureCapPct =
+    typeof input.maxCorrelatedPairExposurePct === 'number' && Number.isFinite(input.maxCorrelatedPairExposurePct)
+      ? input.maxCorrelatedPairExposurePct
+      : Math.max(40, input.limits.maxConcentrationPct);
+
+  if (input.openPositions && !input.isRiskReducingClose && nextSymbolNotional > currentSymbolNotional) {
+    const targetSign = Math.sign(nextQty);
+    let existingOtherFactorGrossUsd = 0;
+    for (const pos of input.openPositions) {
+      if (pos.symbol.toUpperCase() === input.symbol.toUpperCase()) continue;
+      if (mapSymbolToRiskFactor(pos.symbol, pos.category) === targetFactor) {
+        existingOtherFactorGrossUsd += Math.abs(pos.marketValueUsd);
+      }
+      const sameDir = Math.sign(pos.quantity) === targetSign && targetSign !== 0;
+      const pairCorr = classifyRiskFactorAndStressCorrelation(input.symbol, pos.symbol);
+      const effectiveStress = sameDir ? pairCorr.stress : -pairCorr.stress;
+      const combinedPairPct = ((Math.abs(pos.marketValueUsd) + nextSymbolNotional) / equity) * 100;
+      if (effectiveStress >= effectivePairCorrLimit && combinedPairPct > effectivePairExposureCapPct) {
+        correlationClusterBreachReason = `Correlated pair ${input.symbol} × ${pos.symbol} (stress r=${effectiveStress.toFixed(2)} >= ${effectivePairCorrLimit.toFixed(2)}, combined ${combinedPairPct.toFixed(1)}% > ${effectivePairExposureCapPct.toFixed(1)}%)`;
+        break;
+      }
+    }
+    projectedFactorPct = ((existingOtherFactorGrossUsd + nextSymbolNotional) / equity) * 100;
+    if (!correlationClusterBreachReason && projectedFactorPct > effectiveFactorCapPct) {
+      correlationClusterBreachReason = `Factor cluster ${targetFactor} projected ${projectedFactorPct.toFixed(1)}% > ${effectiveFactorCapPct.toFixed(1)}% cap`;
+    }
+  }
+
   const exposureOk =
     Boolean(input.isRiskReducingClose && Number.isFinite(input.quantity) && input.quantity > 0 && Number.isFinite(input.price) && input.price > 0) ||
     (exposureFinite &&
       notionalUsd <= input.limits.singleTicketLimitUsd &&
       projectedLeverage <= input.limits.maxGrossLeverage &&
-      projectedConcentrationPct <= input.limits.maxConcentrationPct);
+      projectedConcentrationPct <= input.limits.maxConcentrationPct &&
+      correlationClusterBreachReason === null);
 
   steps.push({
     stepNumber: 4,
@@ -527,11 +630,14 @@ export function evaluateRiskAuthorizationPipeline(
     detail: exposureOk
       ? input.isRiskReducingClose
         ? `Risk-reducing close lowers leverage to ${projectedLeverage.toFixed(2)}x`
-        : `Lev ${projectedLeverage.toFixed(2)}x <= ${input.limits.maxGrossLeverage}x · Conc ${projectedConcentrationPct.toFixed(1)}% <= ${input.limits.maxConcentrationPct}%`
-      : `Exposure breach: Notional $${notionalUsd.toLocaleString()}, Lev ${projectedLeverage.toFixed(2)}x, Conc ${projectedConcentrationPct.toFixed(1)}%`,
+        : `Lev ${projectedLeverage.toFixed(2)}x <= ${input.limits.maxGrossLeverage}x · Conc ${projectedConcentrationPct.toFixed(1)}% <= ${input.limits.maxConcentrationPct}%${
+            projectedFactorPct !== null ? ` · Factor ${targetFactor} ${projectedFactorPct.toFixed(1)}%` : ''
+          }`
+      : correlationClusterBreachReason ??
+        `Exposure breach: Notional $${notionalUsd.toLocaleString()}, Lev ${projectedLeverage.toFixed(2)}x, Conc ${projectedConcentrationPct.toFixed(1)}%`,
   });
 
-  // 5. Position Size and Stop Validation (+ MCDE ATR Floor & Exhaustion Veto)
+  // 5. Position Size and Stop Validation (+ MCDE ATR Floor, Exhaustion Veto & Optional Fractional Kelly Risk Cap)
   const stopPx =
     typeof input.stopPrice === 'number'
       ? input.stopPrice
@@ -553,6 +659,41 @@ export function evaluateRiskAuthorizationPipeline(
       stopDetail = stopOk
         ? `Stop $${stopPx} validated (${(stopDistPct * 100).toFixed(2)}% risk distance)`
         : `Invalid stop $${stopPx} for ${input.side} @ $${input.price}`;
+
+      if (stopOk && !input.isRiskReducingClose) {
+        const stopRiskUsd = Math.abs(input.price - stopPx) * input.quantity;
+        const stopRiskPct = (stopRiskUsd / equity) * 100;
+        if (
+          typeof input.maxRiskPerTradePct === 'number' &&
+          Number.isFinite(input.maxRiskPerTradePct) &&
+          input.maxRiskPerTradePct > 0 &&
+          stopRiskPct > input.maxRiskPerTradePct
+        ) {
+          stopOk = false;
+          stopDetail = `Stop-defined trade risk ${stopRiskPct.toFixed(2)}% exceeds maxRiskPerTradePct (${input.maxRiskPerTradePct.toFixed(2)}%)`;
+        } else if (
+          typeof input.calibratedWinRate === 'number' &&
+          Number.isFinite(input.calibratedWinRate) &&
+          typeof input.calibratedPayoffR === 'number' &&
+          Number.isFinite(input.calibratedPayoffR)
+        ) {
+          const kelly = computeFractionalKelly({
+            winProbability: input.calibratedWinRate,
+            winPayoffR: input.calibratedPayoffR,
+            kellyMultiplier: 0.25,
+            maxRiskPerTradePct: input.maxRiskPerTradePct ?? 1.5,
+          });
+          const kellyCapPct = kelly.authorizedRiskFraction * 100;
+          if (!kelly.positiveEdge || stopRiskPct > kellyCapPct + 1e-6) {
+            stopOk = false;
+            stopDetail = !kelly.positiveEdge
+              ? `Fractional Kelly edge non-positive (raw f*=${kelly.rawKellyFraction.toFixed(4)})`
+              : `Stop risk ${stopRiskPct.toFixed(2)}% exceeds 0.25x Fractional Kelly cap ${kellyCapPct.toFixed(2)}%`;
+          } else {
+            stopDetail = `${stopDetail} · Risk ${stopRiskPct.toFixed(2)}% <= Kelly ${kellyCapPct.toFixed(2)}%`;
+          }
+        }
+      }
     }
   }
   if (mcde && !input.isRiskReducingClose) {
@@ -582,10 +723,24 @@ export function evaluateRiskAuthorizationPipeline(
     detail: stopDetail,
   });
 
-  // 6. Daily Loss and Drawdown Limits
+  // 6. Daily Loss and Max Drawdown Triggers
+  const observedDrawdownPct = Math.max(
+    Number.isFinite(input.currentDrawdownPct) ? (input.currentDrawdownPct as number) : 0,
+    Number.isFinite(input.portfolioSnapshot.dailyDrawdownPct)
+      ? input.portfolioSnapshot.dailyDrawdownPct
+      : 0
+  );
+  const maxDdBreached =
+    !input.isRiskReducingClose &&
+    typeof input.maxDrawdownPct === 'number' &&
+    Number.isFinite(input.maxDrawdownPct) &&
+    input.maxDrawdownPct > 0 &&
+    observedDrawdownPct >= input.maxDrawdownPct;
+
   const drawdownOk =
     !input.killSwitchActive &&
     !input.portfolioSnapshot.dailyLossBreached &&
+    !maxDdBreached &&
     Number.isFinite(input.portfolioSnapshot.var99Usd) &&
     Number.isFinite(input.limits.var99LimitUsd) &&
     input.limits.var99LimitUsd > 0 &&
@@ -596,9 +751,11 @@ export function evaluateRiskAuthorizationPipeline(
     label: 'Daily Loss & Drawdown Limits',
     passed: drawdownOk,
     detail: drawdownOk
-      ? `Kill Switch CLEAR · Daily PnL $${Math.round(input.portfolioSnapshot.dailyPnlUsd).toLocaleString()}`
+      ? `Kill Switch CLEAR · Daily PnL $${Math.round(input.portfolioSnapshot.dailyPnlUsd).toLocaleString()} · DD ${observedDrawdownPct.toFixed(2)}%`
       : input.killSwitchActive
       ? 'KILL SWITCH ACTIVE — all new executions blocked'
+      : maxDdBreached
+      ? `Max drawdown trigger hit (${observedDrawdownPct.toFixed(2)}% >= ${input.maxDrawdownPct!.toFixed(2)}% halt ceiling)`
       : 'Daily loss stop or VaR limit breached',
   });
 

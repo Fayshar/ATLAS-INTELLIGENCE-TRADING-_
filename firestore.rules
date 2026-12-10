@@ -231,6 +231,53 @@ service cloud.firestore {
         && isValidTimestamp(data.updatedAt);
     }
 
+    function isValidUserNotification(data, notifId, userId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'category', 'severity', 'title', 'message',
+          'read', 'timestampIso', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'category', 'severity', 'title', 'message',
+          'read', 'timestampIso', 'targetTab', 'symbol', 'incidentId', 'orderId',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == notifId
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && data.category in ['TRADE', 'INCIDENT', 'RISK', 'AI', 'APP']
+        && data.severity in ['CRITICAL', 'WARNING', 'INFO', 'SUCCESS']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
+        && data.read is bool
+        && data.timestampIso is string && data.timestampIso.size() >= 1 && data.timestampIso.size() <= 64
+        && (!('targetTab' in data) || (data.targetTab is string && data.targetTab.size() <= 48))
+        && (!('symbol' in data) || (data.symbol is string && data.symbol.size() <= 32))
+        && (!('incidentId' in data) || (data.incidentId is string && data.incidentId.size() <= 128))
+        && (!('orderId' in data) || (data.orderId is string && data.orderId.size() <= 128))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotificationPreferences(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'browserPushEnabled', 'audioChimeEnabled', 'toastEnabled',
+          'catTrade', 'catIncident', 'catRisk', 'catAi', 'catApp', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'browserPushEnabled', 'audioChimeEnabled', 'toastEnabled',
+          'catTrade', 'catIncident', 'catRisk', 'catAi', 'catApp', 'updatedAt'
+        ])
+        && isValidId(data.ownerId) && data.ownerId == userId
+        && data.browserPushEnabled is bool
+        && data.audioChimeEnabled is bool
+        && data.toastEnabled is bool
+        && data.catTrade is bool
+        && data.catIncident is bool
+        && data.catRisk is bool
+        && data.catAi is bool
+        && data.catApp is bool
+        && isValidTimestamp(data.updatedAt);
+    }
+
     // 4. Collection Match Blocks
 
     match /users/{userId} {
@@ -434,6 +481,46 @@ service cloud.firestore {
               ])
             )
           );
+        allow delete: if false;
+      }
+
+      // User-Scoped Operational Notifications
+      match /notifications/{notifId} {
+        allow get: if isValidId(userId) && isValidId(notifId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin());
+        allow create: if isValidId(userId) && isValidId(notifId)
+          && isOwner(userId) && isEmailVerified()
+          && isValidUserNotification(incoming(), notifId, userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(notifId)
+          && (isOwner(userId) || isAdmin()) && isEmailVerified()
+          && isValidUserNotification(incoming(), notifId, userId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().category == existing().category
+          && incoming().severity == existing().severity
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // User Notification Delivery Preferences
+      match /notification_prefs/current {
+        allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow list: if false;
+        allow create: if isValidId(userId) && isOwner(userId) && isEmailVerified()
+          && isValidNotificationPreferences(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && (isOwner(userId) || isAdmin()) && isEmailVerified()
+          && isValidNotificationPreferences(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'browserPushEnabled', 'audioChimeEnabled', 'toastEnabled',
+            'catTrade', 'catIncident', 'catRisk', 'catAi', 'catApp', 'updatedAt'
+          ]);
         allow delete: if false;
       }
     }

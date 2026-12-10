@@ -422,7 +422,7 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
               <span className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden="true"
-                  className={`w-2 h-2 rounded-full ${
+                  className={`w-2 h-2 rounded-xs ${
                     streamStatus === 'CONNECTED'
                       ? 'bg-emerald-400'
                       : streamStatus === 'RECONNECTING'
@@ -593,15 +593,15 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
             {/* Color Scale Legend */}
             <div className="flex items-center gap-3 text-[11px] font-mono text-slate-400 tabular-nums">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-700 border border-rose-400" aria-hidden="true" />
+                <span className="w-2.5 h-2.5 rounded-xs bg-rose-700 border border-rose-400" aria-hidden="true" />
                 <span>Loss &le; -2.5%</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-700 border border-slate-400" aria-hidden="true" />
+                <span className="w-2.5 h-2.5 rounded-xs bg-slate-700 border border-slate-400" aria-hidden="true" />
                 <span>Flat</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-700 border border-emerald-400" aria-hidden="true" />
+                <span className="w-2.5 h-2.5 rounded-xs bg-emerald-700 border border-emerald-400" aria-hidden="true" />
                 <span>Gain &ge; +2.5%</span>
               </span>
             </div>
@@ -828,7 +828,7 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
                     {focusedAsset.high24h.toFixed(focusedAsset.decimals)}
                   </span>
                 </div>
-                <div className="h-1.5 w-full bg-slate-950 border border-slate-800 rounded-full overflow-hidden">
+                <div className="h-1.5 w-full bg-slate-950 border border-slate-800 rounded-xs overflow-hidden">
                   <div
                     className={`h-full ${
                       focusedAsset.change24h >= 0 ? 'bg-emerald-500' : 'bg-rose-500'

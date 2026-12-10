@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="atlasBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#040814"/>
+      <stop offset="55%" stop-color="#071225"/>
+      <stop offset="100%" stop-color="#06212e"/>
+    </linearGradient>
+    <linearGradient id="atlasPrism" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#67e8f9"/>
+      <stop offset="55%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#atlasBg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="80" fill="none" stroke="rgba(34,211,238,0.28)" stroke-width="4"/>
+  <path d="M256 96 L400 396 L336 396 L300 318 L212 318 L176 396 L112 396 Z M256 178 L228 268 L284 268 Z" fill="url(#atlasPrism)" fill-rule="evenodd"/>
+  <rect x="194" y="346" width="124" height="12" rx="6" fill="#2dd4bf" opacity="0.85"/>
+</svg>

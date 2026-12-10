@@ -69,3 +69,37 @@ export async function safeParseJson<
     } as unknown as T;
   }
 }
+
+/**
+ * Safely closes a WebSocket without triggering Chromium's
+ * "WebSocket is closed before the connection is established." console error.
+ */
+export function closeWebSocketSafely(
+  ws: WebSocket | null | undefined,
+  onOpenBeforeClose?: (socket: WebSocket) => void
+): void {
+  if (!ws) return;
+  if (ws.readyState === WebSocket.CONNECTING) {
+    ws.onmessage = null;
+    ws.onclose = null;
+    ws.onerror = () => {};
+    ws.onopen = () => {
+      try {
+        onOpenBeforeClose?.(ws);
+      } catch {
+        // Ignore cleanup send errors
+      }
+      ws.close();
+    };
+    return;
+  }
+  if (ws.readyState === WebSocket.OPEN) {
+    try {
+      onOpenBeforeClose?.(ws);
+    } catch {
+      // Ignore cleanup send errors
+    }
+    ws.close();
+  }
+}
+

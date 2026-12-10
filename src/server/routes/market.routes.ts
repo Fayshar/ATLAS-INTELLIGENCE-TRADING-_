@@ -165,6 +165,96 @@ export function registerMarketRoutes(app: express.Express, runtime: AtlasRuntime
     });
   });
 
+  app.get('/api/market/data-plane-status', async (_req, res) => {
+    const baseUrl = (process.env.FASTAPI_BASE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+    const hasExplicitFastApi = Boolean(process.env.FASTAPI_BASE_URL && process.env.FASTAPI_BASE_URL.trim());
+    const isCloudStandalone =
+      (Boolean(process.env.K_SERVICE) || process.env.ATLAS_CLOUD_STANDALONE === 'true') &&
+      !hasExplicitFastApi;
+
+    let sidecar: Record<string, unknown> | null = null;
+    let sidecarReachable = false;
+    let sidecarError: string | null = isCloudStandalone
+      ? 'Running in Node standalone cloud mode (FASTAPI_BASE_URL not configured)'
+      : null;
+
+    if (!isCloudStandalone) {
+      try {
+        const dpRes = await fetch(`${baseUrl}/api/data-plane/health`, {
+          signal: AbortSignal.timeout(1200),
+        });
+        const body = (await dpRes.json()) as Record<string, unknown>;
+        sidecarReachable = dpRes.ok;
+        sidecar = body;
+      } catch (err: unknown) {
+        sidecarError = err instanceof Error ? err.message : 'Data plane sidecar unreachable';
+      }
+    }
+
+    const stats = computeAggregateIngestionStats(runtime);
+    return res.json({
+      success: true,
+      sidecarReachable,
+      sidecarStatus: sidecar?.status ?? (sidecarReachable ? 'ok' : 'standalone_node'),
+      sidecarError,
+      redisStreams: sidecar?.streams ?? null,
+      watermarksCount: typeof sidecar?.watermarksCount === 'number' ? sidecar.watermarksCount : 0,
+      nodeIngestion: {
+        totalTicksNormalized: runtime.marketInfraState.totalTicksNormalized,
+        totalTicksQuarantined: runtime.marketInfraState.totalTicksQuarantined,
+        ringBufferSize: runtime.marketInfraState.tickRingBuffer.length,
+        lastExternalPollIso: runtime.marketInfraState.externalSyncStats.lastPollIso,
+        stats,
+      },
+      checkedAtIso: new Date().toISOString(),
+    });
+  });
+
+  app.post(
+    '/api/market/data-plane-poll',
+    runtime.requirePermission('MARKET_QUALITY_CONFIG') as express.RequestHandler,
+    asyncRoute<AuthedRequest>(async (req, res) => {
+      const baseUrl = (process.env.FASTAPI_BASE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+      const hasExplicitFastApi = Boolean(process.env.FASTAPI_BASE_URL && process.env.FASTAPI_BASE_URL.trim());
+      const isCloudStandalone =
+        (Boolean(process.env.K_SERVICE) || process.env.ATLAS_CLOUD_STANDALONE === 'true') &&
+        !hasExplicitFastApi;
+
+      let sidecarPoll: Record<string, unknown> | null = null;
+      if (!isCloudStandalone) {
+        try {
+          const r = await fetch(`${baseUrl}/api/data-plane/poll-external`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ timeout_sec: 4.0, publish_redis: true, persist_db: true }),
+            signal: AbortSignal.timeout(5500),
+          });
+          if (r.ok) {
+            sidecarPoll = (await r.json()) as Record<string, unknown>;
+          }
+        } catch {
+          // Graceful fallback to Node live market poller below
+        }
+      }
+
+      const nodeSync = await syncExternalMarketsOnce(runtime);
+      const principal = req.principal!;
+      const auditRecord = runtime.appendServerAudit({
+        actor: `${principal.role} (${principal.email})`,
+        action: 'DATA_PLANE_POLL_SYNC',
+        details: `Node live sync=${nodeSync.liveCount} · FastAPI sidecar=${sidecarPoll ? 'SYNCED' : 'STANDALONE_SKIPPED'}`,
+        plane: 'P5_DATA_PLANE',
+      });
+      return res.json({
+        success: true,
+        nodeSync,
+        sidecarPoll,
+        stats: computeAggregateIngestionStats(runtime),
+        auditRecord,
+      });
+    })
+  );
+
   app.post(
     '/api/market/feeds/:feedId/action',
     runtime.requireAuth as express.RequestHandler,

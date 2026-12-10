@@ -1789,8 +1789,13 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
             ...configuredMacroEvents.map((ev) => buildEventRiskWindowFromMacroEvent(ev)),
           ];
 
+    const livePaperState = syncPaperRiskToSystemState();
+
     return evaluateRiskAuthorizationPipeline({
       ...input,
+      openPositions: input.openPositions ?? livePaperState.positions,
+      maxFactorClusterPct: input.maxFactorClusterPct ?? 55,
+      maxDrawdownPct: input.maxDrawdownPct ?? 4.5,
       mcdeEnvelope: resolvedMcdeEnvelope,
       activeEventWindows: combinedEventWindows,
       liveTradingEnabled:

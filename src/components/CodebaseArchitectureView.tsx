@@ -207,7 +207,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
   liveRoadmapProgress = null,
   onOpenInvestigation,
 }) => {
-  const { sessionVersion } = useAuth();
+  const { sessionVersion, isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState<RepoGovernanceTab>('OVERVIEW');
   const [specSubview, setSpecSubview] = useState<'ROADMAP' | 'RG_2_0' | 'EADI' | 'GEMINI_ARCH_001' | 'PPAIE_V1'>('ROADMAP');
 
@@ -313,6 +313,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
   }, []);
 
   const loadOutbox = useCallback(async () => {
+    if (!isAuthenticated) return;
     try {
       const res = await authorizedFetch('/api/risk/authorizations');
       if (!res.ok) return;
@@ -323,9 +324,10 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
     } catch {
       // Unauthenticated or offline
     }
-  }, []);
+  }, [isAuthenticated]);
 
   const loadLiveRoadmap = useCallback(async () => {
+    if (!isAuthenticated) return;
     try {
       const res = await authorizedFetch('/api/cloud/autonomy/overview');
       if (!res.ok) return;
@@ -339,7 +341,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
     } catch {
       // Unauthenticated
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     void loadBlueprint();

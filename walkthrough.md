@@ -1,7 +1,7 @@
 # Security Summary
 
-**Reviewed Files**: 14
-**Issues Resolved**: 4
+**Reviewed Files**: 22
+**Issues Resolved**: 8
 
 ### Issues Resolved
 | Area | File | Line | What Was Happening | Impact | Status | How It Was Fixed |
@@ -10,14 +10,19 @@
 | Cross-Site Mutation Protection | `src/lib/serverAuth.ts` | 523 | Cookie-authenticated write requests needed explicit origin and header validation to prevent forged cross-site state changes. | High | Fixed | Added `isCookieMutationCsrfSafe` validation requiring matching `Origin`/`Host` or explicit custom `X-Requested-With` header on cookie-backed `POST`, `PUT`, `PATCH`, and `DELETE` requests (`403 CSRF_VALIDATION_FAILED`). |
 | Firestore Subcollection List Query | `firestore.rules` | 406 | `copilot_proposals` list rules evaluated `resource.data.ownerId`, causing valid owner-scoped queries without redundant `where` clauses to fail with `PERMISSION_DENIED`. | Medium | Fixed | Aligned `/users/{userId}/copilot_proposals` `allow list` to `isValidId(userId) && (isOwner(userId) || isBootstrappedAdmin())`, validated via rules linter, and deployed. |
 | L1 Co-Pilot Limit Entry & Bounds | `src/server/services/l1CopilotService.ts` | 693 | Operator `limitPrice` overrides were not supported end-to-end and a dead conditional always selected `CONFIRMATION_LTF`; bounds needed enforcement against the overridden price. | Medium | Fixed | Added validated `limitPrice` override support, fixed entry mode propagation, and enforced directional BUY/SELL stop, take-profit, ATR distance (`>= 1.2x`), and friction (`<= 10%`) checks before order execution. |
+| IP Auth Rate-Limit Header Spoofing | `src/lib/serverAuth.ts` | 450 | `checkIpAuthRateLimit` trusted arbitrary `X-Forwarded-For` header values supplied by clients and `express` lacked `trust proxy` configuration, letting attackers rotate the header to evade brute-force throttling. | High | Fixed | Enabled `app.set('trust proxy', 1)` in `src/server/app.ts` and updated `checkIpAuthRateLimit` to read `req.ip || req.socket?.remoteAddress || 'unknown'` derived from trusted hop resolution. |
+| Separation-of-Duties Identity Binding | `src/lib/serverAuth.ts` | 1360 | Promotion endpoints read `requesterUid` directly from request bodies, allowing a non-OWNER actor to supply a fictitious ID alongside their own identity during dual-control evaluation. | High | Fixed | Added `resolvePromotionRequester` across Cloud Autonomy and Phase 3 promotion routes to lock matching identity claims to `principal.uid` and map registered user emails to canonical stored UIDs. |
+| Runbook Verification Gate & CORS Preflight | `src/server/services/productionService.ts` | 1091 | `POST /phase3/runbooks/:runbookId/verify` recorded `passed: true` without verifying prerequisites, while CORS preflight omitted `X-Requested-With` needed by SPA CSRF headers. | Medium | Fixed | Replaced blind pass-through with `verifyOperationalRunbookWithChecks` returning HTTP `422 RUNBOOK_CHECK_FAILED` if drills/health fail, and added `X-Requested-With` to `Access-Control-Allow-Headers` in `apiRateLimiter.ts`. |
+| Unbounded Force-Scan Disk I/O | `src/server/services/repositoryAuditService.ts` | 150 | Repeated `forceRefresh=true` requests on workspace scan routes could trigger repeated recursive directory walks. | Low | Fixed | Added a 1500ms cooldown reuse window in `getWorkspaceScan` while preserving live refresh behavior. |
 
 ### Safeguards Verified
 | Area | File | How It's Protected |
 |---|---|---|
 | Live Trading Safety Lock | `src/lib/adapters/BaseBrokerExchangeAdapter.ts` | Blocks any external submission when `ATLAS_LIVE_TRADING_ENABLED !== 'true'`, confining execution to Paper and Sandbox venues. |
-| Broker Credential Isolation | `src/lib/brokerConfigManager.ts` | Encrypts stored sandbox API credentials with AES-256-GCM at rest and redacts secrets (`hasApiKey`/`hasApiSecret`) in all API responses and UI payloads. |
+| Broker Credential Isolation | `src/lib/brokerConfigUtility.ts` | Encrypts stored sandbox API credentials with AES-256-GCM at rest and redacts secrets (`hasApiKey`/`hasApiSecret`) in all API responses and UI payloads. |
 | Timeout Fail-Closed State | `src/lib/adapters/BaseBrokerExchangeAdapter.ts` | Maps ambiguous transport timeouts to `UNKNOWN` state with `blindRetryAllowed: false`, forcing reconciliation instead of duplicate order dispatch. |
 | Cryptographic L1 Sign-Off | `src/server/services/l1CopilotService.ts` | Mints single-use ECDSA P-256 risk grants bound to symbol, side, quantity, and account before matching an approved L1 proposal in the paper engine. |
+| Autonomous Cash Boundary | `src/server/services/autopilotService.ts` | Restricts autonomous execution strictly to bounded paper decisions while external broker cash deposits and withdrawals remain human-only. |
 
 ---
 
@@ -41,7 +46,7 @@ Authentication responses now set a backend-signed `HttpOnly` cookie (`atlas_sess
 |---|---|---|
 | 1 | User signs in at `/api/auth/login`; server calls `issueSessionCookie` (`src/lib/serverAuth.ts`) and browser stores no token in `localStorage` (`src/lib/apiClient.ts:5`). | Script-accessible storage remains empty |
 | 2 | A forged cross-site `POST` with `atlas_session` cookie and `Origin: https://evil.example` arrives without custom headers. | Enters `requireAuth` middleware |
-| 3 | `requireAuth` checks `!hasExplicitBearerHeader(req) && !isCookieMutationCsrfSafe(req)` at `src/lib/serverAuth.ts:730`. | Rejects with HTTP `403 CSRF_VALIDATION_FAILED` |
+| 3 | `requireAuth` checks `!hasExplicitBearerHeader(req) && !isCookieMutationCsrfSafe(req)` at `src/lib/serverAuth.ts:727`. | Rejects with HTTP `403 CSRF_VALIDATION_FAILED` |
 
 #### Conclusion
 **Fix Verified** - Client scripts cannot harvest persistent tokens from storage, and cross-site cookie mutations without verified origin headers are rejected server-side.
@@ -70,3 +75,28 @@ The L1 Co-Pilot decision handler recalculates directional bounds, ATR stop dista
 
 #### Conclusion
 **Fix Verified** - Operator overrides cannot bypass structural risk guardrails, and unapproved live broker orders remain strictly locked.
+
+---
+
+### 3. Preventing Rate-Limit Bypass, Self-Approval Spoofing & Unchecked Runbooks
+
+#### Summary
+| Field | Value |
+|---|---|
+| Issue Type | Trusted IP Resolution, Separation-of-Duties Binding & Runbook Gate Enforcement |
+| Impact | High |
+| Affected File | `src/lib/serverAuth.ts`, `src/server/app.ts`, `src/server/services/productionService.ts` |
+| Test Scenario | Rotate spoofed `X-Forwarded-For` headers past auth throttles, submit a spoofed `requesterUid` during promotion, and verify runbook `RB-01` prior to passing Chaos drills. |
+
+#### How It Was Fixed
+`app.set('trust proxy', 1)` pairs with `checkIpAuthRateLimit` reading `req.ip` so unverified header values cannot bypass per-IP auth limits. `resolvePromotionRequester` canonically binds requester identities on promotion routes, and `verifyOperationalRunbookWithChecks` executes live drill/health checks before persisting any runbook sign-off.
+
+#### Step-by-Step Trace
+| Step | What Happens in the Code | Outcome |
+|---|---|---|
+| 1 | Auth endpoint invokes `checkIpAuthRateLimit` using `req.ip` (`src/lib/serverAuth.ts:450`) behind `trust proxy = 1` (`src/server/app.ts`). | Spoofed `X-Forwarded-For` headers do not reset request counters |
+| 2 | Promotion route invokes `resolvePromotionRequester` (`src/lib/serverAuth.ts:1360`) before `evaluateEarnedAutonomyPromotion`. | Matching operator identity binds to `principal.uid` and blocks self-approval bypass |
+| 3 | `POST /api/production/phase3/runbooks/RB-01_KILL_SWITCH_TRIGGER_RECOVERY/verify` calls `verifyOperationalRunbookWithChecks` (`src/server/services/productionService.ts:1091`). | Rejects with HTTP `422 RUNBOOK_CHECK_FAILED` until Chaos interlock passes |
+
+#### Conclusion
+**Fix Verified** - Verified by automated integration tests confirming rate-limit enforcement under header rotation, requester UID binding, and `422` runbook rejection prior to Chaos readiness.

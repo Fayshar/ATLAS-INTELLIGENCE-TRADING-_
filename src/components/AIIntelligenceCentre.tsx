@@ -30,6 +30,10 @@ import { CognitiveIntelligencePanel } from './CognitiveIntelligencePanel';
 import { ProvenanceBadge } from './ProvenanceBadge';
 import { MasterChartRegistry } from './charts/MasterChartRegistry';
 import { MicrostructureSuite } from './charts/MicrostructureSuite';
+import { useMccTelemetry } from '../hooks/useMccTelemetry';
+import { AaciNaturalLanguageBar } from './aaci/AaciNaturalLanguageBar';
+import { AaciWhatMattersNow } from './aaci/AaciWhatMattersNow';
+import { AaciAgentActivityPanel } from './aaci/AaciAgentActivityPanel';
 import {
   BrainCircuit,
   Cpu,
@@ -71,6 +75,7 @@ type IntelSubTab =
   | 'QUANT_CORE'
   | 'MICROSTRUCTURE'
   | 'MULTI_AGENT'
+  | 'SUPERVISORY_AACI'
   | 'GEMINI_RESEARCH'
   | 'COGNITIVE_LINEAGE'
   | 'MLOPS_REGISTRY';
@@ -108,7 +113,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
   recentTicks = [],
   subViewTrigger = null,
 }) => {
-  const { sessionVersion } = useAuth();
+  const { sessionVersion, isAuthenticated, openAuthModal } = useAuth();
   const [subTab, setSubTab] = useState<IntelSubTab>('DOCTRINE_DOSSIER');
 
   useEffect(() => {
@@ -122,6 +127,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
       key === 'QUANT_CORE' ||
       key === 'MICROSTRUCTURE' ||
       key === 'MULTI_AGENT' ||
+      key === 'SUPERVISORY_AACI' ||
       key === 'GEMINI_RESEARCH' ||
       key === 'COGNITIVE_LINEAGE' ||
       key === 'MLOPS_REGISTRY'
@@ -130,6 +136,12 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
     }
   }, [subViewTrigger]);
   const [timeframe, setTimeframe] = useState<'1M' | '5M' | '15M' | '1H' | '1D'>('15M');
+  const mccAaci = useMccTelemetry({
+    symbol: selectedAsset.symbol,
+    timeframe,
+    includeAaci: subTab === 'SUPERVISORY_AACI',
+    pollIntervalMs: subTab === 'SUPERVISORY_AACI' ? 4000 : 0,
+  });
   const [horizon, setHorizon] = useState<TradingHorizon>('INTRADAY');
   const [explanationLevel, setExplanationLevel] = useState<ExplanationLevel>('PROFESSIONAL');
   const [simulateMissingEvidence, setSimulateMissingEvidence] = useState<boolean>(false);
@@ -357,6 +369,10 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
   };
 
   const loadAiStatus = async (isCancelled?: () => boolean) => {
+    if (!isAuthenticated) {
+      setAiVerifyStatus(null);
+      return;
+    }
     try {
       const res = await authorizedFetch('/api/gemini/status');
       if (isCancelled?.()) return;
@@ -693,6 +709,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                 { id: 'QUANT_CORE', label: 'Quant & Regime Core' },
                 { id: 'MICROSTRUCTURE', label: 'Microstructure & Correlations' },
                 { id: 'MULTI_AGENT', label: 'Multi-Agent AI Desk' },
+                { id: 'SUPERVISORY_AACI', label: 'AACI Supervisory' },
                 { id: 'GEMINI_RESEARCH', label: 'Gemini Research Gateway' },
                 { id: 'COGNITIVE_LINEAGE', label: 'Cognitive Calibration & KG' },
                 { id: 'MLOPS_REGISTRY', label: 'Model Registry & MLOps' },
@@ -2759,6 +2776,44 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {subTab === 'SUPERVISORY_AACI' && (
+        <div className="space-y-4">
+          <AaciNaturalLanguageBar
+            isAuthenticated={isAuthenticated}
+            onOpenAuth={() => openAuthModal('SIGN_IN')}
+            onSubmitQuery={mccAaci.handleAaciQuery}
+            onApproveCommand={mccAaci.handleAaciApproveCommand}
+            onRejectCommand={mccAaci.handleAaciRejectCommand}
+            onSubmitFeedback={(t, id, v) => mccAaci.handleAaciFeedback(t, id, v)}
+            busy={mccAaci.nlBusy}
+            lastResponse={mccAaci.nlLastResponse}
+          />
+          <AaciWhatMattersNow
+            isAuthenticated={isAuthenticated}
+            density={mccAaci.effectiveDensity}
+            situations={mccAaci.aaciStatus?.situations ?? []}
+            alerts={mccAaci.aaciStatus?.predictiveAlerts ?? []}
+            recommendations={mccAaci.aaciStatus?.recommendations ?? []}
+            onRecommendationDecision={mccAaci.handleAaciRecommendationDecision}
+            onAlertFeedback={(id, v) => mccAaci.handleAaciFeedback('ALERT', id, v)}
+            onOpenAuth={() => openAuthModal('SIGN_IN')}
+          />
+          <AaciAgentActivityPanel
+            isAuthenticated={isAuthenticated}
+            density={mccAaci.effectiveDensity}
+            agents={mccAaci.aaciStatus?.agents ?? []}
+            agentTasks={mccAaci.aaciStatus?.agentTasks ?? []}
+            commands={mccAaci.aaciStatus?.commands ?? []}
+            feedbackMetrics={mccAaci.aaciStatus?.feedbackMetrics ?? null}
+            componentRegistry={mccAaci.aaciStatus?.componentRegistry ?? []}
+            onRunAgentTask={mccAaci.handleAaciRunAgentTask}
+            onApproveCommand={mccAaci.handleAaciApproveCommand}
+            onRejectCommand={mccAaci.handleAaciRejectCommand}
+            onReconcileCommand={mccAaci.handleAaciReconcileCommand}
+          />
         </div>
       )}
     </div>

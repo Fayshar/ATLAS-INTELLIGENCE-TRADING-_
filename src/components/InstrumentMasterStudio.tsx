@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { CanonicalInstrument } from '../types/atlas';
 import { CANONICAL_INSTRUMENTS } from '../data/mockInstrumentData';
 import { authorizedFetch, safeParseJson } from '../lib/apiClient';
@@ -20,6 +20,7 @@ import {
   Power,
   AlertTriangle,
   HardDrive,
+  Server,
 } from 'lucide-react';
 
 interface InstrumentMasterStudioProps {
@@ -158,6 +159,99 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
   // Quality Gate Test Harness State
   const [ingestFeedback, setIngestFeedback] = useState<string | null>(null);
   const [busyFeedId, setBusyFeedId] = useState<string | null>(null);
+
+  // Python Data Plane Sidecar Telemetry State
+  const [sidecarStatus, setSidecarStatus] = useState<{
+    status: string;
+    sidecarUrl?: string;
+    sidecarReachable?: boolean;
+    error?: string | null;
+    sidecarHealth?: {
+      status?: string;
+      service?: string;
+      redis_connected?: boolean;
+      db_connected?: boolean;
+      stream_length?: number;
+      active_adapters?: string[];
+    } | null;
+    nodeRingBuffer?: {
+      totalTicksNormalized?: number;
+      totalTicksQuarantined?: number;
+      connectedVenues?: number;
+      totalVenues?: number;
+    };
+  } | null>(null);
+  const [sidecarLoading, setSidecarLoading] = useState<boolean>(false);
+  const [sidecarPolling, setSidecarPolling] = useState<boolean>(false);
+  const [sidecarFeedback, setSidecarFeedback] = useState<string | null>(null);
+
+  const loadDataPlaneStatus = useCallback(async () => {
+    setSidecarLoading(true);
+    try {
+      const res = await fetch('/api/market/data-plane-status');
+      const data = await safeParseJson<{
+        status?: string;
+        sidecarUrl?: string;
+        sidecarReachable?: boolean;
+        error?: string | null;
+        sidecarHealth?: {
+          status?: string;
+          service?: string;
+          redis_connected?: boolean;
+          db_connected?: boolean;
+          stream_length?: number;
+          active_adapters?: string[];
+        } | null;
+        nodeRingBuffer?: {
+          totalTicksNormalized?: number;
+          totalTicksQuarantined?: number;
+          connectedVenues?: number;
+          totalVenues?: number;
+        };
+      }>(res);
+      if (res.ok && data) {
+        setSidecarStatus({
+          ...data,
+          status: data.status ?? (data.sidecarReachable ? 'ONLINE' : 'OFFLINE'),
+        });
+      }
+    } catch {
+      // Ignore transient network errors
+    } finally {
+      setSidecarLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeSubTab === 'FEEDS_QUALITY') {
+      void loadDataPlaneStatus();
+    }
+  }, [activeSubTab, loadDataPlaneStatus]);
+
+  const handlePollSidecarExternal = async () => {
+    setSidecarPolling(true);
+    setSidecarFeedback(null);
+    try {
+      const res = await authorizedFetch('/api/market/data-plane-poll', {
+        method: 'POST',
+      });
+      const data = await safeParseJson(res);
+      if (!res.ok || !data.success) {
+        setSidecarFeedback(
+          data.reason || data.error || 'Data-plane external poll skipped (sidecar offline or unauthenticated).'
+        );
+      } else {
+        setSidecarFeedback(
+          `External poll completed via ${sidecarStatus?.sidecarUrl || 'data-plane sidecar'}.`
+        );
+        await loadDataPlaneStatus();
+      }
+    } catch (err) {
+      setSidecarFeedback(err instanceof Error ? err.message : 'External poll request failed.');
+    } finally {
+      setSidecarPolling(false);
+    }
+  };
 
   const assetClasses = ['ALL', 'CRYPTO', 'FOREX', 'EQUITY', 'PREDICTION', 'INDEX', 'COMMODITY'];
 
@@ -596,6 +690,79 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
               </div>
               <div className="text-[11px] text-slate-500">USD Point-in-Time Ledger</div>
             </div>
+          </div>
+
+          {/* Python FastAPI & Redis Streams Sidecar Integration Bar */}
+          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-2.5 text-xs font-mono">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <Server
+                  className={`w-4 h-4 shrink-0 ${
+                    sidecarStatus?.sidecarReachable ? 'text-emerald-400' : 'text-amber-300'
+                  }`}
+                />
+                <span className="font-bold text-slate-100">
+                  Python FastAPI Data-Plane Sidecar &amp; Redis Streams
+                </span>
+                <span
+                  className={
+                    sidecarStatus?.sidecarReachable
+                      ? 'text-emerald-400 font-semibold'
+                      : 'text-amber-300 font-semibold'
+                  }
+                >
+                  {sidecarStatus?.sidecarReachable
+                    ? `ONLINE (${sidecarStatus.sidecarHealth?.status ?? 'NOMINAL'})`
+                    : 'SIDECAR OFFLINE · NODE RING BUFFER ACTIVE'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={sidecarLoading}
+                  onClick={() => void loadDataPlaneStatus()}
+                  className="px-2.5 py-1 rounded bg-slate-950 border border-slate-700 hover:border-cyan-500 text-slate-200 text-[11px] flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3 h-3 ${sidecarLoading ? 'animate-spin' : ''}`} />
+                  <span>Probe Sidecar</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={sidecarPolling}
+                  onClick={() => void handlePollSidecarExternal()}
+                  className="px-2.5 py-1 rounded bg-cyan-950/60 border border-cyan-700 hover:bg-cyan-900/50 text-cyan-200 text-[11px] whitespace-nowrap shrink-0 disabled:opacity-50"
+                >
+                  {sidecarPolling ? 'Polling...' : 'Poll External Feeds'}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-400 tabular-nums">
+              <span>Endpoint: {sidecarStatus?.sidecarUrl ?? 'http://127.0.0.1:8001'}</span>
+              <span>
+                Redis Stream:{' '}
+                {sidecarStatus?.sidecarHealth?.redis_connected
+                  ? `Connected (${sidecarStatus.sidecarHealth.stream_length ?? 0} entries)`
+                  : 'Standby'}
+              </span>
+              <span>
+                TimescaleDB:{' '}
+                {sidecarStatus?.sidecarHealth?.db_connected ? 'Connected' : 'Node In-Memory Ledger'}
+              </span>
+              {sidecarStatus?.sidecarHealth?.active_adapters && (
+                <span>Adapters: {sidecarStatus.sidecarHealth.active_adapters.join(', ')}</span>
+              )}
+              {!sidecarStatus?.sidecarReachable && sidecarStatus?.error && (
+                <span className="text-slate-500">Probe: {sidecarStatus.error}</span>
+              )}
+            </div>
+
+            {sidecarFeedback && (
+              <div className="text-[11px] text-cyan-300 bg-slate-950 border border-slate-800 rounded px-3 py-1.5">
+                {sidecarFeedback}
+              </div>
+            )}
           </div>
 
           {/* Venue Connectors Table */}

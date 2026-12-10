@@ -17,16 +17,21 @@ import type {
   InvestigationRequest,
 } from '../domain/architectureGovernanceContracts';
 import { safeParseJson } from '../lib/apiClient';
+import { useOptionalAuth } from '../contexts/AuthContext';
+import { useMccTelemetry } from '../hooks/useMccTelemetry';
+import { MccEventFeedPanel } from './mcc/MccEventFeedPanel';
 import type { DeskTab } from '../types/atlas';
 
 interface SharedAuditWorkspaceProps {
   onNavigateTab: (tab: DeskTab) => void;
   onOpenInvestigation?: (subject: InvestigationRequest) => void;
+  subViewTrigger?: { key?: string; ts: number } | null;
 }
 
 export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
   onNavigateTab,
   onOpenInvestigation,
+  subViewTrigger = null,
 }) => {
   const [report, setReport] = useState<FullRepositoryAuditReport | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -34,9 +39,37 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [evidenceFilter, setEvidenceFilter] = useState<EvidenceClassification | 'ALL'>('ALL');
   const [stateFilter, setStateFilter] = useState<ImplementationState | 'ALL'>('ALL');
+  const auth = useOptionalAuth();
   const [activeSubView, setActiveSubView] = useState<
-    'MATRIX' | 'ENTITIES' | 'IMPORT_RULES' | 'ADRS_RUNBOOKS' | 'FORENSIC_REGISTER'
+    'MATRIX' | 'ENTITIES' | 'IMPORT_RULES' | 'ADRS_RUNBOOKS' | 'FORENSIC_REGISTER' | 'EVENT_CHAIN'
   >('MATRIX');
+  const [eventFilters, setEventFilters] = useState({
+    domain: 'ALL',
+    severity: 'ALL',
+    outcome: 'ALL',
+    operatingMode: 'ALL',
+    search: '',
+  });
+  const mcc = useMccTelemetry({
+    symbol: 'BTC/USD',
+    timeframe: '15M',
+    eventFilters,
+    pollIntervalMs: activeSubView === 'EVENT_CHAIN' ? 4000 : 0,
+  });
+
+  useEffect(() => {
+    const k = subViewTrigger?.key;
+    if (
+      k === 'MATRIX' ||
+      k === 'ENTITIES' ||
+      k === 'IMPORT_RULES' ||
+      k === 'ADRS_RUNBOOKS' ||
+      k === 'FORENSIC_REGISTER' ||
+      k === 'EVENT_CHAIN'
+    ) {
+      setActiveSubView(k);
+    }
+  }, [subViewTrigger]);
 
   const fetchFullAudit = useCallback(async (refresh = false) => {
     setLoading(true);
@@ -241,6 +274,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
           <div className="flex items-center gap-2 border-b border-slate-800 pb-2 overflow-x-auto text-xs font-mono">
             {[
               { id: 'MATRIX', label: `Audit Matrix (${report.items.length})` },
+              { id: 'EVENT_CHAIN', label: 'Live Event Chain & Benchmarks' },
               { id: 'FORENSIC_REGISTER', label: `Forensic Register (${report.defectRegister?.length ?? 5}) & EADI-11` },
               { id: 'ENTITIES', label: `Entity Audit (${report.entityAudit.discoveredSourceCount}/${report.entityAudit.targetEntityCount})` },
               { id: 'IMPORT_RULES', label: `Import Rules (${report.importRulesSummary.verifiedCount}/10)` },
@@ -544,6 +578,21 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
                 </div>
               </div>
             </div>
+          )}
+          {activeSubView === 'EVENT_CHAIN' && (
+            <MccEventFeedPanel
+              isAuthenticated={auth?.isAuthenticated ?? false}
+              events={mcc.projection?.eventIntelligence?.events ?? []}
+              totalRetained={mcc.projection?.eventIntelligence?.totalRetained ?? 0}
+              filteredCount={mcc.projection?.eventIntelligence?.filteredCount ?? 0}
+              integrity={mcc.projection?.eventIntelligence?.integrity ?? null}
+              benchmarks={mcc.projection?.benchmarks ?? null}
+              readinessGates={mcc.projection?.readinessGates ?? []}
+              filters={eventFilters}
+              onFilterChange={(patch) => setEventFilters((prev) => ({ ...prev, ...patch }))}
+              onRunBenchmarkSweep={() => void mcc.handleRunBenchmarkSweep()}
+              benchmarkRunning={mcc.benchmarkRunning}
+            />
           )}
         </>
       )}

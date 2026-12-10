@@ -227,3 +227,99 @@ class ShadowPromotionProposal(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
     reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
+
+class MarketTickRecord(Base):
+    __tablename__ = "market_ticks"
+
+    timestamp_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    tick_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    venue_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    venue_symbol: Mapped[str] = mapped_column(String(48), nullable=False)
+    canonical_symbol: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    instrument_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    asset_class: Mapped[str] = mapped_column(String(32), nullable=False)
+    observed_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    received_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ingestion_skew_ms: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    sequence: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    scaled_price: Mapped[float] = mapped_column(Numeric(24, 8), nullable=False)
+    scaled_quantity: Mapped[float] = mapped_column(Numeric(24, 8), nullable=False)
+    notional_quote: Mapped[float] = mapped_column(Numeric(28, 6), nullable=False)
+    quote_currency: Mapped[str] = mapped_column(String(16), nullable=False, default="USD")
+    fx_conversion_rate: Mapped[float] = mapped_column(Numeric(18, 8), nullable=False, default=1.0)
+    price_usd: Mapped[float] = mapped_column(Numeric(24, 8), nullable=False)
+    notional_usd: Mapped[float] = mapped_column(Numeric(28, 6), nullable=False)
+    bid_usd: Mapped[float] = mapped_column(Numeric(24, 8), nullable=False)
+    ask_usd: Mapped[float] = mapped_column(Numeric(24, 8), nullable=False)
+    spread_bps: Mapped[float] = mapped_column(Numeric(12, 4), nullable=False, default=0.0)
+    trading_session: Mapped[str] = mapped_column(String(32), nullable=False)
+    calendar_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    calendar_status: Mapped[str] = mapped_column(String(32), nullable=False)
+    quality_score: Mapped[float] = mapped_column(Numeric(6, 4), nullable=False, default=1.0)
+    lifecycle_state: Mapped[str] = mapped_column(String(24), nullable=False, default="ACCEPTED")
+    metadata_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+
+    __table_args__ = (
+        Index("ix_market_ticks_symbol_time", "canonical_symbol", "timestamp_utc"),
+        Index("ix_market_ticks_venue_symbol_seq", "venue_id", "canonical_symbol", "sequence"),
+    )
+
+
+class MarketOhlcvBarRecord(Base):
+    __tablename__ = "market_ohlcv_bars"
+
+    bar_start_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    bar_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    venue_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    canonical_symbol: Mapped[str] = mapped_column(String(32), nullable=False)
+    asset_class: Mapped[str] = mapped_column(String(32), nullable=False)
+    timeframe: Mapped[str] = mapped_column(String(16), nullable=False)
+    bar_end_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    open_usd: Mapped[float] = mapped_column(Numeric(24, 8), nullable=False)
+    high_usd: Mapped[float] = mapped_column(Numeric(24, 8), nullable=False)
+    low_usd: Mapped[float] = mapped_column(Numeric(24, 8), nullable=False)
+    close_usd: Mapped[float] = mapped_column(Numeric(24, 8), nullable=False)
+    volume: Mapped[float] = mapped_column(Numeric(24, 8), nullable=False, default=0.0)
+    is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    session_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    feed_source: Mapped[str] = mapped_column(String(48), nullable=False)
+    quality_score: Mapped[float] = mapped_column(Numeric(6, 4), nullable=False, default=1.0)
+    lifecycle_state: Mapped[str] = mapped_column(String(24), nullable=False, default="CLOSED_VERIFIED")
+
+    __table_args__ = (
+        Index("ix_market_bars_symbol_tf_start", "canonical_symbol", "timeframe", "bar_start_utc"),
+    )
+
+
+class DataQualityEventRecord(Base):
+    __tablename__ = "data_quality_events"
+
+    occurred_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    event_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    venue_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    venue_symbol: Mapped[str] = mapped_column(String(48), nullable=False)
+    canonical_symbol: Mapped[str] = mapped_column(String(32), nullable=False)
+    rule_violated: Mapped[str] = mapped_column(String(32), nullable=False)
+    raw_price: Mapped[float] = mapped_column(Numeric(24, 8), nullable=False)
+    reference_price: Mapped[Optional[float]] = mapped_column(Numeric(24, 8), nullable=True)
+    severity: Mapped[str] = mapped_column(String(16), nullable=False)
+    action_taken: Mapped[str] = mapped_column(String(24), nullable=False)
+    details: Mapped[str] = mapped_column(Text, nullable=False)
+
+    __table_args__ = (
+        Index("ix_dq_events_rule_time", "rule_violated", "occurred_at_utc"),
+        Index("ix_dq_events_symbol_time", "canonical_symbol", "occurred_at_utc"),
+    )
+
+
+class IngestionWatermark(Base):
+    __tablename__ = "ingestion_watermarks"
+
+    venue_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    canonical_symbol: Mapped[str] = mapped_column(String(32), primary_key=True)
+    stream_kind: Mapped[str] = mapped_column(String(24), primary_key=True)
+    last_sequence: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    last_event_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+

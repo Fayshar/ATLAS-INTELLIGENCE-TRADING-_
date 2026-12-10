@@ -1,0 +1,28 @@
+# Cloud Scheduler Always-On Keepalive Job Manifest for ATLAS Cloud Run
+# Ensures the Cloud Run background autopilot loop stays continuously warm 24/7
+# with zero scale-to-zero restarts while browser clients are logged out or offline.
+#
+# Usage:
+#   gcloud scheduler jobs create http atlas-autonomy-keepalive \
+#     --schedule="*/5 * * * *" \
+#     --time-zone="Africa/Kampala" \
+#     --uri="https://YOUR_CLOUD_RUN_SERVICE_URL/api/cloud/autonomy/heartbeat" \
+#     --http-method=GET \
+#     --attempt-deadline=15s
+
+apiVersion: scheduler.cnrm.cloud.google.com/v1beta1
+kind: CloudSchedulerJob
+metadata:
+  name: atlas-autonomy-keepalive
+spec:
+  description: Periodic 5-minute keepalive probe hitting ATLAS lightweight autonomy heartbeat
+  schedule: "*/5 * * * *"
+  timeZone: "Africa/Kampala"
+  attemptDeadline: 15s
+  httpTarget:
+    uri: "https://atlas-autonomous-intelligence.run.app/api/cloud/autonomy/heartbeat"
+    httpMethod: GET
+  retryConfig:
+    retryCount: 2
+    minBackoffDuration: 5s
+    maxBackoffDuration: 30s

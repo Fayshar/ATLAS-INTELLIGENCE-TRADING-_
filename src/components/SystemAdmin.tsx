@@ -22,6 +22,11 @@ import {
   type MasModuleId,
 } from '../domain/masGovernance';
 import { Phase3ReadinessPanel } from './Phase3ReadinessPanel';
+import { ReadinessProgrammePanel } from './ReadinessProgrammePanel';
+import { DashboardEvolutionHubView } from './DashboardEvolutionHubView';
+import { INITIAL_ASSETS } from '../data/mockMarketData';
+import type { DashboardSpec } from '../domain/dashboardRegistry';
+import type { MarketAsset } from '../types/atlas';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -50,6 +55,10 @@ interface SystemAdminProps {
   sloTelemetry?: SloTelemetrySnapshot | null;
   onRunProductionSuite?: () => Promise<void>;
   onRefreshReadiness?: () => Promise<void>;
+  assets?: MarketAsset[];
+  selectedAsset?: MarketAsset;
+  onSelectDashboard?: (spec: DashboardSpec) => void;
+  subViewTrigger?: { key?: string; ts: number } | null;
 }
 
 interface ManagedUserRow {
@@ -62,13 +71,43 @@ interface ManagedUserRow {
   lastLoginIso: string | null;
 }
 
-type ConsoleSectionTab = 'GOVERNANCE' | 'READINESS' | 'ACCESS_FLAGS' | 'AUDIT_SAGA';
+interface GatewayRoutePolicyRow {
+  routeKey: string;
+  upstream: 'FASTAPI_LOCAL' | 'CONTROL_PLANE';
+  upstreamPath: string;
+  allowedMethods: string[];
+  requiredPermission: string;
+  requiresStepUpMfa: boolean;
+  description: string;
+}
+
+interface GatewayStatusPayload {
+  gatewayMode: string;
+  fastApiSidecarReachable: boolean;
+  liveOrderSubmissionEnabled: boolean;
+  securityControls: Record<string, string>;
+  metrics: {
+    authorizedDispatches: number;
+    deniedRbacCount: number;
+    deniedMfaCount: number;
+    blockedUnsafeRouteCount: number;
+  };
+  routes: GatewayRoutePolicyRow[];
+}
+
+type ConsoleSectionTab =
+  | 'GOVERNANCE'
+  | 'READINESS'
+  | 'ACCESS_FLAGS'
+  | 'AUDIT_SAGA'
+  | 'CAPABILITY_REGISTRY';
 
 const CONSOLE_TABS: Array<{ id: ConsoleSectionTab; label: string }> = [
   { id: 'GOVERNANCE', label: 'Autonomy & MAS' },
   { id: 'READINESS', label: 'Validation & Readiness' },
   { id: 'ACCESS_FLAGS', label: 'Identity & Flags' },
   { id: 'AUDIT_SAGA', label: 'Audit & Saga Trail' },
+  { id: 'CAPABILITY_REGISTRY', label: 'Capability Registry' },
 ];
 
 export const SystemAdmin: React.FC<SystemAdminProps> = ({
@@ -81,10 +120,28 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
   sloTelemetry,
   onRunProductionSuite,
   onRefreshReadiness,
+  assets = INITIAL_ASSETS,
+  selectedAsset,
+  onSelectDashboard,
+  subViewTrigger = null,
 }) => {
   const { user, operatorRole, roleLabel, mfaEnabled, authProvider, openAuthModal, refreshSession } =
     useAuth();
   const [activeSection, setActiveSection] = useState<ConsoleSectionTab>('GOVERNANCE');
+
+  useEffect(() => {
+    const key = subViewTrigger?.key;
+    if (
+      key === 'GOVERNANCE' ||
+      key === 'READINESS' ||
+      key === 'ACCESS_FLAGS' ||
+      key === 'AUDIT_SAGA' ||
+      key === 'CAPABILITY_REGISTRY'
+    ) {
+      setActiveSection(key);
+    }
+  }, [subViewTrigger]);
+  const [phase3RefreshSeq, setPhase3RefreshSeq] = useState(0);
   const [runningSuite, setRunningSuite] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [localFlags, setLocalFlags] = useState<FeatureFlagsMap>(DEFAULT_FEATURE_FLAGS);
@@ -102,6 +159,8 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
   const [actionModule, setActionModule] = useState<MasModuleId>('GOVERNANCE_POLICY');
   const [actionType, setActionType] = useState<AdminActionType>('POLICY_CHANGE');
   const [actionSummary, setActionSummary] = useState('');
+  const [gatewayStatus, setGatewayStatus] = useState<GatewayStatusPayload | null>(null);
+  const [gatewayLoading, setGatewayLoading] = useState(false);
 
   const featureFlags = controlledFlags ?? localFlags;
 
@@ -149,9 +208,42 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
     }
   };
 
+  const loadGatewayStatus = async () => {
+    if (!user) {
+      setGatewayStatus(null);
+      return;
+    }
+    setGatewayLoading(true);
+    try {
+      const res = await authorizedFetch('/api/gateway/status');
+      if (!res.ok) return;
+      const data = await safeParseJson<{ success?: boolean } & Partial<GatewayStatusPayload>>(res);
+      if (data.success && Array.isArray(data.routes)) {
+        setGatewayStatus({
+          gatewayMode: data.gatewayMode ?? 'CLOUD_STANDALONE_CONTROL_PLANE',
+          fastApiSidecarReachable: Boolean(data.fastApiSidecarReachable),
+          liveOrderSubmissionEnabled: Boolean(data.liveOrderSubmissionEnabled),
+          securityControls: data.securityControls ?? {},
+          metrics: data.metrics ?? {
+            authorizedDispatches: 0,
+            deniedRbacCount: 0,
+            deniedMfaCount: 0,
+            blockedUnsafeRouteCount: 0,
+          },
+          routes: data.routes,
+        });
+      }
+    } catch {
+      // Ignore transient network errors
+    } finally {
+      setGatewayLoading(false);
+    }
+  };
+
   useEffect(() => {
     void loadManagedUsers();
     void loadMasOverview();
+    void loadGatewayStatus();
   }, [isOwner, user?.uid]);
 
   const handleApplyAutonomy = async () => {
@@ -649,6 +741,15 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
       {/* SECTION 2: Production Validation & Phase 3 Readiness */}
       {activeSection === 'READINESS' && (
         <div className="space-y-6">
+          <ReadinessProgrammePanel
+            onProgrammeUpdated={() => {
+              setPhase3RefreshSeq((prev) => prev + 1);
+              if (onRefreshReadiness) {
+                void onRefreshReadiness();
+              }
+            }}
+          />
+
           <div className="p-5 bg-slate-900/50 border border-slate-800 rounded-lg space-y-5">
             <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-800 pb-4">
               <div>
@@ -859,7 +960,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
           </div>
 
           {/* Phase 3 — Production Readiness Gates A-F, KMS DR, Runbooks, Uganda Signoff & ADR */}
-          <Phase3ReadinessPanel />
+          <Phase3ReadinessPanel refreshSignal={phase3RefreshSeq} />
         </div>
       )}
 
@@ -1024,6 +1125,127 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                     <span className="text-slate-400">{r.scope}</span>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+
+          {/* FastAPI Control Plane Gateway & RBAC/MFA Matrix (12 cols) */}
+          <div className="lg:col-span-12 p-5 bg-slate-900/50 border border-slate-800 rounded-lg space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3 gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" />
+                <div>
+                  <h2 className="text-sm font-bold text-slate-100">
+                    FastAPI Control Plane Gateway &amp; RBAC/MFA Routing Matrix
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    Allowlisted reverse-proxy policy catalog, signed gateway assertions, and RFC 6238 TOTP step-up enforcement.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadGatewayStatus()}
+                disabled={!user || gatewayLoading}
+                className="px-3 py-1.5 min-h-[34px] text-xs font-medium rounded-md bg-slate-950 border border-slate-700 hover:border-cyan-500 text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${gatewayLoading ? 'animate-spin' : ''}`} />
+                <span>Refresh Gateway</span>
+              </button>
+            </div>
+
+            {!user ? (
+              <div className="py-6 text-center space-y-2 border border-slate-800/80 rounded-md bg-slate-950/40">
+                <p className="text-xs font-semibold text-slate-200">
+                  Sign in to inspect authenticated gateway policies and live route assertions
+                </p>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('SIGN_IN')}
+                  className="px-3.5 py-1.5 rounded-md bg-cyan-600 hover:bg-cyan-500 text-slate-950 text-xs font-semibold"
+                >
+                  Sign In
+                </button>
+              </div>
+            ) : !gatewayStatus ? (
+              <div className="py-6 text-center text-xs font-mono text-slate-400">
+                Loading control plane gateway routing policies...
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-800 border border-slate-800 rounded-md bg-slate-950/60 text-xs font-mono tabular-nums">
+                  <div className="p-3">
+                    <span className="text-[11px] text-slate-500 block font-sans">Gateway Mode</span>
+                    <span className="text-cyan-300 font-semibold">
+                      {gatewayStatus.fastApiSidecarReachable
+                        ? 'FastAPI Sidecar Active'
+                        : 'Cloud Control Plane'}
+                    </span>
+                  </div>
+                  <div className="p-3">
+                    <span className="text-[11px] text-slate-500 block font-sans">Allowlisted Routes</span>
+                    <span className="text-slate-100 font-bold">{gatewayStatus.routes.length}</span>
+                  </div>
+                  <div className="p-3">
+                    <span className="text-[11px] text-slate-500 block font-sans">Authorized Dispatches</span>
+                    <span className="text-emerald-400 font-bold">
+                      {gatewayStatus.metrics.authorizedDispatches}
+                    </span>
+                  </div>
+                  <div className="p-3">
+                    <span className="text-[11px] text-slate-500 block font-sans">RBAC / MFA Denials</span>
+                    <span className="text-amber-300 font-bold">
+                      {gatewayStatus.metrics.deniedRbacCount} / {gatewayStatus.metrics.deniedMfaCount}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px] font-mono">
+                  {Object.entries(gatewayStatus.securityControls).map(([k, v]) => (
+                    <div
+                      key={k}
+                      className="px-3 py-2 rounded-md border border-slate-800 bg-slate-950/50 space-y-0.5"
+                    >
+                      <div className="text-slate-500 uppercase tracking-wider">{k}</div>
+                      <div className="text-slate-200 font-sans">{v}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="overflow-x-auto border border-slate-800 rounded-md max-h-64 overflow-y-auto">
+                  <table className="w-full text-left text-xs font-mono">
+                    <thead className="sticky top-0 bg-slate-950 border-b border-slate-800 text-slate-400 font-sans">
+                      <tr>
+                        <th className="py-2 px-3 font-medium">Route Key</th>
+                        <th className="py-2 px-3 font-medium">Upstream</th>
+                        <th className="py-2 px-3 font-medium">Methods</th>
+                        <th className="py-2 px-3 font-medium">Required Permission</th>
+                        <th className="py-2 px-3 font-medium">Step-Up MFA</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/70">
+                      {gatewayStatus.routes.map((route) => (
+                        <tr key={route.routeKey} className="hover:bg-slate-900/70">
+                          <td className="py-2 px-3 text-cyan-300 font-semibold">{route.routeKey}</td>
+                          <td className="py-2 px-3 text-slate-400">{route.upstream}</td>
+                          <td className="py-2 px-3 text-slate-300">{route.allowedMethods.join(', ')}</td>
+                          <td className="py-2 px-3 text-emerald-300">{route.requiredPermission}</td>
+                          <td className="py-2 px-3">
+                            <span
+                              className={
+                                route.requiresStepUpMfa
+                                  ? 'text-amber-300 font-semibold'
+                                  : 'text-slate-500'
+                              }
+                            >
+                              {route.requiresStepUpMfa ? 'TOTP Required' : 'Session Auth'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </div>
@@ -1220,6 +1442,15 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
             )}
           </div>
         </div>
+      )}
+
+      {/* SECTION 5: Migrated Unified Capability & Telemetry Registry */}
+      {activeSection === 'CAPABILITY_REGISTRY' && (
+        <DashboardEvolutionHubView
+          assets={assets}
+          selectedAsset={selectedAsset ?? assets[0] ?? INITIAL_ASSETS[0]}
+          onSelectDashboard={onSelectDashboard ?? (() => {})}
+        />
       )}
     </div>
   );

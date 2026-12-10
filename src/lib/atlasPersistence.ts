@@ -869,3 +869,178 @@ export function subscribeToL1CopilotProposals(
   );
 }
 
+export interface PersistedAtlasNotification {
+  id: string;
+  category: 'TRADE' | 'INCIDENT' | 'RISK' | 'AI' | 'APP';
+  severity: 'CRITICAL' | 'WARNING' | 'INFO' | 'SUCCESS';
+  title: string;
+  message: string;
+  timestampIso: string;
+  read: boolean;
+  targetTab?: string;
+  symbol?: string;
+  incidentId?: string;
+  orderId?: string;
+}
+
+export interface PersistedNotificationPrefs {
+  browserPushEnabled: boolean;
+  audioChimeEnabled: boolean;
+  toastEnabled: boolean;
+  categories: {
+    TRADE: boolean;
+    INCIDENT: boolean;
+    RISK: boolean;
+    AI: boolean;
+    APP: boolean;
+  };
+}
+
+export function subscribeToNotifications(
+  userId: string,
+  onData: (items: PersistedAtlasNotification[]) => void
+): Unsubscribe {
+  const uid = sanitizeId(userId);
+  const path = `users/${uid}/notifications`;
+  const q = query(
+    collection(db, 'users', uid, 'notifications'),
+    orderBy('createdAt', 'desc'),
+    limit(50)
+  );
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const items: PersistedAtlasNotification[] = snapshot.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: String(data.id ?? d.id),
+          category: (data.category ?? 'APP') as PersistedAtlasNotification['category'],
+          severity: (data.severity ?? 'INFO') as PersistedAtlasNotification['severity'],
+          title: String(data.title ?? 'Notification'),
+          message: String(data.message ?? ''),
+          timestampIso: String(data.timestampIso ?? new Date().toISOString()),
+          read: Boolean(data.read),
+          targetTab: data.targetTab ? String(data.targetTab) : undefined,
+          symbol: data.symbol ? String(data.symbol) : undefined,
+          incidentId: data.incidentId ? String(data.incidentId) : undefined,
+          orderId: data.orderId ? String(data.orderId) : undefined,
+        };
+      });
+      onData(items);
+    },
+    (error) => {
+      logFirestoreListenerError(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export async function persistNotification(
+  userId: string,
+  item: PersistedAtlasNotification
+): Promise<void> {
+  const uid = sanitizeId(userId);
+  const notifId = sanitizeId(item.id);
+  const path = `users/${uid}/notifications/${notifId}`;
+
+  try {
+    const payload: Record<string, unknown> = {
+      id: notifId,
+      ownerId: uid,
+      category: item.category,
+      severity: item.severity,
+      title: truncateStr(item.title, 140),
+      message: truncateStr(item.message, 500),
+      read: Boolean(item.read),
+      timestampIso: truncateStr(item.timestampIso, 64),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    if (item.targetTab) payload.targetTab = truncateStr(item.targetTab, 48);
+    if (item.symbol) payload.symbol = truncateStr(item.symbol, 32);
+    if (item.incidentId) payload.incidentId = truncateStr(item.incidentId, 128);
+    if (item.orderId) payload.orderId = truncateStr(item.orderId, 128);
+
+    await setDoc(doc(db, 'users', uid, 'notifications', notifId), payload);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function markNotificationReadInFirestore(
+  userId: string,
+  notifId: string,
+  read: boolean
+): Promise<void> {
+  const uid = sanitizeId(userId);
+  const id = sanitizeId(notifId);
+  const path = `users/${uid}/notifications/${id}`;
+
+  try {
+    await updateDoc(doc(db, 'users', uid, 'notifications', id), {
+      read: Boolean(read),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export function subscribeToNotificationPrefs(
+  userId: string,
+  onData: (prefs: PersistedNotificationPrefs | null) => void
+): Unsubscribe {
+  const uid = sanitizeId(userId);
+  const path = `users/${uid}/notification_prefs/current`;
+  return onSnapshot(
+    doc(db, 'users', uid, 'notification_prefs', 'current'),
+    (snap) => {
+      if (!snap.exists()) {
+        onData(null);
+        return;
+      }
+      const data = snap.data();
+      onData({
+        browserPushEnabled: Boolean(data.browserPushEnabled),
+        audioChimeEnabled: Boolean(data.audioChimeEnabled),
+        toastEnabled: Boolean(data.toastEnabled),
+        categories: {
+          TRADE: data.catTrade !== false,
+          INCIDENT: data.catIncident !== false,
+          RISK: data.catRisk !== false,
+          AI: data.catAi !== false,
+          APP: data.catApp !== false,
+        },
+      });
+    },
+    (error) => {
+      logFirestoreListenerError(error, OperationType.GET, path);
+    }
+  );
+}
+
+export async function persistNotificationPrefs(
+  userId: string,
+  prefs: PersistedNotificationPrefs
+): Promise<void> {
+  const uid = sanitizeId(userId);
+  const path = `users/${uid}/notification_prefs/current`;
+  try {
+    await setDoc(doc(db, 'users', uid, 'notification_prefs', 'current'), {
+      ownerId: uid,
+      browserPushEnabled: Boolean(prefs.browserPushEnabled),
+      audioChimeEnabled: Boolean(prefs.audioChimeEnabled),
+      toastEnabled: Boolean(prefs.toastEnabled),
+      catTrade: Boolean(prefs.categories.TRADE),
+      catIncident: Boolean(prefs.categories.INCIDENT),
+      catRisk: Boolean(prefs.categories.RISK),
+      catAi: Boolean(prefs.categories.AI),
+      catApp: Boolean(prefs.categories.APP),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+

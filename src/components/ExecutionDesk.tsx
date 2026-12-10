@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { MarketAsset, Order } from '../types/atlas';
 import { authorizedFetch, safeParseJson } from '../lib/apiClient';
 import { persistL1CopilotProposal } from '../lib/atlasPersistence';
+import { formatSignedUsd, formatUsd } from '../lib/formatters';
 import { useAuth } from '../contexts/AuthContext';
 import {
   PaperFillRecord,
@@ -36,6 +37,7 @@ import {
   Clock,
   Database,
   GitBranch,
+  Bot,
 } from 'lucide-react';
 
 type ApprovedBrokerId =
@@ -116,6 +118,7 @@ interface ExecutionDeskProps {
   onNavigateToBrokers?: () => void;
   autonomyLevel?: AutonomyLevel;
   onOpenCloudAutonomy?: () => void;
+  onOpenCopilotBrief?: (symbol: string) => void;
 }
 
 export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
@@ -144,8 +147,9 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
   onNavigateToBrokers,
   autonomyLevel = 'L0_SHADOW_PAPER',
   onOpenCloudAutonomy,
+  onOpenCopilotBrief,
 }) => {
-  const { sessionVersion, firebaseUser } = useAuth();
+  const { sessionVersion, firebaseUser, isAuthenticated } = useAuth();
   const [executionMode, setExecutionMode] = useState<'MANUAL' | 'ASSISTED' | 'AUTO'>('ASSISTED');
   const [pendingCopilotProposals, setPendingCopilotProposals] = useState<L1CopilotProposal[]>([]);
   const [copilotBusyId, setCopilotBusyId] = useState<string | null>(null);
@@ -422,6 +426,10 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
   useEffect(() => {
     let cancelled = false;
     const loadCopilotQueue = async () => {
+      if (!isAuthenticated) {
+        setPendingCopilotProposals([]);
+        return;
+      }
       try {
         const res = await authorizedFetch('/api/cloud/autonomy/copilot-proposals');
         if (!res.ok) return;
@@ -454,9 +462,15 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
       cancelled = true;
       window.removeEventListener('atlas:l1-copilot-update', handleWsCopilot);
     };
-  }, [sessionVersion]);
+  }, [sessionVersion, isAuthenticated]);
 
   const loadBrokerConnectivityState = useCallback(async () => {
+    if (!isAuthenticated) {
+      setApprovedBrokers([]);
+      setBrokerAccountSnapshot(null);
+      setUgandaProviders([]);
+      return;
+    }
     try {
       const [statusRes, ugRes] = await Promise.all([
         authorizedFetch('/api/brokers/status?autoConnect=true'),
@@ -489,7 +503,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
     } catch {
       // Ignore unauthenticated or transient errors
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     void loadBrokerConnectivityState();
@@ -961,21 +975,17 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
         <div className="p-3.5 bg-slate-900/60 border border-slate-800 rounded-lg font-mono">
           <span className="text-[11px] text-slate-400 block">Paper Equity</span>
           <span className="text-base font-bold text-slate-100 tabular-nums">
-            ${portfolioSnapshot.equityUsd.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+            {formatUsd(portfolioSnapshot.equityUsd, 2)}
           </span>
         </div>
         <div className="p-3.5 bg-slate-900/60 border border-slate-800 rounded-lg font-mono">
-          <span className="text-[11px] text-slate-400 block">Daily Net P&L</span>
+          <span className="text-[11px] text-slate-400 block">Daily Net P&amp;L</span>
           <span
             className={`text-base font-bold tabular-nums ${
               portfolioSnapshot.dailyPnlUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'
             }`}
           >
-            {portfolioSnapshot.dailyPnlUsd >= 0 ? '+' : '-'}$
-            {Math.abs(portfolioSnapshot.dailyPnlUsd).toLocaleString(undefined, {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            })}
+            {formatSignedUsd(portfolioSnapshot.dailyPnlUsd, 2)}
           </span>
         </div>
         <div className="p-3.5 bg-slate-900/60 border border-slate-800 rounded-lg font-mono">
@@ -986,12 +996,11 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                 portfolioSnapshot.unrealizedPnlUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'
               }
             >
-              {portfolioSnapshot.unrealizedPnlUsd >= 0 ? '+' : '-'}$
-              {Math.abs(Math.round(portfolioSnapshot.unrealizedPnlUsd)).toLocaleString()}
+              {formatSignedUsd(Math.round(portfolioSnapshot.unrealizedPnlUsd), 0)}
             </span>
             {' / '}
             <span className="text-cyan-300">
-              +${Math.round(portfolioSnapshot.realizedPnlUsd).toLocaleString()}
+              {formatSignedUsd(Math.round(portfolioSnapshot.realizedPnlUsd), 0)}
             </span>
           </span>
         </div>
@@ -1576,11 +1585,23 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column (5 cols): Order Entry Ticket */}
         <div className="lg:col-span-5 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-3 gap-2">
             <h3 className="text-sm font-bold text-slate-100">Paper Order Entry Ticket</h3>
-            <span className="text-xs font-mono text-slate-400 tabular-nums">
-              Mark: ${selectedAsset.price.toLocaleString(undefined, { minimumFractionDigits: selectedAsset.decimals, maximumFractionDigits: selectedAsset.decimals })}
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-xs font-mono text-slate-400 tabular-nums">
+                Mark: ${selectedAsset.price.toLocaleString(undefined, { minimumFractionDigits: selectedAsset.decimals, maximumFractionDigits: selectedAsset.decimals })}
+              </span>
+              {onOpenCopilotBrief && (
+                <button
+                  type="button"
+                  onClick={() => onOpenCopilotBrief(selectedAsset.symbol)}
+                  className="px-2 py-1 text-[11px] font-mono rounded bg-cyan-950/60 hover:bg-cyan-900/60 border border-cyan-500/40 text-cyan-200 flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+                >
+                  <Bot className="w-3 h-3 text-cyan-300 shrink-0" />
+                  <span>AI Brief</span>
+                </button>
+              )}
+            </div>
           </div>
 
           <form onSubmit={handleSubmitOrder} className="space-y-4 text-xs font-mono">

@@ -295,7 +295,8 @@ let cachedScan:
 
 function getWorkspaceScan(forceRefresh = false) {
   const now = Date.now();
-  if (!forceRefresh && cachedScan && now - cachedScan.capturedAtMs < 5000) {
+  const maxAgeMs = forceRefresh ? 1500 : 5000;
+  if (cachedScan && now - cachedScan.capturedAtMs < maxAgeMs) {
     return cachedScan.data;
   }
   const data = collectWorkspaceFiles();

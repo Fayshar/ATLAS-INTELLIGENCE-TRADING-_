@@ -30,6 +30,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { formatSignedUsd } from '../lib/formatters';
 
 export interface WorkspaceNavItem {
   id: DeskTab;
@@ -323,11 +324,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                     dailyPnL >= 0 ? 'text-emerald-400' : 'text-rose-400'
                   }`}
                 >
-                  {dailyPnL >= 0 ? '+' : ''}$
-                  {dailyPnL.toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
+                  {formatSignedUsd(dailyPnL, 2)}
                 </span>
               </div>
 

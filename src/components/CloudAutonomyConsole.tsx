@@ -74,6 +74,19 @@ interface CloudAutonomyOverviewPayload {
     lastActionSummary: string;
   };
   cloudAutonomyState: CloudAutonomyDurableState;
+  alwaysOnConfig?: {
+    cloudStandaloneMode: boolean;
+    kServiceConfigured: boolean;
+    kServiceName: string | null;
+    minScaleRecommended: number;
+    cpuThrottlingDisabled: boolean;
+    startupCpuBoost: boolean;
+    livenessEndpoint: string;
+    readinessEndpoint: string;
+    cloudRunManifest: string;
+    schedulerKeepaliveManifest: string;
+    keepaliveIntervalSeconds: number;
+  };
   backgroundDaemon?: {
     active: boolean;
     keepRunningWhenClientOffline: boolean;
@@ -82,6 +95,37 @@ interface CloudAutonomyOverviewPayload {
     noRestartPersistence: boolean;
     lastBootResumedAtUtc: string | null;
     uptimeSec: number;
+  };
+  profitProtectionSummary?: {
+    trailMode: 'ATR_RATCHET' | 'FIXED_STOP';
+    confirmationBufferSeconds: number;
+    openLotsCount: number;
+    protectedLotsCount: number;
+    ratchetsTightenedCount: number;
+    stopLossTriggersCount: number;
+    takeProfitTriggersCount: number;
+    realizedPnlUsd: number;
+    unrealizedPnlUsd: number;
+    dailyPnlUsd: number;
+    recentProtectionEvents: Array<{
+      id: string;
+      timestamp: string;
+      occurredAtIso: string;
+      action: string;
+      details: string;
+    }>;
+  };
+  dualLaneSummary?: {
+    microPositionsCount: number;
+    longTermPositionsCount: number;
+    microMinNetProfitQuote: number;
+    microMaxLossQuote: number;
+    microNetFloatingPnlQuote: number;
+    longTermNetFloatingPnlQuote: number;
+    combinedFloatingPnlQuote: number;
+    exitActionsTriggered: number;
+    isolationVerified: boolean;
+    evaluatedAtUtc: string | null;
   };
   posture: CloudAutonomyPostureEvaluation;
   dynamicRoadmapProgress?: DynamicRoadmapProgressSummary;
@@ -176,6 +220,11 @@ export const CloudAutonomyConsole: React.FC = () => {
   );
 
   const loadOverview = useCallback(async () => {
+    if (!isAuthenticated) {
+      setOverview(null);
+      setLoading(false);
+      return;
+    }
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       return;
     }
@@ -201,7 +250,7 @@ export const CloudAutonomyConsole: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     const handleOnline = () => {
@@ -655,6 +704,38 @@ export const CloudAutonomyConsole: React.FC = () => {
     }
   };
 
+  const handleSwitchTrailMode = async (nextTrailMode: 'ATR_RATCHET' | 'FIXED_STOP') => {
+    setActionBusy('TRAIL_MODE');
+    setStatusNotice(null);
+    try {
+      const idempotencyKey = `trail-${nextTrailMode}-${Date.now()}`;
+      const res = await authorizedFetch('/api/v1/mcc/commands', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-idempotency-key': idempotencyKey,
+        },
+        body: JSON.stringify({
+          commandType: 'UpdateTrailLockMode',
+          idempotencyKey,
+          payload: { trailMode: nextTrailMode },
+        }),
+      });
+      const data = await safeParseJson<{ reason?: string; error?: { message?: string } }>(res);
+      if (!res.ok) {
+        setErrorMsg(data?.reason ?? data?.error?.message ?? 'Failed to switch profit-protection trail mode.');
+        return;
+      }
+      await loadOverview();
+      setErrorMsg(null);
+      setStatusNotice(`Paper profit-protection trail mode set to ${nextTrailMode}.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Trail mode update request failed.');
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
   const handleSyncToFirestore = async () => {
     if (!firebaseUser?.uid || !overview) return;
     setSyncingFirestore(true);
@@ -1048,7 +1129,152 @@ export const CloudAutonomyConsole: React.FC = () => {
                 </span>
               </div>
             )}
+
+            {overview.alwaysOnConfig && (
+              <div className="border-t border-slate-800 pt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-slate-400">
+                <span>
+                  Always-On Hosting: minScale={overview.alwaysOnConfig.minScaleRecommended} · CPU Always Allocated=
+                  {overview.alwaysOnConfig.cpuThrottlingDisabled ? 'YES' : 'NO'} · Standalone=
+                  {overview.alwaysOnConfig.cloudStandaloneMode ? 'ON' : 'OFF'} · K_SERVICE=
+                  {overview.alwaysOnConfig.kServiceConfigured
+                    ? overview.alwaysOnConfig.kServiceName
+                    : 'LOCAL_DEV'}
+                </span>
+                <span className="text-cyan-300">
+                  Keepalive: {overview.alwaysOnConfig.livenessEndpoint} ({overview.alwaysOnConfig.schedulerKeepaliveManifest})
+                </span>
+              </div>
+            )}
           </div>
+
+          {/* 24/7 Paper Profit Protection, ATR Ratchet & Dual-Lane Telemetry */}
+          {overview.profitProtectionSummary && (
+            <div className="bg-slate-900 border border-slate-800 rounded-md overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-100">
+                    24/7 Paper Profit Protection, ATR Ratchet &amp; Dual-Lane Monitor
+                  </h2>
+                  <p className="text-xs font-mono text-slate-400 mt-0.5 tabular-nums">
+                    Active Guard: {overview.profitProtectionSummary.trailMode} ({overview.profitProtectionSummary.confirmationBufferSeconds}s buffer) · Protected Open Lots:{' '}
+                    {overview.profitProtectionSummary.protectedLotsCount}/{overview.profitProtectionSummary.openLotsCount}
+                  </p>
+                </div>
+
+                {isAuthenticated && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={actionBusy !== null}
+                      onClick={() =>
+                        void handleSwitchTrailMode(
+                          overview.profitProtectionSummary?.trailMode === 'ATR_RATCHET'
+                            ? 'FIXED_STOP'
+                            : 'ATR_RATCHET'
+                        )
+                      }
+                      className="px-3 py-1.5 rounded-md border border-cyan-700 bg-cyan-950/60 text-xs font-mono font-semibold text-cyan-200 hover:bg-cyan-900/60 disabled:opacity-50"
+                    >
+                      {actionBusy === 'TRAIL_MODE'
+                        ? 'Updating Guard...'
+                        : `Mode: ${overview.profitProtectionSummary.trailMode} (Switch)`}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="p-5 space-y-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
+                  <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-1">
+                    <span className="text-[11px] text-slate-400 block">Realized Paper PnL</span>
+                    <span
+                      className={`text-sm font-bold ${
+                        overview.profitProtectionSummary.realizedPnlUsd >= 0
+                          ? 'text-emerald-400'
+                          : 'text-rose-400'
+                      }`}
+                    >
+                      ${overview.profitProtectionSummary.realizedPnlUsd.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-1">
+                    <span className="text-[11px] text-slate-400 block">Unrealized Paper PnL</span>
+                    <span
+                      className={`text-sm font-bold ${
+                        overview.profitProtectionSummary.unrealizedPnlUsd >= 0
+                          ? 'text-emerald-400'
+                          : 'text-rose-400'
+                      }`}
+                    >
+                      ${overview.profitProtectionSummary.unrealizedPnlUsd.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-1">
+                    <span className="text-[11px] text-slate-400 block">ATR Ratchets Tightened</span>
+                    <span className="text-sm font-bold text-cyan-300">
+                      {overview.profitProtectionSummary.ratchetsTightenedCount}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-1">
+                    <span className="text-[11px] text-slate-400 block">Bracket TP / SL Exits</span>
+                    <span className="text-sm font-bold text-slate-100">
+                      {overview.profitProtectionSummary.takeProfitTriggersCount} TP /{' '}
+                      {overview.profitProtectionSummary.stopLossTriggersCount} SL
+                    </span>
+                  </div>
+                  <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-1">
+                    <span className="text-[11px] text-slate-400 block">Dual-Lane (Micro / LT)</span>
+                    <span className="text-sm font-bold text-slate-100">
+                      {overview.dualLaneSummary?.microPositionsCount ?? 0}M /{' '}
+                      {overview.dualLaneSummary?.longTermPositionsCount ?? 0}LT
+                    </span>
+                  </div>
+                  <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-1">
+                    <span className="text-[11px] text-slate-400 block">Dual-Lane Net Float</span>
+                    <span
+                      className={`text-sm font-bold ${
+                        (overview.dualLaneSummary?.combinedFloatingPnlQuote ?? 0) >= 0
+                          ? 'text-emerald-400'
+                          : 'text-rose-400'
+                      }`}
+                    >
+                      ${(overview.dualLaneSummary?.combinedFloatingPnlQuote ?? 0).toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+
+                {overview.profitProtectionSummary.recentProtectionEvents.length === 0 ? (
+                  <div className="text-xs font-mono text-slate-500">
+                    No ATR ratchet tightening or SL/TP bracket exits triggered yet — background worker monitors every 1.2s automatically even while logged out.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-800/80 border border-slate-800 rounded bg-slate-950 text-xs font-mono">
+                    {overview.profitProtectionSummary.recentProtectionEvents.slice(0, 6).map((ev) => (
+                      <div key={ev.id} className="px-4 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`font-bold shrink-0 ${
+                              ev.action === 'ATR_RATCHET_STOP_TIGHTENED'
+                                ? 'text-cyan-300'
+                                : ev.action === 'PAPER_TAKE_PROFIT_TRIGGERED'
+                                ? 'text-emerald-400'
+                                : 'text-amber-300'
+                            }`}
+                          >
+                            {ev.action}
+                          </span>
+                          <span className="text-slate-300 truncate">{ev.details}</span>
+                        </div>
+                        <span className="text-[11px] text-slate-500 shrink-0 tabular-nums">
+                          {ev.timestamp}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* L0 Completion & Governed Progression to L1 */}
           {l0Checklist && (

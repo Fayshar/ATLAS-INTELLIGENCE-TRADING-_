@@ -14,6 +14,7 @@ import { registerQuantRoutes } from './routes/quant.routes.ts';
 import { registerRiskAndPaperRoutes } from './routes/riskAndPaper.routes.ts';
 import { registerStrategyRoutes } from './routes/strategy.routes.ts';
 import { registerSystemRoutes } from './routes/system.routes.ts';
+import { registerGatewayRoutes } from './routes/gateway.routes.ts';
 import { registerVerificationRoutes } from './routes/verification.routes.ts';
 import { registerAaciRoutes } from './routes/aaci.routes.ts';
 import { registerQrlRoutes } from './routes/qrl.routes.ts';
@@ -35,6 +36,7 @@ export function createAtlasApp(options: AtlasRuntimeOptions): {
 } {
   const runtime = createAtlasRuntime(options);
   const app = express();
+  app.set('trust proxy', 1);
 
   applySecurityHeaders(app);
   app.use(express.json({ limit: '1mb' }));
@@ -59,6 +61,7 @@ export function createAtlasApp(options: AtlasRuntimeOptions): {
   });
 
   registerSystemRoutes(app, runtime);
+  registerGatewayRoutes(app, runtime);
   registerGeminiRoutes(app, runtime);
   registerRiskAndPaperRoutes(app, runtime);
   registerBrokerRoutes(app, runtime);

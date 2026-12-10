@@ -14,6 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { authorizedFetch, safeParseJson } from '../lib/apiClient';
+import { useOptionalAuth } from '../contexts/AuthContext';
 
 type AssetCategory = 'Forex' | 'Crypto' | 'Equities' | 'Commodities' | 'Prediction';
 type OrderTypeOption = 'MARKET' | 'LIMIT' | 'TWAP' | 'ICEBERG';
@@ -220,7 +221,14 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
   const [newOrderTypes, setNewOrderTypes] = useState<OrderTypeOption[]>(['MARKET', 'LIMIT']);
   const [newPostOnly, setNewPostOnly] = useState(false);
 
+  const auth = useOptionalAuth();
+  const isAuthenticated = auth?.isAuthenticated ?? false;
+
   const loadArchitecture = useCallback(async () => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const res = await authorizedFetch('/api/brokers/architecture');
@@ -233,7 +241,7 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     void loadArchitecture();

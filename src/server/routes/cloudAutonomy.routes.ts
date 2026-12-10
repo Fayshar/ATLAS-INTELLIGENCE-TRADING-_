@@ -8,13 +8,14 @@ import {
   evaluateEarnedAutonomyPromotion,
   evaluateReleaseGatesAtoF,
 } from '../../domain/phase3Readiness.ts';
-import { verifyStepUpMfaForPrincipal } from '../../lib/serverAuth.ts';
+import { resolvePromotionRequester, verifyStepUpMfaForPrincipal } from '../../lib/serverAuth.ts';
 import { asyncRoute } from '../middleware/asyncHandler.ts';
 import { runAutopilotCycle } from '../services/autopilotService.ts';
 import { stepAutonomousProgression } from '../services/autonomousProgressionService.ts';
 import {
   buildCloudAutonomyOverview,
   evaluateAndEnforceCloudWatchdog,
+  getAlwaysOnHostingTelemetry,
 } from '../services/cloudAutonomyService.ts';
 import {
   decideL1CopilotProposal,
@@ -57,6 +58,7 @@ export function registerCloudAutonomyRoutes(app: express.Express, runtime: Atlas
         runtime.cloudAutonomyState.lastHeartbeatUtc ?? runtime.autopilotState.lastCycleAtUtc,
       lastCycleAtUtc: runtime.autopilotState.lastCycleAtUtc,
       lastBootResumedAtUtc: runtime.cloudAutonomyState.lastBootResumedAtUtc,
+      alwaysOnConfig: getAlwaysOnHostingTelemetry(),
       uptimeSec,
       timestamp: new Date().toISOString(),
     });
@@ -238,14 +240,11 @@ export function registerCloudAutonomyRoutes(app: express.Express, runtime: Atlas
       const principal = req.principal!;
       const body = (req.body ?? {}) as Record<string, unknown>;
       const mfaCheck = verifyStepUpMfaForPrincipal(req, principal, runtime.authAccessors);
-      const requesterUid =
-        typeof body.requesterUid === 'string' && body.requesterUid.trim()
-          ? body.requesterUid.trim()
-          : principal.uid;
-      const requesterEmail =
-        typeof body.requesterEmail === 'string' && body.requesterEmail.trim()
-          ? body.requesterEmail.trim()
-          : principal.email;
+      const { requesterUid, requesterEmail } = resolvePromotionRequester(
+        principal,
+        body,
+        runtime.authAccessors
+      );
 
       const allowSoloOwnerPaperProgression =
         body.allowSoloOwnerPaperProgression === undefined
@@ -294,14 +293,11 @@ export function registerCloudAutonomyRoutes(app: express.Express, runtime: Atlas
       const principal = req.principal!;
       const body = (req.body ?? {}) as Record<string, unknown>;
       const mfaCheck = verifyStepUpMfaForPrincipal(req, principal, runtime.authAccessors);
-      const requesterUid =
-        typeof body.requesterUid === 'string' && body.requesterUid.trim()
-          ? body.requesterUid.trim()
-          : principal.uid;
-      const requesterEmail =
-        typeof body.requesterEmail === 'string' && body.requesterEmail.trim()
-          ? body.requesterEmail.trim()
-          : principal.email;
+      const { requesterUid, requesterEmail } = resolvePromotionRequester(
+        principal,
+        body,
+        runtime.authAccessors
+      );
 
       const allowSoloOwnerPaperProgression =
         body.allowSoloOwnerPaperProgression === undefined
@@ -491,14 +487,11 @@ export function registerCloudAutonomyRoutes(app: express.Express, runtime: Atlas
       }
 
       const mfaCheck = verifyStepUpMfaForPrincipal(req, principal, runtime.authAccessors);
-      const requesterId =
-        typeof body.requesterUid === 'string' && body.requesterUid.trim()
-          ? body.requesterUid.trim()
-          : principal.uid;
-      const requesterEmail =
-        typeof body.requesterEmail === 'string' && body.requesterEmail.trim()
-          ? body.requesterEmail.trim()
-          : principal.email;
+      const { requesterUid: requesterId, requesterEmail } = resolvePromotionRequester(
+        principal,
+        body,
+        runtime.authAccessors
+      );
 
       const masState = runtime.getMasGovernanceState();
       const phase3State = runtime.getPhase3State();

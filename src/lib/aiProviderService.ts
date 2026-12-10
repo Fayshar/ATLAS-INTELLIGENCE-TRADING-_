@@ -46,6 +46,10 @@ export interface VerifiedAiSynthesisResult {
 
 const DEFAULT_MODEL = 'gemini-4-hydrogen';
 
+function shouldSkipLiveNetworkInUnitTest(): boolean {
+  return process.env.VITEST === 'true' && process.env.ATLAS_RUN_LIVE_GEMINI_TESTS !== '1';
+}
+
 let aiClient: GoogleGenAI | null = null;
 if (process.env.GEMINI_API_KEY) {
   try {
@@ -80,7 +84,7 @@ const telemetry: AiVerificationTelemetry = {
 };
 
 export function isGeminiConfigured(): boolean {
-  return Boolean(aiClient && process.env.GEMINI_API_KEY);
+  return Boolean(aiClient && process.env.GEMINI_API_KEY && !shouldSkipLiveNetworkInUnitTest());
 }
 
 export function getAiVerificationTelemetry(): AiVerificationTelemetry {
@@ -120,9 +124,11 @@ export async function runVerifiedGeminiSynthesis(params: {
 }): Promise<VerifiedAiSynthesisResult> {
   const startedMs = performance.now();
   const fallbackModel = params.fallbackModelName || 'quant-deterministic-engine';
-  let fallbackReason: string = 'GEMINI_API_KEY_UNCONFIGURED';
+  let fallbackReason: string = shouldSkipLiveNetworkInUnitTest()
+    ? 'VITEST_OFFLINE_ISOLATION'
+    : 'GEMINI_API_KEY_UNCONFIGURED';
 
-  if (aiClient && process.env.GEMINI_API_KEY) {
+  if (aiClient && process.env.GEMINI_API_KEY && !shouldSkipLiveNetworkInUnitTest()) {
     try {
       const response = await aiClient.models.generateContent({
         model: DEFAULT_MODEL,
@@ -288,14 +294,16 @@ export async function extractStructuredFundamentalEvidence(params: {
   let executionStatus: 'LIVE_GEMINI_VERIFIED' | 'DETERMINISTIC_FALLBACK' =
     'DETERMINISTIC_FALLBACK';
   let isFallback = true;
-  let fallbackReason: string | null = 'GEMINI_API_KEY_UNCONFIGURED';
+  let fallbackReason: string | null = shouldSkipLiveNetworkInUnitTest()
+    ? 'VITEST_OFFLINE_ISOLATION'
+    : 'GEMINI_API_KEY_UNCONFIGURED';
   let tokenUsage: AiTokenUsage | null = null;
 
   if (typeof params.injectedRawResponse === 'string') {
     rawJsonText = params.injectedRawResponse;
     modelUsed = `${DEFAULT_MODEL}-injected`;
     fallbackReason = 'INJECTED_TEST_RESPONSE';
-  } else if (aiClient && process.env.GEMINI_API_KEY) {
+  } else if (aiClient && process.env.GEMINI_API_KEY && !shouldSkipLiveNetworkInUnitTest()) {
     try {
       const response = await aiClient.models.generateContent({
         model: DEFAULT_MODEL,
@@ -318,12 +326,21 @@ export async function extractStructuredFundamentalEvidence(params: {
               seriesId: { type: Type.STRING },
               canonicalSymbol: { type: Type.STRING },
               claimSummary: { type: Type.STRING },
-              directionalBias: { type: Type.STRING },
+              directionalBias: { type: Type.STRING, enum: ['TAILWIND', 'HEADWIND', 'NEUTRAL'] },
               confidenceScore: { type: Type.NUMBER },
-              numericValue: { type: Type.NUMBER },
+              numericValue: { type: Type.NUMBER, nullable: true },
               unit: { type: Type.STRING },
-              epistemicStatus: { type: Type.STRING },
+              epistemicStatus: { type: Type.STRING, enum: ['INTERPRETATION'] },
             },
+            required: [
+              'seriesId',
+              'canonicalSymbol',
+              'claimSummary',
+              'directionalBias',
+              'confidenceScore',
+              'unit',
+              'epistemicStatus',
+            ],
           },
         },
       });
@@ -391,4 +408,188 @@ export async function extractStructuredFundamentalEvidence(params: {
     latencyMs,
   };
 }
+
+export type CopilotAnalysisMode =
+  | 'INCIDENT_TRIAGE'
+  | 'PRE_TRADE_BRIEF'
+  | 'SYSTEM_BRIEF'
+  | 'OPERATOR_QA';
+
+export interface GeminiCopilotStructuredOutput {
+  headline: string;
+  severity: 'CRITICAL' | 'WARNING' | 'INFO';
+  diagnosis: string;
+  recommendedActions: string[];
+  riskCheck: string;
+}
+
+export interface GeminiCopilotResult {
+  mode: CopilotAnalysisMode;
+  symbol: string;
+  aiAvailable: boolean;
+  executionStatus: 'LIVE_GEMINI_VERIFIED' | 'UNAVAILABLE';
+  provider: 'google-genai' | 'none';
+  modelUsed: string | null;
+  unavailableReason: string | null;
+  aiAnalysis: GeminiCopilotStructuredOutput | null;
+  telemetrySummary: {
+    headline: string;
+    facts: string[];
+  };
+  sourceSnapshotId: string;
+  latencyMs: number;
+  tokenUsage: AiTokenUsage | null;
+  timestamp: string;
+  advisoryOnly: true;
+  riskMutationProhibited: true;
+}
+
+export async function runGeminiCopilotAnalysis(params: {
+  mode: CopilotAnalysisMode;
+  symbol: string;
+  sourceSnapshotId: string;
+  contextDigest: string;
+  question?: string;
+  telemetryFacts: string[];
+  telemetryHeadline: string;
+}): Promise<GeminiCopilotResult> {
+  const startedMs = performance.now();
+  let unavailableReason: string | null = shouldSkipLiveNetworkInUnitTest()
+    ? 'VITEST_OFFLINE_ISOLATION'
+    : 'GEMINI_API_KEY_UNCONFIGURED';
+  let aiAnalysis: GeminiCopilotStructuredOutput | null = null;
+  let tokenUsage: AiTokenUsage | null = null;
+
+  if (aiClient && process.env.GEMINI_API_KEY && !shouldSkipLiveNetworkInUnitTest()) {
+    try {
+      const modeGoal =
+        params.mode === 'INCIDENT_TRIAGE'
+          ? 'Diagnose the operational or risk incident root cause, blast radius, and step-by-step operator containment.'
+          : params.mode === 'PRE_TRADE_BRIEF'
+          ? 'Assess market structure, microstructure toxicity, event-risk posture, and Risk Guardian constraints before execution. Advisory only.'
+          : params.mode === 'SYSTEM_BRIEF'
+          ? 'Synthesize what matters right now across market regime, portfolio exposure, data quality, and execution readiness.'
+          : 'Answer the operator question directly using only grounded ATLAS telemetry facts.';
+
+      const response = await aiClient.models.generateContent({
+        model: DEFAULT_MODEL,
+        contents: [
+          `Mode: ${params.mode}`,
+          `Goal: ${modeGoal}`,
+          `Symbol: ${params.symbol}`,
+          `Snapshot: ${params.sourceSnapshotId}`,
+          `Grounded Telemetry:\n${params.contextDigest}`,
+          params.question ? `Operator Prompt: ${params.question}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n\n'),
+        config: {
+          systemInstruction:
+            'You are the ATLAS Institutional Intelligence Copilot. Be concise, quantitative, and strictly grounded in the provided telemetry. Never fabricate figures not present in Grounded Telemetry, and clearly enforce that all advice is ADVISORY ONLY (human operator retains execution authority).',
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              headline: { type: Type.STRING },
+              severity: { type: Type.STRING },
+              diagnosis: { type: Type.STRING },
+              recommendedActions: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+              riskCheck: { type: Type.STRING },
+            },
+            required: ['headline', 'severity', 'diagnosis', 'recommendedActions', 'riskCheck'],
+          },
+        },
+      });
+
+      const usageMeta = response.usageMetadata;
+      tokenUsage = usageMeta
+        ? {
+            promptTokens: Number(usageMeta.promptTokenCount ?? 0),
+            candidatesTokens: Number(usageMeta.candidatesTokenCount ?? 0),
+            totalTokens: Number(usageMeta.totalTokenCount ?? 0),
+          }
+        : null;
+
+      const raw = response.text?.trim();
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<GeminiCopilotStructuredOutput>;
+        if (parsed.headline && parsed.diagnosis) {
+          const sev =
+            parsed.severity === 'CRITICAL' || parsed.severity === 'WARNING'
+              ? parsed.severity
+              : 'INFO';
+          aiAnalysis = {
+            headline: String(parsed.headline),
+            severity: sev,
+            diagnosis: String(parsed.diagnosis),
+            recommendedActions: Array.isArray(parsed.recommendedActions)
+              ? parsed.recommendedActions.map((s) => String(s)).slice(0, 5)
+              : [],
+            riskCheck: String(parsed.riskCheck || 'Advisory only — Risk Guardian enforces hard limits.'),
+          };
+          unavailableReason = null;
+        } else {
+          unavailableReason = 'GEMINI_INVALID_JSON_SHAPE';
+        }
+      } else {
+        unavailableReason = 'GEMINI_EMPTY_RESPONSE';
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      unavailableReason = /403|PERMISSION_DENIED/i.test(msg)
+        ? 'GEMINI_PERMISSION_DENIED'
+        : /429|RESOURCE_EXHAUSTED/i.test(msg)
+        ? 'GEMINI_QUOTA_EXHAUSTED'
+        : /404|NOT_FOUND/i.test(msg)
+        ? 'GEMINI_MODEL_NOT_FOUND'
+        : 'GEMINI_API_REQUEST_FAILED';
+      console.error(`Gemini Copilot error (${unavailableReason}):`, msg);
+    }
+  }
+
+  const latencyMs = Number((performance.now() - startedMs).toFixed(1));
+  const aiAvailable = Boolean(aiAnalysis);
+  telemetry.lastSourceSnapshotId = params.sourceSnapshotId;
+  telemetry.lastLatencyMs = latencyMs;
+  telemetry.lastVerifiedAtIso = new Date().toISOString();
+  if (aiAvailable) {
+    telemetry.liveCallCount += 1;
+    telemetry.lastExecutionStatus = 'LIVE_GEMINI_VERIFIED';
+    telemetry.lastProvider = 'google-genai';
+    telemetry.lastModelUsed = DEFAULT_MODEL;
+    telemetry.lastIsFallback = false;
+    telemetry.lastFallbackReason = null;
+    telemetry.lastTokenUsage = tokenUsage;
+    if (tokenUsage) telemetry.cumulativeTotalTokens += tokenUsage.totalTokens;
+  } else {
+    telemetry.fallbackCallCount += 1;
+    telemetry.lastFallbackReason = unavailableReason;
+  }
+
+  return {
+    mode: params.mode,
+    symbol: params.symbol,
+    aiAvailable,
+    executionStatus: aiAvailable ? 'LIVE_GEMINI_VERIFIED' : 'UNAVAILABLE',
+    provider: aiAvailable ? 'google-genai' : 'none',
+    modelUsed: aiAvailable ? DEFAULT_MODEL : null,
+    unavailableReason,
+    aiAnalysis,
+    telemetrySummary: {
+      headline: params.telemetryHeadline,
+      facts: params.telemetryFacts,
+    },
+    sourceSnapshotId: params.sourceSnapshotId,
+    latencyMs,
+    tokenUsage,
+    timestamp: new Date().toISOString(),
+    advisoryOnly: true,
+    riskMutationProhibited: true,
+  };
+}
+
 

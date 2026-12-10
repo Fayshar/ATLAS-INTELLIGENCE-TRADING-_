@@ -27,7 +27,12 @@ import {
 } from '../domain/sharedCollaboration';
 import type { InvestigationRequest } from '../domain/architectureGovernanceContracts';
 import { useAuth } from '../contexts/AuthContext';
-import { authorizedFetch, getActiveAuthToken, safeParseJson } from '../lib/apiClient';
+import {
+  authorizedFetch,
+  closeWebSocketSafely,
+  getActiveAuthToken,
+  safeParseJson,
+} from '../lib/apiClient';
 import type { DeskTab } from '../types/atlas';
 
 interface SharedCollaborationWorkspaceProps {
@@ -80,6 +85,10 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
   const [firewallProbeResult, setFirewallProbeResult] = useState<string | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
+  const activeSessionIdRef = useRef<string | null>(null);
+  const lastSyncedViewportSeqRef = useRef<number>(-1);
+  activeSessionIdRef.current = activeSessionId;
+
   const activeSession = sessions.find((s) => s.sessionId === activeSessionId) ?? sessions[0] ?? null;
   const currentParticipant = activeSession?.participants.find(
     (p) => user?.email && p.email.toLowerCase() === user.email.toLowerCase()
@@ -100,7 +109,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
       }
       if (sessRes.ok && Array.isArray(sessJson?.sessions)) {
         setSessions(sessJson.sessions);
-        if (!activeSessionId && sessJson.sessions.length > 0) {
+        if (!activeSessionIdRef.current && sessJson.sessions.length > 0) {
           setActiveSessionId(sessJson.sessions[0].sessionId);
         }
       }
@@ -112,7 +121,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
     } finally {
       setLoading(false);
     }
-  }, [user, activeSessionId]);
+  }, [user]);
 
   useEffect(() => {
     void loadCollabData();
@@ -131,10 +140,9 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
     const connectRoom = async () => {
       try {
         const token = await getActiveAuthToken();
-        if (!token || cancelled) return;
-        const ticketRes = await fetch('/api/ws/ticket', {
+        if ((!user && !token) || cancelled) return;
+        const ticketRes = await authorizedFetch('/api/ws/ticket', {
           method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
         });
         const ticketJson = await safeParseJson<{ ticket?: string }>(ticketRes);
         if (!ticketRes.ok || !ticketJson?.ticket || cancelled) return;
@@ -142,6 +150,9 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
         const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         socket = new WebSocket(`${proto}//${window.location.host}/ws/market-stream?ticket=${encodeURIComponent(ticketJson.ticket)}`);
         wsRef.current = socket;
+        socket.onerror = () => {
+          // Handled safely on close
+        };
 
         socket.onopen = () => {
           if (cancelled || !socket || socket.readyState !== WebSocket.OPEN) return;
@@ -152,8 +163,10 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
           try {
             const msg = JSON.parse(String(evt.data)) as {
               type?: string;
+              sessionId?: string;
               payload?: Record<string, unknown>;
               session?: SharedCollabSession;
+              serverTime?: string;
             };
             if (msg.type === 'COLLAB_ROOM_JOINED' && msg.session) {
               setWsRoomConnected(true);
@@ -164,16 +177,112 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
               );
               return;
             }
-            if (
-              msg.type === 'COLLAB_SESSION_SYNC' ||
-              msg.type === 'COLLAB_VIEWPORT_SYNC' ||
-              msg.type === 'COLLAB_BROADCAST_FRAME' ||
-              msg.type === 'COLLAB_PRESENCE_UPDATE' ||
-              msg.type === 'COLLAB_CHAT_MESSAGE' ||
-              msg.type === 'COLLAB_ANNOTATION_UPDATED' ||
-              msg.type === 'COLLAB_SESSION_TERMINATED'
-            ) {
-              void loadCollabData();
+            const targetSid = msg.sessionId ?? activeSession.sessionId;
+            if (msg.type === 'COLLAB_SESSION_SYNC') {
+              const synced = msg.payload?.session as SharedCollabSession | undefined;
+              if (synced?.sessionId) {
+                setSessions((prev) =>
+                  prev.some((s) => s.sessionId === synced.sessionId)
+                    ? prev.map((s) => (s.sessionId === synced.sessionId ? synced : s))
+                    : [synced, ...prev]
+                );
+              }
+              return;
+            }
+            if (msg.type === 'COLLAB_VIEWPORT_SYNC') {
+              const nextVp = msg.payload?.sharedViewport as SharedCollabSession['sharedViewport'] | undefined;
+              if (nextVp) {
+                setSessions((prev) =>
+                  prev.map((s) =>
+                    s.sessionId === targetSid && nextVp.seq >= s.sharedViewport.seq
+                      ? { ...s, sharedViewport: nextVp, updatedAtUtc: msg.serverTime ?? s.updatedAtUtc }
+                      : s
+                  )
+                );
+              }
+              return;
+            }
+            if (msg.type === 'COLLAB_PRESENCE_UPDATE') {
+              const parts = msg.payload?.participants as SharedCollabSession['participants'] | undefined;
+              if (Array.isArray(parts)) {
+                setSessions((prev) =>
+                  prev.map((s) => (s.sessionId === targetSid ? { ...s, participants: parts } : s))
+                );
+              }
+              return;
+            }
+            if (msg.type === 'COLLAB_CHAT_MESSAGE') {
+              const chatMsg = msg.payload?.message as SharedCollabSession['chatMessages'][number] | undefined;
+              if (chatMsg?.messageId) {
+                setSessions((prev) =>
+                  prev.map((s) =>
+                    s.sessionId === targetSid &&
+                    !s.chatMessages.some((m) => m.messageId === chatMsg.messageId)
+                      ? { ...s, chatMessages: [chatMsg, ...s.chatMessages].slice(0, 100) }
+                      : s
+                  )
+                );
+              }
+              return;
+            }
+            if (msg.type === 'COLLAB_ANNOTATION_UPDATED') {
+              const ann = msg.payload?.annotation as CollabAnnotation | undefined;
+              if (ann?.annotationId) {
+                setSessions((prev) =>
+                  prev.map((s) => {
+                    if (s.sessionId !== targetSid) return s;
+                    const exists = s.annotations.some((a) => a.annotationId === ann.annotationId);
+                    return {
+                      ...s,
+                      annotations: exists
+                        ? s.annotations.map((a) => (a.annotationId === ann.annotationId ? ann : a))
+                        : [ann, ...s.annotations],
+                    };
+                  })
+                );
+              }
+              return;
+            }
+            if (msg.type === 'COLLAB_BROADCAST_FRAME') {
+              const fullCast = msg.payload?.broadcast as SharedCollabSession['broadcast'] | undefined;
+              setSessions((prev) =>
+                prev.map((s) => {
+                  if (s.sessionId !== targetSid) return s;
+                  if (fullCast) return { ...s, broadcast: fullCast };
+                  const frameSeq = Number(msg.payload?.frameSeq ?? s.broadcast.frameSeq + 1);
+                  const sharedSurface = (msg.payload?.sharedSurface ??
+                    s.broadcast.sharedSurface) as BroadcastableSurfaceId | null;
+                  const payloadSummary = (msg.payload?.payload ??
+                    s.broadcast.latestSummaryPayload) as Record<string, unknown> | null;
+                  if (frameSeq < s.broadcast.frameSeq) return s;
+                  return {
+                    ...s,
+                    broadcast: {
+                      ...s.broadcast,
+                      active: true,
+                      frameSeq,
+                      sharedSurface,
+                      latestSummaryPayload: payloadSummary,
+                    },
+                  };
+                })
+              );
+              return;
+            }
+            if (msg.type === 'COLLAB_SESSION_TERMINATED') {
+              const termStatus = (msg.payload?.status as SharedCollabSession['status']) ?? 'TERMINATED';
+              setSessions((prev) =>
+                prev.map((s) =>
+                  s.sessionId === targetSid
+                    ? {
+                        ...s,
+                        status: termStatus,
+                        presenterLease: null,
+                        broadcast: { ...s.broadcast, active: false, subscriberEmails: [] },
+                      }
+                    : s
+                )
+              );
             }
           } catch {
             // ignore non-JSON WS message
@@ -192,18 +301,19 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
 
     return () => {
       cancelled = true;
-      if (socket && socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({ type: 'COLLAB_LEAVE_ROOM', sessionId: activeSession.sessionId }));
-      }
-      socket?.close();
+      closeWebSocketSafely(socket, (openWs) => {
+        openWs.send(JSON.stringify({ type: 'COLLAB_LEAVE_ROOM', sessionId: activeSession.sessionId }));
+      });
       wsRef.current = null;
       setWsRoomConnected(false);
     };
-  }, [user, activeSession?.sessionId, loadCollabData]);
+  }, [user, activeSession?.sessionId]);
 
-  // Follow-Presenter mode synchronization cleanly tracks shared viewport when enabled
+  // Follow-Presenter mode synchronization cleanly tracks shared viewport seq without sync loops
   useEffect(() => {
     if (!activeSession || !currentParticipant?.followPresenter || !onSyncNavigationContext) return;
+    if (lastSyncedViewportSeqRef.current === activeSession.sharedViewport.seq) return;
+    lastSyncedViewportSeqRef.current = activeSession.sharedViewport.seq;
     if (
       activeSession.sharedViewport.instrument !== selectedInstrument ||
       activeSession.sharedViewport.timeframe !== selectedTimeframe
@@ -671,6 +781,17 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                   type="button"
                   onClick={() =>
                     void postCollab(`/api/collab/sessions/${activeSession.sessionId}/lease`, {
+                      action: 'RELEASE',
+                    })
+                  }
+                  className="px-2.5 py-1.5 rounded border border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500 whitespace-nowrap"
+                >
+                  Release Lease
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void postCollab(`/api/collab/sessions/${activeSession.sessionId}/lease`, {
                       action: 'REVOKE',
                     })
                   }
@@ -678,6 +799,23 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                 >
                   Revoke Lease
                 </button>
+                {activeSession.sharedViewport.activeTab !== 'SHARED_COLLAB' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSyncNavigationContext
+                        ? onSyncNavigationContext(
+                            activeSession.sharedViewport.instrument,
+                            activeSession.sharedViewport.timeframe,
+                            activeSession.sharedViewport.activeTab
+                          )
+                        : onNavigateTab(activeSession.sharedViewport.activeTab)
+                    }
+                    className="px-2.5 py-1.5 rounded border border-cyan-700 bg-cyan-950/40 text-cyan-200 hover:border-cyan-400 whitespace-nowrap"
+                  >
+                    Open Shared View ({activeSession.sharedViewport.activeTab})
+                  </button>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
@@ -1036,41 +1174,87 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                 </div>
 
                 <div className="space-y-1.5 max-h-44 overflow-y-auto">
-                  {activeSession.participants.map((p) => (
-                    <div
-                      key={p.email}
-                      className="p-2 rounded border border-slate-800 bg-slate-950/70 flex items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-slate-100 font-semibold truncate">
-                          {p.displayName} ({p.email})
+                  {activeSession.participants.map((p) => {
+                    const isSelf = Boolean(user?.email && p.email.toLowerCase() === user.email.toLowerCase());
+                    const isOwnerActor = currentParticipant?.collabRole === 'OWNER';
+                    const isHolderActor = Boolean(
+                      user?.email &&
+                        activeSession.presenterLease?.holderEmail.toLowerCase() === user.email.toLowerCase()
+                    );
+                    const canHandoverTarget =
+                      !isSelf &&
+                      (isOwnerActor || isHolderActor) &&
+                      p.collabRole !== 'VIEWER' &&
+                      p.collabRole !== 'AUDITOR';
+                    const canRemoveTarget =
+                      isOwnerActor && p.email.toLowerCase() !== activeSession.ownerEmail.toLowerCase();
+
+                    return (
+                      <div
+                        key={p.email}
+                        className="p-2 rounded border border-slate-800 bg-slate-950/70 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-slate-100 font-semibold truncate">
+                            {p.displayName} ({p.email})
+                          </div>
+                          <div className="text-[10px] text-slate-400">
+                            {p.connected ? 'WS LIVE' : 'HTTP/IDLE'} ·{' '}
+                            {p.followPresenter ? 'Following Presenter' : `Private (${p.privateTab})`}
+                          </div>
                         </div>
-                        <div className="text-[10px] text-slate-400">
-                          {p.connected ? 'WS LIVE' : 'HTTP/IDLE'} · {p.followPresenter ? 'Following Presenter' : `Private (${p.privateTab})`}
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {canHandoverTarget && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void postCollab(`/api/collab/sessions/${activeSession.sessionId}/lease`, {
+                                  action: 'HANDOVER',
+                                  targetEmail: p.email,
+                                  ttlSec: 300,
+                                })
+                              }
+                              className="px-1.5 py-1 rounded border border-slate-700 bg-slate-900 text-emerald-300 hover:border-emerald-500 text-[10px] whitespace-nowrap"
+                            >
+                              Handover
+                            </button>
+                          )}
+                          <select
+                            aria-label={`Collaboration role for ${p.email}`}
+                            value={p.collabRole}
+                            disabled={!isOwnerActor}
+                            onChange={(e) =>
+                              void postCollab(`/api/collab/sessions/${activeSession.sessionId}/roles`, {
+                                targetEmail: p.email,
+                                collabRole: e.target.value as CollaborationRole,
+                              })
+                            }
+                            className="px-1.5 py-1 rounded border border-slate-700 bg-slate-900 text-cyan-300 text-[11px] disabled:opacity-70"
+                          >
+                            {(['OWNER', 'PRESENTER', 'ANALYST', 'VIEWER', 'AUDITOR'] as const).map((r) => (
+                              <option key={r} value={r}>
+                                {r}
+                              </option>
+                            ))}
+                          </select>
+                          {canRemoveTarget && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void postCollab(`/api/collab/sessions/${activeSession.sessionId}/lifecycle`, {
+                                  action: 'REMOVE_PARTICIPANT',
+                                  targetEmail: p.email,
+                                })
+                              }
+                              className="px-1.5 py-1 rounded border border-rose-800/70 bg-rose-950/30 text-rose-300 hover:border-rose-500 text-[10px] whitespace-nowrap"
+                            >
+                              Remove
+                            </button>
+                          )}
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <select
-                          aria-label={`Collaboration role for ${p.email}`}
-                          value={p.collabRole}
-                          disabled={currentParticipant?.collabRole !== 'OWNER'}
-                          onChange={(e) =>
-                            void postCollab(`/api/collab/sessions/${activeSession.sessionId}/roles`, {
-                              targetEmail: p.email,
-                              collabRole: e.target.value as CollaborationRole,
-                            })
-                          }
-                          className="px-1.5 py-1 rounded border border-slate-700 bg-slate-900 text-cyan-300 text-[11px] disabled:opacity-70"
-                        >
-                          {(['OWNER', 'PRESENTER', 'ANALYST', 'VIEWER', 'AUDITOR'] as const).map((r) => (
-                            <option key={r} value={r}>
-                              {r}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 

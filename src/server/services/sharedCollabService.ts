@@ -3,6 +3,9 @@
 // Strictly isolated from execution, capital allocation, Risk Guardian grants, Kill Switch, and broker keys.
 
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { resolveStateFilePath } from '../../lib/durableServerStore.ts';
 import {
   COLLAB_FORBIDDEN_PRIVILEGES,
   type BroadcastableSurfaceId,
@@ -121,6 +124,42 @@ const VALID_COLLAB_ROLES = new Set<CollaborationRole>([
   'AUDITOR',
 ]);
 
+interface PersistedCollabStateFile {
+  version: 1;
+  savedAtUtc: string;
+  dashboards: SharedDashboardPreset[];
+  sessions: SharedCollabSession[];
+}
+
+function resolveCollabStorePath(runtime: AtlasRuntime): string {
+  const basePath = runtime.stateFilePath ? path.resolve(runtime.stateFilePath) : resolveStateFilePath();
+  const dir = path.dirname(basePath);
+  const ext = path.extname(basePath) || '.json';
+  const stem = path.basename(basePath, ext);
+  return path.join(dir, `${stem}.collab.json`);
+}
+
+function persistCollabStore(runtime: AtlasRuntime, store: SharedCollabStore): void {
+  try {
+    const filePath = resolveCollabStorePath(runtime);
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    }
+    const payload: PersistedCollabStateFile = {
+      version: 1,
+      savedAtUtc: new Date().toISOString(),
+      dashboards: store.dashboards.slice(0, 100),
+      sessions: Array.from(store.sessions.values()).slice(0, 100),
+    };
+    const tmpPath = `${filePath}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmpPath, filePath);
+  } catch {
+    // Best-effort durable sync; do not crash collaboration endpoint on ephemeral FS
+  }
+}
+
 function getCollabStore(runtime: AtlasRuntime): SharedCollabStore {
   let store = collabStoreByRuntime.get(runtime);
   if (!store) {
@@ -151,6 +190,33 @@ function getCollabStore(runtime: AtlasRuntime): SharedCollabStore {
       dashboards: [defaultDashboard],
       sessions: new Map<string, SharedCollabSession>(),
     };
+
+    try {
+      const filePath = resolveCollabStorePath(runtime);
+      if (fs.existsSync(filePath)) {
+        const raw = fs.readFileSync(filePath, 'utf8');
+        const parsed = JSON.parse(raw) as Partial<PersistedCollabStateFile>;
+        if (parsed && parsed.version === 1) {
+          if (Array.isArray(parsed.dashboards) && parsed.dashboards.length > 0) {
+            store.dashboards = parsed.dashboards;
+          }
+          if (Array.isArray(parsed.sessions)) {
+            for (const sess of parsed.sessions) {
+              if (sess && typeof sess.sessionId === 'string') {
+                // Reset transient WS connected flags cleanly on cold boot
+                sess.participants = Array.isArray(sess.participants)
+                  ? sess.participants.map((p) => ({ ...p, connected: false }))
+                  : [];
+                store.sessions.set(sess.sessionId, sess);
+              }
+            }
+          }
+        }
+      }
+    } catch {
+      // Corrupt or unreadable collab cache falls back cleanly to default store
+    }
+
     collabStoreByRuntime.set(runtime, store);
   }
   return store;
@@ -288,6 +354,7 @@ export function checkPrivilegedActionIsolation(
           part?.collabRole ?? 'VIEWER',
           `Hard blocked privileged action ${cleanAction} inside collaboration plane.`
         );
+        persistCollabStore(runtime, store);
       }
     }
   }
@@ -397,6 +464,7 @@ export function saveSharedDashboard(
     details: `${nextPreset.dashboardId} v${nextPreset.version} (${nextPreset.instrument} ${nextPreset.timeframe})`,
     plane: 'P2_CONTROL_PLANE',
   });
+  persistCollabStore(runtime, store);
 
   return { httpStatus: existingIdx >= 0 ? 200 : 201, ok: true, data: nextPreset };
 }
@@ -542,6 +610,7 @@ export function createCollabSession(
     details: `${sessionId} '${session.title}'`,
     plane: 'P2_CONTROL_PLANE',
   });
+  persistCollabStore(runtime, store);
 
   return { httpStatus: 201, ok: true, data: session };
 }
@@ -625,6 +694,7 @@ export function joinCollabSession(
     participant.lastSeenUtc = nowIso;
   }
 
+  persistCollabStore(runtime, store);
   return { httpStatus: 200, ok: true, data: target };
 }
 
@@ -666,6 +736,7 @@ export function assignParticipantCollabRole(
     `Updated ${targetPart.email} from ${prevRole} to ${newRole}`
   );
   emitCollabRoomEvent(runtime, session, 'COLLAB_SESSION_SYNC', { session });
+  persistCollabStore(runtime, store);
   return { httpStatus: 200, ok: true, data: session };
 }
 
@@ -716,6 +787,7 @@ export function managePresenterLease(
     session.updatedAtUtc = nowIso;
     appendCollabAudit(session, 'PRESENTER_LEASE_REVOKED', actor.email, 'OWNER', `Revoked lease from ${prevHolder}`);
     emitCollabRoomEvent(runtime, session, 'COLLAB_SESSION_SYNC', { session });
+    persistCollabStore(runtime, store);
     return { httpStatus: 200, ok: true, data: session };
   }
 
@@ -732,6 +804,7 @@ export function managePresenterLease(
     session.updatedAtUtc = nowIso;
     appendCollabAudit(session, 'PRESENTER_LEASE_RELEASED', actor.email, part.collabRole, 'Presenter lease released');
     emitCollabRoomEvent(runtime, session, 'COLLAB_SESSION_SYNC', { session });
+    persistCollabStore(runtime, store);
     return { httpStatus: 200, ok: true, data: session };
   }
 
@@ -776,6 +849,7 @@ export function managePresenterLease(
       `Acquired presenter lease (TTL ${ttlSec}s)`
     );
     emitCollabRoomEvent(runtime, session, 'COLLAB_SESSION_SYNC', { session });
+    persistCollabStore(runtime, store);
     return { httpStatus: 200, ok: true, data: session };
   }
 
@@ -824,6 +898,7 @@ export function managePresenterLease(
       `Handed over presenter lease to ${targetPart.email}`
     );
     emitCollabRoomEvent(runtime, session, 'COLLAB_SESSION_SYNC', { session });
+    persistCollabStore(runtime, store);
     return { httpStatus: 200, ok: true, data: session };
   }
 
@@ -946,6 +1021,7 @@ export function syncSessionViewport(
     });
   }
 
+  persistCollabStore(runtime, store);
   return { httpStatus: 200, ok: true, data: session };
 }
 
@@ -1048,6 +1124,7 @@ export function controlSessionLifecycle(
 
   session.updatedAtUtc = nowIso;
   emitCollabRoomEvent(runtime, session, 'COLLAB_SESSION_SYNC', { session });
+  persistCollabStore(runtime, store);
   return { httpStatus: 200, ok: true, data: session };
 }
 
@@ -1274,6 +1351,7 @@ export function manageScreenBroadcast(
   }
 
   session.updatedAtUtc = nowIso;
+  persistCollabStore(runtime, store);
   return { httpStatus: 200, ok: true, data: session };
 }
 
@@ -1337,6 +1415,7 @@ export function createCollabAnnotation(
     `${annotation.annotationId} [${annotation.subjectKind}:${annotation.subjectId}]`
   );
   emitCollabRoomEvent(runtime, session, 'COLLAB_ANNOTATION_UPDATED', { annotation });
+  persistCollabStore(runtime, store);
   return { httpStatus: 201, ok: true, data: annotation };
 }
 
@@ -1409,6 +1488,7 @@ export function updateCollabAnnotation(
     `${annotation.annotationId} -> v${annotation.version} (resolved=${annotation.resolved})`
   );
   emitCollabRoomEvent(runtime, session, 'COLLAB_ANNOTATION_UPDATED', { annotation });
+  persistCollabStore(runtime, store);
   return { httpStatus: 200, ok: true, data: annotation };
 }
 
@@ -1446,6 +1526,7 @@ export function replyCollabAnnotation(
   annotation.updatedAtUtc = nowIso;
   session.updatedAtUtc = nowIso;
   emitCollabRoomEvent(runtime, session, 'COLLAB_ANNOTATION_UPDATED', { annotation });
+  persistCollabStore(runtime, store);
   return { httpStatus: 201, ok: true, data: annotation };
 }
 
@@ -1509,5 +1590,6 @@ export function sendCollabChatMessage(
   if (session.chatMessages.length > 100) session.chatMessages.length = 100;
   session.updatedAtUtc = nowIso;
   emitCollabRoomEvent(runtime, session, 'COLLAB_CHAT_MESSAGE', { message });
+  persistCollabStore(runtime, store);
   return { httpStatus: 201, ok: true, data: session };
 }

@@ -55,8 +55,14 @@ import {
 } from './domain/productionValidation';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import {
+  NotificationProvider,
+  useNotifications,
+  type AtlasNotification,
+} from './contexts/NotificationContext';
+import {
   authorizedFetch,
   clearStoredAtlasToken,
+  closeWebSocketSafely,
   getActiveAuthToken,
   getStoredAtlasToken,
   safeParseJson,
@@ -114,6 +120,12 @@ import { SharedInvestigationDrawer } from './components/SharedInvestigationDrawe
 import { SharedAuditWorkspace } from './components/SharedAuditWorkspace';
 import { SharedCollaborationWorkspace } from './components/SharedCollaborationWorkspace';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { NotificationBox } from './components/NotificationBox';
+import { OfflineIndicator } from './components/PWAInstallButton';
+import {
+  IntelligenceCopilotDrawer,
+  type CopilotLaunchContext,
+} from './components/IntelligenceCopilotDrawer';
 import type { AutonomyLevel } from './domain/masGovernance';
 import type { DynamicRoadmapProgressSummary } from './domain/phase3Readiness';
 import type { InvestigationRequest } from './domain/architectureGovernanceContracts';
@@ -139,6 +151,7 @@ function AtlasWorkspace() {
     openAuthModal,
   } = useAuth();
 
+  const { notify } = useNotifications();
   const [auditChainValid, setAuditChainValid] = useState<boolean | null>(null);
   const [auditVerifiedCount, setAuditVerifiedCount] = useState<number>(0);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
@@ -159,6 +172,8 @@ function AtlasWorkspace() {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
   const [investigationOpen, setInvestigationOpen] = useState<boolean>(false);
   const [investigationSubject, setInvestigationSubject] = useState<InvestigationRequest | null>(null);
+  const [copilotOpen, setCopilotOpen] = useState<boolean>(false);
+  const [copilotContext, setCopilotContext] = useState<CopilotLaunchContext | null>(null);
   const [assets, setAssets] = useState<MarketAsset[]>(INITIAL_ASSETS);
   const [selectedAsset, setSelectedAsset] = useState<MarketAsset>(INITIAL_ASSETS[0]);
   const [candles, setCandles] = useState<Candle[]>(() =>
@@ -242,6 +257,10 @@ function AtlasWorkspace() {
   selectedSymbolRef.current = selectedAsset.symbol;
   const auditLogsRef = useRef(auditLogs);
   auditLogsRef.current = auditLogs;
+  const notifyRef = useRef(notify);
+  notifyRef.current = notify;
+  const lastCopilotPendingRef = useRef(0);
+  const streamWasDroppedRef = useRef(false);
 
   const createNextAudit = (input: {
     actor: string;
@@ -262,6 +281,35 @@ function AtlasWorkspace() {
       },
       prevHash
     );
+  };
+
+  const recordAudit = (auditEntry: AuditRecord) => {
+    setAuditLogs((prev) => [auditEntry, ...prev]);
+    const fbUser = firebaseUserRef.current;
+    if (fbUser) {
+      void persistAuditLog(fbUser.uid, auditEntry).catch(() => undefined);
+    }
+  };
+
+  const recordIncident = (
+    inc: SystemIncident,
+    notifyCategory: 'INCIDENT' | 'RISK' = 'INCIDENT',
+    targetTab: DeskTab = 'ALERT_CONSOLE'
+  ) => {
+    setIncidents((prev) => [inc, ...prev]);
+    const fbUser = firebaseUserRef.current;
+    if (fbUser) {
+      void persistIncident(fbUser.uid, inc).catch(() => undefined);
+    }
+    notifyRef.current({
+      category: notifyCategory,
+      severity: inc.severity,
+      title: inc.title,
+      message: inc.message,
+      targetTab,
+      incidentId: inc.id,
+      dedupeKey: `${notifyCategory}-${inc.title}`,
+    });
   };
 
   const syncHourlyPnLPoint = (nextPnL: number) => {
@@ -479,7 +527,7 @@ function AtlasWorkspace() {
         }
 
         const token = await getActiveAuthToken();
-        if (!token) {
+        if (!token && !isAuthenticated) {
           setAuditChainValid(null);
           return;
         }
@@ -564,11 +612,10 @@ function AtlasWorkspace() {
       const token = forcePublic ? null : await getActiveAuthToken();
       if (disposed) return;
       let query = '';
-      if (token) {
+      if (!forcePublic && (isAuthenticated || token)) {
         try {
-          const ticketRes = await fetch('/api/ws/ticket', {
+          const ticketRes = await authorizedFetch('/api/ws/ticket', {
             method: 'POST',
-            headers: { Authorization: `Bearer ${token}` },
           });
           if (ticketRes.ok) {
             const ticketData = await safeParseJson<{ success?: boolean; ticket?: string }>(ticketRes);
@@ -589,6 +636,16 @@ function AtlasWorkspace() {
         if (!disposed) {
           unauthenticatedFallbackAttempted = false;
           setStreamStatus('CONNECTED');
+          if (streamWasDroppedRef.current) {
+            streamWasDroppedRef.current = false;
+            notifyRef.current({
+              category: 'APP',
+              severity: 'SUCCESS',
+              title: 'Market Stream Connected',
+              message: 'Authoritative real-time WebSocket stream synchronized.',
+              dedupeKey: 'ws-stream-connected',
+            });
+          }
         }
       };
 
@@ -654,7 +711,19 @@ function AtlasWorkspace() {
               setDynamicRoadmapProgress(msg.dynamicRoadmapProgress);
             }
             if (msg.l1CopilotSummary) {
-              setL1CopilotPendingCount(Number(msg.l1CopilotSummary.pendingCount ?? 0));
+              const nextPending = Number(msg.l1CopilotSummary.pendingCount ?? 0);
+              setL1CopilotPendingCount(nextPending);
+              if (nextPending > lastCopilotPendingRef.current) {
+                notifyRef.current({
+                  category: 'AI',
+                  severity: 'INFO',
+                  title: 'New L1 Co-Pilot Proposal Ready',
+                  message: `${nextPending} operator trade proposal(s) queued for sign-off on Execution Desk.`,
+                  targetTab: 'EXECUTION_DESK',
+                  dedupeKey: `copilot-queue-${nextPending}`,
+                });
+              }
+              lastCopilotPendingRef.current = nextPending;
               window.dispatchEvent(
                 new CustomEvent('atlas:l1-copilot-update', {
                   detail: {
@@ -688,7 +757,7 @@ function AtlasWorkspace() {
                   details: `Resting ${af.orderId} (${af.side} ${af.quantity} ${af.symbol}) filled @ $${af.executedPrice} on ${af.venue}`,
                   plane: 'P4_EXECUTION',
                 });
-                setAuditLogs((prev) => [auditEntry, ...prev]);
+                recordAudit(auditEntry);
                 if (firebaseUserRef.current) {
                   void updateOrderStatus(
                     firebaseUserRef.current.uid,
@@ -696,14 +765,25 @@ function AtlasWorkspace() {
                     'FILLED',
                     af.executedPrice
                   ).catch(() => undefined);
-                  void persistAuditLog(firebaseUserRef.current.uid, auditEntry).catch(() => undefined);
                 }
+                notifyRef.current({
+                  category: 'TRADE',
+                  severity: 'SUCCESS',
+                  title: `Working Limit Filled (${af.symbol})`,
+                  message: `${af.side} ${af.quantity} ${af.symbol} filled @ $${af.executedPrice.toLocaleString()} on ${af.venue}`,
+                  symbol: af.symbol,
+                  orderId: af.orderId,
+                  targetTab: 'EXECUTION_DESK',
+                  dedupeKey: `fill-${af.orderId}`,
+                });
               }
             }
           } else if (msg.type === 'PAPER_PORTFOLIO_UPDATE') {
             applyPaperPortfolioPayload(msg);
             if (msg.l1CopilotSummary) {
-              setL1CopilotPendingCount(Number(msg.l1CopilotSummary.pendingCount ?? 0));
+              const nextPending = Number(msg.l1CopilotSummary.pendingCount ?? 0);
+              setL1CopilotPendingCount(nextPending);
+              lastCopilotPendingRef.current = nextPending;
               window.dispatchEvent(
                 new CustomEvent('atlas:l1-copilot-update', {
                   detail: { l1CopilotSummary: msg.l1CopilotSummary },
@@ -715,7 +795,19 @@ function AtlasWorkspace() {
               setAutonomyLevel(msg.autonomyLevel);
             }
             if (msg.l1CopilotSummary) {
-              setL1CopilotPendingCount(Number(msg.l1CopilotSummary.pendingCount ?? 0));
+              const nextPending = Number(msg.l1CopilotSummary.pendingCount ?? 0);
+              setL1CopilotPendingCount(nextPending);
+              if (nextPending > lastCopilotPendingRef.current) {
+                notifyRef.current({
+                  category: 'AI',
+                  severity: 'INFO',
+                  title: 'AI Co-Pilot Signal Proposed',
+                  message: `${nextPending} L1 assisted proposal(s) awaiting operator review.`,
+                  targetTab: 'EXECUTION_DESK',
+                  dedupeKey: `l1-proposal-${nextPending}`,
+                });
+              }
+              lastCopilotPendingRef.current = nextPending;
               window.dispatchEvent(
                 new CustomEvent('atlas:l1-copilot-update', {
                   detail: {
@@ -748,6 +840,14 @@ function AtlasWorkspace() {
                 })
               );
             }
+            notifyRef.current({
+              category: 'AI',
+              severity: 'INFO',
+              title: 'Autonomous Engine Transition',
+              message: `Cloud autonomy level updated to ${msg.autonomyLevel || 'ACTIVE'}.`,
+              targetTab: 'CLOUD_AUTONOMY',
+              dedupeKey: `autonomy-${msg.autonomyLevel || 'update'}`,
+            });
             window.dispatchEvent(
               new CustomEvent('atlas:cloud-autonomy-progression', {
                 detail: msg,
@@ -776,9 +876,8 @@ function AtlasWorkspace() {
               resolved: false,
               acknowledged: false,
             };
-            setIncidents((prev) => [inc, ...prev]);
+            recordIncident(inc, 'RISK', 'RISK_CAPITAL');
             if (firebaseUserRef.current) {
-              void persistIncident(firebaseUserRef.current.uid, inc).catch(() => undefined);
               void persistRiskState(firebaseUserRef.current.uid, {
                 killSwitchActive: true,
                 dailyPnL: dailyPnLRef.current,
@@ -816,6 +915,7 @@ function AtlasWorkspace() {
 
       ws.onclose = (event) => {
         if (disposed) return;
+        streamWasDroppedRef.current = true;
         if (event.code === 4001) {
           const hadLocalToken = Boolean(getStoredAtlasToken());
           if (hadLocalToken) {
@@ -827,6 +927,13 @@ function AtlasWorkspace() {
             setAuthNotice(
               'WebSocket session token expired or invalid. Reconnecting in public read-only stream mode.'
             );
+            notifyRef.current({
+              category: 'APP',
+              severity: 'WARNING',
+              title: 'Session Token Refreshed Required',
+              message: 'WebSocket session token expired; fell back to public telemetry stream.',
+              dedupeKey: 'ws-auth-expired',
+            });
             reconnectTimer = setTimeout(() => {
               void connect(true);
             }, 1000);
@@ -868,9 +975,9 @@ function AtlasWorkspace() {
       disposed = true;
       window.removeEventListener('online', handleBrowserOnline);
       if (reconnectTimer) clearTimeout(reconnectTimer);
-      ws?.close();
+      closeWebSocketSafely(ws);
     };
-  }, [sessionVersion]);
+  }, [sessionVersion, isAuthenticated]);
 
   const handleAuthGateResponse = (
     res: Response,
@@ -931,11 +1038,10 @@ function AtlasWorkspace() {
               : 'Circuit breaker cleared to nominal state',
             plane: 'P3_INTELLIGENCE',
           });
-        setAuditLogs((prev) => [newAudit, ...prev]);
+        recordAudit(newAudit);
 
-        let newIncident: SystemIncident | null = null;
         if (isTripped) {
-          newIncident = {
+          const newIncident: SystemIncident = {
             id: `INC-${Date.now().toString().slice(-6)}`,
             plane: 'P4_EXECUTION',
             severity: 'CRITICAL',
@@ -946,7 +1052,16 @@ function AtlasWorkspace() {
             resolved: false,
             acknowledged: true,
           };
-          setIncidents((prev) => [newIncident!, ...prev]);
+          recordIncident(newIncident, 'RISK', 'RISK_CAPITAL');
+        } else {
+          notify({
+            category: 'RISK',
+            severity: 'INFO',
+            title: 'Kill Switch Cleared',
+            message: 'Circuit breaker reset to nominal execution state.',
+            targetTab: 'RISK_CAPITAL',
+            dedupeKey: 'kill-switch-reset',
+          });
         }
 
         if (data.portfolio) {
@@ -964,16 +1079,6 @@ function AtlasWorkspace() {
             maxConcentrationPct: riskLimitsRef.current.maxConcentrationPct,
             reason: isTripped ? reason || 'Kill switch engaged' : 'Kill switch reset',
           }).catch((e) => console.error('Persist risk state failed:', e));
-
-          void persistAuditLog(firebaseUser.uid, newAudit).catch((e) =>
-            console.error('Persist audit log failed:', e)
-          );
-
-          if (newIncident) {
-            void persistIncident(firebaseUser.uid, newIncident).catch((e) =>
-              console.error('Persist incident failed:', e)
-            );
-          }
         }
       }
     } catch (err) {
@@ -1007,20 +1112,34 @@ function AtlasWorkspace() {
       plane: 'P4_EXECUTION',
       timestamp: order.timestamp,
     });
-    setAuditLogs((prev) => [newAudit, ...prev]);
+    recordAudit(newAudit);
 
     if (portfolio) {
       applyPaperPortfolioPayload(portfolio);
     }
+
+    notify({
+      category: 'TRADE',
+      severity: order.status === 'FILLED' ? 'SUCCESS' : 'INFO',
+      title:
+        order.status === 'FILLED'
+          ? `Order Filled · ${order.side} ${order.symbol}`
+          : `Limit Staged · ${order.side} ${order.symbol}`,
+      message:
+        order.status === 'FILLED'
+          ? `${order.side} ${order.quantity} ${order.symbol} @ $${(order.executedPrice ?? order.price).toLocaleString()} (${order.venue})`
+          : `${order.side} ${order.quantity} ${order.symbol} resting @ $${order.price.toLocaleString()}`,
+      symbol: order.symbol,
+      orderId: order.id,
+      targetTab: 'EXECUTION_DESK',
+      dedupeKey: `order-${order.id}-${order.status}`,
+    });
 
     const latestDailyPnL = portfolio?.snapshot?.dailyPnlUsd ?? dailyPnLRef.current;
 
     if (firebaseUser) {
       void persistOrder(firebaseUser.uid, order, idempotencyKey).catch((e) =>
         console.error('Persist order failed:', e)
-      );
-      void persistAuditLog(firebaseUser.uid, newAudit).catch((e) =>
-        console.error('Persist order audit failed:', e)
       );
       void persistRiskState(firebaseUser.uid, {
         killSwitchActive: killSwitchRef.current,
@@ -1064,7 +1183,14 @@ function AtlasWorkspace() {
             details: `VaR99 Cap $${updatedLimits.var99LimitUsd.toLocaleString()} · Max Lev ${updatedLimits.maxGrossLeverage}x · Daily Stop $${updatedLimits.dailyLossLimitUsd.toLocaleString()}`,
             plane: 'P3_INTELLIGENCE',
           });
-        setAuditLogs((prev) => [newAudit, ...prev]);
+        recordAudit(newAudit);
+        notify({
+          category: 'RISK',
+          severity: 'INFO',
+          title: 'Risk Guardrails Updated',
+          message: `VaR99 Cap $${updatedLimits.var99LimitUsd.toLocaleString()} · Max Lev ${updatedLimits.maxGrossLeverage}x`,
+          targetTab: 'RISK_CAPITAL',
+        });
         if (firebaseUser) {
           void persistRiskState(firebaseUser.uid, {
             killSwitchActive: killSwitchRef.current,
@@ -1076,7 +1202,6 @@ function AtlasWorkspace() {
             maxConcentrationPct: updatedLimits.maxConcentrationPct,
             reason: 'Updated risk limits via Risk Desk',
           }).catch(() => undefined);
-          void persistAuditLog(firebaseUser.uid, newAudit).catch(() => undefined);
         }
       }
       return { success: true };
@@ -1111,10 +1236,17 @@ function AtlasWorkspace() {
             details: `Canceled resting paper limit order ${orderId}`,
             plane: 'P4_EXECUTION',
           });
-        setAuditLogs((prev) => [newAudit, ...prev]);
+        recordAudit(newAudit);
+        notify({
+          category: 'TRADE',
+          severity: 'INFO',
+          title: 'Working Order Canceled',
+          message: `Canceled resting limit order ${orderId}.`,
+          orderId,
+          targetTab: 'EXECUTION_DESK',
+        });
         if (firebaseUser) {
           void updateOrderStatus(firebaseUser.uid, orderId, 'CANCELED').catch(() => undefined);
-          void persistAuditLog(firebaseUser.uid, newAudit).catch(() => undefined);
         }
       }
     } catch (err) {
@@ -1160,10 +1292,18 @@ function AtlasWorkspace() {
             details: `Flattened ${symbol}: ${f.side} ${f.quantity} @ $${f.executedPrice} (Realized Δ ${f.realizedPnlDeltaUsd >= 0 ? '+' : '-'}$${Math.abs(f.realizedPnlDeltaUsd).toLocaleString()})`,
             plane: 'P4_EXECUTION',
           });
-        setAuditLogs((prev) => [newAudit, ...prev]);
+        recordAudit(newAudit);
+        notify({
+          category: 'TRADE',
+          severity: 'SUCCESS',
+          title: `Position Flattened (${symbol})`,
+          message: `${f.side} ${f.quantity} @ $${f.executedPrice.toLocaleString()} (Δ ${f.realizedPnlDeltaUsd >= 0 ? '+' : '-'}$${Math.abs(f.realizedPnlDeltaUsd).toLocaleString()})`,
+          symbol,
+          orderId: data.orderId,
+          targetTab: 'EXECUTION_DESK',
+        });
         if (firebaseUser) {
           void persistOrder(firebaseUser.uid, flattenOrder).catch(() => undefined);
-          void persistAuditLog(firebaseUser.uid, newAudit).catch(() => undefined);
         }
       }
     } catch (err) {
@@ -1194,10 +1334,14 @@ function AtlasWorkspace() {
             details: `Paper trading ledger reset (${mode} baseline)`,
             plane: 'P4_EXECUTION',
           });
-        setAuditLogs((prev) => [newAudit, ...prev]);
-        if (firebaseUser) {
-          void persistAuditLog(firebaseUser.uid, newAudit).catch(() => undefined);
-        }
+        recordAudit(newAudit);
+        notify({
+          category: 'TRADE',
+          severity: 'INFO',
+          title: 'Paper Ledger Reset',
+          message: `Account reset to ${mode} baseline.`,
+          targetTab: 'EXECUTION_DESK',
+        });
       }
     } catch (err) {
       setAuthNotice(err instanceof Error ? err.message : 'Failed to reset paper account.');
@@ -1284,10 +1428,7 @@ function AtlasWorkspace() {
             details: `${adapterId} -> ${action}${symbol ? ` (${symbol})` : ''}`,
             plane: 'P4_EXECUTION',
           });
-        setAuditLogs((prev) => [newAudit, ...prev]);
-        if (firebaseUser) {
-          void persistAuditLog(firebaseUser.uid, newAudit).catch(() => undefined);
-        }
+        recordAudit(newAudit);
 
         if (action === 'SIMULATE_TIMEOUT_GUARD') {
           const haltedSyms = Array.isArray(data.adapter?.uncertainSymbols)
@@ -1303,10 +1444,7 @@ function AtlasWorkspace() {
             resolved: false,
             acknowledged: false,
           };
-          setIncidents((prev) => [inc, ...prev]);
-          if (firebaseUser) {
-            void persistIncident(firebaseUser.uid, inc).catch(() => undefined);
-          }
+          recordIncident(inc, 'INCIDENT', 'EXECUTION_DESK');
         }
       }
     } catch (err) {
@@ -1334,10 +1472,14 @@ function AtlasWorkspace() {
           details: `Cleared uncertain symbols and verified ${data.reconciliations?.length ?? 0} OMS vs custody items.`,
           plane: 'P4_EXECUTION',
         });
-      setAuditLogs((prev) => [newAudit, ...prev]);
-      if (firebaseUser) {
-        void persistAuditLog(firebaseUser.uid, newAudit).catch(() => undefined);
-      }
+      recordAudit(newAudit);
+      notify({
+        category: 'TRADE',
+        severity: 'SUCCESS',
+        title: 'Broker Reconciliation Cleared',
+        message: `Verified ${data.reconciliations?.length ?? 0} OMS vs custody items.`,
+        targetTab: 'EXECUTION_DESK',
+      });
     } catch (err) {
       setAuthNotice(err instanceof Error ? err.message : 'Broker reconciliation request failed.');
     }
@@ -1385,10 +1527,14 @@ function AtlasWorkspace() {
             details: `Verdict ${data.report.overallStatus} (${data.report.readinessScorePct}% · ${data.report.passedCount}/${data.report.checks.length} gates · ${data.report.chaosDrills.filter((d: { passed: boolean }) => d.passed).length}/4 chaos drills passed)`,
             plane: 'P2_CONTROL_PLANE',
           });
-        setAuditLogs((prev) => [newAudit, ...prev]);
-        if (firebaseUser) {
-          void persistAuditLog(firebaseUser.uid, newAudit).catch(() => undefined);
-        }
+        recordAudit(newAudit);
+        notify({
+          category: 'APP',
+          severity: data.report.overallStatus === 'CERTIFIED' ? 'SUCCESS' : 'WARNING',
+          title: `Production Suite: ${data.report.overallStatus}`,
+          message: `${data.report.passedCount}/${data.report.checks.length} gates verified (${data.report.readinessScorePct}% readiness).`,
+          targetTab: 'SYSTEM_ADMIN',
+        });
       }
     } catch (err) {
       setAuthNotice(err instanceof Error ? err.message : 'Production validation suite failed.');
@@ -1515,13 +1661,7 @@ function AtlasWorkspace() {
       resolved: false,
       acknowledged: false,
     };
-    setIncidents((prev) => [testInc, ...prev]);
-
-    if (firebaseUser) {
-      void persistIncident(firebaseUser.uid, testInc).catch((e) =>
-        console.error('Persist test incident failed:', e)
-      );
-    }
+    recordIncident(testInc, 'INCIDENT', 'ALERT_CONSOLE');
   };
 
   const handleToggleFeatureFlag = (flag: keyof FeatureFlagsMap) => {
@@ -1537,14 +1677,11 @@ function AtlasWorkspace() {
       details: `${flag} set to ${nextFlags[flag] ? 'ENABLED' : 'DISABLED'}`,
       plane: 'P2_CONTROL_PLANE',
     });
-    setAuditLogs((prev) => [newAudit, ...prev]);
+    recordAudit(newAudit);
 
     if (firebaseUser) {
       void persistFeatureFlags(firebaseUser.uid, nextFlags).catch((e) =>
         console.error('Persist feature flags failed:', e)
-      );
-      void persistAuditLog(firebaseUser.uid, newAudit).catch((e) =>
-        console.error('Persist flag audit failed:', e)
       );
     }
   };
@@ -1585,12 +1722,7 @@ function AtlasWorkspace() {
         details: `${feedId} connector transition -> ${action}`,
         plane: 'P5_DATA_PLANE',
       });
-      setAuditLogs((prev) => [newAudit, ...prev]);
-      if (firebaseUser) {
-        void persistAuditLog(firebaseUser.uid, newAudit).catch((e) =>
-          console.error('Persist feed audit failed:', e)
-        );
-      }
+      recordAudit(newAudit);
 
       if (action === 'INJECT_STALE' || action === 'DISABLE') {
         const inc: SystemIncident = {
@@ -1609,12 +1741,15 @@ function AtlasWorkspace() {
           resolved: false,
           acknowledged: false,
         };
-        setIncidents((prev) => [inc, ...prev]);
-        if (firebaseUser) {
-          void persistIncident(firebaseUser.uid, inc).catch((e) =>
-            console.error('Persist feed incident failed:', e)
-          );
-        }
+        recordIncident(inc, 'INCIDENT', 'INSTRUMENT_MASTER');
+      } else if (action === 'RECONNECT' || action === 'ENABLE') {
+        notify({
+          category: 'INCIDENT',
+          severity: 'SUCCESS',
+          title: `Feed Restored (${feedId})`,
+          message: `Venue ingestion connector ${feedId} online.`,
+          targetTab: 'INSTRUMENT_MASTER',
+        });
       }
     } catch (err) {
       setAuthNotice(err instanceof Error ? err.message : `Feed action failed for ${feedId}.`);
@@ -1666,12 +1801,7 @@ function AtlasWorkspace() {
           resolved: false,
           acknowledged: false,
         };
-        setIncidents((prev) => [inc, ...prev]);
-        if (firebaseUser) {
-          void persistIncident(firebaseUser.uid, inc).catch((e) =>
-            console.error('Persist quarantine incident failed:', e)
-          );
-        }
+        recordIncident(inc, 'INCIDENT', 'INSTRUMENT_MASTER');
       }
       return data;
     } catch (err) {
@@ -1713,12 +1843,7 @@ function AtlasWorkspace() {
       details,
       plane: 'P3_INTELLIGENCE',
     });
-    setAuditLogs((prev) => [auditEntry, ...prev]);
-    if (firebaseUser) {
-      void persistAuditLog(firebaseUser.uid, auditEntry).catch((e) =>
-        console.error('Persist quant audit failed:', e)
-      );
-    }
+    recordAudit(auditEntry);
 
     if (isDriftIncident) {
       const inc: SystemIncident = {
@@ -1731,12 +1856,7 @@ function AtlasWorkspace() {
         resolved: false,
         acknowledged: false,
       };
-      setIncidents((prev) => [inc, ...prev]);
-      if (firebaseUser) {
-        void persistIncident(firebaseUser.uid, inc).catch((e) =>
-          console.error('Persist drift incident failed:', e)
-        );
-      }
+      recordIncident(inc, 'INCIDENT', 'ALERT_CONSOLE');
     }
   };
 
@@ -1752,6 +1872,49 @@ function AtlasWorkspace() {
   }, []);
 
   const handleSelectDashboard = (spec: DashboardSpec) => {
+    if (spec.mappedDeskTab === 'COMMAND_CENTRE') {
+      const k = spec.subViewKey;
+      if (k === 'DASHBOARDS_100') {
+        setActiveTab('SYSTEM_ADMIN');
+        setDashboardSubViewTrigger({ tab: 'SYSTEM_ADMIN', key: 'CAPABILITY_REGISTRY', ts: Date.now() });
+        return;
+      }
+      if (k === 'FINANCIAL_LEDGER') {
+        setActiveTab('RISK_CAPITAL');
+        setDashboardSubViewTrigger({ tab: 'RISK_CAPITAL', key: 'CAPITAL_TREASURY', ts: Date.now() });
+        return;
+      }
+      if (k === 'CAPITAL_SURVIVAL_CEI' || k === 'RISK_AND_GATES') {
+        setActiveTab('RISK_CAPITAL');
+        setDashboardSubViewTrigger({ tab: 'RISK_CAPITAL', key: 'SURVIVAL_CEI_GATES', ts: Date.now() });
+        return;
+      }
+      if (k === 'AI_SUPERVISOR') {
+        setActiveTab('AI_INTELLIGENCE');
+        setDashboardSubViewTrigger({ tab: 'AI_INTELLIGENCE', key: 'SUPERVISORY_AACI', ts: Date.now() });
+        return;
+      }
+      if (k === 'EVENT_STREAM') {
+        setActiveTab('AUDIT_GOVERNANCE');
+        setDashboardSubViewTrigger({ tab: 'AUDIT_GOVERNANCE', key: 'EVENT_CHAIN', ts: Date.now() });
+        return;
+      }
+      if (k === 'MATHEMATICAL_INTELLIGENCE') {
+        setActiveTab('QUANTITATIVE_RESEARCH');
+        setDashboardSubViewTrigger({ tab: 'QUANTITATIVE_RESEARCH', key: 'OVERVIEW', ts: Date.now() });
+        return;
+      }
+      if (k === 'STRATEGY_INTELLIGENCE') {
+        setActiveTab('STRATEGY_LAB');
+        setDashboardSubViewTrigger(null);
+        return;
+      }
+      if (k === 'MARKET_STRUCTURE_SOI') {
+        setActiveTab('MARKET_OBSERVATORY');
+        setDashboardSubViewTrigger(null);
+        return;
+      }
+    }
     setActiveTab(spec.mappedDeskTab);
     if (spec.subViewKey) {
       setDashboardSubViewTrigger({
@@ -1771,6 +1934,20 @@ function AtlasWorkspace() {
     setInvestigationOpen(true);
   };
 
+  const openCopilotWithContext = (ctx: CopilotLaunchContext) => {
+    setCopilotContext(ctx);
+    setCopilotOpen(true);
+  };
+
+  const inspectNotificationWithCopilot = (notif: AtlasNotification) => {
+    openCopilotWithContext({
+      mode: notif.category === 'TRADE' ? 'PRE_TRADE_BRIEF' : 'INCIDENT_TRIAGE',
+      symbol: notif.symbol || selectedAsset.symbol,
+      incidentSummary: `[${notif.category}/${notif.severity}] ${notif.title}: ${notif.message}`,
+      autoRun: true,
+    });
+  };
+
   return (
     <div className="min-h-screen atlas-workspace-bg text-slate-100 flex flex-col font-sans selection:bg-cyan-400/25 selection:text-cyan-100">
       <Header
@@ -1784,7 +1961,22 @@ function AtlasWorkspace() {
         onToggleMobileNav={() => setMobileNavOpen((open) => !open)}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         onOpenInvestigation={() => handleOpenInvestigation()}
+        onOpenCopilot={() =>
+          openCopilotWithContext({
+            mode: 'SYSTEM_BRIEF',
+            symbol: selectedAsset.symbol,
+            autoRun: true,
+          })
+        }
       />
+      <IntelligenceCopilotDrawer
+        open={copilotOpen}
+        launchContext={copilotContext}
+        defaultSymbol={selectedAsset.symbol}
+        onClose={() => setCopilotOpen(false)}
+        onNavigateTab={setActiveTab}
+      />
+      <OfflineIndicator />
       <AuthModal onOpenVerificationCenter={() => setActiveTab('VERIFICATION_CENTER')} />
       <CommandPaletteModal
         open={commandPaletteOpen}
@@ -1879,10 +2071,10 @@ function AtlasWorkspace() {
               onOpenCommandPalette={() => setCommandPaletteOpen(true)}
               onOpenInvestigation={() => handleOpenInvestigation()}
               onOpenDashboardDirectory={() => {
-                setActiveTab('COMMAND_CENTRE');
+                setActiveTab('SYSTEM_ADMIN');
                 setDashboardSubViewTrigger({
-                  tab: 'COMMAND_CENTRE',
-                  key: 'DASHBOARDS_100',
+                  tab: 'SYSTEM_ADMIN',
+                  key: 'CAPABILITY_REGISTRY',
                   ts: Date.now(),
                 });
               }}
@@ -1896,12 +2088,42 @@ function AtlasWorkspace() {
             timeframe={timeframe}
             onTimeframeChange={setTimeframe}
             streamStatus={streamStatus}
-            deckViewTrigger={
-              dashboardSubViewTrigger?.tab === 'COMMAND_CENTRE' ? dashboardSubViewTrigger : null
+            killSwitchActive={killSwitchActive}
+            onToggleKillSwitch={handleToggleKillSwitch}
+            dailyPnL={dailyPnL}
+            incidents={incidents}
+            onAcknowledgeIncident={handleAcknowledgeIncident}
+            onResolveIncident={handleResolveIncident}
+            onDiagnoseIncident={(inc) =>
+              openCopilotWithContext({
+                mode: 'INCIDENT_TRIAGE',
+                symbol: selectedAsset.symbol,
+                incidentSummary: `[${inc.id} · ${inc.severity} · ${inc.plane}] ${inc.title}: ${inc.message}`,
+                autoRun: true,
+              })
             }
-            onSelectDashboard={handleSelectDashboard}
+            paperPositions={paperPositions}
+            workingOrders={workingOrders}
+            portfolioSnapshot={portfolioSnapshot}
+            riskLimits={riskLimits}
+            onOrderSubmitted={handleOrderSubmitted}
+            onClosePosition={handleClosePosition}
+            onCancelWorkingOrder={handleCancelWorkingOrder}
+            onTriggerSimulatedCycle={handleSimulateCycle}
+            onOpenCopilot={(sym) =>
+              openCopilotWithContext({
+                mode: 'SYSTEM_BRIEF',
+                symbol: sym,
+                autoRun: true,
+              })
+            }
             onOpenInvestigation={handleOpenInvestigation}
-            onNavigateTab={setActiveTab}
+            onNavigateTab={(tab, subViewKey) => {
+              setActiveTab(tab);
+              setDashboardSubViewTrigger(
+                subViewKey ? { tab, key: subViewKey, ts: Date.now() } : null
+              );
+            }}
           />
         )}
 
@@ -1967,6 +2189,9 @@ function AtlasWorkspace() {
           <SharedAuditWorkspace
             onNavigateTab={setActiveTab}
             onOpenInvestigation={handleOpenInvestigation}
+            subViewTrigger={
+              dashboardSubViewTrigger?.tab === 'AUDIT_GOVERNANCE' ? dashboardSubViewTrigger : null
+            }
           />
         )}
 
@@ -2101,6 +2326,10 @@ function AtlasWorkspace() {
             onUpdateRiskLimits={handleUpdateRiskLimits}
             onNavigateToExecution={() => setActiveTab('EXECUTION_DESK')}
             onNavigateToForensics={() => setActiveTab('PNL_FORENSICS')}
+            selectedSymbol={selectedAsset.symbol}
+            subViewTrigger={
+              dashboardSubViewTrigger?.tab === 'RISK_CAPITAL' ? dashboardSubViewTrigger : null
+            }
           />
         )}
 
@@ -2131,6 +2360,13 @@ function AtlasWorkspace() {
             onNavigateToBrokers={() => setActiveTab('BROKER_DASHBOARD')}
             autonomyLevel={autonomyLevel}
             onOpenCloudAutonomy={() => setActiveTab('CLOUD_AUTONOMY')}
+            onOpenCopilotBrief={(sym) =>
+              openCopilotWithContext({
+                mode: 'PRE_TRADE_BRIEF',
+                symbol: sym,
+                autoRun: true,
+              })
+            }
           />
         )}
 
@@ -2162,6 +2398,12 @@ function AtlasWorkspace() {
             sloTelemetry={sloTelemetry}
             onRunProductionSuite={handleRunProductionSuite}
             onRefreshReadiness={handleRefreshReadiness}
+            assets={assets}
+            selectedAsset={selectedAsset}
+            onSelectDashboard={handleSelectDashboard}
+            subViewTrigger={
+              dashboardSubViewTrigger?.tab === 'SYSTEM_ADMIN' ? dashboardSubViewTrigger : null
+            }
           />
         )}
 
@@ -2171,9 +2413,21 @@ function AtlasWorkspace() {
             onAcknowledgeIncident={handleAcknowledgeIncident}
             onResolveIncident={handleResolveIncident}
             onTriggerTestAlert={handleTriggerTestAlert}
+            onDiagnoseIncident={(inc) =>
+              openCopilotWithContext({
+                mode: 'INCIDENT_TRIAGE',
+                symbol: selectedAsset.symbol,
+                incidentSummary: `[${inc.id} · ${inc.severity} · ${inc.plane}] ${inc.title}: ${inc.message}`,
+                autoRun: true,
+              })
+            }
             sloTelemetry={sloTelemetry}
           />
         )}
+          <NotificationBox
+            onNavigateTab={setActiveTab}
+            onInspectWithCopilot={inspectNotificationWithCopilot}
+          />
           </main>
 
           <footer className="border-t border-cyan-500/15 bg-[#040917]/80 backdrop-blur-md py-4 px-4 sm:px-6 lg:px-8 text-xs text-slate-400 flex items-center justify-between flex-wrap gap-4">
@@ -2199,7 +2453,9 @@ export default function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <AtlasWorkspace />
+        <NotificationProvider>
+          <AtlasWorkspace />
+        </NotificationProvider>
       </AuthProvider>
     </ErrorBoundary>
   );

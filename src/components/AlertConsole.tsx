@@ -4,6 +4,7 @@ import { SloTelemetrySnapshot } from '../domain/productionValidation';
 import {
   Activity,
   Bell,
+  Bot,
   CheckCircle2,
   PhoneCall,
   Radio,
@@ -15,6 +16,7 @@ interface AlertConsoleProps {
   onAcknowledgeIncident: (id: string) => void;
   onResolveIncident: (id: string) => void;
   onTriggerTestAlert: () => void;
+  onDiagnoseIncident?: (incident: SystemIncident) => void;
   sloTelemetry?: SloTelemetrySnapshot | null;
 }
 
@@ -33,6 +35,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
   onAcknowledgeIncident,
   onResolveIncident,
   onTriggerTestAlert,
+  onDiagnoseIncident,
   sloTelemetry,
 }) => {
   const [severityFilter, setSeverityFilter] = useState<'ALL' | 'CRITICAL' | 'WARNING' | 'INFO'>('ALL');
@@ -388,6 +391,16 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
                     </div>
 
                     <div className="flex items-center gap-2">
+                      {onDiagnoseIncident && (
+                        <button
+                          type="button"
+                          onClick={() => onDiagnoseIncident(inc)}
+                          className="px-3 py-1.5 min-h-[34px] text-cyan-200 bg-cyan-950/60 hover:bg-cyan-900/60 border border-cyan-500/40 rounded-md transition-colors text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                        >
+                          <Bot className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                          <span>AI Triage</span>
+                        </button>
+                      )}
                       {!inc.acknowledged && (
                         <button
                           type="button"

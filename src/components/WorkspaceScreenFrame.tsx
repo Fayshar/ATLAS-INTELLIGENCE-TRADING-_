@@ -1,5 +1,5 @@
 import React from 'react';
-import { Command, Compass, Grid, Layers, ShieldCheck } from 'lucide-react';
+import { Command, Grid, Layers, ShieldCheck } from 'lucide-react';
 import { EADI_PRIMARY_MODULES } from '../domain/architectureSpecsCatalog';
 import { FOCUS_PROFILES, type FocusProfileId } from '../domain/architectureGovernanceContracts';
 import { getScreenBreadcrumb } from './WorkspaceSidebar';
@@ -21,7 +21,6 @@ export const WorkspaceScreenFrame: React.FC<WorkspaceScreenFrameProps> = ({
   selectedAsset,
   onOpenCommandPalette,
   onOpenDashboardDirectory,
-  onOpenInvestigation,
   streamStatus,
 }) => {
   const activeModule =
@@ -36,10 +35,10 @@ export const WorkspaceScreenFrame: React.FC<WorkspaceScreenFrameProps> = ({
   return (
     <section
       aria-label="Shared Focus Profile & Module Workspace Navigator"
-      className="mb-4 rounded-xl atlas-glass-panel px-4 py-3 space-y-2.5"
+      className="mb-4 rounded-xl atlas-glass-panel px-4 py-2.5 space-y-2"
     >
-      {/* Row 1: Focus Profile Layer Switcher (Unified v2.0 Layers A/B/C) */}
-      <div className="flex items-center justify-between gap-3 flex-wrap pb-2.5 border-b border-cyan-500/15">
+      {/* Row 1: Focus Profile Layer Switcher + Registry & Audit Shortcuts */}
+      <div className="flex items-center justify-between gap-3 flex-wrap pb-2 border-b border-cyan-500/15">
         <div className="flex items-center gap-1.5 overflow-x-auto text-[11px] font-mono">
           <span className="text-slate-400 mr-1 whitespace-nowrap">Focus:</span>
           {FOCUS_PROFILES.map((fp) => {
@@ -81,20 +80,10 @@ export const WorkspaceScreenFrame: React.FC<WorkspaceScreenFrameProps> = ({
             <ShieldCheck className="w-3 h-3 shrink-0" />
             <span>Full Audit</span>
           </button>
-          {onOpenInvestigation && (
-            <button
-              type="button"
-              onClick={onOpenInvestigation}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md atlas-glass-subnode text-slate-200 hover:text-cyan-200 transition-colors whitespace-nowrap shrink-0"
-            >
-              <Compass className="w-3 h-3 text-cyan-300 shrink-0" />
-              <span>Trace Drawer</span>
-            </button>
-          )}
         </div>
       </div>
 
-      {/* Row 2: Pipeline Stage + Active EADI Module & Sub-screens + Focus Asset */}
+      {/* Row 2: Active EADI Module & Sibling Sub-Screens + Focus Asset & Stream */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0 flex-wrap">
           <div className="flex items-center gap-2 text-xs font-mono shrink-0">
@@ -141,8 +130,7 @@ export const WorkspaceScreenFrame: React.FC<WorkspaceScreenFrameProps> = ({
         </div>
 
         <div className="flex items-center gap-3 text-xs font-mono tabular-nums shrink-0">
-          <div className="hidden xl:flex items-center gap-2 text-slate-400">
-            <span>Asset:</span>
+          <div className="hidden lg:flex items-center gap-2 text-slate-400">
             <span className="text-slate-100 font-semibold">{selectedAsset.symbol}</span>
             <span className="text-slate-400">
               ${selectedAsset.price.toFixed(selectedAsset.decimals)}
@@ -168,11 +156,9 @@ export const WorkspaceScreenFrame: React.FC<WorkspaceScreenFrameProps> = ({
           >
             <Command className="w-3 h-3 text-cyan-300 shrink-0" />
             <span>Switch Module</span>
-            <span className="text-[10px] text-slate-500">Ctrl+K</span>
           </button>
         </div>
       </div>
     </section>
   );
 };
-

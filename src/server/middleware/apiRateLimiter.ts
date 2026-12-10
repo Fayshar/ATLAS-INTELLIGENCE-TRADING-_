@@ -69,7 +69,8 @@ export function applySecurityHeaders(app: express.Express) {
       req.path.startsWith('/api/mas') ||
       req.path.startsWith('/api/ura') ||
       req.path.startsWith('/api/paper') ||
-      req.path.startsWith('/api/audit')
+      req.path.startsWith('/api/audit') ||
+      req.path.startsWith('/api/gateway')
     ) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
       res.setHeader('Pragma', 'no-cache');
@@ -101,7 +102,7 @@ export function applySecurityHeaders(app: express.Express) {
         res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
         res.setHeader(
           'Access-Control-Allow-Headers',
-          'Content-Type, Authorization, x-idempotency-key'
+          'Content-Type, Authorization, X-Requested-With, X-Atlas-MFA-Code, x-idempotency-key'
         );
       }
       if (req.method === 'OPTIONS') {

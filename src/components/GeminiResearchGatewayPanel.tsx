@@ -79,7 +79,7 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
   timeframe,
   onRecordAudit,
 }) => {
-  const { sessionVersion } = useAuth();
+  const { sessionVersion, isAuthenticated } = useAuth();
   const [activeSubTab, setActiveSubTab] = useState<GatewayTab>('LIVE_GATEWAY');
   const [capability, setCapability] = useState<GeminiCapability>('MACRO_PROVENANCE_SYNTHESIS');
   const [operatorQuestion, setOperatorQuestion] = useState<string>('');
@@ -92,6 +92,7 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadOverview = async (isCancelled?: () => boolean) => {
+    if (!isAuthenticated) return;
     try {
       const res = await authorizedFetch('/api/gemini/research/overview');
       if (isCancelled?.()) return;
@@ -113,7 +114,7 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
     return () => {
       cancelled = true;
     };
-  }, [sessionVersion]);
+  }, [sessionVersion, isAuthenticated]);
 
   const handleExecuteCapability = async () => {
     setIsExecuting(true);

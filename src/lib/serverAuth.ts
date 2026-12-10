@@ -447,10 +447,7 @@ export function checkIpAuthRateLimit(
   maxRequests: number = 30,
   windowMs: number = 60_000
 ): { allowed: boolean; retryAfterSec: number } {
-  const clientIp =
-    (typeof req.headers['x-forwarded-for'] === 'string'
-      ? req.headers['x-forwarded-for'].split(',')[0].trim()
-      : req.ip) || 'unknown';
+  const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
   const key = `${bucket}:${clientIp}`;
   const now = Date.now();
   const recent = (ipAuthWindow.get(key) ?? []).filter((ts) => now - ts < windowMs);
@@ -1358,4 +1355,39 @@ export function registerAuthRoutes(params: {
       });
     }
   );
+}
+
+export function resolvePromotionRequester(
+  principal: AuthenticatedPrincipal,
+  body: Record<string, unknown>,
+  authAccessors: AuthStateAccessors
+): { requesterUid: string; requesterEmail: string } {
+  const rawEmail =
+    typeof body.requesterEmail === 'string' && body.requesterEmail.trim()
+      ? body.requesterEmail.trim().toLowerCase()
+      : principal.email.toLowerCase();
+  const rawUid =
+    typeof body.requesterUid === 'string' && body.requesterUid.trim()
+      ? body.requesterUid.trim()
+      : principal.uid;
+
+  if (rawEmail === principal.email.toLowerCase() || rawUid === principal.uid) {
+    return {
+      requesterUid: principal.uid,
+      requesterEmail: principal.email,
+    };
+  }
+
+  const registeredUser = authAccessors.getUsers()[rawEmail];
+  if (registeredUser) {
+    return {
+      requesterUid: registeredUser.uid,
+      requesterEmail: registeredUser.email,
+    };
+  }
+
+  return {
+    requesterUid: rawUid,
+    requesterEmail: rawEmail,
+  };
 }

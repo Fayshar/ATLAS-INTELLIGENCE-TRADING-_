@@ -569,4 +569,120 @@ describe('EADI-11 Multi-User Shared Collaboration, Live WS Sync, Broadcast Redac
       server.close();
     }
   });
+
+  it('persists shared dashboards, sessions, annotations, and chat durably across server restarts', async () => {
+    const { dir, stateFilePath } = makeTempStatePath();
+    tempDirs.push(dir);
+    process.env.ATLAS_BOOTSTRAP_OWNER_EMAIL = 'owner@atlas.local';
+
+    const { app: app1, runtime: runtime1 } = createAtlasApp({ rootDir: process.cwd(), stateFilePath });
+    const server1 = http.createServer(app1);
+    const wss1 = attachMarketWebSocketServer(server1, runtime1);
+    await new Promise<void>((resolve) => server1.listen(0, '127.0.0.1', () => resolve()));
+    const addr1 = server1.address() as { port: number };
+    const base1 = `http://127.0.0.1:${addr1.port}`;
+
+    let savedDashId = '';
+    let savedSessionId = '';
+    try {
+      const owner = await registerUser(base1, {
+        email: 'owner@atlas.local',
+        displayName: 'Desk Owner',
+      });
+
+      const dashRes = await fetch(`${base1}/api/collab/dashboards`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner.token}` },
+        body: JSON.stringify({
+          name: 'Restart-Safe Macro Desk',
+          instrument: 'BTC/USD',
+          timeframe: '1H',
+          activeTab: 'ARATE_ENGINE',
+        }),
+      });
+      expect(dashRes.status).toBe(201);
+      savedDashId = ((await dashRes.json()) as { dashboard: { dashboardId: string } }).dashboard.dashboardId;
+
+      const sessRes = await fetch(`${base1}/api/collab/sessions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner.token}` },
+        body: JSON.stringify({
+          title: 'Overnight Handover Room',
+          instrument: 'BTC/USD',
+          timeframe: '1H',
+        }),
+      });
+      expect(sessRes.status).toBe(201);
+      savedSessionId = ((await sessRes.json()) as { session: { sessionId: string } }).session.sessionId;
+
+      const annRes = await fetch(`${base1}/api/collab/sessions/${savedSessionId}/annotations`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner.token}` },
+        body: JSON.stringify({
+          subjectKind: 'CHART',
+          subjectId: 'BTC/USD',
+          title: 'Overnight Key Level',
+          body: 'Watch HTF FVG midpoint before London open.',
+        }),
+      });
+      expect(annRes.status).toBe(201);
+
+      const chatRes = await fetch(`${base1}/api/collab/sessions/${savedSessionId}/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner.token}` },
+        body: JSON.stringify({ body: 'Persisted briefing message across boot.' }),
+      });
+      expect(chatRes.status).toBe(201);
+    } finally {
+      wss1.close();
+      server1.close();
+    }
+
+    // Boot fresh Express + runtime instance against same stateFilePath
+    const { app: app2, runtime: runtime2 } = createAtlasApp({ rootDir: process.cwd(), stateFilePath });
+    const server2 = http.createServer(app2);
+    const wss2 = attachMarketWebSocketServer(server2, runtime2);
+    await new Promise<void>((resolve) => server2.listen(0, '127.0.0.1', () => resolve()));
+    const addr2 = server2.address() as { port: number };
+    const base2 = `http://127.0.0.1:${addr2.port}`;
+
+    try {
+      const loginRes = await fetch(`${base2}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'owner@atlas.local',
+          password: 'Collab!StrongPassword99',
+        }),
+      });
+      expect(loginRes.status).toBe(200);
+      const { token } = (await loginRes.json()) as { token: string };
+
+      const listDashRes = await fetch(`${base2}/api/collab/dashboards`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(listDashRes.status).toBe(200);
+      const dashes = ((await listDashRes.json()) as { dashboards: Array<{ dashboardId: string; name: string }> }).dashboards;
+      expect(dashes.some((d) => d.dashboardId === savedDashId && d.name === 'Restart-Safe Macro Desk')).toBe(true);
+
+      const getSessRes = await fetch(`${base2}/api/collab/sessions/${savedSessionId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(getSessRes.status).toBe(200);
+      const restored = ((await getSessRes.json()) as {
+        session: {
+          sessionId: string;
+          title: string;
+          annotations: Array<{ title: string }>;
+          chatMessages: Array<{ body: string }>;
+        };
+      }).session;
+      expect(restored.title).toBe('Overnight Handover Room');
+      expect(restored.annotations.some((a) => a.title === 'Overnight Key Level')).toBe(true);
+      expect(restored.chatMessages.some((m) => m.body === 'Persisted briefing message across boot.')).toBe(true);
+    } finally {
+      wss2.close();
+      server2.close();
+    }
+  });
 });

@@ -33,6 +33,8 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { AlgorithmsCrosswalkPanel } from './AlgorithmsCrosswalkPanel';
+import { MathIntelligencePanel } from './mcc/MathAndStrategyIntelPanels';
+import { useMccTelemetry } from '../hooks/useMccTelemetry';
 
 type QrlSubsectionId =
   | 'OVERVIEW'
@@ -109,6 +111,11 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
   }, [subSectionTrigger]);
   const [symbol, setSymbol] = useState<string>('XAUUSD');
   const [timeframe, setTimeframe] = useState<'5M' | '1D'>('5M');
+  const mcc = useMccTelemetry({
+    symbol,
+    timeframe: timeframe === '1D' ? '1D' : '5M',
+    pollIntervalMs: activeSection === 'OVERVIEW' ? 5000 : 0,
+  });
   const [maVariant, setMaVariant] = useState<MaVariant>('SMA');
   const [fastPeriod, setFastPeriod] = useState<number>(44);
   const [slowPeriod, setSlowPeriod] = useState<number>(332);
@@ -142,6 +149,10 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
   const [preTradeAudit, setPreTradeAudit] = useState<PreTradeAuditResponse | null>(null);
 
   const loadOverview = useCallback(async () => {
+    if (!user) {
+      setLoadingOverview(false);
+      return;
+    }
     setLoadingOverview(true);
     try {
       const res = await authorizedFetch('/api/qrl/overview');
@@ -170,7 +181,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
     } finally {
       setLoadingOverview(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     void loadOverview();
@@ -705,6 +716,11 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
             </div>
           </div>
+
+          <MathIntelligencePanel
+            projection={mcc.projection}
+            onDispatchCommand={mcc.dispatchCommand}
+          />
         </div>
       )}
 

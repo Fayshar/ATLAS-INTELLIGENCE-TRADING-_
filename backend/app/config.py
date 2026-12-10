@@ -1,5 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
+import secrets
+from threading import Lock
 from typing import Optional
 from urllib.parse import quote_plus
 
@@ -11,6 +13,17 @@ ENV_FILE = REPO_ROOT / ".env"
 
 if ENV_FILE.exists():
     load_dotenv(ENV_FILE, override=False)
+
+_RUNTIME_SECRET_LOCK = Lock()
+_EPHEMERAL_AUTH_SECRET: Optional[str] = None
+
+
+def _get_or_create_ephemeral_secret() -> str:
+    global _EPHEMERAL_AUTH_SECRET
+    with _RUNTIME_SECRET_LOCK:
+        if _EPHEMERAL_AUTH_SECRET is None:
+            _EPHEMERAL_AUTH_SECRET = secrets.token_hex(32)
+        return _EPHEMERAL_AUTH_SECRET
 
 
 class Settings(BaseSettings):
@@ -36,6 +49,16 @@ class Settings(BaseSettings):
 
     atlas_live_trading_enabled: str = "false"
 
+    # Control Plane Identity, RBAC & Gateway configuration
+    atlas_auth_secret: Optional[str] = None
+    atlas_gateway_shared_secret: Optional[str] = None
+    atlas_bootstrap_owner_email: Optional[str] = None
+    atlas_identity_store_path: Optional[str] = None
+    control_plane_base_url: str = "http://127.0.0.1:3000"
+    app_url: Optional[str] = None
+    allowed_origin: Optional[str] = None
+    gateway_rate_limit_rpm: int = 120
+
     def resolved_database_url(self) -> str:
         if self.database_url and self.database_url.strip():
             return self.database_url.strip()
@@ -52,6 +75,26 @@ class Settings(BaseSettings):
         if self.redis_url and self.redis_url.strip():
             return self.redis_url.strip()
         return f"redis://{self.redis_host}:{self.redis_port}/0"
+
+    def resolved_auth_secret(self) -> str:
+        if self.atlas_auth_secret and self.atlas_auth_secret.strip():
+            return self.atlas_auth_secret.strip()
+        return _get_or_create_ephemeral_secret()
+
+    def resolved_gateway_shared_secret(self) -> str:
+        if self.atlas_gateway_shared_secret and self.atlas_gateway_shared_secret.strip():
+            return self.atlas_gateway_shared_secret.strip()
+        return self.resolved_auth_secret()
+
+    def resolved_bootstrap_owner_email(self) -> Optional[str]:
+        if self.atlas_bootstrap_owner_email and "@" in self.atlas_bootstrap_owner_email:
+            return self.atlas_bootstrap_owner_email.strip().lower()
+        return None
+
+    def resolved_identity_store_path(self) -> Path:
+        if self.atlas_identity_store_path and self.atlas_identity_store_path.strip():
+            return Path(self.atlas_identity_store_path.strip())
+        return REPO_ROOT / "backend" / ".runtime" / "identity_store.json"
 
     @property
     def live_trading_enabled(self) -> bool:

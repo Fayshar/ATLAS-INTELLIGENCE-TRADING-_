@@ -10,6 +10,8 @@ import {
 import { resolvePineSweepPocStrategyKind } from '../domain/liquiditySweepPocStrategies';
 import { StrategyValidationPanel } from './StrategyValidationPanel';
 import { DualLaneForensicPanel } from './DualLaneForensicPanel';
+import { useMccTelemetry } from '../hooks/useMccTelemetry';
+import { StrategyCandidatesPanel } from './mcc/MathAndStrategyIntelPanels';
 import {
   FlaskConical,
   Play,
@@ -42,6 +44,7 @@ import {
 
 type LabSubTab =
   | 'BACKTEST_EQUITY'
+  | 'CANDIDATE_QUEUE'
   | 'PORTFOLIOS_VALIDATION'
   | 'DUAL_LANE_ENGINES'
   | 'FORENSIC_AUDIT'
@@ -67,7 +70,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
   onCreateStrategyHypothesis,
   onRecordResearchAudit,
 }) => {
-  const { sessionVersion } = useAuth();
+  const { sessionVersion, isAuthenticated } = useAuth();
   const [selectedStrategyId, setSelectedStrategyId] = useState<string>(strategies[0]?.id ?? 'STRAT-1');
   const [showProjectedOverlay, setShowProjectedOverlay] = useState<boolean>(true);
   const [liveVolBySymbol, setLiveVolBySymbol] = useState<Record<string, { atrPct: number; regime: string }>>({});
@@ -76,6 +79,11 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
     strategies.find((s) => s.id === selectedStrategyId) ?? strategies[0];
 
   const [subTab, setSubTab] = useState<LabSubTab>('BACKTEST_EQUITY');
+  const mcc = useMccTelemetry({
+    symbol: selectedStrategy?.targetAsset ?? 'BTC/USD',
+    timeframe: '15M',
+    pollIntervalMs: subTab === 'CANDIDATE_QUEUE' ? 4000 : 0,
+  });
   const [lookbackDays, setLookbackDays] = useState<number>(selectedStrategy?.parameters?.lookbackDays ?? 90);
   const [stopLossBps, setStopLossBps] = useState<number>(selectedStrategy?.parameters?.stopLossBps ?? 45);
   const [takeProfitBps, setTakeProfitBps] = useState<number>(selectedStrategy?.parameters?.takeProfitBps ?? 90);
@@ -119,6 +127,11 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
   const [loadingAttribution, setLoadingAttribution] = useState<boolean>(false);
 
   const fetchAttribution = async (isCancelled?: () => boolean) => {
+    if (!isAuthenticated) {
+      setAttribution(null);
+      setLoadingAttribution(false);
+      return;
+    }
     setLoadingAttribution(true);
     try {
       const res = await authorizedFetch('/api/portfolio/attribution');
@@ -150,6 +163,10 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
   const [newAsset, setNewAsset] = useState<string>('BTC/USD');
 
   const fetchExperiments = async (isCancelled?: () => boolean) => {
+    if (!isAuthenticated) {
+      setExperimentHistory([]);
+      return;
+    }
     try {
       const res = await authorizedFetch('/api/strategy/experiments');
       if (isCancelled?.()) return;
@@ -168,6 +185,10 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
   };
 
   const fetchDatasets = async (isCancelled?: () => boolean) => {
+    if (!isAuthenticated) {
+      setDatasets([]);
+      return;
+    }
     try {
       const res = await authorizedFetch('/api/strategy/datasets');
       if (isCancelled?.()) return;
@@ -246,7 +267,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [sessionVersion]);
+  }, [sessionVersion, isAuthenticated]);
 
   useEffect(() => {
     void fetchMarketVolatility();
@@ -419,6 +440,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
             {(
               [
                 { id: 'BACKTEST_EQUITY', label: 'Backtest & Equity Lab' },
+                { id: 'CANDIDATE_QUEUE', label: 'Live Candidate Queue' },
                 { id: 'PORTFOLIOS_VALIDATION', label: 'Portfolios & Validation' },
                 { id: 'DUAL_LANE_ENGINES', label: 'System A & B Dual Lanes' },
                 { id: 'FORENSIC_AUDIT', label: 'Forensic 15-Scenario Audit' },
@@ -561,6 +583,14 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
       {/* SUBTAB 0: Instrument Strategy Portfolios, Statistical Validation & Shadow Research */}
       {subTab === 'PORTFOLIOS_VALIDATION' && (
         <StrategyValidationPanel onRecordResearchAudit={onRecordResearchAudit} />
+      )}
+
+      {/* SUBTAB 0B: Migrated Strategy Candidate Queue */}
+      {subTab === 'CANDIDATE_QUEUE' && (
+        <StrategyCandidatesPanel
+          projection={mcc.projection}
+          selectedSymbol={selectedStrategy?.targetAsset ?? 'BTC/USD'}
+        />
       )}
 
       {/* SUBTAB 1: Backtest & Equity Lab */}

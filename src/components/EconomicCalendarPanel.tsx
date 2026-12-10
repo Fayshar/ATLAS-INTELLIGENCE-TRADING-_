@@ -35,7 +35,7 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
   killSwitchActive,
   dailyLossBreached,
 }) => {
-  const { sessionVersion } = useAuth();
+  const { sessionVersion, isAuthenticated } = useAuth();
   const [horizon, setHorizon] = useState<EconomicCalendarHorizon>('MONTHLY');
   const [categoryFilter, setCategoryFilter] = useState<EconomicEventCategory11 | 'ALL'>('ALL');
   const [events, setEvents] = useState<ConfiguredMacroEvent[]>([]);
@@ -75,15 +75,17 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
     setLoading(true);
     try {
       const [mccRes, fundRes] = await Promise.all([
-        authorizedFetch('/api/mcc/projection'),
-        authorizedFetch('/api/fundamental/overview'),
+        isAuthenticated ? authorizedFetch('/api/mcc/projection') : Promise.resolve(null),
+        fetch('/api/fundamental/overview'),
       ]);
-      const data = await safeParseJson<{
-        success?: boolean;
-        projection?: { configuredMacroEvents?: ConfiguredMacroEvent[] };
-      }>(mccRes);
-      if (mccRes.ok && data.success && Array.isArray(data.projection?.configuredMacroEvents)) {
-        setEvents(data.projection.configuredMacroEvents);
+      if (mccRes) {
+        const data = await safeParseJson<{
+          success?: boolean;
+          projection?: { configuredMacroEvents?: ConfiguredMacroEvent[] };
+        }>(mccRes);
+        if (mccRes.ok && data.success && Array.isArray(data.projection?.configuredMacroEvents)) {
+          setEvents(data.projection.configuredMacroEvents);
+        }
       }
       if (fundRes.ok) {
         const fData = await safeParseJson<{
@@ -101,7 +103,7 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     void loadMacroEvents();

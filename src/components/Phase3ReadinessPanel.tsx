@@ -76,6 +76,28 @@ interface Phase3OverviewPayload {
   serverTimeEatIso: string;
 }
 
+interface LiveUnlockPreflightStepResult {
+  stepId: string;
+  label: string;
+  passed: boolean;
+  detail: string;
+}
+
+interface LiveUnlockPreflightReport {
+  ranAtUtcIso: string;
+  ranAtEatIso: string;
+  verifiedBy: string;
+  steps: LiveUnlockPreflightStepResult[];
+  automatedChecksPassedCount: number;
+  automatedChecksTotalCount: number;
+  verifiedRunbooksCount: number;
+  totalRunbooksCount: number;
+  gatesAThroughEPassed: boolean;
+  allSixGatesPassed: boolean;
+  liveTradingUnlocked: boolean;
+  remainingHumanPrerequisites: string[];
+}
+
 interface V1Envelope<T> {
   data?: T;
   overview?: Phase3OverviewPayload;
@@ -120,13 +142,16 @@ function extractErrorMessage(raw: V1Envelope<unknown>, fallback: string): string
   return fallback;
 }
 
-export const Phase3ReadinessPanel: React.FC = () => {
+export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
+  refreshSignal = 0,
+}) => {
   const { user } = useAuth();
   const [overview, setOverview] = useState<Phase3OverviewPayload | null>(null);
   const [l0Checklist, setL0Checklist] = useState<L0ReadinessChecklist | null>(null);
   const [l1Checklist, setL1Checklist] = useState<L1ReadinessChecklist | null>(null);
   const [loading, setLoading] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [preflightReport, setPreflightReport] = useState<LiveUnlockPreflightReport | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'info' | 'error' | 'ok'; text: string } | null>(null);
 
   // Compliance & URA signoff form state
@@ -201,7 +226,7 @@ export const Phase3ReadinessPanel: React.FC = () => {
 
   useEffect(() => {
     void fetchOverview();
-  }, [fetchOverview]);
+  }, [fetchOverview, refreshSignal]);
 
   const runDrill = async (
     actionKey: string,
@@ -232,6 +257,46 @@ export const Phase3ReadinessPanel: React.FC = () => {
       setFeedback({
         tone: 'error',
         text: err instanceof Error ? err.message : `${actionKey} failed.`,
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRunLiveUnlockPreflight = async () => {
+    setBusyAction('preflight');
+    setFeedback(null);
+    try {
+      const res = await authorizedFetch('/api/v1/production/phase3/preflight', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const parsed = await safeParseJson<
+        V1Envelope<{
+          preflight?: LiveUnlockPreflightReport;
+          overview?: Phase3OverviewPayload;
+        }>
+      >(res);
+      const ov = unwrapOverview(parsed);
+      if (ov) syncDraftsFromOverview(ov);
+      const preflight = parsed?.data?.preflight;
+      if (preflight) setPreflightReport(preflight);
+      if (!res.ok || !preflight) {
+        setFeedback({
+          tone: 'error',
+          text: extractErrorMessage(parsed, 'Live-Unlock preflight verification failed.'),
+        });
+        return;
+      }
+      setFeedback({
+        tone: 'ok',
+        text: `Live-Unlock Preflight completed (${preflight.automatedChecksPassedCount}/${preflight.automatedChecksTotalCount} suites, ${preflight.verifiedRunbooksCount}/${preflight.totalRunbooksCount} runbooks).`,
+      });
+    } catch (err: unknown) {
+      setFeedback({
+        tone: 'error',
+        text: err instanceof Error ? err.message : 'Live-Unlock preflight failed.',
       });
     } finally {
       setBusyAction(null);
@@ -489,6 +554,16 @@ export const Phase3ReadinessPanel: React.FC = () => {
           <button
             type="button"
             disabled={busyAction !== null}
+            onClick={() => void handleRunLiveUnlockPreflight()}
+            className="px-3 py-1.5 text-xs font-mono font-bold rounded bg-cyan-600 hover:bg-cyan-500 text-slate-950 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>{busyAction === 'preflight' ? 'Running Preflight...' : 'Run Live-Unlock Preflight'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={busyAction !== null}
             onClick={() =>
               void runDrill(
                 'kms-drill',
@@ -557,6 +632,44 @@ export const Phase3ReadinessPanel: React.FC = () => {
           }`}
         >
           {feedback.text}
+        </div>
+      )}
+
+      {preflightReport && (
+        <div className="p-3.5 rounded border border-cyan-800/70 bg-slate-950 space-y-3 text-xs font-mono">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <span className="font-bold text-cyan-300">
+              Live-Unlock Automated Preflight Scorecard ({preflightReport.automatedChecksPassedCount}/{preflightReport.automatedChecksTotalCount} Suites · {preflightReport.verifiedRunbooksCount}/{preflightReport.totalRunbooksCount} Runbooks)
+            </span>
+            <span className="text-[11px] text-slate-400 tabular-nums">
+              {preflightReport.ranAtEatIso} EAT · Live Trading: {preflightReport.liveTradingUnlocked ? 'UNLOCKED' : 'LOCKED SAFE'}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {preflightReport.steps.map((st) => (
+              <div key={st.stepId} className="p-2 rounded border border-slate-800 bg-slate-900/60 space-y-0.5">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-semibold text-slate-100 truncate">{st.label}</span>
+                  <span className={st.passed ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
+                    {st.passed ? 'PASS' : 'FAIL'}
+                  </span>
+                </div>
+                <div className="text-[10px] text-slate-400 truncate">{st.detail}</div>
+              </div>
+            ))}
+          </div>
+          {preflightReport.remainingHumanPrerequisites.length > 0 && (
+            <div className="pt-2 border-t border-slate-800 space-y-1">
+              <div className="text-[11px] font-bold text-amber-300">
+                Remaining External / Human Sign-Offs Required Before Live Capital Routing:
+              </div>
+              <ul className="list-disc pl-5 space-y-0.5 text-[11px] text-slate-300">
+                {preflightReport.remainingHumanPrerequisites.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
 

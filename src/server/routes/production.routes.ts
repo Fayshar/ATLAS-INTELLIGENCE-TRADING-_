@@ -12,7 +12,7 @@ import {
   evaluateReleaseGatesAtoF,
 } from '../../domain/phase3Readiness.ts';
 import { buildUraTaxLedgerFromFills, summarizeUraTaxLedger } from '../../domain/uraTaxLedger.ts';
-import { verifyStepUpMfaForPrincipal } from '../../lib/serverAuth.ts';
+import { resolvePromotionRequester, verifyStepUpMfaForPrincipal } from '../../lib/serverAuth.ts';
 import { asyncRoute } from '../middleware/asyncHandler.ts';
 import type { AtlasRuntime, AuthedRequest } from '../state/atlasRuntime.ts';
 import {
@@ -23,7 +23,15 @@ import {
   runEatPeakLoadBenchmark,
   runEncryptedBackupDrill,
   runKmsRedTeamPenetrationSuite,
+  runLiveUnlockPreflightSuite,
+  verifyOperationalRunbookWithChecks,
 } from '../services/productionService.ts';
+import {
+  buildReadinessProgrammeOverview,
+  runWorkstream1EmpiricalAdvance,
+  runWorkstream2TechnicalSuite,
+  runWorkstream3RiskSecuritySuite,
+} from '../services/readinessProgrammeService.ts';
 
 export function registerProductionRoutes(app: express.Express, runtime: AtlasRuntime) {
   app.get(
@@ -154,6 +162,135 @@ export function registerProductionRoutes(app: express.Express, runtime: AtlasRun
   );
 
   app.post(
+    '/api/production/phase3/preflight',
+    runtime.requirePermission('PRODUCTION_VALIDATION_RUN') as express.RequestHandler,
+    asyncRoute(async (req: AuthedRequest, res) => {
+      const principal = req.principal!;
+      const preflight = await runLiveUnlockPreflightSuite(runtime, principal.email);
+      const auditRecord = runtime.appendServerAudit({
+        actor: `${principal.role} (${principal.email})`,
+        action: 'PHASE3_LIVE_UNLOCK_PREFLIGHT_RUN',
+        details: `Automated suite ${preflight.automatedChecksPassedCount}/${preflight.automatedChecksTotalCount} passed · Runbooks ${preflight.verifiedRunbooksCount}/${preflight.totalRunbooksCount} · Remaining human gates=${preflight.remainingHumanPrerequisites.length}`,
+        plane: 'P2_CONTROL_PLANE',
+      });
+      return res.json({
+        success: true,
+        preflight,
+        overview: buildPhase3ReadinessOverview(runtime),
+        auditRecord,
+      });
+    }) as express.RequestHandler
+  );
+
+  // ---------------------------------------------------------------------------
+  // ATLAS Readiness Programme — Workstreams 1, 2, 3
+  // ---------------------------------------------------------------------------
+  app.get(
+    '/api/production/readiness-programme',
+    runtime.requirePermission('PORTFOLIO_READ') as express.RequestHandler,
+    (req: AuthedRequest, res) => {
+      return res.json({
+        success: true,
+        programme: buildReadinessProgrammeOverview(runtime, req.principal ?? null),
+        phase3Overview: buildPhase3ReadinessOverview(runtime),
+      });
+    }
+  );
+
+  app.post(
+    '/api/production/readiness-programme/workstream-1',
+    runtime.requirePermission('PRODUCTION_VALIDATION_RUN') as express.RequestHandler,
+    asyncRoute(async (req: AuthedRequest, res) => {
+      const principal = req.principal!;
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const result = await runWorkstream1EmpiricalAdvance(runtime, principal.email, {
+        skipExternalFetch: body.skipExternalFetch === true,
+        principal,
+      });
+      if (!result.ok) {
+        return res.status(result.statusCode).json({
+          success: false,
+          error: result.error,
+          reason: result.reason,
+          programme: result.overview,
+        });
+      }
+      return res.json({
+        success: true,
+        barsAdded: result.barsAdded,
+        fillsExecuted: result.fillsExecuted,
+        programme: buildReadinessProgrammeOverview(runtime, principal),
+        phase3Overview: buildPhase3ReadinessOverview(runtime),
+      });
+    }) as express.RequestHandler
+  );
+
+  app.post(
+    '/api/production/readiness-programme/workstream-2',
+    runtime.requirePermission('PRODUCTION_VALIDATION_RUN') as express.RequestHandler,
+    asyncRoute(async (req: AuthedRequest, res) => {
+      const principal = req.principal!;
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const programme = await runWorkstream2TechnicalSuite(runtime, principal.email, {
+        probeExternalBrokers: body.probeExternalBrokers === true,
+        principal,
+      });
+      return res.json({
+        success: true,
+        programme,
+        phase3Overview: buildPhase3ReadinessOverview(runtime),
+      });
+    }) as express.RequestHandler
+  );
+
+  app.post(
+    '/api/production/readiness-programme/workstream-3',
+    runtime.requirePermission('PRODUCTION_VALIDATION_RUN') as express.RequestHandler,
+    asyncRoute(async (req: AuthedRequest, res) => {
+      const principal = req.principal!;
+      const programme = await runWorkstream3RiskSecuritySuite(runtime, principal);
+      return res.json({
+        success: true,
+        programme,
+        phase3Overview: buildPhase3ReadinessOverview(runtime),
+      });
+    }) as express.RequestHandler
+  );
+
+  app.post(
+    '/api/production/readiness-programme/run-all',
+    runtime.requirePermission('PRODUCTION_VALIDATION_RUN') as express.RequestHandler,
+    asyncRoute(async (req: AuthedRequest, res) => {
+      const principal = req.principal!;
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const ws1Result = await runWorkstream1EmpiricalAdvance(runtime, principal.email, {
+        skipExternalFetch: body.skipExternalFetch === true,
+        principal,
+      });
+      if (!ws1Result.ok) {
+        return res.status(ws1Result.statusCode).json({
+          success: false,
+          error: ws1Result.error,
+          reason: ws1Result.reason,
+          programme: ws1Result.overview,
+        });
+      }
+      await runWorkstream2TechnicalSuite(runtime, principal.email, {
+        probeExternalBrokers: body.probeExternalBrokers === true,
+        principal,
+      });
+      const programme = await runWorkstream3RiskSecuritySuite(runtime, principal);
+      return res.json({
+        success: true,
+        barsAdded: ws1Result.barsAdded,
+        fillsExecuted: ws1Result.fillsExecuted,
+        programme,
+        phase3Overview: buildPhase3ReadinessOverview(runtime),
+      });
+    }) as express.RequestHandler
+  );
+
+  app.post(
     '/api/production/phase3/runbooks/:runbookId/verify',
     runtime.requirePermission('PRODUCTION_VALIDATION_RUN') as express.RequestHandler,
     (req: AuthedRequest, res) => {
@@ -169,40 +306,38 @@ export function registerProductionRoutes(app: express.Express, runtime: AtlasRun
       }
 
       const body = (req.body ?? {}) as Record<string, unknown>;
-      const notes =
-        typeof body.notes === 'string' && body.notes.trim().length > 0
-          ? body.notes.trim()
-          : `Verified within RTO target <= ${descriptor.rtoTargetMinutes}m`;
-      const nowIso = new Date().toISOString();
-      const eatIso = toEatTimeParts().eatTimestampIso;
-      const prev = runtime.getPhase3State();
-
-      const verifiedRecord = {
+      const verifiedRecord = verifyOperationalRunbookWithChecks(
+        runtime,
         runbookId,
-        verifiedBy: principal.email,
-        verifiedAtIso: nowIso,
-        verifiedAtEatIso: eatIso,
-        durationMs:
-          typeof body.durationMs === 'number' && Number.isFinite(body.durationMs) && body.durationMs > 0
-            ? body.durationMs
-            : 42,
-        passed: true,
-        notes,
-      };
+        principal.email
+      );
+      if (typeof body.notes === 'string' && body.notes.trim().length > 0 && verifiedRecord.passed) {
+        verifiedRecord.notes = `${verifiedRecord.notes} · ${body.notes.trim()}`;
+      }
+      if (!verifiedRecord.passed) {
+        const auditRecord = runtime.appendServerAudit({
+          actor: `${principal.role} (${principal.email})`,
+          action: 'PHASE3_RUNBOOK_VERIFY_FAILED',
+          details: `${runbookId} check failed (${verifiedRecord.verifiedAtEatIso}): ${verifiedRecord.notes}`,
+          plane: 'P2_CONTROL_PLANE',
+        });
+        return res.status(422).json({
+          success: false,
+          error: 'RUNBOOK_CHECK_FAILED',
+          reason: verifiedRecord.notes,
+          verifiedRecord,
+          overview: buildPhase3ReadinessOverview(runtime),
+          auditRecord,
+        });
+      }
 
-      runtime.setPhase3State({
-        ...prev,
-        verifiedRunbooks: {
-          ...prev.verifiedRunbooks,
-          [runbookId]: verifiedRecord,
-        },
-      });
       const auditRecord = runtime.appendServerAudit({
         actor: `${principal.role} (${principal.email})`,
         action: 'PHASE3_RUNBOOK_VERIFIED',
-        details: `${runbookId} verified (${eatIso}): ${notes}`,
+        details: `${runbookId} verified (${verifiedRecord.verifiedAtEatIso}): ${verifiedRecord.notes}`,
         plane: 'P2_CONTROL_PLANE',
       });
+      runtime.persistServerState();
 
       return res.json({
         success: true,
@@ -338,14 +473,11 @@ export function registerProductionRoutes(app: express.Express, runtime: AtlasRun
       }
 
       const mfaCheck = verifyStepUpMfaForPrincipal(req, principal, runtime.authAccessors);
-      const requesterId =
-        typeof body.requesterUid === 'string' && body.requesterUid.trim()
-          ? body.requesterUid.trim()
-          : principal.uid;
-      const requesterEmail =
-        typeof body.requesterEmail === 'string' && body.requesterEmail.trim()
-          ? body.requesterEmail.trim()
-          : principal.email;
+      const { requesterUid: requesterId, requesterEmail } = resolvePromotionRequester(
+        principal,
+        body,
+        runtime.authAccessors
+      );
 
       const masState = runtime.getMasGovernanceState();
       const phase3State = runtime.getPhase3State();

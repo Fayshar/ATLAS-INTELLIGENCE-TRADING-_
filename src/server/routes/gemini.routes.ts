@@ -3,7 +3,9 @@ import {
   extractStructuredFundamentalEvidence,
   getAiVerificationTelemetry,
   probeGeminiProvider,
+  runGeminiCopilotAnalysis,
   runVerifiedGeminiSynthesis,
+  type CopilotAnalysisMode,
 } from '../../lib/aiProviderService.ts';
 import type { GeminiCapability } from '../../domain/intelligenceGatewayPort.ts';
 import {
@@ -525,6 +527,77 @@ export function registerGeminiRoutes(app: express.Express, runtime: AtlasRuntime
       return res.status(extracted.provenance.quarantined ? 422 : 201).json({
         success: !extracted.provenance.quarantined,
         ...extracted,
+        auditRecord,
+      });
+    })
+  );
+
+  app.post(
+    '/api/gemini/copilot/analyze',
+    runtime.requirePermission('AI_SYNTHESIS') as express.RequestHandler,
+    asyncRoute<AuthedRequest>(async (req, res) => {
+      const principal = req.principal!;
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const rawMode = typeof body.mode === 'string' ? body.mode.toUpperCase() : 'SYSTEM_BRIEF';
+      const mode: CopilotAnalysisMode =
+        rawMode === 'INCIDENT_TRIAGE' ||
+        rawMode === 'PRE_TRADE_BRIEF' ||
+        rawMode === 'SYSTEM_BRIEF' ||
+        rawMode === 'OPERATOR_QA'
+          ? rawMode
+          : 'SYSTEM_BRIEF';
+
+      const symbol =
+        typeof body.symbol === 'string' && body.symbol.trim() ? body.symbol.trim() : 'BTC/USD';
+      const question = typeof body.question === 'string' ? body.question.trim().slice(0, 600) : undefined;
+      const incidentSummary =
+        typeof body.incidentSummary === 'string' ? body.incidentSummary.trim().slice(0, 400) : undefined;
+
+      const overview = buildQuantOverview(runtime, symbol, '15M');
+      const sig = overview.selectedSignal;
+      const micro = overview.microstructure;
+      const fundamental = runtime.getFundamentalOverviewPayload({ symbol });
+      const unhealthyFeeds = (runtime.marketInfraState.feeds ?? []).filter(
+        (f) => f.status !== 'CONNECTED'
+      );
+      const recentDq = runtime.marketInfraState.qualityEvents.slice(0, 5);
+      const limits = runtime.paperTradingState.limits;
+      const portfolioSnapshot = runtime.getPaperPortfolioPayload().snapshot;
+      const killActive = runtime.systemState.killSwitchActive;
+
+      const telemetryFacts = [
+        `${symbol} Spot=$${sig.price} · Regime=${sig.regime} (${sig.regimeConfidencePct}% conf) · Edge=${sig.expectedEdgeBps}bps (${sig.directionalBias})`,
+        `Microstructure: L2 OFI=${micro.orderFlowImbalancePct}% · VPIN=${micro.vpinToxicity} (${micro.toxicityRegime}) · Spread=${micro.spreadBps}bps`,
+        `Risk Posture: KillSwitch=${killActive ? 'TRIPPED' : 'NORMAL'} · VaR99=$${portfolioSnapshot.var99Usd.toLocaleString()}/$${limits.var99LimitUsd.toLocaleString()} · DailyP&L=$${portfolioSnapshot.dailyPnlUsd.toLocaleString()}`,
+        `Event Risk: Phase=${fundamental.eventEvaluation.phase} · BlockNewEntries=${fundamental.eventEvaluation.blockNewRiskIncreasingEntries} · Completeness=${fundamental.fundamentalSection.completenessStatus}`,
+        `Feeds Healthy=${runtime.marketInfraState.feeds.length - unhealthyFeeds.length}/${runtime.marketInfraState.feeds.length} · Recent DQ Events=${recentDq.length}`,
+      ];
+      if (incidentSummary) {
+        telemetryFacts.unshift(`Target Incident: ${incidentSummary}`);
+      }
+
+      const sourceSnapshotId = `COPILOT-${mode}-${symbol.replace(/[^A-Z0-9]/gi, '')}-${Date.now()}`;
+      const result = await runGeminiCopilotAnalysis({
+        mode,
+        symbol,
+        sourceSnapshotId,
+        contextDigest: telemetryFacts.join('\n'),
+        question,
+        telemetryFacts,
+        telemetryHeadline: `${symbol} · ${sig.regime} · KillSwitch ${killActive ? 'HALTED' : 'NORMAL'}`,
+      });
+
+      const auditRecord = runtime.appendServerAudit({
+        actor: `${principal.role} (${principal.email})`,
+        action: 'AI_COPILOT_ANALYSIS',
+        details: `${mode} ${symbol}: ${result.executionStatus}${result.unavailableReason ? ` (${result.unavailableReason})` : ''}`,
+        plane: 'P3_INTELLIGENCE',
+      });
+
+      return res.json({
+        success: true,
+        ...result,
+        telemetry: getAiVerificationTelemetry(),
         auditRecord,
       });
     })

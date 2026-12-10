@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { authorizedFetch, safeParseJson } from '../lib/apiClient';
-import { useAuth } from '../contexts/AuthContext';
+import { useOptionalAuth } from '../contexts/AuthContext';
+import { useMccTelemetry } from '../hooks/useMccTelemetry';
+import type { FinancialPeriodFilter } from '../domain/mccTelemetry';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -34,6 +36,9 @@ import type { OutboxEventRecord } from '../domain/eventOutboxCatalog';
 import { RiskGuardianPillarsPanel } from './RiskGuardianPillarsPanel';
 import { EconomicCalendarPanel } from './EconomicCalendarPanel';
 import { HourlyPnLD3Chart } from './HourlyPnLD3Chart';
+import { FinancialTreasuryPanel } from './mcc/FinancialTreasuryPanel';
+import { RiskGatesAndMacroPanel } from './mcc/RiskGatesAndMacroPanel';
+import { CapitalExposureWorkspace } from './CapitalExposureWorkspace';
 
 interface RiskDeskProps {
   killSwitchActive: boolean;
@@ -50,7 +55,11 @@ interface RiskDeskProps {
   ) => Promise<{ success: boolean; reason?: string } | void>;
   onNavigateToExecution: () => void;
   onNavigateToForensics?: () => void;
+  selectedSymbol?: string;
+  subViewTrigger?: { key?: string; ts: number } | null;
 }
+
+type RiskDeskSubTab = 'GUARDRAILS' | 'CAPITAL_TREASURY' | 'SURVIVAL_CEI_GATES';
 
 export const RiskDesk: React.FC<RiskDeskProps> = ({
   killSwitchActive,
@@ -65,8 +74,35 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
   onUpdateRiskLimits,
   onNavigateToExecution,
   onNavigateToForensics,
+  selectedSymbol = 'BTC/USD',
+  subViewTrigger = null,
 }) => {
-  const { sessionVersion } = useAuth();
+  const auth = useOptionalAuth();
+  const sessionVersion = auth?.sessionVersion ?? 0;
+  const isAuthenticated = auth?.isAuthenticated ?? false;
+  const openAuthModal = auth?.openAuthModal ?? (() => {});
+  const [activeSubTab, setActiveSubTab] = useState<RiskDeskSubTab>('GUARDRAILS');
+  const [period, setPeriod] = useState<FinancialPeriodFilter>('ALL_TIME');
+  const [accountScope, setAccountScope] = useState<string>('ALL_ACCOUNTS');
+  const [customFromUtc, setCustomFromUtc] = useState<string>('');
+  const [customToUtc, setCustomToUtc] = useState<string>('');
+
+  useEffect(() => {
+    const key = subViewTrigger?.key;
+    if (key === 'GUARDRAILS' || key === 'CAPITAL_TREASURY' || key === 'SURVIVAL_CEI_GATES') {
+      setActiveSubTab(key);
+    }
+  }, [subViewTrigger]);
+
+  const mcc = useMccTelemetry({
+    symbol: selectedSymbol || assets[0]?.symbol || 'BTC/USD',
+    timeframe: '15M',
+    period,
+    accountScope,
+    customFromUtc,
+    customToUtc,
+    pollIntervalMs: activeSubTab === 'GUARDRAILS' ? 0 : 4000,
+  });
   const [safetyCoverOpen, setSafetyCoverOpen] = useState<boolean>(false);
   const [stressResult, setStressResult] = useState<StressTestScenarioResult | null>(null);
   const [runningStressId, setRunningStressId] = useState<StressScenarioId | null>(null);
@@ -102,6 +138,13 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
   }, [riskLimits, editingLimits]);
 
   const fetchAuthorizations = async (isCancelled?: () => boolean) => {
+    if (!isAuthenticated) {
+      setAuthHistory([]);
+      setRejHistory([]);
+      setOutboxHistory([]);
+      setLoadingAuthAudit(false);
+      return;
+    }
     setLoadingAuthAudit(true);
     try {
       const res = await authorizedFetch('/api/risk/authorizations');
@@ -132,7 +175,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [sessionVersion]);
+  }, [sessionVersion, isAuthenticated]);
 
   const var99Current = portfolioSnapshot.var99Usd;
   const var99Limit = riskLimits.var99LimitUsd;
@@ -466,6 +509,78 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Sub-workspace Switcher */}
+      <div
+        role="tablist"
+        aria-label="Risk and Treasury sections"
+        className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-md overflow-x-auto text-xs font-mono"
+      >
+        {(
+          [
+            { id: 'GUARDRAILS', label: 'Risk Guardrails & Matrix' },
+            { id: 'CAPITAL_TREASURY', label: 'Capital & Cash Treasury (USD+UGX)' },
+            { id: 'SURVIVAL_CEI_GATES', label: 'Survival CEI, G1-G5 & Macro Replay' },
+          ] as Array<{ id: RiskDeskSubTab; label: string }>
+        ).map((tab) => {
+          const selected = activeSubTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setActiveSubTab(tab.id)}
+              className={`px-3.5 py-2 rounded transition-colors whitespace-nowrap shrink-0 ${
+                selected
+                  ? 'bg-slate-800 text-cyan-300 font-semibold'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {activeSubTab === 'CAPITAL_TREASURY' && (
+        <FinancialTreasuryPanel
+          isAuthenticated={isAuthenticated}
+          onOpenAuth={() => openAuthModal('SIGN_IN')}
+          projection={mcc.projection}
+          period={period}
+          onPeriodChange={setPeriod}
+          accountScope={accountScope}
+          onAccountScopeChange={setAccountScope}
+          customFromUtc={customFromUtc}
+          onCustomFromUtcChange={setCustomFromUtc}
+          customToUtc={customToUtc}
+          onCustomToUtcChange={setCustomToUtc}
+          onDispatchCommand={mcc.dispatchCommand}
+          onRefreshProjection={mcc.fetchProjection}
+        />
+      )}
+
+      {activeSubTab === 'SURVIVAL_CEI_GATES' && (
+        <div className="space-y-6">
+          <CapitalExposureWorkspace
+            cei={mcc.effectiveCei}
+            isAuthenticated={isAuthenticated}
+            onSimulateStressScenario={mcc.handleSimulateCeiStress}
+            stressBusy={mcc.ceiStressBusy}
+            activeStressScenario={mcc.activeCeiStress}
+          />
+          <RiskGatesAndMacroPanel
+            projection={mcc.projection}
+            selectedSymbol={selectedSymbol || assets[0]?.symbol || 'BTC/USD'}
+            timeframe="15M"
+            onDispatchCommand={mcc.dispatchCommand}
+          />
+        </div>
+      )}
+
+      {activeSubTab === 'GUARDRAILS' && (
+        <div className="space-y-6">
 
       {riskFeedback && (
         <div className="p-3 bg-rose-950/50 border border-rose-800/80 rounded-lg text-xs font-mono text-rose-200 flex items-center justify-between gap-3">
@@ -1468,6 +1583,8 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
           </div>
         </div>
       </div>
+        </div>
+      )}
     </div>
   );
 };

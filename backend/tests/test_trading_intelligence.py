@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, inspect, text
 
 from app.config import get_settings
+from app.identity_access import AuthenticatedPrincipal, PERMISSION_MATRIX, sign_gateway_assertion
 from app.main import create_app
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -71,15 +72,60 @@ def test_alembic_0002_clean_database_tables() -> None:
 
 
 def test_statistical_validation_calibration_and_shadow_promotion_gate() -> None:
-    client = TestClient(create_app())
+    app = create_app()
+    client = TestClient(app)
+    settings = get_settings()
 
-    reg_res = client.get("/api/intel/registry")
+    researcher_headers = {
+        "X-Atlas-Gateway-Assertion": sign_gateway_assertion(
+            AuthenticatedPrincipal(
+                uid="usr-researcher-1",
+                org_id="org-atlas-primary",
+                email="researcher@atlas.local",
+                display_name="Quant Researcher",
+                role="RESEARCHER",
+                role_label="Researcher",
+                email_verified=True,
+                mfa_enabled=False,
+                mfa_verified=False,
+                auth_provider="gateway_assertion",
+                jti="gwa-res-1",
+                exp=9999999999,
+                permissions=PERMISSION_MATRIX["RESEARCHER"],
+            ),
+            secret=settings.resolved_gateway_shared_secret(),
+        )
+    }
+
+    risk_officer_headers = {
+        "X-Atlas-Gateway-Assertion": sign_gateway_assertion(
+            AuthenticatedPrincipal(
+                uid="usr-risk-1",
+                org_id="org-atlas-primary",
+                email="risk-officer@atlas.local",
+                display_name="Risk Officer",
+                role="RISK_OFFICER",
+                role_label="Risk Officer",
+                email_verified=True,
+                mfa_enabled=True,
+                mfa_verified=True,
+                auth_provider="gateway_assertion",
+                jti="gwa-risk-1",
+                exp=9999999999,
+                permissions=PERMISSION_MATRIX["RISK_OFFICER"],
+            ),
+            secret=settings.resolved_gateway_shared_secret(),
+        )
+    }
+
+    reg_res = client.get("/api/intel/registry", headers=researcher_headers)
     assert reg_res.status_code == 200
     symbols = {i["symbol"] for i in reg_res.json()["instruments"]}
     assert {"XAUUSD", "EURUSD", "GBPUSD", "NASDAQ100", "BTCUSD", "USOIL"}.issubset(symbols)
 
     val_res = client.post(
         "/api/intel/validate",
+        headers=researcher_headers,
         json={"strategy_id": "STRAT-XAU-REALYIELD", "instrument_symbol": "XAUUSD", "num_trials": 5},
     )
     assert val_res.status_code == 200
@@ -89,16 +135,17 @@ def test_statistical_validation_calibration_and_shadow_promotion_gate() -> None:
     assert 0.0 <= rep["brierScore"] <= 1.0
 
     # Cross-market analytics + Redis cache hit on second fetch
-    cm1 = client.get("/api/intel/cross-market?regime=RISK_OFF")
+    cm1 = client.get("/api/intel/cross-market?regime=RISK_OFF", headers=researcher_headers)
     assert cm1.status_code == 200
     assert len(cm1.json()["relationships"]) >= 5
-    cm2 = client.get("/api/intel/cross-market?regime=RISK_OFF")
+    cm2 = client.get("/api/intel/cross-market?regime=RISK_OFF", headers=researcher_headers)
     assert cm2.status_code == 200
     assert cm2.json()["cacheHit"] is True
 
     # Shadow proposal always begins strictly PENDING_GUARDIAN_REVIEW
     prop_res = client.post(
         "/api/intel/discovery/propose",
+        headers=researcher_headers,
         json={
             "strategy_id": "STRAT-SHADOW-DISCOVERY-99",
             "strategy_name": "Oil-Yield Divergence Shadow",
@@ -106,18 +153,20 @@ def test_statistical_validation_calibration_and_shadow_promotion_gate() -> None:
             "asset_class": "ENERGY",
             "rationale": "Discovered persistent inflation-transmission spread breakdown lead-lag edge.",
             "validation_report_id": rep["reportId"],
+            "proposed_by": "researcher@atlas.local",
         },
     )
     assert prop_res.status_code == 200
     prop = prop_res.json()["proposal"]
     assert prop["status"] == "PENDING_GUARDIAN_REVIEW"
 
-    # Manual review required before transitioning to PAPER
+    # Manual Risk Officer review required before transitioning to PAPER
     rev_res = client.post(
         f"/api/intel/proposals/{prop['proposalId']}/review",
+        headers=risk_officer_headers,
         json={
             "decision": "APPROVE_PAPER",
-            "reviewer_id": "RISK_OFFICER_TEST",
+            "reviewer_id": "risk-officer@atlas.local",
             "review_note": "Out-of-sample Brier and t-stat validated for Paper portfolio.",
         },
     )

@@ -3,11 +3,16 @@ import json
 from typing import Any, Dict, List, Optional
 import uuid
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from .config import get_settings
 from .db import get_engine
+from .identity_access import (
+    AuthenticatedPrincipal,
+    enforce_separation_of_duties,
+    require_permission,
+)
 from .intelligence_engine import (
     ASSET_CLASSES,
     ensure_pillar_seed_data,
@@ -68,7 +73,9 @@ def _get_session() -> Session:
 
 
 @router.get("/registry")
-async def list_instrument_registry() -> Dict[str, Any]:
+async def list_instrument_registry(
+    _principal: AuthenticatedPrincipal = Depends(require_permission("PORTFOLIO_READ")),
+) -> Dict[str, Any]:
     with _get_session() as db:
         ensure_pillar_seed_data(db)
         rows = (
@@ -97,7 +104,10 @@ async def list_instrument_registry() -> Dict[str, Any]:
 
 
 @router.post("/registry")
-async def register_instrument(payload: RegisterInstrumentRequest) -> Dict[str, Any]:
+async def register_instrument(
+    payload: RegisterInstrumentRequest,
+    _principal: AuthenticatedPrincipal = Depends(require_permission("MARKET_QUALITY_CONFIG")),
+) -> Dict[str, Any]:
     normalized_class = payload.asset_class.strip().upper()
     if normalized_class not in ASSET_CLASSES:
         raise HTTPException(
@@ -141,7 +151,10 @@ async def register_instrument(payload: RegisterInstrumentRequest) -> Dict[str, A
 
 
 @router.get("/cross-market")
-async def get_cross_market_analytics(regime: str = "ALL") -> Dict[str, Any]:
+async def get_cross_market_analytics(
+    regime: str = "ALL",
+    _principal: AuthenticatedPrincipal = Depends(require_permission("PORTFOLIO_READ")),
+) -> Dict[str, Any]:
     norm_regime = regime.strip().upper()
     cache_key = f"atlas:intel:cross_market:{norm_regime}"
 
@@ -218,7 +231,10 @@ async def get_cross_market_analytics(regime: str = "ALL") -> Dict[str, Any]:
 
 
 @router.post("/validate")
-async def validate_strategy(payload: ValidateStrategyRequest) -> Dict[str, Any]:
+async def validate_strategy(
+    payload: ValidateStrategyRequest,
+    _principal: AuthenticatedPrincipal = Depends(require_permission("QUANT_CALIBRATE")),
+) -> Dict[str, Any]:
     report = run_statistical_validation(
         strategy_id=payload.strategy_id.strip(),
         instrument_symbol=payload.instrument_symbol.strip().upper(),
@@ -252,6 +268,7 @@ async def validate_strategy(payload: ValidateStrategyRequest) -> Dict[str, Any]:
 @router.post("/discovery/propose")
 async def create_shadow_discovery_proposal(
     payload: ShadowDiscoveryProposalRequest,
+    principal: AuthenticatedPrincipal = Depends(require_permission("STRATEGY_BACKTEST")),
 ) -> Dict[str, Any]:
     norm_class = payload.asset_class.strip().upper()
     if norm_class not in ASSET_CLASSES:
@@ -319,7 +336,9 @@ async def create_shadow_discovery_proposal(
 
 
 @router.get("/proposals")
-async def list_shadow_proposals() -> Dict[str, Any]:
+async def list_shadow_proposals(
+    _principal: AuthenticatedPrincipal = Depends(require_permission("PORTFOLIO_READ")),
+) -> Dict[str, Any]:
     with _get_session() as db:
         ensure_pillar_seed_data(db)
         rows = (
@@ -353,7 +372,9 @@ async def list_shadow_proposals() -> Dict[str, Any]:
 
 @router.post("/proposals/{proposal_id}/review")
 async def review_shadow_proposal(
-    proposal_id: str, payload: ReviewProposalRequest
+    proposal_id: str,
+    payload: ReviewProposalRequest,
+    principal: AuthenticatedPrincipal = Depends(require_permission("AACI_APPROVE")),
 ) -> Dict[str, Any]:
     decision = payload.decision.strip().upper()
     if decision not in {"APPROVE_PAPER", "REJECT"}:
@@ -377,9 +398,19 @@ async def review_shadow_proposal(
                 detail=f"Proposal '{proposal_id}' already finalized as {proposal.status}.",
             )
 
+        sod_ok, sod_err = enforce_separation_of_duties(
+            creator_id=proposal.proposed_by,
+            approver_id=principal.email,
+            action="SHADOW_PROPOSAL_REVIEW",
+            allow_solo_owner_override=(principal.role == "OWNER"),
+            approver_role=principal.role,
+        )
+        if not sod_ok:
+            raise HTTPException(status_code=403, detail=sod_err)
+
         now = datetime.now(timezone.utc)
         proposal.status = "APPROVED_PAPER" if decision == "APPROVE_PAPER" else "REJECTED"
-        proposal.reviewed_by = payload.reviewer_id.strip()
+        proposal.reviewed_by = principal.email
         proposal.review_note = payload.review_note.strip()
         proposal.reviewed_at = now
 

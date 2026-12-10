@@ -9,6 +9,7 @@ import {
   TrendingDown,
   Wallet,
 } from 'lucide-react';
+import { formatUsd } from '../lib/formatters';
 import type {
   AtlasCeiSnapshot,
   CeiStressScenarioKey,
@@ -24,13 +25,7 @@ interface CapitalExposureWorkspaceProps {
 
 type CeiHierarchyTab = 'FACTOR' | 'INSTRUMENT' | 'STRATEGY' | 'ASSET_CLASS' | 'SIZING';
 
-function fmtUsd(val: number): string {
-  const sign = val < 0 ? '-' : '';
-  return `${sign}$${Math.abs(val).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
+const fmtUsd = formatUsd;
 
 export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> = ({
   cei,

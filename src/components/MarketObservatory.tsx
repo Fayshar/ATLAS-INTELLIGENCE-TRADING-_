@@ -9,6 +9,9 @@ import {
   VerticalDomLadder,
 } from './charts/MicrostructureSuite';
 import { authorizedFetch, safeParseJson } from '../lib/apiClient';
+import { useMccTelemetry } from '../hooks/useMccTelemetry';
+import { MccMarketChart } from './mcc/MccMarketChart';
+import { SoiSmcWorkspacePanel } from './SoiSmcWorkspacePanel';
 import { Layers, Activity, Radio, RefreshCw } from 'lucide-react';
 
 interface MarketObservatoryProps {
@@ -51,11 +54,16 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
   const [activeCategory, setActiveCategory] = useState<string>('ALL');
   const [hoveredCandle, setHoveredCandle] = useState<Candle | null>(null);
   const [chartMode, setChartMode] = useState<
-    'CANDLESTICKS' | 'FOOTPRINT' | 'DEPTH_WALK' | 'TICK_SPREAD'
+    'CANDLESTICKS' | 'FOOTPRINT' | 'DEPTH_WALK' | 'TICK_SPREAD' | 'STRUCTURE_SOI'
   >('CANDLESTICKS');
   const [bookViewMode, setBookViewMode] = useState<'L2_BOOK' | 'DOM_LADDER'>('L2_BOOK');
   const [isSyncingExternal, setIsSyncingExternal] = useState<boolean>(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const mcc = useMccTelemetry({
+    symbol: selectedAsset.symbol,
+    timeframe,
+    pollIntervalMs: chartMode === 'STRUCTURE_SOI' ? 4000 : 0,
+  });
 
   const microSnapshot = useMemo(
     () =>
@@ -331,6 +339,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
               {(
                 [
                   { id: 'CANDLESTICKS', label: 'Candlesticks' },
+                  { id: 'STRUCTURE_SOI', label: 'Structure & SOI/SMC' },
                   { id: 'FOOTPRINT', label: 'Footprint & Vol Profile' },
                   { id: 'DEPTH_WALK', label: 'Depth Curve & Book Walk' },
                   { id: 'TICK_SPREAD', label: 'Bid / Ask / Mid Ticks' },
@@ -501,6 +510,23 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
             <CumulativeDepthAndBookWalkChart snapshot={microSnapshot} orderBook={orderBook} />
           )}
           {chartMode === 'TICK_SPREAD' && <TickBidAskMidChart snapshot={microSnapshot} />}
+          {chartMode === 'STRUCTURE_SOI' && (
+            <div className="space-y-4">
+              <MccMarketChart
+                symbol={selectedAsset.symbol}
+                timeframe={timeframe}
+                feedSource={mcc.projection?.marketIntelligence?.feedSource ?? selectedAsset.feedSource ?? 'SIMULATED'}
+                freshness={mcc.projection?.marketIntelligence?.freshness ?? 'LIVE'}
+                asOfIso={mcc.projection?.generatedAtUtc ?? new Date().toISOString()}
+                candles={mcc.projection?.marketIntelligence?.candles ?? candles}
+                overlays={mcc.projection?.marketIntelligence?.overlays ?? []}
+                lastPrice={selectedAsset.price}
+                decimals={selectedAsset.decimals}
+                openPositions={mcc.projection?.strategyIntelligence?.openPositions ?? []}
+              />
+              <SoiSmcWorkspacePanel symbol={selectedAsset.symbol} timeframe={timeframe} />
+            </div>
+          )}
         </div>
 
         {/* Right (4 cols): L2 Orderbook Depth & Recent Trades */}

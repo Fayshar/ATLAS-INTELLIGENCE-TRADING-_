@@ -634,6 +634,49 @@
         "quantity", "notionalUsd", "frictionCostRatio", "expectedGainR", "compositeRankScore",
         "dossierId", "provenanceHash", "status", "createdAt", "updatedAt"
       ]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "Persisted real-time notification item for trades, incidents, risk gates, AI findings, and app state under users/{userId}/notifications.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["TRADE", "INCIDENT", "RISK", "AI", "APP"] },
+        "severity": { "type": "string", "enum": ["CRITICAL", "WARNING", "INFO", "SUCCESS"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "read": { "type": "boolean" },
+        "timestampIso": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "targetTab": { "type": "string", "maxLength": 48 },
+        "symbol": { "type": "string", "maxLength": 32 },
+        "incidentId": { "type": "string", "maxLength": 128 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "category", "severity", "title", "message", "read", "timestampIso", "createdAt", "updatedAt"]
+    },
+    "NotificationPreferences": {
+      "title": "NotificationPreferences",
+      "description": "User notification delivery and category toggles under users/{userId}/notification_prefs/current.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "browserPushEnabled": { "type": "boolean" },
+        "audioChimeEnabled": { "type": "boolean" },
+        "toastEnabled": { "type": "boolean" },
+        "catTrade": { "type": "boolean" },
+        "catIncident": { "type": "boolean" },
+        "catRisk": { "type": "boolean" },
+        "catAi": { "type": "boolean" },
+        "catApp": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "browserPushEnabled", "audioChimeEnabled", "toastEnabled",
+        "catTrade", "catIncident", "catRisk", "catAi", "catApp", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -684,6 +727,14 @@
     "/users/{userId}/copilot_proposals/{proposalId}": {
       "schema": { "$ref": "#/entities/L1CopilotProposalRecord" },
       "description": "User-scoped L1 Assisted Co-Pilot proposals with ATR/friction bounds and terminal sign-off lock."
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "User-scoped operational notifications for trades, incidents, risk events, AI findings, and app state."
+    },
+    "/users/{userId}/notification_prefs/current": {
+      "schema": { "$ref": "#/entities/NotificationPreferences" },
+      "description": "User notification delivery and category preferences."
     },
     "/Atlas/organizations/{orgId}": {
       "schema": { "$ref": "#/entities/AtlasOrganization" },

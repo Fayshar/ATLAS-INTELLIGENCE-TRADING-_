@@ -114,12 +114,16 @@ def test_alembic_clean_database_upgrade_and_downgrade() -> None:
                 "audit_ledger",
                 "outbox_events",
                 "concept_definitions",
+                "market_ticks",
+                "market_ohlcv_bars",
+                "data_quality_events",
+                "ingestion_watermarks",
             }
             assert expected_tables.issubset(tables)
 
             with clean_engine.connect() as conn:
                 rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
-                assert rev == "0002_trading_intel_pillars"
+                assert rev == "0003_timescaledb_market_data_plane"
 
             # Verify reversible clean downgrade -> upgrade idempotency
             command.downgrade(alembic_cfg, "base")

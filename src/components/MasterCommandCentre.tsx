@@ -1,62 +1,41 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type { MarketAsset, DeskTab } from '../types/atlas';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type {
+  DeskTab,
+  MarketAsset,
+  Order,
+  SystemIncident,
+} from '../types/atlas';
 import type { MarketTimeframe } from '../domain/marketInfrastructure';
+import type {
+  PaperFillRecord,
+  PaperPosition,
+  PaperRiskLimits,
+  PortfolioRiskSnapshot,
+} from '../domain/paperTradingEngine';
 import {
   evaluateDecomposedHealthDomains,
   type InvestigationRequest,
-  type OperationalLayerId,
 } from '../domain/architectureGovernanceContracts';
+import type { MccOperatingMode } from '../domain/mccTelemetry';
 import {
-  type AnnualProfitTargetProjection,
-  type AtrRatchetLockProjection,
-  type CashTransactionChannel,
-  type CashTransactionCurrency,
-  type CashTransactionRecord,
-  type CashTransactionType,
-  DEFAULT_MASTER_SCREEN_OBJECTIVE_CONFIG,
-  type FinancialPeriodFilter,
-  type MasterScreenObjectiveConfig,
-  type MccCommandRecord,
-  type MccCommandType,
-  type MccOperatingMode,
-  type ResearchComparisonMode,
-  type TrailLockMode,
-} from '../domain/mccTelemetry';
-import { authorizedFetch, getActiveAuthToken, safeParseJson } from '../lib/apiClient';
+  authorizedFetch,
+  closeWebSocketSafely,
+  getActiveAuthToken,
+  safeParseJson,
+} from '../lib/apiClient';
+import { formatUgx, formatUsd } from '../lib/formatters';
 import { useAuth } from '../contexts/AuthContext';
-import { MccMarketChart } from './mcc/MccMarketChart';
-import { MccEventFeedPanel } from './mcc/MccEventFeedPanel';
-import { CapitalExposureWorkspace } from './CapitalExposureWorkspace';
-import { SoiSmcWorkspacePanel } from './SoiSmcWorkspacePanel';
-import { AaciNaturalLanguageBar } from './aaci/AaciNaturalLanguageBar';
-import { AaciWhatMattersNow } from './aaci/AaciWhatMattersNow';
-import { AaciAgentActivityPanel } from './aaci/AaciAgentActivityPanel';
-import { DashboardEvolutionHubView } from './DashboardEvolutionHubView';
-import { PipelineArchitectureCanvas } from './PipelineArchitectureCanvas';
-import type { DashboardSpec } from '../domain/dashboardRegistry';
-import type { AtlasCeiSnapshot, CeiStressScenarioKey } from '../domain/atlasCeiIntelligence';
-import type {
-  AaciAgentDefinition,
-  AaciAgentId,
-  AaciAgentTaskRecord,
-  AaciCommandOutcomeRecord,
-  AaciComponentRegistryEntry,
-  AaciDensityMode,
-  AaciFeedbackMetrics,
-  AaciInterfaceContextState,
-  AaciNaturalLanguageResponse,
-  AaciPredictiveAlert,
-  AaciRecommendation,
-  AaciSituationAssessment,
-} from '../domain/aaciContracts';
+import { useMccTelemetry } from '../hooks/useMccTelemetry';
 import {
   Activity,
   AlertTriangle,
-  ArrowDownCircle,
-  ArrowUpCircle,
+  ArrowRight,
   Bot,
   CheckCircle2,
-  Compass,
+  CornerDownLeft,
+  Cpu,
+  Database,
+  Flame,
   Lock,
   Pause,
   Play,
@@ -65,48 +44,52 @@ import {
   ShieldAlert,
   ShieldCheck,
   SkipForward,
+  Sparkles,
   Terminal,
   Wallet,
+  XCircle,
 } from 'lucide-react';
 
-interface MasterCommandCentreProps {
+export interface MasterCommandCentreProps {
   assets: MarketAsset[];
   selectedAsset: MarketAsset;
   onSelectAsset: (asset: MarketAsset) => void;
   timeframe: MarketTimeframe;
   onTimeframeChange: (tf: MarketTimeframe) => void;
   streamStatus: 'CONNECTED' | 'RECONNECTING' | 'OFFLINE';
-  deckViewTrigger?: { key?: string; ts: number } | null;
-  onSelectDashboard?: (spec: DashboardSpec) => void;
+  killSwitchActive?: boolean;
+  onToggleKillSwitch?: (action: 'TRIGGER' | 'RESET', reason?: string) => Promise<void> | void;
+  dailyPnL?: number;
+  incidents?: SystemIncident[];
+  onAcknowledgeIncident?: (id: string) => void;
+  onResolveIncident?: (id: string) => void;
+  onDiagnoseIncident?: (inc: SystemIncident) => void;
+  paperPositions?: PaperPosition[];
+  workingOrders?: Order[];
+  portfolioSnapshot?: PortfolioRiskSnapshot;
+  riskLimits?: PaperRiskLimits;
+  onOrderSubmitted?: (
+    order: Order,
+    idempotencyKey?: string,
+    portfolio?: {
+      positions: PaperPosition[];
+      workingOrders: Order[];
+      fills: PaperFillRecord[];
+      snapshot: PortfolioRiskSnapshot;
+      limits: PaperRiskLimits;
+    },
+    realizedPnlDeltaUsd?: number
+  ) => void;
+  onClosePosition?: (symbol: string) => Promise<void>;
+  onCancelWorkingOrder?: (orderId: string) => Promise<void>;
+  onTriggerSimulatedCycle?: () => void;
+  onOpenCopilot?: (symbol: string) => void;
   onOpenInvestigation?: (subject: InvestigationRequest) => void;
-  onNavigateTab?: (tab: DeskTab) => void;
+  onNavigateTab?: (tab: DeskTab, subViewKey?: string) => void;
 }
 
-const PERIOD_OPTIONS: Array<{ id: FinancialPeriodFilter; label: string }> = [
-  { id: 'MINUTE', label: '1m' },
-  { id: 'HOUR', label: '1h' },
-  { id: 'DAY', label: '1D' },
-  { id: 'WEEK', label: '1W' },
-  { id: 'MONTH', label: '1M' },
-  { id: 'YEAR', label: '1Y' },
-  { id: 'ALL_TIME', label: 'All' },
-  { id: 'CUSTOM', label: 'Custom' },
-];
-
-const REPLAY_SPEEDS = [1, 2, 5, 10, 25, 50, 100] as const;
-
-function fmtUsd(val: number): string {
-  const sign = val < 0 ? '-' : '';
-  return `${sign}$${Math.abs(val).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
-function fmtUgx(val: number): string {
-  const sign = val < 0 ? '-' : '';
-  return `${sign}UGX ${Math.abs(Math.round(val)).toLocaleString()}`;
-}
+const OPERATING_MODES: MccOperatingMode[] = ['RESEARCH', 'REPLAY', 'SHADOW', 'PAPER', 'ASSISTED'];
+const TIMEFRAMES: MarketTimeframe[] = ['1M', '5M', '15M', '1H', '1D'];
 
 function formatMacroCountdown(scheduledAtUtc: string | undefined, nowMs: number): string | null {
   if (!scheduledAtUtc) return null;
@@ -120,23 +103,6 @@ function formatMacroCountdown(scheduledAtUtc: string | undefined, nowMs: number)
   return deltaSec >= 0 ? `T-${hrs}:${mins}:${secs}` : `ACTIVE +${hrs}:${mins}:${secs}`;
 }
 
-type MccDeckView =
-  | 'ALL'
-  | 'CAPITAL_TREASURY'
-  | 'MARKET_ANALYTICS'
-  | 'RISK_AUTOPILOT'
-  | 'AACI_EVENTS'
-  | 'DASHBOARDS_100';
-
-const MCC_DECK_VIEWS: ReadonlyArray<{ id: MccDeckView; label: string; scope: string; layer: OperationalLayerId }> = [
-  { id: 'ALL', label: 'Layer A · Executive Command', scope: 'Unified Executive Situation & Capital Board', layer: 'LAYER_A_EXECUTIVE' },
-  { id: 'CAPITAL_TREASURY', label: 'Workspace C/G · Capital & CEI', scope: 'Financial Ledger (USD+UGX) & Capital Survival', layer: 'LAYER_B_WORKSPACES' },
-  { id: 'MARKET_ANALYTICS', label: 'Workspace D/E · Market & Quant', scope: 'Structure SOI/SMC + Quantitative Lab', layer: 'LAYER_B_WORKSPACES' },
-  { id: 'RISK_AUTOPILOT', label: 'Workspace F · Risk & Execution', scope: 'Risk Guardian Gates + FECRC', layer: 'LAYER_B_WORKSPACES' },
-  { id: 'AACI_EVENTS', label: 'Layer C · Forensic & Events', scope: 'AACI Provenance + SHA-256 Event Chain', layer: 'LAYER_C_FORENSIC' },
-  { id: 'DASHBOARDS_100', label: 'Capability Registry', scope: 'Internal Capability Registry & Lineage', layer: 'LAYER_C_FORENSIC' },
-];
-
 export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
   assets,
   selectedAsset,
@@ -144,237 +110,66 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
   timeframe,
   onTimeframeChange,
   streamStatus,
-  deckViewTrigger = null,
-  onSelectDashboard,
+  killSwitchActive = false,
+  onToggleKillSwitch,
+  dailyPnL = 0,
+  incidents = [],
+  onAcknowledgeIncident,
+  onResolveIncident,
+  onDiagnoseIncident,
+  paperPositions = [],
+  workingOrders = [],
+  portfolioSnapshot,
+  riskLimits,
+  onOrderSubmitted,
+  onClosePosition,
+  onCancelWorkingOrder,
+  onTriggerSimulatedCycle,
+  onOpenCopilot,
   onOpenInvestigation,
   onNavigateTab,
 }) => {
   const { isAuthenticated, openAuthModal } = useAuth();
-  const [deckView, setDeckView] = useState<MccDeckView>('ALL');
-
-  useEffect(() => {
-    const key = deckViewTrigger?.key;
-    if (
-      key === 'ALL' ||
-      key === 'CAPITAL_TREASURY' ||
-      key === 'MARKET_ANALYTICS' ||
-      key === 'RISK_AUTOPILOT' ||
-      key === 'AACI_EVENTS' ||
-      key === 'DASHBOARDS_100'
-    ) {
-      setDeckView(key);
-    }
-  }, [deckViewTrigger]);
   const [operatingMode, setOperatingMode] = useState<MccOperatingMode>('PAPER');
-  const [period, setPeriod] = useState<FinancialPeriodFilter>('ALL_TIME');
-  const [accountScope, setAccountScope] = useState<string>('ALL_ACCOUNTS');
-  const [customFromUtc, setCustomFromUtc] = useState<string>('');
-  const [customToUtc, setCustomToUtc] = useState<string>('');
-  const [replaySpeed, setReplaySpeed] = useState<number>(10);
-  const [eventFilters, setEventFilters] = useState({
-    domain: 'ALL',
-    severity: 'ALL',
-    outcome: 'ALL',
-    operatingMode: 'ALL',
-    search: '',
-  });
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [projection, setProjection] = useState<any>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [benchmarkRunning, setBenchmarkRunning] = useState<boolean>(false);
-  const [commandTracker, setCommandTracker] = useState<MccCommandRecord[]>([]);
-  const [macroTitle, setMacroTitle] = useState<string>('');
-  const [macroDateUtc, setMacroDateUtc] = useState<string>('');
-  const [cashType, setCashType] = useState<CashTransactionType>('DEPOSIT');
-  const [cashCurrency, setCashCurrency] = useState<CashTransactionCurrency>('USD');
-  const [cashAmount, setCashAmount] = useState<string>('25000');
-  const [cashChannel, setCashChannel] = useState<CashTransactionChannel>('BANK_WIRE');
-  const [cashNote, setCashNote] = useState<string>('');
-  const [cashSubmitting, setCashSubmitting] = useState<boolean>(false);
-  const [cashFeedback, setCashFeedback] = useState<{
-    kind: 'success' | 'error';
-    message: string;
-  } | null>(null);
-  const [ceiOverride, setCeiOverride] = useState<AtlasCeiSnapshot | null>(null);
-  const [activeCeiStress, setActiveCeiStress] = useState<CeiStressScenarioKey | null>(null);
-  const [ceiStressBusy, setCeiStressBusy] = useState<boolean>(false);
-  // AACI Supervisory State
-  const [aaciStatus, setAaciStatus] = useState<{
-    interfaceState?: {
-      contextState: AaciInterfaceContextState;
-      recommendedDensity: AaciDensityMode;
-      effectiveDensity: AaciDensityMode;
-      reason: string;
-    };
-    userPreferences?: { densityOverride: AaciDensityMode | null } | null;
-    situations: AaciSituationAssessment[];
-    predictiveAlerts: AaciPredictiveAlert[];
-    recommendations: AaciRecommendation[];
-    agents: AaciAgentDefinition[];
-    agentTasks: AaciAgentTaskRecord[];
-    commands: AaciCommandOutcomeRecord[];
-    feedbackMetrics: AaciFeedbackMetrics | null;
-    componentRegistry: AaciComponentRegistryEntry[];
-  } | null>(null);
-  const [nlBusy, setNlBusy] = useState<boolean>(false);
-  const [nlLastResponse, setNlLastResponse] = useState<AaciNaturalLanguageResponse | null>(null);
   const [nowTickMs, setNowTickMs] = useState<number>(() => Date.now());
-  const [targetMinInput, setTargetMinInput] = useState<string>('0.01');
-  const [targetStretchInput, setTargetStretchInput] = useState<string>('0.02');
-  const [targetDirty, setTargetDirty] = useState<boolean>(false);
   const streamWsRef = useRef<WebSocket | null>(null);
 
-  const fetchProjection = useCallback(async () => {
-    try {
-      const qs = new URLSearchParams({
-        symbol: selectedAsset.symbol,
-        timeframe,
-        period,
-        accountScope,
-        operatingMode,
-        eventDomain: eventFilters.domain,
-        eventSeverity: eventFilters.severity,
-        eventOutcome: eventFilters.outcome,
-        search: eventFilters.search,
-      });
-      if (period === 'CUSTOM' && customFromUtc) qs.set('customFromUtc', customFromUtc);
-      if (period === 'CUSTOM' && customToUtc) qs.set('customToUtc', customToUtc);
+  // Command Center Local Control States
+  const [nlInput, setNlInput] = useState<string>('');
+  const [commandBanner, setCommandBanner] = useState<{
+    kind: 'OK' | 'ERR';
+    message: string;
+  } | null>(null);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
 
-      if (isAuthenticated) {
-        const [res, aaciRes] = await Promise.all([
-          authorizedFetch(`/api/mcc/projection?${qs.toString()}`),
-          authorizedFetch(`/api/aaci/status?symbol=${encodeURIComponent(selectedAsset.symbol)}&timeframe=${encodeURIComponent(timeframe)}&operatingMode=${encodeURIComponent(operatingMode)}`),
-        ]);
-        const data = await safeParseJson<{ success?: boolean; projection?: unknown; reason?: string }>(res);
-        if (aaciRes.ok) {
-          const aaciJson = await safeParseJson<Record<string, unknown>>(aaciRes);
-          if (aaciJson.success) {
-            setAaciStatus({
-              interfaceState: aaciJson.interfaceState as NonNullable<typeof aaciStatus>['interfaceState'],
-              userPreferences: aaciJson.userPreferences as { densityOverride: AaciDensityMode | null } | null,
-              situations: (aaciJson.situations as AaciSituationAssessment[]) ?? [],
-              predictiveAlerts: (aaciJson.predictiveAlerts as AaciPredictiveAlert[]) ?? [],
-              recommendations: (aaciJson.recommendations as AaciRecommendation[]) ?? [],
-              agents: (aaciJson.agents as AaciAgentDefinition[]) ?? [],
-              agentTasks: (aaciJson.agentTasks as AaciAgentTaskRecord[]) ?? [],
-              commands: (aaciJson.commands as AaciCommandOutcomeRecord[]) ?? [],
-              feedbackMetrics: (aaciJson.feedbackMetrics as AaciFeedbackMetrics | null) ?? null,
-              componentRegistry: (aaciJson.componentRegistry as AaciComponentRegistryEntry[]) ?? [],
-            });
-          }
-        }
-        if (res.ok && data.success && data.projection) {
-          setProjection(data.projection);
-          setLoadError(null);
-          return;
-        }
-      }
-
-      const pubRes = await fetch(`/api/mcc/public-telemetry?${qs.toString()}`);
-      const pubData = await safeParseJson(pubRes);
-      if (pubRes.ok && pubData.success) {
-        setProjection({
-          generatedAtUtc: pubData.generatedAtUtc,
-          generatedAtEat: pubData.generatedAtEat,
-          systemStrip: pubData.systemStrip,
-          autopilot: pubData.autopilot ?? null,
-          financialLedger: null,
-          marketIntelligence: pubData.marketIntelligence,
-          mathematicalIntelligence: pubData.mathematicalIntelligence,
-          strategyIntelligence: pubData.strategyIntelligence,
-          riskGuardian: {
-            gates: [],
-            limits: null,
-            kellyComparison: null,
-            cvar99Pct: 0,
-            marginUtilizationPct: 0,
-            capitalAtRiskUsd: 0,
-            capitalAtRiskUgx: 0,
-            macroAndShockGuard: pubData.macroAndShockGuard,
-            stopAndTrailingPolicy: {
-              stopAtrMultiplier: 1.5,
-              trailingActivationR: 1.0,
-              maxCostRatioCr: 0.1,
-              subHourlyBlockedInLive: true,
-            },
-            killSwitchFsm: null,
-            activeGrants: [],
-            recentRejections: [],
-            orderFsms: [],
-            isolatedReplay: pubData.isolatedReplay,
-            commandsHistory: [],
-          },
-          eventIntelligence: {
-            events: [],
-            totalRetained: 0,
-            filteredCount: 0,
-            integrity: null,
-          },
-          benchmarks: pubData.benchmarks,
-          readinessGates: pubData.readinessGates,
-          masterScreenConfig: pubData.masterScreenConfig,
-          atrRatchetLock: pubData.atrRatchetLock,
-          annualProfitObjective: pubData.annualProfitObjectiveMeta,
-        });
-        setLoadError(null);
-      }
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Unable to refresh Command Centre projection.');
-    } finally {
-      setLoading(false);
-    }
-  }, [
-    isAuthenticated,
-    selectedAsset.symbol,
-    timeframe,
-    period,
-    accountScope,
-    operatingMode,
-    customFromUtc,
-    customToUtc,
-    eventFilters,
-  ]);
+  // Quick Direct Order Dispatch State
+  const [orderSide, setOrderSide] = useState<'BUY' | 'SELL'>('BUY');
+  const [orderType, setOrderType] = useState<'MARKET' | 'LIMIT'>('MARKET');
+  const [orderQtyInput, setOrderQtyInput] = useState<string>('0.25');
+  const [orderPriceInput, setOrderPriceInput] = useState<string>(() =>
+    selectedAsset.price.toFixed(selectedAsset.decimals)
+  );
 
   useEffect(() => {
-    void fetchProjection();
-    const timer = setInterval(() => {
-      void fetchProjection();
-    }, 2500);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [fetchProjection]);
+    setOrderPriceInput(selectedAsset.price.toFixed(selectedAsset.decimals));
+  }, [selectedAsset.symbol, selectedAsset.price, selectedAsset.decimals]);
+
+  const mcc = useMccTelemetry({
+    symbol: selectedAsset.symbol,
+    timeframe,
+    operatingMode,
+    pollIntervalMs: 3000,
+    includeAaci: true,
+  });
 
   useEffect(() => {
     const tickTimer = setInterval(() => {
       setNowTickMs(Date.now());
     }, 1000);
-    return () => {
-      clearInterval(tickTimer);
-    };
+    return () => clearInterval(tickTimer);
   }, []);
 
-  useEffect(() => {
-    const cfg = projection?.masterScreenConfig as MasterScreenObjectiveConfig | undefined;
-    if (cfg && !targetDirty) {
-      setTargetMinInput(
-        String(
-          cfg.minTargetUsdPerMinute ??
-            Number(((cfg.minAnnualTargetUsd ?? 5256) / 525_600).toFixed(4))
-        )
-      );
-      setTargetStretchInput(
-        String(
-          cfg.stretchTargetUsdPerMinute ??
-            Number(((cfg.stretchAnnualTargetUsd ?? 10512) / 525_600).toFixed(4))
-        )
-      );
-    }
-  }, [projection?.masterScreenConfig, targetDirty]);
-
-  // Synchronize lightweight WS viewport subscription & ensure clean unmount unsubscribe
+  // Maintain lightweight WS viewport subscription & clean unmount unsubscribe
   useEffect(() => {
     let cancelled = false;
     let localSeq = 0;
@@ -382,25 +177,29 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
     const openSubscription = async () => {
       const token = await getActiveAuthToken();
       let query = '';
-      if (token) {
+      if (isAuthenticated || token) {
         try {
-          const tRes = await fetch('/api/ws/ticket', {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${token}` },
-          });
+          const tRes = await authorizedFetch('/api/ws/ticket', { method: 'POST' });
           if (tRes.ok) {
             const tJson = await safeParseJson<{ success?: boolean; ticket?: string }>(tRes);
             if (tJson.success && tJson.ticket) query = `?ticket=${encodeURIComponent(tJson.ticket)}`;
           }
         } catch {
-          // Fallback to public stream subscription
+          // Public stream fallback
         }
       }
-      if (cancelled) return;
+      if (cancelled || typeof WebSocket === 'undefined') return;
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const ws = new WebSocket(`${proto}//${window.location.host}/ws/market-stream${query}`);
       streamWsRef.current = ws;
+      ws.onerror = () => {
+        // Handled cleanly on reconnect/unmount without unhandled error noise
+      };
       ws.onopen = () => {
+        if (cancelled || ws.readyState !== WebSocket.OPEN) {
+          closeWebSocketSafely(ws);
+          return;
+        }
         localSeq += 1;
         ws.send(
           JSON.stringify({
@@ -408,8 +207,8 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
             seq: localSeq,
             symbol: selectedAsset.symbol,
             timeframe,
-            period,
-            accountScope,
+            period: 'ALL_TIME',
+            accountScope: 'ALL_ACCOUNTS',
           })
         );
       };
@@ -419,561 +218,417 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
     return () => {
       cancelled = true;
       const ws = streamWsRef.current;
-      if (ws) {
-        if (ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: 'UNSUBSCRIBE_STREAM' }));
-        }
-        ws.close();
-        streamWsRef.current = null;
-      }
+      streamWsRef.current = null;
+      closeWebSocketSafely(ws, (openWs) => {
+        openWs.send(JSON.stringify({ type: 'UNSUBSCRIBE_STREAM' }));
+      });
     };
-  }, [isAuthenticated, selectedAsset.symbol, timeframe, period, accountScope]);
+  }, [isAuthenticated, selectedAsset.symbol, timeframe]);
 
-  // Dispatch authenticated command without optimistic completion
-  const dispatchCommand = async (
-    commandType: MccCommandType,
-    payload: Record<string, unknown> = {}
-  ) => {
+  const proj = mcc.projection;
+  const strip = proj?.systemStrip;
+  const fin = proj?.financialLedger?.consolidated;
+  const math = proj?.mathematicalIntelligence;
+  const marketIntel = proj?.marketIntelligence;
+  const risk = proj?.riskGuardian;
+  const macro = risk?.macroAndShockGuard;
+  const replay = risk?.isolatedReplay;
+  const autopilot = proj?.autopilot;
+  const eventStream = proj?.eventStream ?? proj?.eventIntelligence;
+
+  const macroCountdown = formatMacroCountdown(macro?.nextEvent?.scheduledAtUtc, nowTickMs);
+  const openIncidents = useMemo(
+    () => incidents.filter((inc) => !inc.resolved),
+    [incidents]
+  );
+
+  const serverKsTripped =
+    killSwitchActive || risk?.killSwitchFsm?.state === 'HALTED_LATCHED' || Boolean(strip?.killSwitchActive);
+
+  const decomposedHealth = useMemo(() => {
+    const staleCount = assets.filter((a) => a.feedSource !== 'LIVE_PUBLIC_API').length;
+    return evaluateDecomposedHealthDomains({
+      streamStatus,
+      staleFeedsCount: 0,
+      disconnectedFeedsCount: streamStatus === 'OFFLINE' ? 1 : 0,
+      totalFeedsCount: Math.max(1, assets.length),
+      brokerDisconnectedCount: 0,
+      brokerSimulatedCount: staleCount > 0 ? 1 : 0,
+      auditChainValid: eventStream?.integrity?.chainValid ?? true,
+      reconDivergedCount: 0,
+      reconPendingCount: 0,
+      aaciStatus: mcc.aaciStatus ? 'NOMINAL' : 'LIMITED',
+      killSwitchState: serverKsTripped ? 'TRIGGERED' : 'ARMED',
+      uncertainOrdersCount: workingOrders.length,
+      governanceViolationsCount: 0,
+    });
+  }, [assets, streamStatus, serverKsTripped, eventStream?.integrity?.chainValid, mcc.aaciStatus, workingOrders.length]);
+  const nominalDomainsCount = decomposedHealth.domains.filter((d) => d.state === 'NOMINAL').length;
+
+  const consolidatedEquityUsd = fin?.equityUsd ?? portfolioSnapshot?.equityUsd ?? 0;
+  const consolidatedEquityUgx = fin?.equityUgx ?? consolidatedEquityUsd * 3650;
+  const netPnlUsd = fin?.netPnlUsd ?? dailyPnL;
+  const passedGates = (risk?.gates ?? []).filter((g: { passed: boolean }) => g.passed).length;
+  const totalGates = Math.max(5, (risk?.gates ?? []).length);
+
+  const awaitingCommands = (mcc.aaciStatus?.commands ?? []).filter(
+    (c) => c.state === 'AWAITING_APPROVAL' || c.state === 'UNKNOWN_PENDING_RECONCILIATION'
+  );
+  const pendingRecs = (mcc.aaciStatus?.recommendations ?? []).filter(
+    (r) => r.decisionState === 'PENDING'
+  );
+
+  const allCommandHistory = useMemo(() => {
+    const merged = [
+      ...mcc.commandTracker,
+      ...((risk?.commandsHistory ?? []) as typeof mcc.commandTracker),
+    ];
+    const seen = new Set<string>();
+    return merged
+      .filter((cmd) => {
+        if (!cmd?.commandId || seen.has(cmd.commandId)) return false;
+        seen.add(cmd.commandId);
+        return true;
+      })
+      .slice(0, 6);
+  }, [mcc.commandTracker, risk?.commandsHistory]);
+
+  const handleGlobalKillSwitchClick = async () => {
     if (!isAuthenticated) {
       openAuthModal('SIGN_IN');
       return;
     }
-    const nowUtc = new Date().toISOString();
-    const pendingId = `LOCAL-${Date.now()}`;
-    const idempotencyKey = `${commandType}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
-    const optimisticAccepted: MccCommandRecord = {
-      commandId: pendingId,
-      commandType,
-      idempotencyKey,
-      correlationId: `CORR-${pendingId}`,
-      actorId: 'OPERATOR',
-      actorRole: 'PENDING_AUTH',
-      operatingMode,
-      state: 'COMMAND_ACCEPTED',
-      acceptedAtUtc: nowUtc,
-      acceptedAtEat: nowUtc,
-      updatedAtUtc: nowUtc,
-      payload,
-      history: [{ state: 'COMMAND_ACCEPTED', atUtc: nowUtc, detail: 'Dispatching to backend Command Bus...' }],
-    };
-    setCommandTracker((prev) => [optimisticAccepted, ...prev.slice(0, 9)]);
-
+    setBusyAction('KILL_SWITCH');
+    setCommandBanner(null);
     try {
-      const res = await authorizedFetch('/api/mcc/commands', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          commandType,
-          idempotencyKey,
-          operatingMode,
-          payload,
-        }),
-      });
-      const data = await safeParseJson<{ command?: MccCommandRecord; reason?: string; error?: string }>(res);
-      if (data.command) {
-        setCommandTracker((prev) => [
-          data.command!,
-          ...prev.filter((c) => c.commandId !== pendingId).slice(0, 9),
-        ]);
+      if (onToggleKillSwitch) {
+        await onToggleKillSwitch(
+          serverKsTripped ? 'RESET' : 'TRIGGER',
+          serverKsTripped
+            ? 'Operator reset kill switch from Command & Control Panel'
+            : 'Operator emergency halt issued from Command & Control Panel'
+        );
       } else {
-        setCommandTracker((prev) =>
-          prev.map((c) =>
-            c.commandId === pendingId
-              ? {
-                  ...c,
-                  state: 'COMMAND_REJECTED',
-                  errorCode: data.error || `HTTP_${res.status}`,
-                  errorReason: data.reason || 'Command rejected by server',
-                }
-              : c
-          )
+        await mcc.dispatchCommand(
+          serverKsTripped ? 'CompleteKillSwitchRecovery' : 'TriggerGlobalKillSwitch',
+          {
+            reason: 'Command & Control Panel operator override',
+          }
         );
       }
-      await fetchProjection();
-    } catch (err) {
-      setCommandTracker((prev) =>
-        prev.map((c) =>
-          c.commandId === pendingId
-            ? {
-                ...c,
-                state: 'COMMAND_OUTCOME_UNKNOWN',
-                errorCode: 'NETWORK_ERROR',
-                errorReason: err instanceof Error ? err.message : 'Connection interrupted before confirmation',
-              }
-            : c
-        )
-      );
-    }
-  };
-
-  const handleRunBenchmarkSweep = async () => {
-    if (!isAuthenticated) {
-      openAuthModal('SIGN_IN');
-      return;
-    }
-    setBenchmarkRunning(true);
-    try {
-      await authorizedFetch('/api/mcc/benchmarks?measureReplay=1');
-      await fetchProjection();
-    } finally {
-      setBenchmarkRunning(false);
-    }
-  };
-
-  const handleAddMacroWindow = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!macroTitle.trim() || !macroDateUtc.trim()) return;
-    const existing = projection?.riskGuardian?.macroAndShockGuard?.configuredEvents ?? [];
-    await dispatchCommand('ProposeMacroPolicyUpdate', {
-      events: [
-        ...existing,
-        {
-          title: macroTitle.trim(),
-          currency: 'USD',
-          impact: 'HIGH',
-          scheduledAtUtc: new Date(macroDateUtc).toISOString(),
-          blackoutMinutesBefore: 15,
-          blackoutMinutesAfter: 15,
-        },
-      ],
-    });
-    setMacroTitle('');
-    setMacroDateUtc('');
-  };
-
-  const handleSubmitCashTransaction = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isAuthenticated) {
-      openAuthModal('SIGN_IN');
-      return;
-    }
-    const parsedAmount = Number(cashAmount);
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      setCashFeedback({
-        kind: 'error',
-        message: 'Enter a valid positive amount before submitting.',
+      setCommandBanner({
+        kind: 'OK',
+        message: serverKsTripped
+          ? 'Kill switch recovery dispatched to Risk Guardian & OMS.'
+          : 'Emergency kill switch engaged across all execution venues.',
       });
+      await mcc.fetchProjection();
+    } catch (err) {
+      setCommandBanner({
+        kind: 'ERR',
+        message: err instanceof Error ? err.message : 'Kill switch command rejected.',
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleQuickOrderDispatch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAuthenticated) {
+      openAuthModal('SIGN_IN');
+      return;
+    }
+    const qty = Number(orderQtyInput);
+    const px = Number(orderPriceInput);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      setCommandBanner({ kind: 'ERR', message: 'Order quantity must be positive.' });
+      return;
+    }
+    if (orderType === 'LIMIT' && (!Number.isFinite(px) || px <= 0)) {
+      setCommandBanner({ kind: 'ERR', message: 'Limit price must be positive.' });
       return;
     }
 
-    setCashSubmitting(true);
-    setCashFeedback(null);
-    const idempotencyKey = `UI-CASH-${cashType}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setBusyAction('QUICK_ORDER');
+    setCommandBanner(null);
+    const idempotencyKey =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `mcc-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
 
     try {
-      const res = await authorizedFetch('/api/mcc/cash/transactions', {
+      const res = await authorizedFetch('/api/paper/orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey,
+        },
         body: JSON.stringify({
-          type: cashType,
-          currency: cashCurrency,
-          amount: parsedAmount,
-          channel: cashChannel,
-          referenceNote: cashNote.trim(),
+          symbol: selectedAsset.symbol,
+          side: orderSide,
+          type: orderType,
+          quantity: qty,
+          price: orderType === 'MARKET' ? selectedAsset.price : px,
+          executionMode: operatingMode === 'ASSISTED' ? 'ASSISTED' : 'MANUAL',
           idempotencyKey,
         }),
       });
-      const data = await safeParseJson<{
-        success?: boolean;
-        transaction?: CashTransactionRecord;
-        reason?: string;
-        error?: string;
-      }>(res);
-
-      if (!res.ok || !data.success || !data.transaction) {
-        setCashFeedback({
-          kind: 'error',
-          message: data.reason || 'Cash transaction declined by treasury risk check.',
+      const data = await safeParseJson(res);
+      if (!res.ok || !data.success) {
+        setCommandBanner({
+          kind: 'ERR',
+          message: data.reason || data.error || `Order blocked (${res.status})`,
         });
         return;
       }
 
-      setCashFeedback({
-        kind: 'success',
-        message: `${data.transaction.type === 'DEPOSIT' ? 'Added Cash' : 'Cashed Out'} ${fmtUsd(data.transaction.amountUsd)} (${fmtUgx(data.transaction.amountUgx)}) · Ref ${data.transaction.transactionId}`,
-      });
-      setCashNote('');
-      await fetchProjection();
-    } catch (err) {
-      setCashFeedback({
-        kind: 'error',
-        message: err instanceof Error ? err.message : 'Unable to reach treasury settlement service.',
-      });
-    } finally {
-      setCashSubmitting(false);
-    }
-  };
-
-  // AACI Action Handlers
-  const handleAaciQuery = async (query: string): Promise<AaciNaturalLanguageResponse | null> => {
-    setNlBusy(true);
-    try {
-      const res = await authorizedFetch('/api/aaci/questions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query,
-          symbol: selectedAsset.symbol,
-          timeframe,
-          operatingMode,
-        }),
-      });
-      const data = await safeParseJson<{ response?: AaciNaturalLanguageResponse }>(res);
-      if (data.response) {
-        setNlLastResponse(data.response);
-        await fetchProjection();
-        return data.response;
+      if (onOrderSubmitted && (data.status === 'FILLED' || data.status === 'PARTIALLY_FILLED' || data.workingOrder)) {
+        const ord: Order =
+          data.workingOrder ?? {
+            id: data.orderId,
+            symbol: selectedAsset.symbol,
+            side: orderSide,
+            type: orderType,
+            quantity: qty,
+            price: orderType === 'MARKET' ? selectedAsset.price : px,
+            executedPrice: data.fillDetails?.executedPrice ?? selectedAsset.price,
+            notional: data.fillDetails?.notional ?? qty * selectedAsset.price,
+            status: data.status ?? 'FILLED',
+            executionMode: operatingMode === 'ASSISTED' ? 'ASSISTED' : 'MANUAL',
+            venue: data.fillDetails?.venue ?? 'PAPER_SIM_VENUE',
+            timestamp: new Date().toLocaleTimeString(),
+            feeBps: data.fillDetails?.feeBps ?? 3.5,
+          };
+        onOrderSubmitted(ord, idempotencyKey, data.portfolio, data.fillDetails?.realizedPnlDeltaUsd);
       }
-      return null;
+
+      setCommandBanner({
+        kind: 'OK',
+        message: `${orderSide} ${qty} ${selectedAsset.symbol} (${orderType}) -> ${data.status ?? 'SUBMITTED'}`,
+      });
+      await mcc.fetchProjection();
+    } catch (err) {
+      setCommandBanner({
+        kind: 'ERR',
+        message: err instanceof Error ? err.message : 'Order dispatch error.',
+      });
     } finally {
-      setNlBusy(false);
+      setBusyAction(null);
     }
   };
 
-  const handleAaciApproveCommand = async (commandId: string, operationDigest: string) => {
-    const res = await authorizedFetch(`/api/aaci/commands/${encodeURIComponent(commandId)}/approve`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ operationDigest, reason: 'Owner approved via Adaptive Command Centre' }),
-    });
-    const data = await safeParseJson<{ command?: AaciCommandOutcomeRecord }>(res);
-    if (data.command && nlLastResponse?.proposedCommand?.commandId === commandId) {
-      setNlLastResponse((prev) => (prev ? { ...prev, proposedCommand: data.command! } : prev));
-    }
-    await fetchProjection();
-  };
-
-  const handleAaciRejectCommand = async (commandId: string) => {
-    const res = await authorizedFetch(`/api/aaci/commands/${encodeURIComponent(commandId)}/reject`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reason: 'Rejected by operator in Command Centre' }),
-    });
-    const data = await safeParseJson<{ command?: AaciCommandOutcomeRecord }>(res);
-    if (data.command && nlLastResponse?.proposedCommand?.commandId === commandId) {
-      setNlLastResponse((prev) => (prev ? { ...prev, proposedCommand: data.command! } : prev));
-    }
-    await fetchProjection();
-  };
-
-  const handleAaciReconcileCommand = async (commandId: string) => {
-    await authorizedFetch(`/api/aaci/commands/${encodeURIComponent(commandId)}/reconcile`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-    });
-    await fetchProjection();
-  };
-
-  const handleAaciRecommendationDecision = async (
-    recommendationId: string,
-    decision: 'ACCEPTED' | 'REJECTED'
-  ) => {
-    await authorizedFetch(`/api/aaci/recommendations/${encodeURIComponent(recommendationId)}/decision`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ decision }),
-    });
-    await fetchProjection();
-  };
-
-  const handleAaciRunAgentTask = async (agentId: AaciAgentId, objective: string) => {
-    await authorizedFetch(`/api/aaci/agents/${encodeURIComponent(agentId)}/tasks`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ objective, symbol: selectedAsset.symbol }),
-    });
-    await fetchProjection();
-  };
-
-  const handleAaciFeedback = async (
-    targetType: 'ALERT' | 'RECOMMENDATION' | 'DIAGNOSTIC' | 'NL_RESPONSE' | 'AGENT_TASK',
-    targetId: string,
-    verdict: 'USEFUL' | 'NOT_USEFUL' | 'FALSE_POSITIVE' | 'MISSED_INCIDENT' | 'USER_CORRECTED'
-  ) => {
-    await authorizedFetch('/api/aaci/feedback', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ targetType, targetId, verdict }),
-    });
-    await fetchProjection();
-  };
-
-  const handleSetDensityPreference = async (densityOverride: AaciDensityMode | null) => {
+  const handlePollDataPlane = async () => {
     if (!isAuthenticated) {
       openAuthModal('SIGN_IN');
       return;
     }
-    await authorizedFetch('/api/aaci/preferences', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ densityOverride }),
-    });
-    await fetchProjection();
+    setBusyAction('POLL_DATA_PLANE');
+    setCommandBanner(null);
+    try {
+      const res = await authorizedFetch('/api/market/data-plane-poll', { method: 'POST' });
+      const data = await safeParseJson(res);
+      if (!res.ok || !data.success) {
+        setCommandBanner({
+          kind: 'ERR',
+          message: data.reason || data.error || 'Data plane poll blocked.',
+        });
+        return;
+      }
+      setCommandBanner({
+        kind: 'OK',
+        message: `Data plane synced ${data.nodeSync?.liveCount ?? 0} live public feeds.`,
+      });
+      await mcc.fetchProjection();
+    } catch (err) {
+      setCommandBanner({
+        kind: 'ERR',
+        message: err instanceof Error ? err.message : 'Data plane poll unreachable.',
+      });
+    } finally {
+      setBusyAction(null);
+    }
   };
 
-  if (loading && !projection) {
-    return (
-      <div className="p-8 bg-slate-900/60 border border-slate-800 rounded-lg text-xs font-mono text-slate-400">
-        Loading Master Command Centre telemetry projection...
-      </div>
-    );
-  }
+  const handleRunCommand = async (
+    actionId: string,
+    label: string,
+    fn: () => Promise<unknown>
+  ) => {
+    if (!isAuthenticated) {
+      openAuthModal('SIGN_IN');
+      return;
+    }
+    setBusyAction(actionId);
+    setCommandBanner(null);
+    try {
+      await fn();
+      setCommandBanner({ kind: 'OK', message: `${label} dispatched and acknowledged.` });
+    } catch (err) {
+      setCommandBanner({
+        kind: 'ERR',
+        message: err instanceof Error ? err.message : `${label} failed.`,
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
-  const sys = projection?.systemStrip;
-  const autopilot = projection?.autopilot;
-  const ledger = projection?.financialLedger;
-  const fin = ledger?.consolidated;
-  const cashLedger = ledger?.cashLedger;
-  const mkt = projection?.marketIntelligence;
-  const math = projection?.mathematicalIntelligence;
-  const strat = projection?.strategyIntelligence;
-  const risk = projection?.riskGuardian;
-  const macro = risk?.macroAndShockGuard;
-  const replay = risk?.isolatedReplay;
-  const masterCfg: MasterScreenObjectiveConfig =
-    projection?.masterScreenConfig ?? DEFAULT_MASTER_SCREEN_OBJECTIVE_CONFIG;
-  const annualObj = projection?.annualProfitObjective as Partial<AnnualProfitTargetProjection> | undefined;
-  const ratchet = projection?.atrRatchetLock as AtrRatchetLockProjection | undefined;
-  const macroCountdownText = formatMacroCountdown(macro?.nextEvent?.scheduledAtUtc, nowTickMs);
+  const handleNlSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nlInput.trim()) return;
+    if (!isAuthenticated) {
+      openAuthModal('SIGN_IN');
+      return;
+    }
+    await mcc.handleAaciQuery(nlInput.trim());
+  };
 
-  const effectiveDensity: AaciDensityMode =
-    aaciStatus?.interfaceState?.effectiveDensity ?? 'STANDARD';
-  const contextStateLabel: AaciInterfaceContextState =
-    aaciStatus?.interfaceState?.contextState ??
-    (sys?.systemHealth === 'NOMINAL' ? 'NORMAL' : 'DEGRADED');
-  const densityOverride = aaciStatus?.userPreferences?.densityOverride ?? null;
+  const dominantRegime =
+    proj?.marketState?.volatility?.regime ??
+    marketIntel?.regime ??
+    'BALANCED';
 
-  const decomposed = evaluateDecomposedHealthDomains({
-    streamStatus,
-    staleFeedsCount: sys?.marketDataHealth === 'HEALTHY' ? 0 : 1,
-    disconnectedFeedsCount: sys?.marketDataHealth === 'UNAVAILABLE' ? 1 : 0,
-    totalFeedsCount: 5,
-    brokerDisconnectedCount: (sys?.brokerStatuses ?? []).filter((b: { sessionStatus: string }) => b.sessionStatus === 'DISCONNECTED').length,
-    brokerSimulatedCount: (sys?.brokerStatuses ?? []).length,
-    auditChainValid: projection?.eventIntelligence?.integrity?.chainValid ?? null,
-    reconDivergedCount: (sys?.reconciliationCoveragePct ?? 100) < 100 ? 1 : 0,
-    reconPendingCount: 0,
-    aaciStatus:
-      contextStateLabel === 'CRITICAL'
-        ? 'CRITICAL'
-        : contextStateLabel === 'ATTENTION' || contextStateLabel === 'DEGRADED'
-        ? 'DEGRADED'
-        : 'NOMINAL',
-    killSwitchState: risk?.killSwitchFsm?.state ?? 'ARMED',
-    uncertainOrdersCount: 0,
-    governanceViolationsCount: 0,
-  });
+  const utilityVerdict =
+    math?.utility?.recommendedAction ??
+    (serverKsTripped ? 'BLOCKED' : 'MONITOR');
+
+  const posteriorLabel =
+    math?.calibration?.calibrationGatePassed && Array.isArray(math?.hypotheses) && math.hypotheses[0]?.calibratedPosterior != null
+      ? `${(math.hypotheses[0].calibratedPosterior * 100).toFixed(1)}%`
+      : 'Withheld';
+
+  const divisionAnswers: Array<{
+    division: string;
+    tab: DeskTab;
+    subView?: string;
+    status: string;
+    statusTone: string;
+    metric: string;
+    cta: string;
+  }> = [
+    {
+      division: 'Market Observatory & Structure',
+      tab: 'MARKET_OBSERVATORY',
+      status: streamStatus,
+      statusTone: streamStatus === 'CONNECTED' ? 'text-emerald-400' : 'text-amber-300',
+      metric: `${selectedAsset.symbol} · ${dominantRegime}`,
+      cta: 'Observatory',
+    },
+    {
+      division: 'Data Plane & Instrument Feed',
+      tab: 'INSTRUMENT_MASTER',
+      status: strip?.feedHealth ?? 'ONLINE',
+      statusTone: 'text-cyan-300',
+      metric: `${assets.filter((a) => a.feedSource === 'LIVE_PUBLIC_API').length}/${assets.length} Live Assets`,
+      cta: 'Feeds',
+    },
+    {
+      division: 'Mathematical & Quant Lab',
+      tab: 'QUANTITATIVE_RESEARCH',
+      status: math?.calibration?.calibrationGatePassed ? 'CALIBRATED' : 'GUARDED',
+      statusTone: math?.calibration?.calibrationGatePassed ? 'text-emerald-400' : 'text-amber-300',
+      metric: `Posterior ${posteriorLabel}`,
+      cta: 'Quant Lab',
+    },
+    {
+      division: 'Strategy Research & Queue',
+      tab: 'STRATEGY_LAB',
+      status: `${(proj?.strategyIntelligence?.candidates ?? []).length} Candidates`,
+      statusTone: 'text-cyan-300',
+      metric: 'Walk-Forward + Dual Lanes',
+      cta: 'Strategy Lab',
+    },
+    {
+      division: 'AI Intelligence & AACI',
+      tab: 'AI_INTELLIGENCE',
+      subView: 'SUPERVISORY_AACI',
+      status: `${awaitingCommands.length + pendingRecs.length} Pending`,
+      statusTone: awaitingCommands.length > 0 ? 'text-amber-300' : 'text-emerald-400',
+      metric: `${(mcc.aaciStatus?.situations ?? []).length} Situations`,
+      cta: 'AI Desk',
+    },
+    {
+      division: 'Execution Desk & Brokers',
+      tab: 'EXECUTION_DESK',
+      status: serverKsTripped ? 'HALTED' : 'PAPER ARMED',
+      statusTone: serverKsTripped ? 'text-rose-400' : 'text-emerald-400',
+      metric: `${paperPositions.length} Pos · ${workingOrders.length} Working`,
+      cta: 'Execution',
+    },
+    {
+      division: 'Risk Guardian & Cash Treasury',
+      tab: 'RISK_CAPITAL',
+      subView: 'CAPITAL_TREASURY',
+      status: `${passedGates}/${totalGates} Gates`,
+      statusTone: passedGates === totalGates ? 'text-emerald-400' : 'text-rose-400',
+      metric: formatUsd(consolidatedEquityUsd),
+      cta: 'Treasury',
+    },
+    {
+      division: 'Audit, Topology & Capabilities',
+      tab: 'AUDIT_GOVERNANCE',
+      subView: 'EVENT_CHAIN',
+      status: decomposedHealth.overallSystemState,
+      statusTone:
+        decomposedHealth.overallSystemState === 'NOMINAL' ? 'text-emerald-400' : 'text-amber-300',
+      metric: `${nominalDomainsCount}/9 Domains`,
+      cta: 'Audit',
+    },
+  ];
 
   return (
     <div className="space-y-5">
-      {loadError && (
-        <div className="p-3 rounded bg-rose-950/40 border border-rose-800 text-xs font-mono text-rose-200 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-          <span>{loadError}</span>
-        </div>
-      )}
-
-      {/* Interactive 6-Stage ML & Execution Architecture Hub */}
-      <PipelineArchitectureCanvas
-        activeTab="COMMAND_CENTRE"
-        onNavigateTab={(tab) => onNavigateTab?.(tab)}
-        onOpenInvestigation={onOpenInvestigation}
-        defaultCollapsed={true}
-        telemetry={{
-          symbol: selectedAsset.symbol,
-          timeframe,
-          assetsCount: assets.length,
-          streamStatus,
-          connectedBrokersCount: (sys?.brokerStatuses ?? []).filter(
-            (b: { sessionStatus: string }) => b.sessionStatus === 'CONNECTED'
-          ).length,
-          totalBrokersCount: (sys?.brokerStatuses ?? []).length,
-          autopilotCycles: autopilot?.cycleCount ?? 0,
-          overallHealthState: decomposed.overallSystemState,
-          killSwitchState: decomposed.killSwitchControlState,
-          operatingMode,
-          openAlertsCount: sys?.activeAlertsCount ?? 0,
-        }}
-      />
-
-      {/* REGION 1: Global System Strip & 9 Decomposed Health Domains (v2.0) */}
-      <section className="atlas-glass-panel rounded-xl p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono">
-            <span className="text-emerald-300 font-bold flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 shrink-0" />
-              <span>{decomposed.liveTradingEnvFlag}</span>
-            </span>
-            <span className="text-slate-600">·</span>
-            <span className="text-cyan-300 font-semibold">
-              {decomposed.operatingModeLabel} ({decomposed.autonomyCeiling})
-            </span>
-            <span className="text-slate-600">·</span>
-            <span
-              className={`font-semibold ${
-                decomposed.killSwitchControlState === 'NORMAL'
-                  ? 'text-emerald-300'
-                  : decomposed.killSwitchControlState === 'DEGRADED'
-                  ? 'text-amber-300'
-                  : 'text-rose-400'
-              }`}
-            >
-              Kill Switch: {decomposed.killSwitchControlState} ({decomposed.killSwitchRuntimeState})
-            </span>
-            <span className="text-slate-600">·</span>
-            <span
-              className={`font-semibold flex items-center gap-1.5 ${
-                contextStateLabel === 'CRITICAL'
-                  ? 'text-rose-300'
-                  : contextStateLabel === 'ATTENTION' || contextStateLabel === 'DEGRADED' || contextStateLabel === 'RECOVERY'
-                  ? 'text-amber-300'
-                  : 'text-cyan-300'
-              }`}
-            >
-              {contextStateLabel === 'CRITICAL' ? (
-                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-              ) : (
-                <Bot className="w-3.5 h-3.5 shrink-0" />
-              )}
-              <span>AACI: {contextStateLabel}</span>
-            </span>
-            <span className="text-slate-600">·</span>
-            <span
-              className={
-                decomposed.overallSystemState === 'NOMINAL'
-                  ? 'text-emerald-300 font-semibold'
-                  : decomposed.overallSystemState === 'DEGRADED' || decomposed.overallSystemState === 'WARNING'
-                  ? 'text-amber-300 font-semibold'
-                  : 'text-rose-300 font-semibold'
-              }
-            >
-              Critical-Path Roll-Up: {decomposed.overallSystemState}
-            </span>
-          </div>
-
-          {/* Dual UTC + Kampala Clock + Always-Visible Emergency Kill Switch */}
-          <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums">
-            <div className="text-slate-200">
-              <span>{sys?.clockUtc ?? '--'}</span>
-              <span className="text-slate-500 mx-1.5">|</span>
-              <span className="text-cyan-300">{sys?.clockEat ?? '--'}</span>
-              {macroCountdownText && (
-                <>
-                  <span className="text-slate-500 mx-1.5">|</span>
-                  <span className={macro?.nextEvent?.inBlackoutWindow ? 'text-rose-300 font-semibold' : 'text-amber-300'}>
-                    Macro {macroCountdownText}
-                  </span>
-                </>
-              )}
-            </div>
-            <span className="text-slate-600">·</span>
-            <span className={(sys?.activeAlertsCount ?? 0) > 0 ? 'text-amber-300 font-semibold' : 'text-slate-400'}>
-              Alerts: {sys?.activeAlertsCount ?? 0}
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                void dispatchCommand(
-                  risk?.killSwitchFsm?.state === 'TRIGGERED'
-                    ? 'BeginKillSwitchRecovery'
-                    : 'TriggerGlobalKillSwitch',
-                  { reason: 'Global System Strip Emergency Control' }
-                )
-              }
-              className={`px-2.5 py-1 rounded border font-semibold flex items-center gap-1.5 ${
-                risk?.killSwitchFsm?.state === 'TRIGGERED'
-                  ? 'bg-amber-950/60 border-amber-600 text-amber-200'
-                  : 'bg-rose-950/70 border-rose-700 hover:border-rose-500 text-rose-200'
-              }`}
-            >
-              <ShieldAlert className="w-3.5 h-3.5" />
-              <span>
-                {risk?.killSwitchFsm?.state === 'TRIGGERED' ? 'Recover Kill Switch' : 'Emergency Halt'}
+      {/* ZONE 1: Sovereign Command Strip & Global Controls */}
+      <section
+        aria-label="Sovereign Command Strip"
+        className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 sm:p-5 space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 text-xs font-mono text-slate-400 flex-wrap">
+              <Terminal className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span className="text-slate-100 font-bold tracking-wide">
+                ATLAS SOVEREIGN COMMAND &amp; CONTROL PANEL
               </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Mode, Instrument, Timeframe & Adaptive Density Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80 text-xs font-mono">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-slate-400">Mode:</span>
-            {(['RESEARCH', 'REPLAY', 'SHADOW', 'PAPER', 'ASSISTED'] as MccOperatingMode[]).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setOperatingMode(m)}
-                className={`px-2.5 py-1 rounded border transition-colors ${
-                  operatingMode === m
-                    ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300 font-semibold'
-                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {m}
-              </button>
-            ))}
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
+                <Lock className="w-3 h-3 shrink-0" />
+                <span>ATLAS_LIVE_TRADING_ENABLED=false</span>
+              </span>
+            </div>
+            <p className="text-xs text-slate-400">
+              Central executive authority across Execution, Risk Guardian, Treasury, Data Plane, Strategy, and AACI Supervisory Intelligence.
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-slate-400">Density:</span>
-            <button
-              type="button"
-              onClick={() => void handleSetDensityPreference(null)}
-              className={`px-2 py-1 rounded border ${
-                densityOverride === null
-                  ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300 font-semibold'
-                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              AUTO ({aaciStatus?.interfaceState?.recommendedDensity ?? 'STANDARD'})
-            </button>
-            {(['COMPACT', 'STANDARD', 'DETAILED', 'INVESTIGATION'] as AaciDensityMode[]).map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => void handleSetDensityPreference(d)}
-                className={`px-2 py-1 rounded border ${
-                  densityOverride === d
-                    ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300 font-semibold'
-                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {d}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Instrument, Timeframe, Session & Broker Connection Nature */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-[11px] font-mono">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono shrink-0">
             <select
+              aria-label="Command instrument"
               value={selectedAsset.symbol}
               onChange={(e) => {
-                const found = assets.find((a) => a.symbol === e.target.value);
-                if (found) onSelectAsset(found);
+                const match = assets.find((a) => a.symbol === e.target.value);
+                if (match) onSelectAsset(match);
               }}
-              aria-label="Active Instrument"
-              className="px-2.5 py-1 rounded bg-slate-950 border border-slate-700 text-slate-100"
+              className="px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 text-slate-100 font-semibold"
             >
-              {assets.map((a) => (
-                <option key={a.symbol} value={a.symbol}>
-                  {a.symbol} ({a.category})
+              {assets.map((asset) => (
+                <option key={asset.symbol} value={asset.symbol}>
+                  {asset.symbol} · ${asset.price.toLocaleString(undefined, { maximumFractionDigits: asset.decimals })}
                 </option>
               ))}
             </select>
 
-            <div className="flex items-center gap-1">
-              {(['1M', '5M', '15M', '1H', '1D'] as MarketTimeframe[]).map((tf) => (
+            <div className="flex items-center gap-1 p-0.5 rounded bg-slate-950 border border-slate-800">
+              {TIMEFRAMES.map((tf) => (
                 <button
                   key={tf}
                   type="button"
                   onClick={() => onTimeframeChange(tf)}
-                  className={`px-2 py-1 rounded border ${
+                  className={`px-2 py-1 rounded text-[11px] whitespace-nowrap shrink-0 transition-colors ${
                     timeframe === tf
-                      ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300 font-semibold'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                      ? 'bg-slate-800 text-cyan-300 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   {tf}
@@ -981,1660 +636,934 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
               ))}
             </div>
 
-            <span className="text-slate-400">
-              Session: <span className="text-slate-200">{sys?.marketSession?.statusLabel ?? 'STANDARD_SESSION'}</span>
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-300 tabular-nums">
-            <span className="text-slate-400">Brokers:</span>
-            {(sys?.brokerStatuses ?? []).slice(0, 5).map((b: {
-              adapterId: string;
-              sessionStatus: string;
-              connectionKind: string;
-              latencyMs: number;
-            }, idx: number) => (
-              <React.Fragment key={b.adapterId}>
-                {idx > 0 && <span className="text-slate-600">·</span>}
-                <span>
-                  {b.adapterId} (<span className="text-cyan-300">{b.connectionKind}</span> · {b.sessionStatus} {b.latencyMs}ms)
-                </span>
-              </React.Fragment>
-            ))}
-          </div>
-        </div>
-
-        {/* 9 Decomposed Health Domains Matrix (Unified v2.0 Part II §2) */}
-        <div className="pt-2 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-1.5 text-[10px] font-mono">
-          {decomposed.domains.map((dom) => (
-            <div
-              key={dom.domainId}
-              title={dom.detail}
-              className="px-2 py-1 rounded bg-slate-950/80 border border-slate-800/80 flex items-center justify-between gap-1 min-w-0"
+            <select
+              aria-label="Operating mode"
+              value={operatingMode}
+              onChange={(e) => setOperatingMode(e.target.value as MccOperatingMode)}
+              className="px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 text-cyan-300 font-semibold"
             >
-              <span className="text-slate-400 truncate">{dom.label}</span>
-              <span
-                className={`font-semibold shrink-0 ${
-                  dom.state === 'NOMINAL'
+              {OPERATING_MODES.map((m) => (
+                <option key={m} value={m}>
+                  Mode: {m}
+                </option>
+              ))}
+            </select>
+
+            {onOpenCopilot && (
+              <button
+                type="button"
+                onClick={() => onOpenCopilot(selectedAsset.symbol)}
+                className="px-3 py-1.5 rounded bg-slate-950 border border-slate-700 hover:border-cyan-500 text-cyan-300 font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Intelligence Copilot</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={busyAction === 'KILL_SWITCH'}
+              onClick={() => void handleGlobalKillSwitchClick()}
+              className={`px-3.5 py-1.5 rounded font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors disabled:opacity-50 ${
+                serverKsTripped
+                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                  : 'bg-rose-600 hover:bg-rose-500 text-white'
+              }`}
+            >
+              {serverKsTripped ? (
+                <>
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Recover Kill Switch</span>
+                </>
+              ) : (
+                <>
+                  <ShieldAlert className="w-3.5 h-3.5" />
+                  <span>Emergency Halt</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Status Bar & Natural-Language Command Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800/80 text-xs font-mono tabular-nums">
+          <div className="flex flex-wrap items-center gap-3 text-slate-300">
+            <span>
+              Critical Health:{' '}
+              <strong
+                className={
+                  decomposedHealth.overallSystemState === 'NOMINAL'
                     ? 'text-emerald-400'
-                    : dom.state === 'DEGRADED' || dom.state === 'WARNING'
-                    ? 'text-amber-300'
-                    : dom.state === 'UNKNOWN'
-                    ? 'text-slate-400'
-                    : 'text-rose-400'
-                }`}
-              >
-                {dom.state}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        {/* Cross-Cutting Quick Links (Investigation & Read-Only Audit) */}
-        <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono text-slate-400">
-          <span>
-            Autopilot: FULL AUTO ({autopilot?.cycleCount ?? 0} cycles) · Human Intervention: CASH TRANSACTIONS &amp; APPROVALS ONLY
-          </span>
-          <div className="flex items-center gap-2 shrink-0">
-            {onOpenInvestigation && (
-              <button
-                type="button"
-                onClick={() =>
-                  onOpenInvestigation({
-                    kind: 'EVENT_TRACE',
-                    id: '',
-                    label: `Event Trace · ${selectedAsset.symbol}`,
-                  })
+                    : 'text-amber-300'
                 }
-                className="flex items-center gap-1 px-2 py-0.5 rounded border border-slate-800 bg-slate-950 text-cyan-300 hover:border-cyan-500"
               >
-                <Compass className="w-3 h-3" />
-                <span>Inspect Trace</span>
-              </button>
-            )}
-            {onNavigateTab && (
-              <button
-                type="button"
-                onClick={() => onNavigateTab('AUDIT_GOVERNANCE')}
-                className="flex items-center gap-1 px-2 py-0.5 rounded border border-slate-800 bg-slate-950 text-emerald-300 hover:border-emerald-500"
-              >
-                <ShieldCheck className="w-3 h-3" />
-                <span>Read-Only Full Audit</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Executive HUD Workspace Focus Switcher (Zero Business Logic Impact) */}
-      <nav
-        aria-label="Master Command Centre Workspace Focus"
-        className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl atlas-glass-panel text-[11px] font-mono"
-      >
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-slate-400 uppercase tracking-wider mr-1">Workspace Focus</span>
-          {MCC_DECK_VIEWS.map((view) => {
-            const active = deckView === view.id;
-            return (
-              <button
-                key={view.id}
-                type="button"
-                onClick={() => setDeckView(view.id)}
-                className={`px-2.5 py-1 rounded-md border transition-colors ${
-                  active
-                    ? 'atlas-nav-active text-cyan-200 font-semibold'
-                    : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {view.label}
-              </button>
-            );
-          })}
-        </div>
-        <span className="text-[10px] text-slate-400">
-          {MCC_DECK_VIEWS.find((v) => v.id === deckView)?.scope}
-        </span>
-      </nav>
-
-      {deckView === 'DASHBOARDS_100' && (
-        <DashboardEvolutionHubView
-          onSelectDashboard={(spec) => onSelectDashboard?.(spec)}
-          assets={assets}
-          selectedAsset={selectedAsset}
-          onSelectAsset={onSelectAsset}
-        />
-      )}
-
-      {/* REGION 2: Natural Language Command Bar (AACI-005) */}
-      <AaciNaturalLanguageBar
-        isAuthenticated={isAuthenticated}
-        onOpenAuth={() => openAuthModal('SIGN_IN')}
-        onSubmitQuery={handleAaciQuery}
-        onApproveCommand={handleAaciApproveCommand}
-        onRejectCommand={handleAaciRejectCommand}
-        onSubmitFeedback={handleAaciFeedback}
-        busy={nlBusy}
-        lastResponse={nlLastResponse}
-      />
-
-      {/* REGION 3: What Matters Now (AACI-002 / AACI-003 / AACI-004) */}
-      <div className={deckView === 'ALL' || deckView === 'AACI_EVENTS' ? '' : 'hidden'}>
-        <AaciWhatMattersNow
-          isAuthenticated={isAuthenticated}
-          density={effectiveDensity}
-          situations={aaciStatus?.situations ?? []}
-          alerts={aaciStatus?.predictiveAlerts ?? []}
-          recommendations={aaciStatus?.recommendations ?? []}
-          onRecommendationDecision={handleAaciRecommendationDecision}
-          onAlertFeedback={(alertId, verdict) => handleAaciFeedback('ALERT', alertId, verdict)}
-          onOpenAuth={() => openAuthModal('SIGN_IN')}
-        />
-      </div>
-
-      {/* Main Responsive Grid: Financial Command, Market/Math/Strategy, Risk Guardian & Agents/Events */}
-      <div className="flex flex-col gap-5">
-        {/* REGION 4: Authoritative Financial Command (USD + UGX Together) */}
-        <section
-          className={
-            deckView === 'ALL' || deckView === 'CAPITAL_TREASURY'
-              ? 'order-1 atlas-glass-panel rounded-xl p-4 space-y-4'
-              : 'hidden'
-          }
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
-            <div>
-              <h2 className="text-sm font-bold text-slate-100 uppercase tracking-wider">
-                Region 4 · Financial Command (Authoritative USD + UGX Ledger)
-              </h2>
-              <p className="text-xs font-mono text-slate-400 mt-0.5">
-                {ledger
-                  ? `FX Rate: 1 USD = ${ledger.fxUsdUgxRate.toLocaleString()} UGX (${ledger.fxRateSource}) · Recon: ${fin?.reconciliationStatus}`
-                  : 'Server-computed dual-currency accounting (USD + UGX) · Zero frontend balance synthesis'}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-              <div className="flex items-center gap-1 flex-wrap">
-                {PERIOD_OPTIONS.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setPeriod(p.id)}
-                    className={`px-2 py-1 rounded border ${
-                      period === p.id
-                        ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300 font-semibold'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-              <select
-                value={accountScope}
-                onChange={(e) => setAccountScope(e.target.value)}
-                aria-label="Financial Account Scope"
-                className="px-2.5 py-1 rounded bg-slate-950 border border-slate-700 text-slate-200"
-              >
-                <option value="ALL_ACCOUNTS">All Accounts (Consolidated)</option>
-                <option value="PAPER-CORE-01">PAPER-CORE-01</option>
-                <option value="SHADOW-MIRROR-01">SHADOW-MIRROR-01</option>
-              </select>
-            </div>
-          </div>
-
-          {period === 'CUSTOM' && (
-            <div className="flex flex-wrap items-center gap-3 text-xs font-mono">
-              <label className="flex items-center gap-2 text-slate-400">
-                <span>From (UTC):</span>
-                <input
-                  type="datetime-local"
-                  value={customFromUtc}
-                  onChange={(e) => setCustomFromUtc(e.target.value)}
-                  className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-slate-200"
-                />
-              </label>
-              <label className="flex items-center gap-2 text-slate-400">
-                <span>To (UTC):</span>
-                <input
-                  type="datetime-local"
-                  value={customToUtc}
-                  onChange={(e) => setCustomToUtc(e.target.value)}
-                  className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-slate-200"
-                />
-              </label>
-            </div>
-          )}
-
-          {/* Per-Minute & Annualized Profit Objective (>= $0.01/min = $14.40/day = $5,256/yr) & ATR-Normalized Ratchet Lock */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 text-xs font-mono">
-            <div className="lg:col-span-7 p-3.5 rounded bg-slate-950 border border-slate-800 space-y-2.5 tabular-nums">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="text-slate-200 font-semibold uppercase tracking-wide">
-                    Profit Cadence Objective (&gt;= ${(annualObj?.minTargetUsdPerMinute ?? masterCfg.minTargetUsdPerMinute ?? 0.01).toFixed(2)}/min · {fmtUsd(annualObj?.minDailyTargetUsd ?? (masterCfg.minTargetUsdPerMinute ?? 0.01) * 1440)}/day · {fmtUsd(annualObj?.minAnnualTargetUsd ?? masterCfg.minAnnualTargetUsd)}/yr)
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
-                    Paper/Shadow Benchmark Only · ATLAS_LIVE_TRADING_ENABLED=false · Zero Martingale (2^n Blocked) · cR &lt;= 0.10
-                  </div>
-                </div>
-                <span
-                  className={`text-[11px] font-semibold ${
-                    annualObj?.status === 'TARGET_MET_PAPER'
-                      ? 'text-emerald-300'
-                      : annualObj?.status === 'DRAWDOWN_GUARD'
-                      ? 'text-rose-300'
-                      : annualObj?.status === 'ON_TRACK_PAPER'
-                      ? 'text-cyan-300'
-                      : 'text-amber-300'
-                  }`}
-                >
-                  {annualObj?.status ?? 'CALIBRATION_WITHHELD'}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-                <div>
-                  <div className="text-[10px] text-slate-400">
-                    Observed Pace ({annualObj?.observedWindowLabel ?? 'YTD_PACE'})
-                  </div>
-                  <div className={`text-sm font-bold ${(annualObj?.observedUsdPerMinute ?? 0) >= (annualObj?.minTargetUsdPerMinute ?? 0.01) ? 'text-emerald-300' : (annualObj?.observedUsdPerMinute ?? 0) >= 0 ? 'text-slate-100' : 'text-rose-300'}`}>
-                    {typeof annualObj?.observedUsdPerMinute === 'number'
-                      ? `$${annualObj.observedUsdPerMinute.toFixed(4)}/min`
-                      : 'Sign in to view'}
-                  </div>
-                  <div className="text-[10px] text-slate-400">
-                    YTD: {typeof annualObj?.realizedNetYtdUsd === 'number' ? fmtUsd(annualObj.realizedNetYtdUsd) : '--'}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[10px] text-slate-400">Min / Stretch ($/min)</div>
-                  <div className="text-sm font-bold text-slate-100">
-                    ${(annualObj?.minTargetUsdPerMinute ?? masterCfg.minTargetUsdPerMinute ?? 0.01).toFixed(2)} / ${(annualObj?.stretchTargetUsdPerMinute ?? masterCfg.stretchTargetUsdPerMinute ?? 0.02).toFixed(2)}
-                  </div>
-                  <div className="text-[10px] text-slate-400">
-                    Yield Req: {annualObj?.requiredDailyYieldPct ?? 0}%/d ({annualObj?.requiredAnnualYieldPct ?? 0}%/yr)
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[10px] text-slate-400">
-                    Pace vs ${(annualObj?.minTargetUsdPerMinute ?? 0.01).toFixed(2)}/min
-                  </div>
-                  <div className="text-sm font-bold text-cyan-300">
-                    {typeof annualObj?.perMinuteProgressPct === 'number' ? `${annualObj.perMinuteProgressPct}%` : '--'}
-                  </div>
-                  <div className="h-1.5 w-full bg-slate-900 rounded overflow-hidden mt-1">
-                    <div
-                      className="h-full bg-cyan-400 transition-all"
-                      style={{ width: `${Math.min(100, Math.max(0, annualObj?.perMinuteProgressPct ?? 0))}%` }}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[10px] text-slate-400">Capital Discipline</div>
-                  <div className="text-[11px] text-emerald-300 font-semibold">0.25x Kelly · Anti-Churn</div>
-                  <div className="text-[10px] text-slate-400">1H/4H/1D Horizons Only</div>
-                </div>
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const minV = Number(targetMinInput);
-                  const stretchV = Number(targetStretchInput);
-                  setTargetDirty(false);
-                  void dispatchCommand('UpdateAnnualProfitTarget', {
-                    minTargetUsdPerMinute: Number.isFinite(minV) ? minV : 0.01,
-                    stretchTargetUsdPerMinute: Number.isFinite(stretchV) ? stretchV : 0.02,
-                  });
-                }}
-                className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80 text-[11px]"
-              >
-                <span className="text-slate-400">Target (USD/min):</span>
-                <label className="flex items-center gap-1 text-slate-300">
-                  <span>Min</span>
-                  <input
-                    type="number"
-                    min="0.0001"
-                    max="1000"
-                    step="0.005"
-                    value={targetMinInput}
-                    onChange={(e) => {
-                      setTargetDirty(true);
-                      setTargetMinInput(e.target.value);
-                    }}
-                    aria-label="Minimum Profit USD Per Minute"
-                    className="w-20 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-100 tabular-nums"
-                  />
-                </label>
-                <label className="flex items-center gap-1 text-slate-300">
-                  <span>Stretch</span>
-                  <input
-                    type="number"
-                    min="0.0001"
-                    max="1000"
-                    step="0.005"
-                    value={targetStretchInput}
-                    onChange={(e) => {
-                      setTargetDirty(true);
-                      setTargetStretchInput(e.target.value);
-                    }}
-                    aria-label="Stretch Profit USD Per Minute"
-                    className="w-20 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-100 tabular-nums"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  className="px-2.5 py-1 rounded bg-cyan-950/60 border border-cyan-600 text-cyan-200 hover:bg-cyan-900/50 font-semibold"
-                >
-                  Apply Target
-                </button>
-                <span className="text-slate-500">
-                  = {fmtUsd((Number(targetMinInput) || 0.01) * 1440)}/day · {fmtUsd((Number(targetMinInput) || 0.01) * 525_600)}/yr
-                </span>
-              </form>
-            </div>
-
-            <div className="lg:col-span-5 p-3.5 rounded bg-slate-950 border border-slate-800 space-y-2.5 tabular-nums">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <div className="text-slate-200 font-semibold uppercase tracking-wide">
-                    ATR-Normalized Ratchet Lock
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
-                    Mode: <span className="text-cyan-300">{ratchet?.mode ?? masterCfg.trailMode}</span> · Buffer {ratchet?.confirmationBufferSeconds ?? masterCfg.confirmationBufferSeconds}s
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const nextMode: TrailLockMode =
-                      (ratchet?.mode ?? masterCfg.trailMode) === 'ATR_RATCHET'
-                        ? 'FIXED_STOP'
-                        : 'ATR_RATCHET';
-                    void dispatchCommand('UpdateTrailLockMode', {
-                      trailMode: nextMode,
-                      confirmationBufferSeconds: masterCfg.confirmationBufferSeconds,
-                    });
-                  }}
-                  className="px-2.5 py-1 rounded border border-slate-700 bg-slate-900 hover:border-cyan-500 text-cyan-300 text-[11px] font-semibold"
-                >
-                  Switch to {(ratchet?.mode ?? masterCfg.trailMode) === 'ATR_RATCHET' ? 'Fixed Stop' : 'ATR Ratchet'}
-                </button>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 pt-1">
-                <div>
-                  <div className="text-[10px] text-slate-400">Ratchet State</div>
-                  <div className="text-xs font-bold text-slate-100 mt-0.5">{ratchet?.state ?? 'RATCHET_INACTIVE'}</div>
-                </div>
-                <div>
-                  <div className="text-[10px] text-slate-400">Open Gain</div>
-                  <div className={`text-xs font-bold mt-0.5 ${(ratchet?.openGainR ?? 0) >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
-                    {ratchet?.openGainR ?? 0}R ({ratchet?.openGainAtr ?? 0} ATR)
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[10px] text-slate-400">Locked Floor</div>
-                  <div className="text-xs font-bold text-cyan-300 mt-0.5">+{ratchet?.lockedFloorR ?? 0}R</div>
-                </div>
-              </div>
-
-              <div className="text-[11px] text-slate-400 pt-1 border-t border-slate-800/80">
-                {ratchet?.normalizationNote ?? 'Volatility-scaled R-multiple ratchet lock active (fixed USD thresholds disabled).'}
-              </div>
-            </div>
-          </div>
-
-          {!isAuthenticated || !fin ? (
-            <div className="p-4 rounded bg-slate-950/80 border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
-              <div className="flex items-center gap-2.5 text-slate-300">
-                <Lock className="w-4 h-4 text-cyan-400 shrink-0" />
-                <span>
-                  Authoritative Financial Ledger (USD + UGX balance, equity, realized/unrealized P&amp;L, margin &amp; costs) requires operator sign-in.
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => openAuthModal('SIGN_IN')}
-                className="px-3 py-1.5 rounded bg-cyan-950/60 border border-cyan-500 text-cyan-300 font-semibold hover:bg-cyan-900/50"
-              >
-                Sign In to Unlock Financial Ledger
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {ledger.dataQualityWarning && (
-                <div className="p-2.5 rounded bg-amber-950/40 border border-amber-700/60 text-xs font-mono text-amber-200">
-                  {ledger.dataQualityWarning} (Completeness {ledger.completenessPct}%)
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
-                {[
-                  { label: 'Balance', usd: fin.balance.usd, ugx: fin.balance.ugx, highlight: 'text-slate-100' },
-                  { label: 'Equity', usd: fin.equity.usd, ugx: fin.equity.ugx, highlight: 'text-cyan-300' },
-                  { label: 'Realized P&L', usd: fin.realizedPnl.usd, ugx: fin.realizedPnl.ugx, highlight: fin.realizedPnl.usd >= 0 ? 'text-emerald-400' : 'text-rose-400' },
-                  { label: 'Unrealized / Float P&L', usd: fin.unrealizedPnl.usd, ugx: fin.unrealizedPnl.ugx, highlight: fin.unrealizedPnl.usd >= 0 ? 'text-emerald-400' : 'text-rose-400' },
-                  { label: 'Net P&L (After Costs)', usd: fin.netPnl.usd, ugx: fin.netPnl.ugx, highlight: fin.netPnl.usd >= 0 ? 'text-emerald-400' : 'text-rose-400' },
-                  { label: 'Available Funds', usd: fin.availableFunds.usd, ugx: fin.availableFunds.ugx, highlight: 'text-slate-200' },
-                  { label: 'Used Margin', usd: fin.usedMargin.usd, ugx: fin.usedMargin.ugx, highlight: 'text-slate-200' },
-                  { label: 'Free Margin', usd: fin.freeMargin.usd, ugx: fin.freeMargin.ugx, highlight: 'text-slate-200' },
-                  { label: 'Gross Exposure', usd: fin.grossExposure.usd, ugx: fin.grossExposure.ugx, highlight: 'text-slate-200' },
-                  { label: 'Net Exposure', usd: fin.netExposure.usd, ugx: fin.netExposure.ugx, highlight: 'text-slate-200' },
-                  { label: 'Capital at Risk', usd: fin.capitalAtRisk.usd, ugx: fin.capitalAtRisk.ugx, highlight: 'text-amber-300' },
-                  { label: `Drawdown (${fin.drawdownPct}%)`, usd: fin.drawdown.usd, ugx: fin.drawdown.ugx, highlight: 'text-rose-300' },
-                ].map((m) => (
-                  <div key={m.label} className="p-2.5 rounded bg-slate-950 border border-slate-800">
-                    <div className="text-[11px] text-slate-400 truncate">{m.label}</div>
-                    <div className={`text-sm font-bold mt-1 ${m.highlight}`}>{fmtUsd(m.usd)}</div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">{fmtUgx(m.ugx)}</div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 rounded bg-slate-950 border border-slate-800 text-xs font-mono tabular-nums">
-                <div className="text-slate-300">
-                  Trading Costs ({period}): Fees {fmtUsd(fin.tradingCosts.feesUsd)} ({fmtUgx(fin.tradingCosts.feesUgx)}) ·
-                  Slippage {fmtUsd(fin.tradingCosts.slippageUsd)} ·
-                  Funding {fmtUsd(fin.tradingCosts.fundingUsd)} ·
-                  Total <span className="text-amber-300 font-semibold">{fmtUsd(fin.tradingCosts.totalUsd)} ({fmtUgx(fin.tradingCosts.totalUgx)})</span>
-                </div>
-                <div className="text-slate-400">
-                  Fills in Period: {fin.fillsCountInPeriod} · Open Positions: {fin.openPositionsCount}
-                </div>
-              </div>
-
-              {fin.performanceMetrics && (
-                <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-2.5 text-[11px] font-mono tabular-nums">
-                  <div className="p-2 rounded bg-slate-950 border border-slate-800">
-                    <div className="text-slate-400">High-Water Mark</div>
-                    <div className="text-slate-100 font-semibold mt-0.5">
-                      {fmtUsd(fin.performanceMetrics.highWaterMarkUsd)}
-                    </div>
-                    <div className="text-slate-500">
-                      Recov: {fin.performanceMetrics.recoveryRatio !== null ? `${(fin.performanceMetrics.recoveryRatio * 100).toFixed(1)}%` : '--'}
-                    </div>
-                  </div>
-                  <div className="p-2 rounded bg-slate-950 border border-slate-800">
-                    <div className="text-slate-400">Max DD (HWM)</div>
-                    <div className="text-rose-300 font-semibold mt-0.5">
-                      {fin.performanceMetrics.maxDrawdownPct}% ({fmtUsd(fin.performanceMetrics.maxDrawdownUsd)})
-                    </div>
-                    <div className="text-slate-500">CDaR95: {fin.performanceMetrics.cdar95Pct}%</div>
-                  </div>
-                  <div className="p-2 rounded bg-slate-950 border border-slate-800">
-                    <div className="text-slate-400">Sharpe / Sortino / Calmar</div>
-                    <div className="text-cyan-300 font-semibold mt-0.5">
-                      {fin.performanceMetrics.sharpeNative ?? '--'} / {fin.performanceMetrics.sortinoRatio ?? '--'} / {fin.performanceMetrics.calmarRatio ?? '--'}
-                    </div>
-                    <div className="text-slate-500">N={fin.performanceMetrics.closedTradesSampleCount} closed</div>
-                  </div>
-                  <div className="p-2 rounded bg-slate-950 border border-slate-800">
-                    <div className="text-slate-400">Profit Factor &amp; Exp</div>
-                    <div className="text-emerald-300 font-semibold mt-0.5">
-                      PF {fin.performanceMetrics.profitFactor ?? '--'} · {fmtUsd(fin.performanceMetrics.expectancyUsd)}
-                    </div>
-                    <div className="text-slate-500">WR {fin.performanceMetrics.winRatePct}%</div>
-                  </div>
-                  <div className="p-2 rounded bg-slate-950 border border-slate-800">
-                    <div className="text-slate-400">Friction cR &amp; Cost/Risk</div>
-                    <div className="text-amber-300 font-semibold mt-0.5">
-                      cR={fin.performanceMetrics.frictionRatioCr !== null ? `${(fin.performanceMetrics.frictionRatioCr * 100).toFixed(2)}%` : 'UNDEF'}
-                    </div>
-                    <div className="text-slate-500">
-                      C/Risk: {fin.performanceMetrics.costToRiskRatio !== null ? fin.performanceMetrics.costToRiskRatio : '--'}
-                    </div>
-                  </div>
-                  <div className="p-2 rounded bg-slate-950 border border-slate-800">
-                    <div className="text-slate-400">CVaR(99%) &amp; Leverage</div>
-                    <div className="text-slate-100 font-semibold mt-0.5">
-                      {fmtUsd(fin.performanceMetrics.cvar99Usd)} · {fin.performanceMetrics.grossLeverage ?? 0}x
-                    </div>
-                    <div className="text-slate-500">
-                      Margin Util: {fin.performanceMetrics.marginUtilisationPct ?? 0}%
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {ledger.auflcge && (
-                <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-2 text-xs font-mono tabular-nums">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-slate-200 font-semibold">
-                      {ledger.auflcge.reconciliation.overallStatus === 'VERIFIED_MATCH' &&
-                      ledger.auflcge.summary.chainValid ? (
-                        <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                      ) : (
-                        <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-                      )}
-                      <span>AUFLCGE Double-Entry Journal &amp; 3-Way Reconciliation</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3 text-[11px]">
-                      <span
-                        className={
-                          ledger.auflcge.summary.chainValid ? 'text-emerald-300' : 'text-rose-300'
-                        }
-                      >
-                        SHA-256 Chain: {ledger.auflcge.summary.chainValid ? 'INTACT' : 'BROKEN'} (
-                        {ledger.auflcge.summary.doubleEntryBalancedCount}/
-                        {ledger.auflcge.summary.entryCount} balanced)
-                      </span>
-                      <span
-                        className={
-                          ledger.auflcge.reconciliation.overallStatus === 'VERIFIED_MATCH'
-                            ? 'text-cyan-300 font-semibold'
-                            : 'text-amber-300 font-semibold'
-                        }
-                      >
-                        {ledger.auflcge.reconciliation.overallStatus} (
-                        {ledger.auflcge.reconciliation.completenessPct}%)
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void authorizedFetch('/api/ledger/reconcile', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({}),
-                          }).then(() => fetchProjection());
-                        }}
-                        className="px-2 py-0.5 rounded border border-slate-700 bg-slate-900 hover:border-cyan-500 text-cyan-300 font-semibold"
-                      >
-                        Verify 3-Way Recon
-                      </button>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 text-[11px]">
-                    <div className="p-2 rounded bg-slate-900/70 border border-slate-800/80">
-                      <div className="text-slate-400">Capital + Net Cash Flows</div>
-                      <div className="text-slate-100 font-semibold mt-0.5">
-                        {fmtUsd(ledger.auflcge.summary.openingCapitalUsd)} /{' '}
-                        {fmtUsd(ledger.auflcge.summary.netExternalCashFlowUsd)}
-                      </div>
-                      <div className="text-slate-500">
-                        {ledger.auflcge.summary.cashTransactionsCount} treasury txn(s)
-                      </div>
-                    </div>
-                    <div className="p-2 rounded bg-slate-900/70 border border-slate-800/80">
-                      <div className="text-slate-400">Executions (Broker / Paper)</div>
-                      <div className="text-slate-100 font-semibold mt-0.5">
-                        {ledger.auflcge.summary.brokerConfirmedFillsCount} broker ·{' '}
-                        {ledger.auflcge.summary.paperFillsCount} paper
-                      </div>
-                      <div className="text-slate-500">
-                        Total Fees {fmtUsd(ledger.auflcge.summary.totalFeesUsd)}
-                      </div>
-                    </div>
-                    <div className="p-2 rounded bg-slate-900/70 border border-slate-800/80">
-                      <div className="text-slate-400">Net Financing / Swaps</div>
-                      <div
-                        className={`font-semibold mt-0.5 ${
-                          ledger.auflcge.summary.netFinancingUsd >= 0
-                            ? 'text-emerald-300'
-                            : 'text-amber-300'
-                        }`}
-                      >
-                        {fmtUsd(ledger.auflcge.summary.netFinancingUsd)}
-                      </div>
-                      <div className="text-slate-500">
-                        {ledger.auflcge.summary.financingPostingsCount} rollover posting(s)
-                      </div>
-                    </div>
-                    <div className="p-2 rounded bg-slate-900/70 border border-slate-800/80">
-                      <div className="text-slate-400">Corrections &amp; Conservation</div>
-                      <div className="text-slate-100 font-semibold mt-0.5">
-                        {fmtUsd(ledger.auflcge.summary.totalCorrectionsUsd)} (
-                        {ledger.auflcge.summary.correctionsCount})
-                      </div>
-                      <div
-                        className={
-                          ledger.auflcge.reconciliation.internalConservationValid
-                            ? 'text-emerald-400'
-                            : 'text-rose-400'
-                        }
-                      >
-                        {ledger.auflcge.reconciliation.internalConservationValid
-                          ? 'Cash & Equity Conserved'
-                          : `${ledger.auflcge.reconciliation.openDriftCount} Open Drift`}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Cash Treasury Panel: SOLE HUMAN INTERVENTION SURFACE */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-2 border-t border-slate-800">
-                <form
-                  onSubmit={(e) => void handleSubmitCashTransaction(e)}
-                  className="lg:col-span-5 p-3.5 rounded bg-slate-950 border border-cyan-900/60 space-y-3 text-xs font-mono"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-cyan-300 font-semibold uppercase tracking-wide">
-                      <Wallet className="w-4 h-4" />
-                      <span>Cash Treasury (Add / Cash Out)</span>
-                    </div>
-                    <span className="text-[10px] text-amber-300">ONLY MANUAL ACTION</span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCashType('DEPOSIT');
-                        setCashFeedback(null);
-                      }}
-                      className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded border font-semibold transition-colors ${
-                        cashType === 'DEPOSIT'
-                          ? 'bg-emerald-950/60 border-emerald-500 text-emerald-300'
-                          : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      <ArrowDownCircle className="w-3.5 h-3.5" />
-                      <span>Add Cash</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCashType('WITHDRAWAL');
-                        setCashFeedback(null);
-                      }}
-                      className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded border font-semibold transition-colors ${
-                        cashType === 'WITHDRAWAL'
-                          ? 'bg-amber-950/60 border-amber-500 text-amber-300'
-                          : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      <ArrowUpCircle className="w-3.5 h-3.5" />
-                      <span>Cash Out</span>
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    <label className="col-span-1 space-y-1">
-                      <span className="text-[10px] text-slate-400">Currency</span>
-                      <select
-                        value={cashCurrency}
-                        onChange={(e) => setCashCurrency(e.target.value as CashTransactionCurrency)}
-                        aria-label="Cash Transaction Currency"
-                        className="w-full px-2 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100"
-                      >
-                        <option value="USD">USD ($)</option>
-                        <option value="UGX">UGX (Shs)</option>
-                      </select>
-                    </label>
-
-                    <label className="col-span-2 space-y-1">
-                      <span className="text-[10px] text-slate-400 flex items-center justify-between">
-                        <span>Amount ({cashCurrency})</span>
-                        {cashType === 'WITHDRAWAL' && cashLedger && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setCashAmount(
-                                cashCurrency === 'UGX'
-                                  ? String(cashLedger.withdrawable.ugx)
-                                  : String(cashLedger.withdrawable.usd)
-                              )
-                            }
-                            className="text-cyan-400 hover:underline"
-                          >
-                            Max: {cashCurrency === 'UGX' ? fmtUgx(cashLedger.withdrawable.ugx) : fmtUsd(cashLedger.withdrawable.usd)}
-                          </button>
-                        )}
-                      </span>
-                      <input
-                        type="number"
-                        step="any"
-                        min="0.01"
-                        value={cashAmount}
-                        onChange={(e) => setCashAmount(e.target.value)}
-                        aria-label="Cash Transaction Amount"
-                        className="w-full px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 tabular-nums"
-                        placeholder={cashCurrency === 'UGX' ? '10000000' : '25000'}
-                      />
-                    </label>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <label className="space-y-1">
-                      <span className="text-[10px] text-slate-400">Settlement Rail</span>
-                      <select
-                        value={cashChannel}
-                        onChange={(e) => setCashChannel(e.target.value as CashTransactionChannel)}
-                        aria-label="Settlement Rail"
-                        className="w-full px-2 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100"
-                      >
-                        <option value="BANK_WIRE">BANK_WIRE (Treasury)</option>
-                        <option value="INSTANT_SETTLEMENT">INSTANT_SETTLEMENT</option>
-                      </select>
-                    </label>
-                    <label className="space-y-1">
-                      <span className="text-[10px] text-slate-400">Reference Note (Optional)</span>
-                      <input
-                        type="text"
-                        value={cashNote}
-                        onChange={(e) => setCashNote(e.target.value)}
-                        placeholder={cashType === 'DEPOSIT' ? 'Treasury top-up' : 'Owner payout'}
-                        className="w-full px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100"
-                      />
-                    </label>
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 tabular-nums pt-0.5">
-                    <span>Withdrawable Now:</span>
-                    <span className="text-slate-100 font-semibold">
-                      {fmtUsd(cashLedger?.withdrawable?.usd ?? 0)} ({fmtUgx(cashLedger?.withdrawable?.ugx ?? 0)})
-                    </span>
-                  </div>
-
-                  {cashFeedback && (
-                    <div
-                      className={`p-2 rounded border text-[11px] ${
-                        cashFeedback.kind === 'success'
-                          ? 'bg-emerald-950/50 border-emerald-700 text-emerald-200'
-                          : 'bg-rose-950/50 border-rose-700 text-rose-200'
-                      }`}
-                    >
-                      {cashFeedback.message}
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={cashSubmitting}
-                    className={`w-full py-2 px-3 rounded border font-semibold transition-colors disabled:opacity-50 ${
-                      cashType === 'DEPOSIT'
-                        ? 'bg-emerald-600/20 border-emerald-500 text-emerald-200 hover:bg-emerald-600/30'
-                        : 'bg-amber-600/20 border-amber-500 text-amber-200 hover:bg-amber-600/30'
-                    }`}
-                  >
-                    {cashSubmitting
-                      ? 'Settling Treasury Transaction...'
-                      : cashType === 'DEPOSIT'
-                      ? `Confirm Add Cash (${cashCurrency})`
-                      : `Confirm Cash Out (${cashCurrency})`}
-                  </button>
-                </form>
-
-                {/* Cash Flow Summary & Settlement History */}
-                <div className="lg:col-span-7 p-3.5 rounded bg-slate-950 border border-slate-800 space-y-3 text-xs font-mono">
-                  <div className="grid grid-cols-3 gap-2.5 tabular-nums">
-                    <div className="p-2 rounded bg-slate-900/70 border border-slate-800">
-                      <div className="text-[10px] text-slate-400">Total Added (Deposits)</div>
-                      <div className="text-emerald-300 font-bold mt-0.5">
-                        {fmtUsd(cashLedger?.totalDeposited?.usd ?? 0)}
-                      </div>
-                      <div className="text-[10px] text-slate-400">
-                        {fmtUgx(cashLedger?.totalDeposited?.ugx ?? 0)}
-                      </div>
-                    </div>
-                    <div className="p-2 rounded bg-slate-900/70 border border-slate-800">
-                      <div className="text-[10px] text-slate-400">Total Cashed Out</div>
-                      <div className="text-amber-300 font-bold mt-0.5">
-                        {fmtUsd(cashLedger?.totalWithdrawn?.usd ?? 0)}
-                      </div>
-                      <div className="text-[10px] text-slate-400">
-                        {fmtUgx(cashLedger?.totalWithdrawn?.ugx ?? 0)}
-                      </div>
-                    </div>
-                    <div className="p-2 rounded bg-slate-900/70 border border-slate-800">
-                      <div className="text-[10px] text-slate-400">Net Cash Flow</div>
-                      <div className="text-cyan-300 font-bold mt-0.5">
-                        {fmtUsd(cashLedger?.netCashFlow?.usd ?? 0)}
-                      </div>
-                      <div className="text-[10px] text-slate-400">
-                        {fmtUgx(cashLedger?.netCashFlow?.ugx ?? 0)}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="overflow-x-auto border border-slate-800 rounded">
-                    <table className="w-full text-left text-[11px]">
-                      <thead className="bg-slate-900 text-slate-400 border-b border-slate-800">
-                        <tr>
-                          <th className="py-1.5 px-2">Ref / Time (EAT)</th>
-                          <th className="py-1.5 px-2">Type</th>
-                          <th className="py-1.5 px-2">Amount (USD / UGX)</th>
-                          <th className="py-1.5 px-2">Balance After</th>
-                          <th className="py-1.5 px-2">Rail</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-800/70 tabular-nums">
-                        {(cashLedger?.recentTransactions ?? []).length === 0 ? (
-                          <tr>
-                            <td colSpan={5} className="py-4 px-3 text-slate-500">
-                              No manual deposits or cash-outs recorded yet. All trading execution runs automatically.
-                            </td>
-                          </tr>
-                        ) : (
-                          cashLedger.recentTransactions.slice(0, 6).map((tx: CashTransactionRecord) => (
-                            <tr key={tx.transactionId}>
-                              <td className="py-1.5 px-2">
-                                <div className="text-slate-200 font-semibold">{tx.transactionId}</div>
-                                <div className="text-[10px] text-slate-500">{tx.createdAtEat.slice(11, 19)} EAT</div>
-                              </td>
-                              <td className="py-1.5 px-2">
-                                <span
-                                  className={
-                                    tx.type === 'DEPOSIT'
-                                      ? 'text-emerald-300 font-semibold'
-                                      : 'text-amber-300 font-semibold'
-                                  }
-                                >
-                                  {tx.type === 'DEPOSIT' ? 'ADD CASH' : 'CASH OUT'}
-                                </span>
-                              </td>
-                              <td className="py-1.5 px-2">
-                                <div className="text-slate-100">{fmtUsd(tx.amountUsd)}</div>
-                                <div className="text-[10px] text-slate-400">{fmtUgx(tx.amountUgx)}</div>
-                              </td>
-                              <td className="py-1.5 px-2 text-cyan-300">{fmtUsd(tx.balanceAfterUsd)}</td>
-                              <td className="py-1.5 px-2 text-slate-400">{tx.channel}</td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </section>
-
-        {/* REGION 3 & REGION 4 Side-by-Side on Desktop */}
-        <div
-          className={
-            deckView === 'ALL' || deckView === 'MARKET_ANALYTICS'
-              ? 'order-2 grid grid-cols-1 xl:grid-cols-12 gap-5'
-              : 'hidden'
-          }
-        >
-          {/* REGION 3: Market Intelligence + Synchronized Chart (7 cols) */}
-          <section className="xl:col-span-7 bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
-              <div>
-                <h2 className="text-sm font-bold text-slate-100 uppercase tracking-wider">
-                  Region 3 · Market Intelligence &amp; Structure ({mkt?.symbol ?? selectedAsset.symbol})
-                </h2>
-                <p className="text-xs font-mono text-slate-400">
-                  Venue: {mkt?.externalVenue ?? 'EXCHANGE'} · Source: {mkt?.feedSource ?? 'SIMULATED'} · Seq #{mkt?.sequenceNumber ?? 0} ({mkt?.sequenceContinuity ?? 'CONTINUOUS'})
-                </p>
-              </div>
-              <span className="text-xs font-mono px-2 py-1 rounded bg-slate-950 border border-slate-800 text-cyan-300">
-                Regime: {mkt?.regime ?? 'MEAN_REVERTING'}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-mono tabular-nums">
-              <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
-                <div className="text-slate-400">Bid / Ask / Spread</div>
-                <div className="text-slate-100 font-semibold mt-0.5">
-                  {mkt?.bid?.toFixed(Math.min(4, mkt?.decimals ?? 2))} / {mkt?.ask?.toFixed(Math.min(4, mkt?.decimals ?? 2))}
-                </div>
-                <div className="text-cyan-300 text-[11px]">{mkt?.spreadBps?.toFixed(2)} bps</div>
-              </div>
-              <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
-                <div className="text-slate-400">Volatility (ATR / GARCH)</div>
-                <div className="text-slate-100 font-semibold mt-0.5">ATR {mkt?.atr14?.toFixed(2)} ({mkt?.atrPct?.toFixed(2)}%)</div>
-                <div className="text-slate-400 text-[11px]">GARCH {mkt?.garchAnnualizedVolPct?.toFixed(1)}% ann.</div>
-              </div>
-              <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
-                <div className="text-slate-400">Feed Quality &amp; Latency</div>
-                <div className="text-slate-100 font-semibold mt-0.5">{mkt?.qualityScorePct?.toFixed(2)}% OK</div>
-                <div className="text-emerald-300 text-[11px]">{mkt?.feedLatencyMs} ms latency</div>
-              </div>
-              <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
-                <div className="text-slate-400">Causal Structure &amp; POC</div>
-                <div className="text-slate-100 font-semibold mt-0.5">{mkt?.lastStructureBreak ?? 'NONE'}</div>
-                <div className="text-amber-300 text-[11px]">POC ${mkt?.pocPrice?.toLocaleString()}</div>
-              </div>
-            </div>
-
-            {mkt && (
-              <MccMarketChart
-                symbol={mkt.symbol}
-                timeframe={mkt.timeframe}
-                feedSource={mkt.feedSource}
-                freshness={`${mkt.feedLatencyMs}ms (${mkt.sequenceContinuity})`}
-                asOfIso={projection.generatedAtUtc}
-                candles={mkt.candles ?? []}
-                overlays={mkt.overlays ?? []}
-                lastPrice={mkt.mid}
-                decimals={mkt.decimals}
-                openPositions={strat?.openPositions ?? []}
-              />
-            )}
-
-            <SoiSmcWorkspacePanel
-              compact
-              symbol={selectedAsset.symbol}
-              timeframe={timeframe}
-            />
-          </section>
-
-          {/* REGION 4: Mathematical Intelligence (Calibration-Gated + Quantum Research Only) (5 cols) */}
-          <section className="xl:col-span-5 bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
-              <div>
-                <h2 className="text-sm font-bold text-slate-100 uppercase tracking-wider">
-                  Region 4 · Mathematical Intelligence
-                </h2>
-                <p className="text-xs font-mono text-slate-400">
-                  Model {math?.modelVersion} · Window {math?.windowBars} bars (N={math?.sampleSize}) · Hash {math?.provenanceHash?.slice(0, 12)}
-                </p>
-              </div>
-              <span
-                className={`text-xs font-mono px-2 py-1 rounded border ${
-                  math?.calibration?.calibrationGatePassed
-                    ? 'bg-emerald-950/40 border-emerald-700 text-emerald-300'
-                    : 'bg-amber-950/50 border-amber-700 text-amber-300'
-                }`}
-              >
-                {math?.calibration?.calibrationGatePassed ? 'CALIBRATED (ECE <= 0.05)' : 'UNCALIBRATED GATE'}
-              </span>
-            </div>
-
-            {math?.calibration?.warningReason && (
-              <div className="p-2.5 rounded bg-amber-950/40 border border-amber-700/70 text-xs font-mono text-amber-200">
-                {math.calibration.warningReason}
-              </div>
-            )}
-
-            {/* Calibration & Information Metrics */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-mono tabular-nums">
-              <div className="p-2 rounded bg-slate-950 border border-slate-800">
-                <div className="text-slate-400">ECE / Brier / LogLoss</div>
-                <div className="text-slate-100 font-semibold mt-0.5">
-                  {math?.calibration?.ece} / {math?.calibration?.brierScore} / {math?.calibration?.logLoss}
-                </div>
-              </div>
-              <div className="p-2 rounded bg-slate-950 border border-slate-800">
-                <div className="text-slate-400">Entropy / KL Gain</div>
-                <div className="text-slate-100 font-semibold mt-0.5">
-                  {math?.entropyBits}b · +{math?.informationGainKl}
-                </div>
-              </div>
-              <div className="p-2 rounded bg-slate-950 border border-slate-800">
-                <div className="text-slate-400">Hurst / Multiscale</div>
-                <div className="text-slate-100 font-semibold mt-0.5">
-                  H={math?.hurstExponent} · {math?.multiscaleAlignmentPct}%
-                </div>
-              </div>
-            </div>
-
-            {/* Competing Hypotheses Table */}
-            <div className="overflow-x-auto border border-slate-800 rounded bg-slate-950/60">
-              <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
-                  <tr>
-                    <th className="py-2 px-2.5">Hypothesis</th>
-                    <th className="py-2 px-2.5">Score</th>
-                    <th className="py-2 px-2.5">Calibrated p</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/70 tabular-nums">
-                  {(math?.hypotheses ?? []).map((h: {
-                    id: string;
-                    label: string;
-                    rawScore: number;
-                    calibratedPosterior: number | null;
-                    rationale: string;
-                  }) => (
-                    <tr key={h.id}>
-                      <td className="py-2 px-2.5">
-                        <div className="text-slate-200 font-semibold">{h.id}</div>
-                        <div className="text-[10px] text-slate-500">{h.rationale}</div>
-                      </td>
-                      <td className="py-2 px-2.5 text-slate-300">{h.rawScore}</td>
-                      <td className="py-2 px-2.5">
-                        {h.calibratedPosterior !== null ? (
-                          <span className="text-cyan-300 font-bold">
-                            {(h.calibratedPosterior * 100).toFixed(1)}%
-                          </span>
-                        ) : (
-                          <span className="text-amber-300 text-[11px]">WITHHELD</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Strictly Research-Only Quantum-Inspired vs Classical Comparison */}
-            {math?.quantumResearchComparison && (
-              <div className="p-3 rounded bg-slate-950 border border-slate-800 text-xs font-mono space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-cyan-300 font-semibold">
-                    Quantum-Inspired vs Classical (Research Only · liveExecution=false)
-                  </span>
-                  <div className="flex items-center gap-1 text-[10px]">
-                    {(['CLASSICAL_ONLY', 'CLASSICAL_VS_QUANTUM'] as ResearchComparisonMode[]).map((mode) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        onClick={() => void dispatchCommand('SetActiveResearchExperiment', { researchComparisonMode: mode })}
-                        className={`px-2 py-0.5 rounded border ${
-                          masterCfg.researchComparisonMode === mode
-                            ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300 font-semibold'
-                            : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        {mode === 'CLASSICAL_ONLY' ? 'Classical Only' : 'Classical vs Quantum'}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="text-slate-300 tabular-nums">
-                  Classical ({math.quantumResearchComparison.classicalBaseline.modelId}): Sharpe Est{' '}
-                  {math.quantumResearchComparison.classicalBaseline.sharpeEstimate} · CVaR99{' '}
-                  {math.quantumResearchComparison.classicalBaseline.cvar99Pct}%
-                </div>
-                {masterCfg.researchComparisonMode === 'CLASSICAL_VS_QUANTUM' && (
-                  <div className="text-slate-400">
-                    Challenger ({math.quantumResearchComparison.quantumInspiredChallenger.modelId}):{' '}
-                    {math.quantumResearchComparison.quantumInspiredChallenger.promotionVerdict} ·{' '}
-                    {math.quantumResearchComparison.quantumInspiredChallenger.explanation}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {math?.formulaRegistrySummary && (
-              <div className="p-2.5 rounded bg-slate-950 border border-slate-800 text-[11px] font-mono tabular-nums flex flex-wrap items-center justify-between gap-2 text-slate-400">
-                <span>
-                  Formula Register: {math.formulaRegistrySummary.totalRegistered ?? 0} canonical specs · AMICA Verified:{' '}
-                  <span className="text-emerald-300">
-                    {math.formulaRegistrySummary.byAmicaStatus?.ACCEPTABLE ?? 0}
-                  </span>
-                </span>
-                <span>
-                  Empirical/Heuristics: {math.formulaRegistrySummary.byLifecycleStatus?.IMPLEMENTED ?? 0} impl ·{' '}
-                  {math.formulaRegistrySummary.unapprovedHeuristicsCount ?? 0} unapproved heuristic specs
-                </span>
-              </div>
-            )}
-          </section>
-        </div>
-
-        {/* REGION 5: Strategy Intelligence (Strict Separation from Approved Orders) */}
-        <section
-          className={
-            deckView === 'ALL' || deckView === 'RISK_AUTOPILOT'
-              ? 'order-3 bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-4'
-              : 'hidden'
-          }
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
-            <div>
-              <h2 className="text-sm font-bold text-slate-100 uppercase tracking-wider">
-                Region 5 · Strategy Intelligence (Candidates Strictly Separated from OMS Orders)
-              </h2>
-              <p className="text-xs font-mono text-slate-400 mt-0.5">
-                {strat?.candidatePolicyNote}
-              </p>
-            </div>
-            <span className="text-xs font-mono text-cyan-300">
-              4-Way Arbitration: {math?.fourWayUtility?.action ?? 'WAIT'} (Net E[R] = {math?.fourWayUtility?.expectedNetUtilityR ?? 0}R)
+                {decomposedHealth.overallSystemState}
+              </strong>
+            </span>
+            <span className="text-slate-600">·</span>
+            <span>
+              Stream:{' '}
+              <strong className={streamStatus === 'CONNECTED' ? 'text-emerald-400' : 'text-amber-300'}>
+                {streamStatus}
+              </strong>
+            </span>
+            <span className="text-slate-600">·</span>
+            <span>
+              Macro:{' '}
+              <strong className={macro?.restrictionActive ? 'text-rose-400' : 'text-slate-200'}>
+                {macroCountdown ?? 'No blackout window active'}
+              </strong>
+            </span>
+            <span className="text-slate-600">·</span>
+            <span>
+              Open Incidents:{' '}
+              <strong className={openIncidents.length > 0 ? 'text-amber-300' : 'text-emerald-400'}>
+                {openIncidents.length}
+              </strong>
             </span>
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-            {/* Unapproved Strategy Candidates */}
-            <div className="xl:col-span-8 space-y-2">
-              <div className="text-xs font-mono text-slate-300 font-semibold uppercase">
-                Unapproved Strategy Candidates (Zero Order Authority)
-              </div>
-              <div className="overflow-x-auto border border-slate-800 rounded bg-slate-950/60">
-                <table className="w-full text-left text-xs font-mono">
-                  <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
-                    <tr>
-                      <th className="py-2 px-2.5">Candidate / Strategy</th>
-                      <th className="py-2 px-2.5">Direction &amp; Entry</th>
-                      <th className="py-2 px-2.5">Stop / Target</th>
-                      <th className="py-2 px-2.5">Net R · cR</th>
-                      <th className="py-2 px-2.5">Eligibility / Reason</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800/70 tabular-nums">
-                    {(strat?.candidates ?? []).length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="py-4 px-3 text-slate-500">
-                          No active trade candidates emitted for {selectedAsset.symbol} in current regime (Abstention active).
-                        </td>
-                      </tr>
-                    ) : (
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                      strat.candidates.map((c: any) => (
-                        <tr key={c.candidateId}>
-                          <td className="py-2 px-2.5">
-                            <div className="text-slate-100 font-semibold">{c.strategyId} v{c.strategyVersion}</div>
-                            <div className="text-[10px] text-slate-500">{c.candidateId}</div>
-                          </td>
-                          <td className="py-2 px-2.5">
-                            <span className={c.proposedDirection === 'BUY' ? 'text-emerald-300 font-bold' : 'text-rose-300 font-bold'}>
-                              {c.proposedDirection}
-                            </span>{' '}
-                            <span className="text-slate-300">{c.entryHypothesis}</span>
-                          </td>
-                          <td className="py-2 px-2.5 text-slate-300">
-                            SL {c.stopPriceProposal} · TP {c.targetPriceProposal}
-                          </td>
-                          <td className="py-2 px-2.5">
-                            <div className="text-cyan-300">{c.expectedNetR}R</div>
-                            <div className="text-[10px] text-slate-400">cR={c.frictionRatioCr} · w={c.weightMultiplier}x</div>
-                          </td>
-                          <td className="py-2 px-2.5">
-                            <span
-                              className={`px-1.5 py-0.5 rounded border text-[10px] ${
-                                c.eligibility
-                                  ? 'border-cyan-700 text-cyan-300'
-                                  : 'border-amber-700 text-amber-300'
-                              }`}
-                            >
-                              {c.lifecycleState}
-                            </span>
-                            {c.rejectionOrDownweightReason && (
-                              <div className="text-[10px] text-slate-500 mt-0.5">{c.rejectionOrDownweightReason}</div>
-                            )}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+          <form onSubmit={(e) => void handleNlSubmit(e)} className="flex items-center gap-2 flex-1 min-w-[260px] max-w-xl">
+            <input
+              type="text"
+              value={nlInput}
+              onChange={(e) => setNlInput(e.target.value)}
+              placeholder="Issue natural-language command or ask: Why is ATLAS blocked?"
+              aria-label="Command centre natural language query"
+              className="flex-1 px-3 py-1.5 rounded bg-slate-950 border border-slate-700 text-xs font-mono text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+            />
+            <button
+              type="submit"
+              disabled={mcc.nlBusy || !nlInput.trim()}
+              className="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
+            >
+              <CornerDownLeft className="w-3.5 h-3.5" />
+              <span>{mcc.nlBusy ? 'Dispatching...' : 'Issue Intent'}</span>
+            </button>
+          </form>
+        </div>
 
-            {/* Strictly Separated Approved OMS Orders & Positions */}
-            <div className="xl:col-span-4 space-y-2">
-              <div className="text-xs font-mono text-emerald-300 font-semibold uppercase">
-                Paper / Shadow OMS Orders &amp; Positions
-              </div>
-              <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-2 text-xs font-mono tabular-nums">
-                <div className="flex justify-between text-slate-400">
-                  <span>Working Approved Orders:</span>
-                  <span className="text-slate-100 font-semibold">{strat?.approvedWorkingOrders?.length ?? 0}</span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Open Position Lots:</span>
-                  <span className="text-slate-100 font-semibold">{strat?.openPositions?.length ?? 0}</span>
-                </div>
-                <div className="flex justify-between text-slate-400">
-                  <span>Recorded Ledger Fills:</span>
-                  <span className="text-slate-100 font-semibold">{strat?.recentFillsCount ?? 0}</span>
-                </div>
-                {(strat?.openPositions ?? []).slice(0, 4).map((p: { symbol: string; side: string; quantity: number; unrealizedPnlUsd: number }) => (
-                  <div key={p.symbol} className="pt-1.5 border-t border-slate-800 flex justify-between">
-                    <span className="text-slate-200">{p.symbol} ({p.side} {p.quantity})</span>
-                    <span className={p.unrealizedPnlUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                      {fmtUsd(p.unrealizedPnlUsd)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* REGION 6: Automated Risk Guardian, Macro/Shock Guard & Autonomous Engine Telemetry */}
-        <section
-          className={
-            deckView === 'ALL' || deckView === 'RISK_AUTOPILOT'
-              ? 'order-4 bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-4'
-              : 'hidden'
-          }
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
-            <div>
-              <h2 className="text-sm font-bold text-slate-100 uppercase tracking-wider">
-                Region 6 · Autonomous Engine &amp; Risk Guardian Authority
-              </h2>
-              <p className="text-xs font-mono text-slate-400 mt-0.5">
-                Fully automated signal arbitration, G1–G5 gating, single-use ECDSA Risk Grants &amp; drop-copy reconciliation
-              </p>
-            </div>
-            <div className="flex items-center gap-2 text-xs font-mono">
-              <span className="px-2 py-1 rounded border border-cyan-700 bg-cyan-950/50 text-cyan-300 font-semibold">
-                {autopilot?.enabled ? 'AUTOPILOT: ACTIVE' : 'AUTOPILOT: PAUSED'}
+        {/* Inline NL Response & Staged Command Proposal */}
+        {mcc.nlLastResponse && (
+          <div className="p-3 rounded bg-slate-950 border border-cyan-900/60 text-xs font-mono space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-cyan-300 font-semibold">
+                Supervisory Verdict · {mcc.nlLastResponse.intent}
               </span>
-              <span
-                className={`px-2 py-1 rounded border font-semibold ${
-                  risk?.killSwitchFsm?.state === 'ARMED'
-                    ? 'bg-emerald-950/50 border-emerald-700 text-emerald-300'
-                    : 'bg-rose-950/60 border-rose-700 text-rose-300'
-                }`}
-              >
-                Kill Switch: {risk?.killSwitchFsm?.state ?? sys?.riskGuardianState ?? 'ARMED'}
-              </span>
+              <span className="text-slate-400">{mcc.nlLastResponse.epistemicTag}</span>
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs font-mono">
-            {/* G1-G5 Gates + Kelly Allocation */}
-            <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-2.5">
-              <div className="text-slate-300 font-semibold">Automated Risk Gates (G1–G5) &amp; Kelly Sizing</div>
-              {(risk?.gates ?? []).map((g: { gateId: string; label: string; passed: boolean; metric: string }) => (
-                <div key={g.gateId} className="flex items-start justify-between gap-2 border-b border-slate-900 pb-1.5">
-                  <div>
-                    <div className="text-slate-200">{g.gateId}</div>
-                    <div className="text-[10px] text-slate-500">{g.metric}</div>
-                  </div>
-                  {g.passed ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                  ) : (
-                    <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
-                  )}
-                </div>
-              ))}
-              {risk?.kellyComparison && (
-                <div className="pt-1 text-[11px] tabular-nums space-y-0.5">
-                  <div className="text-slate-400">
-                    Fractional Kelly Limit: <span className="text-cyan-300">{risk.kellyComparison.theoreticalFractionalKellyPct}%</span> (γ={risk.kellyComparison.kellyMultiplier})
-                  </div>
-                  <div className="text-slate-400">
-                    Actual Allocated Equity Risk: <span className="text-slate-100 font-semibold">{risk.kellyComparison.actualEquityRiskAllocatedPct}%</span> · CVaR99 {risk.cvar99Pct}%
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Dynamic Macro Calendar & Volatility Shock Guard (Automated) */}
-            <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-300 font-semibold">Auto Macro Calendar &amp; Shock Guard</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded border ${
-                    macro?.volatilityShockGuardActive || macro?.calendarStatus === 'ACTIVE_EVENT_BLACKOUT'
-                      ? 'border-rose-700 text-rose-300'
-                      : 'border-slate-700 text-slate-400'
-                  }`}
-                >
-                  {macro?.calendarStatus ?? 'NO_SCHEDULED_MACRO_EVENTS'}
+            <div className="text-slate-100 font-semibold font-sans">{mcc.nlLastResponse.headline}</div>
+            <p className="text-slate-300 font-sans leading-relaxed">
+              {mcc.nlLastResponse.answerLines.join(' ')}
+            </p>
+            {mcc.nlLastResponse.proposedCommand && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                <span className="text-amber-300">
+                  Staged Command: {mcc.nlLastResponse.proposedCommand.commandType} ({mcc.nlLastResponse.proposedCommand.state})
                 </span>
-              </div>
-              <div className="text-[11px] text-slate-400 tabular-nums">
-                {macro?.nextEvent ? (
-                  <span>
-                    Next Event: <span className="text-slate-200 font-semibold">{macro.nextEvent.title} ({macro.nextEvent.currency})</span>{' '}
-                    · <span className={macro.nextEvent.inBlackoutWindow ? 'text-rose-300 font-semibold' : 'text-amber-300 font-semibold'}>{macroCountdownText ?? `${macro.nextEvent.minutesUntilEvent}m`}</span>
-                  </span>
-                ) : (
-                  'No macro calendar events configured; continuous volatility-shock monitoring active.'
-                )}
-              </div>
-              <div className="text-[11px] text-slate-400">
-                Shock Guard: {macro?.volatilityShockGuardActive ? macro.shockGuardTriggerReason : `Nominal (Spread <= ${macro?.spreadShockThresholdBps ?? 35} bps, Vol <= ${macro?.volatilityShockMultiplier ?? 2.2}x)`}
-              </div>
-              <div className="pt-2 border-t border-slate-800 space-y-1 text-[11px] text-slate-400">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-slate-300 font-semibold">Auto-Defensive Actions:</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const existing = macro?.configuredEvents ?? [];
-                      void dispatchCommand('ProposeMacroPolicyUpdate', {
-                        events: [
-                          ...existing,
-                          {
-                            title: `${selectedAsset.symbol.split('/')[0]} High-Impact Guard`,
-                            currency: 'USD',
-                            impact: 'HIGH',
-                            scheduledAtUtc: new Date(Date.now() + 15 * 60_000).toISOString(),
-                            blackoutMinutesBefore: 15,
-                            blackoutMinutesAfter: 15,
-                          },
-                        ],
-                      });
-                    }}
-                    className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 hover:border-amber-500 text-amber-300 text-[10px]"
-                  >
-                    Arm 15m Macro Guard
-                  </button>
-                </div>
-                {(macro?.autoActionsWhenTriggered ?? []).map((act: string) => (
-                  <div key={act}>• {act}</div>
-                ))}
-              </div>
-            </div>
-
-            {/* Autonomous Closed-Loop Status Monitor */}
-            <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-300 font-semibold flex items-center gap-1.5">
-                  <Bot className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Autopilot Closed-Loop Status</span>
-                </span>
-                <span className="text-[10px] text-emerald-300">{autopilot?.executionScope ?? 'PAPER_AND_SHADOW_AUTO'}</span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-[11px] tabular-nums">
-                <div className="p-2 rounded bg-slate-900/70 border border-slate-800">
-                  <div className="text-slate-400">Cycles Executed</div>
-                  <div className="text-slate-100 font-bold mt-0.5">{autopilot?.cycleCount ?? 0}</div>
-                </div>
-                <div className="p-2 rounded bg-slate-900/70 border border-slate-800">
-                  <div className="text-slate-400">Auto Orders</div>
-                  <div className="text-emerald-300 font-bold mt-0.5">{autopilot?.autoOrdersSubmitted ?? 0}</div>
-                </div>
-                <div className="p-2 rounded bg-slate-900/70 border border-slate-800">
-                  <div className="text-slate-400">Auto Reconciliations</div>
-                  <div className="text-cyan-300 font-bold mt-0.5">{autopilot?.autoReconciliationsRun ?? 0}</div>
-                </div>
-                <div className="p-2 rounded bg-slate-900/70 border border-slate-800">
-                  <div className="text-slate-400">Stress / Maint Runs</div>
-                  <div className="text-slate-200 font-bold mt-0.5">{autopilot?.autoMaintenanceRuns ?? 0}</div>
-                </div>
-              </div>
-
-              <div className="p-2 rounded bg-slate-900/60 border border-slate-800 text-[11px] text-slate-300 space-y-1">
-                <div className="text-slate-400">Latest Automated Decision:</div>
-                <div className="text-cyan-200">{autopilot?.lastActionSummary ?? 'Running autonomous market evaluation loop...'}</div>
-                {autopilot?.lastCycleAtEat && (
-                  <div className="text-[10px] text-slate-500 tabular-nums">Last Cycle: {autopilot.lastCycleAtEat}</div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Bidirectional Operator Command Strip (First-Class Accessible Actions) */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded bg-slate-950 border border-slate-800 text-xs font-mono">
-            <span className="text-slate-400">Bidirectional Command Bus:</span>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  void dispatchCommand('StartReplay', {
-                    symbol: selectedAsset.symbol,
-                    timeframe,
-                    speedMultiplier: replaySpeed,
-                  })
-                }
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-950/50 border border-emerald-700/70 hover:border-emerald-400 text-emerald-300"
-              >
-                <Play className="w-3 h-3" />
-                <span>Replay {replaySpeed}x</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void dispatchCommand('StepReplay', { steps: 5 })}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-900 border border-slate-700 hover:border-cyan-500 text-slate-200"
-              >
-                <SkipForward className="w-3 h-3" />
-                <span>Step +5</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void dispatchCommand('RunStressScenario', { scenarioId: 'CRYPTO_CRASH_15' })}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-900 border border-slate-700 hover:border-cyan-500 text-slate-200"
-              >
-                <Activity className="w-3 h-3 text-cyan-400" />
-                <span>Stress Drill</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void dispatchCommand('RequestOrderReconciliation')}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-900 border border-slate-700 hover:border-emerald-500 text-emerald-300"
-              >
-                <RefreshCw className="w-3 h-3" />
-                <span>Reconcile Orders</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Optional Collapsed Diagnostics & Overrides (Tucked Away) */}
-          <details className="rounded bg-slate-950/70 border border-slate-800/80 p-3 text-xs font-mono">
-            <summary className="cursor-pointer text-slate-400 hover:text-slate-200 select-none">
-              Advanced Diagnostics &amp; Admin Overrides (Optional — System Runs Automatically)
-            </summary>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-3 mt-3 border-t border-slate-800">
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-300 font-semibold">Isolated Replay ({replay?.speedMultiplier ?? replaySpeed}x)</span>
-                  <span className="text-[10px] text-cyan-300">{replay?.status ?? 'IDLE'}</span>
-                </div>
-                <div className="text-[11px] text-slate-400 tabular-nums">
-                  Cursor {replay?.cursorIndex ?? 0}/{replay?.totalBars ?? 0} · Isolated Equity:{' '}
-                  <span className="text-emerald-300">{fmtUsd(replay?.isolatedEquityUsd ?? 1000000)}</span>
-                </div>
-                <div className="flex flex-wrap items-center gap-1">
-                  {REPLAY_SPEEDS.map((spd) => (
-                    <button
-                      key={spd}
-                      type="button"
-                      onClick={() => {
-                        setReplaySpeed(spd);
-                        void dispatchCommand('SetReplaySpeed', { speedMultiplier: spd });
-                      }}
-                      className={`px-2 py-0.5 rounded border text-[11px] ${
-                        (replay?.speedMultiplier ?? replaySpeed) === spd
-                          ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300'
-                          : 'bg-slate-900 border-slate-800 text-slate-400'
-                      }`}
-                    >
-                      {spd}x
-                    </button>
-                  ))}
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() =>
-                      void dispatchCommand('StartReplay', {
-                        symbol: selectedAsset.symbol,
-                        timeframe,
-                        speedMultiplier: replaySpeed,
-                      })
+                      void mcc.handleAaciApproveCommand(
+                        mcc.nlLastResponse!.proposedCommand!.commandId,
+                        mcc.nlLastResponse!.proposedCommand!.operationDigest
+                      )
                     }
-                    className="flex items-center justify-center gap-1 py-1.5 px-2 rounded bg-emerald-950/50 border border-emerald-700/70 hover:border-emerald-400 text-emerald-300"
+                    className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold whitespace-nowrap shrink-0"
                   >
-                    <Play className="w-3 h-3" />
-                    <span>Start</span>
+                    Approve &amp; Execute
                   </button>
                   <button
                     type="button"
-                    onClick={() => void dispatchCommand('StepReplay', { steps: 5 })}
-                    className="flex items-center justify-center gap-1 py-1.5 px-2 rounded bg-slate-900 border border-slate-700 hover:border-cyan-500 text-slate-200"
+                    onClick={() =>
+                      void mcc.handleAaciRejectCommand(mcc.nlLastResponse!.proposedCommand!.commandId)
+                    }
+                    className="px-2.5 py-1 rounded bg-rose-950/60 border border-rose-700 text-rose-300 font-semibold whitespace-nowrap shrink-0"
                   >
-                    <SkipForward className="w-3 h-3" />
-                    <span>Step +5</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void dispatchCommand('PauseReplay')}
-                    className="flex items-center justify-center gap-1 py-1.5 px-2 rounded bg-slate-900 border border-slate-700 hover:border-amber-500 text-amber-300"
-                  >
-                    <Pause className="w-3 h-3" />
-                    <span>Pause</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void dispatchCommand('ResetReplay', { symbol: selectedAsset.symbol, timeframe })}
-                    className="flex items-center justify-center gap-1 py-1.5 px-2 rounded bg-slate-900 border border-slate-700 hover:border-slate-500 text-slate-300"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    <span>Reset</span>
+                    Reject
                   </button>
                 </div>
               </div>
+            )}
+          </div>
+        )}
 
-              <div className="space-y-2.5">
-                <form onSubmit={handleAddMacroWindow} className="space-y-2">
-                  <div className="text-[11px] text-slate-400">Schedule Custom Macro Blackout Window:</div>
-                  <div className="flex gap-1.5">
-                    <input
-                      type="text"
-                      value={macroTitle}
-                      onChange={(e) => setMacroTitle(e.target.value)}
-                      placeholder="Event (e.g. US CPI)"
-                      className="flex-1 min-w-0 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-200 text-[11px]"
-                    />
-                    <input
-                      type="datetime-local"
-                      value={macroDateUtc}
-                      onChange={(e) => setMacroDateUtc(e.target.value)}
-                      className="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-200 text-[11px]"
-                    />
-                    <button
-                      type="submit"
-                      className="px-2.5 py-1 rounded bg-slate-900 border border-slate-700 hover:border-cyan-500 text-cyan-300 text-[11px]"
-                    >
-                      Add
-                    </button>
-                  </div>
-                </form>
+        {commandBanner && (
+          <div
+            className={`px-3 py-2 rounded border text-xs font-mono flex items-center justify-between gap-2 ${
+              commandBanner.kind === 'OK'
+                ? 'bg-emerald-950/40 border-emerald-800 text-emerald-300'
+                : 'bg-rose-950/40 border-rose-800 text-rose-300'
+            }`}
+          >
+            <span>{commandBanner.message}</span>
+            <button
+              type="button"
+              onClick={() => setCommandBanner(null)}
+              className="underline shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+      </section>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => void dispatchCommand('RunStressScenario', { scenarioId: 'CRYPTO_CRASH_15' })}
-                    className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded bg-slate-900 border border-slate-700 hover:border-cyan-500 text-slate-200"
-                  >
-                    <Activity className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Stress</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void dispatchCommand('RunValidationExperiment', { symbol: selectedAsset.symbol })}
-                    className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded bg-slate-900 border border-slate-700 hover:border-cyan-500 text-slate-200"
-                  >
-                    <Terminal className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Validate</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void dispatchCommand('RequestOrderReconciliation')}
-                    className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded bg-slate-900 border border-slate-700 hover:border-emerald-500 text-emerald-300"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Reconcile</span>
-                  </button>
-                  {risk?.killSwitchFsm?.state === 'TRIGGERED' ? (
-                    <button
-                      type="button"
-                      onClick={() => void dispatchCommand('BeginKillSwitchRecovery', { reason: 'Operator verified recovery' })}
-                      className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded bg-amber-950/60 border border-amber-600 text-amber-200"
-                    >
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Recover KS</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => void dispatchCommand('TriggerGlobalKillSwitch', { reason: 'Emergency manual halt' })}
-                      className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded bg-rose-950/70 border border-rose-700 hover:border-rose-500 text-rose-200 font-semibold"
-                    >
-                      <ShieldAlert className="w-3.5 h-3.5" />
-                      <span>Kill Switch</span>
-                    </button>
-                  )}
-                </div>
+      {/* ZONE 2: 5 Final-Verdict Executive KPIs */}
+      <section aria-label="Executive System Verdicts" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 tabular-nums">
+        {/* KPI 1: Equity & Treasury */}
+        <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 flex flex-col justify-between gap-2">
+          <div>
+            <div className="text-xs text-slate-400">Net Consolidated Equity</div>
+            <div className="text-lg font-bold font-mono text-slate-100 mt-1">
+              {formatUsd(consolidatedEquityUsd)}
+            </div>
+            <div className="text-[11px] font-mono text-slate-400">
+              {formatUgx(consolidatedEquityUgx)} ·{' '}
+              <span className={netPnlUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                {netPnlUsd >= 0 ? '+' : ''}
+                {formatUsd(netPnlUsd)}
+              </span>
+            </div>
+          </div>
+          {onNavigateTab && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab('RISK_CAPITAL', 'CAPITAL_TREASURY')}
+              className="text-xs font-mono text-cyan-300 hover:text-cyan-200 flex items-center gap-1 self-start whitespace-nowrap"
+            >
+              <span>Treasury</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+
+        {/* KPI 2: Signal & Regime */}
+        <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 flex flex-col justify-between gap-2">
+          <div>
+            <div className="text-xs text-slate-400">Signal &amp; Regime Verdict</div>
+            <div className="text-lg font-bold font-mono text-cyan-300 mt-1">{dominantRegime}</div>
+            <div className="text-[11px] font-mono text-slate-400">
+              Action: <strong className="text-slate-200">{utilityVerdict}</strong> · Post: {posteriorLabel}
+            </div>
+          </div>
+          {onNavigateTab && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab('MARKET_OBSERVATORY')}
+              className="text-xs font-mono text-cyan-300 hover:text-cyan-200 flex items-center gap-1 self-start whitespace-nowrap"
+            >
+              <span>Observatory</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+
+        {/* KPI 3: Risk Guardian */}
+        <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 flex flex-col justify-between gap-2">
+          <div>
+            <div className="text-xs text-slate-400">Risk Guardian Authority</div>
+            <div
+              className={`text-lg font-bold font-mono mt-1 ${
+                serverKsTripped ? 'text-rose-400' : passedGates === totalGates ? 'text-emerald-400' : 'text-amber-300'
+              }`}
+            >
+              {serverKsTripped ? 'HALTED' : `${passedGates}/${totalGates} Gates Passed`}
+            </div>
+            <div className="text-[11px] font-mono text-slate-400">
+              VaR Util {(portfolioSnapshot?.varUtilizationPct ?? 0).toFixed(1)}% · Lev{' '}
+              {(portfolioSnapshot?.grossLeverage ?? 0).toFixed(2)}x
+            </div>
+          </div>
+          {onNavigateTab && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab('RISK_CAPITAL', 'SURVIVAL_CEI_GATES')}
+              className="text-xs font-mono text-cyan-300 hover:text-cyan-200 flex items-center gap-1 self-start whitespace-nowrap"
+            >
+              <span>Risk Desk</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+
+        {/* KPI 4: Autopilot & OMS */}
+        <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 flex flex-col justify-between gap-2">
+          <div>
+            <div className="text-xs text-slate-400">Autopilot &amp; OMS</div>
+            <div className="text-lg font-bold font-mono text-slate-100 mt-1">
+              {autopilot?.enabled ? 'AUTOPILOT ON' : 'SUPERVISORY'}
+            </div>
+            <div className="text-[11px] font-mono text-slate-400">
+              {paperPositions.length} Open Pos · {workingOrders.length} Working Orders
+            </div>
+          </div>
+          {onNavigateTab && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab('EXECUTION_DESK')}
+              className="text-xs font-mono text-cyan-300 hover:text-cyan-200 flex items-center gap-1 self-start whitespace-nowrap"
+            >
+              <span>Execution Desk</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+
+        {/* KPI 5: System Integrity */}
+        <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 flex flex-col justify-between gap-2">
+          <div>
+            <div className="text-xs text-slate-400">System &amp; Event Integrity</div>
+            <div
+              className={`text-lg font-bold font-mono mt-1 ${
+                eventStream?.integrity?.chainValid === false ? 'text-rose-400' : 'text-emerald-400'
+              }`}
+            >
+              {nominalDomainsCount}/9 Nominal
+            </div>
+            <div className="text-[11px] font-mono text-slate-400">
+              SHA-256 Chain: {eventStream?.integrity?.chainValid === false ? 'ALERT' : 'INTACT'}
+            </div>
+          </div>
+          {onNavigateTab && (
+            <div className="flex items-center gap-3 text-xs font-mono">
+              <button
+                type="button"
+                onClick={() => onNavigateTab('TOPOLOGY')}
+                className="text-cyan-300 hover:text-cyan-200 flex items-center gap-1 whitespace-nowrap"
+              >
+                <span>Pipeline</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('AUDIT_GOVERNANCE', 'EVENT_CHAIN')}
+                className="text-cyan-300 hover:text-cyan-200 flex items-center gap-1 whitespace-nowrap"
+              >
+                <span>Audit</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ZONE 3: Asymmetric Two-Column Operational Core */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        {/* LEFT (7 cols): Direct Command & Execution Bus */}
+        <section
+          aria-label="App-Wide Command & Control Bus"
+          className="xl:col-span-7 bg-slate-900/60 border border-slate-800 rounded-lg p-4 sm:p-5 space-y-5 flex flex-col justify-between"
+        >
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div>
+                <h2 className="text-sm font-bold text-slate-100">
+                  Direct Order Ticket &amp; System Command Bus
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Execute simulated/paper orders through Risk Guardian or trigger server-verified infrastructure commands.
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => void mcc.fetchProjection()}
+                className="px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 hover:border-cyan-500 text-xs font-mono text-slate-200 flex items-center gap-1 whitespace-nowrap shrink-0"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${mcc.loading ? 'animate-spin' : ''}`} />
+                <span>Sync Bus</span>
+              </button>
             </div>
 
-            {(commandTracker.length > 0 || (risk?.commandsHistory?.length ?? 0) > 0) && (
-              <div className="mt-3 pt-3 border-t border-slate-800 space-y-2">
-                <div className="text-slate-400 font-semibold">Command Bus Execution Ledger</div>
-                <div className="flex flex-wrap gap-2">
-                  {(commandTracker.length > 0 ? commandTracker : risk.commandsHistory).slice(0, 6).map((cmd: MccCommandRecord) => (
-                    <div
-                      key={cmd.commandId}
-                      className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-800 text-[11px]"
+            {/* Direct Paper/Shadow Order Ticket */}
+            <form
+              onSubmit={(e) => void handleQuickOrderDispatch(e)}
+              className="p-3.5 rounded bg-slate-950 border border-slate-800 space-y-3 text-xs font-mono"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-slate-200 font-semibold">
+                  Fast Paper / Shadow Order Ticket ({selectedAsset.symbol})
+                </span>
+                <span className="text-slate-400 tabular-nums">
+                  Single-Ticket Cap: {formatUsd(riskLimits?.singleTicketLimitUsd ?? 250000)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 items-end">
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">Side</label>
+                  <div className="grid grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setOrderSide('BUY')}
+                      className={`py-1.5 rounded font-semibold ${
+                        orderSide === 'BUY'
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-900 border border-slate-700 text-slate-400'
+                      }`}
                     >
-                      <span className="text-slate-100 font-semibold">{cmd.commandType}</span>{' '}
-                      <span
-                        className={
-                          cmd.state === 'COMMAND_COMPLETED'
-                            ? 'text-emerald-300'
-                            : cmd.state === 'COMMAND_REJECTED'
-                            ? 'text-rose-300'
-                            : cmd.state === 'COMMAND_OUTCOME_UNKNOWN'
-                            ? 'text-amber-300'
-                            : 'text-cyan-300'
-                        }
-                      >
-                        [{cmd.state}]
+                      BUY
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOrderSide('SELL')}
+                      className={`py-1.5 rounded font-semibold ${
+                        orderSide === 'SELL'
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-slate-900 border border-slate-700 text-slate-400'
+                      }`}
+                    >
+                      SELL
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">Order Type</label>
+                  <select
+                    aria-label="Quick order type"
+                    value={orderType}
+                    onChange={(e) => setOrderType(e.target.value as 'MARKET' | 'LIMIT')}
+                    className="w-full px-2 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100"
+                  >
+                    <option value="MARKET">MARKET</option>
+                    <option value="LIMIT">LIMIT</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">Quantity</label>
+                  <input
+                    type="number"
+                    min={0.001}
+                    step="any"
+                    value={orderQtyInput}
+                    onChange={(e) => setOrderQtyInput(e.target.value)}
+                    aria-label="Order quantity"
+                    className="w-full px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 tabular-nums"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">
+                    {orderType === 'MARKET' ? 'Mark Ref' : 'Limit Price'}
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    disabled={orderType === 'MARKET'}
+                    value={orderType === 'MARKET' ? selectedAsset.price : orderPriceInput}
+                    onChange={(e) => setOrderPriceInput(e.target.value)}
+                    aria-label="Order price"
+                    className="w-full px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 tabular-nums disabled:opacity-60"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={busyAction === 'QUICK_ORDER' || serverKsTripped}
+                  className="py-1.5 px-3 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-semibold whitespace-nowrap shrink-0 disabled:opacity-50"
+                >
+                  {busyAction === 'QUICK_ORDER' ? 'Routing...' : 'Submit Paper Order'}
+                </button>
+              </div>
+            </form>
+
+            {/* Quick Open Position / Working Order Flatten Bar if any exist */}
+            {(paperPositions.length > 0 || workingOrders.length > 0) && (
+              <div className="p-3 rounded bg-slate-950/70 border border-slate-800 space-y-2 text-xs font-mono">
+                <div className="text-slate-300 font-semibold">Active OMS Action Bar</div>
+                <div className="flex flex-wrap gap-2">
+                  {paperPositions.slice(0, 4).map((pos) => (
+                    <button
+                      key={pos.symbol}
+                      type="button"
+                      onClick={() => onClosePosition && void onClosePosition(pos.symbol)}
+                      className="px-2.5 py-1 rounded bg-slate-900 border border-slate-700 hover:border-rose-500 text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    >
+                      <span>Close {pos.symbol}</span>
+                      <span className={pos.unrealizedPnlUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                        ({pos.unrealizedPnlUsd >= 0 ? '+' : ''}
+                        {formatUsd(pos.unrealizedPnlUsd)})
                       </span>
-                      {cmd.errorReason && <div className="text-rose-400 text-[10px]">{cmd.errorReason}</div>}
-                    </div>
+                    </button>
+                  ))}
+                  {workingOrders.slice(0, 3).map((ord) => (
+                    <button
+                      key={ord.id}
+                      type="button"
+                      onClick={() => onCancelWorkingOrder && void onCancelWorkingOrder(ord.id)}
+                      className="px-2.5 py-1 rounded bg-slate-900 border border-slate-700 hover:border-amber-500 text-amber-300 whitespace-nowrap shrink-0"
+                    >
+                      Cancel {ord.symbol} Limit
+                    </button>
                   ))}
                 </div>
               </div>
             )}
-          </details>
+
+            {/* Operational Command Matrix */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono">
+              <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-2">
+                <div className="text-slate-300 font-semibold flex items-center gap-1.5">
+                  <Database className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>Data Plane &amp; Benchmarks</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    disabled={busyAction === 'POLL_DATA_PLANE'}
+                    onClick={() => void handlePollDataPlane()}
+                    className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 hover:border-cyan-500 text-cyan-300 whitespace-nowrap shrink-0 disabled:opacity-50"
+                  >
+                    {busyAction === 'POLL_DATA_PLANE' ? 'Polling...' : 'Poll Live Feeds'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={mcc.benchmarkRunning}
+                    onClick={() =>
+                      void handleRunCommand('BENCH', 'Benchmark Sweep', mcc.handleRunBenchmarkSweep)
+                    }
+                    className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 hover:border-cyan-500 text-slate-200 whitespace-nowrap shrink-0 disabled:opacity-50"
+                  >
+                    {mcc.benchmarkRunning ? 'Running...' : 'Run Benchmark Sweep'}
+                  </button>
+                  {onTriggerSimulatedCycle && (
+                    <button
+                      type="button"
+                      onClick={onTriggerSimulatedCycle}
+                      className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 hover:border-emerald-500 text-emerald-300 whitespace-nowrap shrink-0"
+                    >
+                      Architecture Probe
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-2">
+                <div className="text-slate-300 font-semibold flex items-center gap-1.5">
+                  <Flame className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Risk, Research &amp; Reconciliation</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    disabled={mcc.ceiStressBusy}
+                    onClick={() =>
+                      void handleRunCommand('STRESS', 'Cross-Asset Correlated Stress Drill', () =>
+                        mcc.handleSimulateCeiStress(
+                          mcc.activeCeiStress === 'CORRELATED_SHOCK_CROSS_ASSET'
+                            ? null
+                            : 'CORRELATED_SHOCK_CROSS_ASSET'
+                        )
+                      )
+                    }
+                    className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 hover:border-amber-500 text-amber-300 whitespace-nowrap shrink-0 disabled:opacity-50"
+                  >
+                    {mcc.activeCeiStress === 'CORRELATED_SHOCK_CROSS_ASSET'
+                      ? 'Clear Stress Drill'
+                      : 'Simulate Cross-Asset Shock'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleRunCommand('RECON', 'Order Reconciliation', () =>
+                        mcc.dispatchCommand('RequestOrderReconciliation', {
+                          symbol: selectedAsset.symbol,
+                        })
+                      )
+                    }
+                    className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 hover:border-cyan-500 text-slate-200 whitespace-nowrap shrink-0"
+                  >
+                    Reconcile OMS
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleRunCommand('VALID_EXP', 'Validation Experiment', () =>
+                        mcc.dispatchCommand('RunValidationExperiment', {
+                          symbol: selectedAsset.symbol,
+                          timeframe,
+                        })
+                      )
+                    }
+                    className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 hover:border-cyan-500 text-slate-200 whitespace-nowrap shrink-0"
+                  >
+                    Run Validation Gate
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Replay & Macro Shock Control Footer inside Command Bus */}
+          <div className="p-3 rounded bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+            <div className="text-slate-300">
+              Isolated Replay: <strong className="text-cyan-300">{replay?.status ?? 'IDLE'}</strong> · Cursor{' '}
+              {replay?.cursorIndex ?? 0}/{replay?.totalBars ?? 0}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => void mcc.dispatchCommand('StartReplay', { speed: 10 })}
+                className="px-2 py-1 rounded bg-emerald-950/60 border border-emerald-700 text-emerald-300 flex items-center gap-1 whitespace-nowrap"
+              >
+                <Play className="w-3 h-3" />
+                <span>Start</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void mcc.dispatchCommand('StepReplay', { steps: 5 })}
+                className="px-2 py-1 rounded bg-cyan-950/60 border border-cyan-700 text-cyan-300 flex items-center gap-1 whitespace-nowrap"
+              >
+                <SkipForward className="w-3 h-3" />
+                <span>+5</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void mcc.dispatchCommand('PauseReplay')}
+                className="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-amber-300 flex items-center gap-1 whitespace-nowrap"
+              >
+                <Pause className="w-3 h-3" />
+                <span>Pause</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void mcc.dispatchCommand('ResetReplay')}
+                className="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-300 flex items-center gap-1 whitespace-nowrap"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
         </section>
 
-        {/* REGION 6B: Capital & Exposure Intelligence (ATLAS-CEI) */}
-        <div className={deckView === 'ALL' || deckView === 'CAPITAL_TREASURY' ? 'order-4' : 'hidden'}>
-          <CapitalExposureWorkspace
-            cei={ceiOverride ?? projection?.capitalExposureIntelligence}
-            isAuthenticated={isAuthenticated}
-            activeStressScenario={activeCeiStress}
-            stressBusy={ceiStressBusy}
-            onSimulateStressScenario={async (scenarioId) => {
-              if (!scenarioId) {
-                setActiveCeiStress(null);
-                setCeiOverride(null);
-                return;
-              }
-              setCeiStressBusy(true);
-              try {
-                const res = await authorizedFetch('/api/mcc/cei/stress', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    symbol: selectedAsset.symbol,
-                    timeframe,
-                    scenarioId,
-                  }),
-                });
-                const data = await safeParseJson<{ success?: boolean; cei?: AtlasCeiSnapshot }>(res);
-                if (res.ok && data.success && data.cei) {
-                  setActiveCeiStress(scenarioId);
-                  setCeiOverride(data.cei);
-                }
-              } finally {
-                setCeiStressBusy(false);
-              }
-            }}
-          />
-        </div>
+        {/* RIGHT (5 cols): Unified Executive Decision Queue */}
+        <section
+          aria-label="Executive Decision Queue"
+          className="xl:col-span-5 bg-slate-900/60 border border-slate-800 rounded-lg p-4 sm:p-5 space-y-4 flex flex-col justify-between"
+        >
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div>
+                <h2 className="text-sm font-bold text-slate-100">
+                  Executive Decision &amp; Approval Queue
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Pending AACI proposals, safety recommendations, and live incidents awaiting command authority.
+                </p>
+              </div>
+              <span className="text-xs font-mono text-cyan-300 tabular-nums">
+                {awaitingCommands.length + pendingRecs.length + openIncidents.length} Actionable
+              </span>
+            </div>
 
-        {/* REGION 7A: AACI Agent Activity, Approvals, 12-State Outcomes & Feedback */}
-        <div className={deckView === 'ALL' || deckView === 'AACI_EVENTS' ? 'order-5' : 'hidden'}>
-          <AaciAgentActivityPanel
-            isAuthenticated={isAuthenticated}
-            density={effectiveDensity}
-            agents={aaciStatus?.agents ?? []}
-            agentTasks={aaciStatus?.agentTasks ?? []}
-            commands={aaciStatus?.commands ?? []}
-            feedbackMetrics={aaciStatus?.feedbackMetrics ?? null}
-            componentRegistry={aaciStatus?.componentRegistry ?? []}
-            onRunAgentTask={handleAaciRunAgentTask}
-            onApproveCommand={handleAaciApproveCommand}
-            onRejectCommand={handleAaciRejectCommand}
-            onReconcileCommand={handleAaciReconcileCommand}
-          />
-        </div>
+            {!isAuthenticated && (
+              <div className="p-3 rounded bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-xs font-mono text-slate-300">
+                <span>Sign in to authorize staged proposals and issue commands.</span>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('SIGN_IN')}
+                  className="px-3 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-semibold whitespace-nowrap shrink-0"
+                >
+                  Sign In
+                </button>
+              </div>
+            )}
 
-        {/* REGION 7B: Event Intelligence Feed, Benchmarks & Readiness Proof */}
-        <div className={deckView === 'ALL' || deckView === 'AACI_EVENTS' ? 'order-6' : 'hidden'}>
-          <MccEventFeedPanel
-            isAuthenticated={isAuthenticated}
-            events={projection?.eventIntelligence?.events ?? []}
-            totalRetained={projection?.eventIntelligence?.totalRetained ?? 0}
-            filteredCount={projection?.eventIntelligence?.filteredCount ?? 0}
-            integrity={projection?.eventIntelligence?.integrity ?? null}
-            benchmarks={projection?.benchmarks ?? null}
-            readinessGates={projection?.readinessGates ?? []}
-            filters={eventFilters}
-            onFilterChange={(patch) => setEventFilters((prev) => ({ ...prev, ...patch }))}
-            onRunBenchmarkSweep={() => void handleRunBenchmarkSweep()}
-            benchmarkRunning={benchmarkRunning}
-          />
-        </div>
+            {/* Staged Commands */}
+            {awaitingCommands.length > 0 && (
+              <div className="space-y-2 text-xs font-mono">
+                <div className="text-amber-300 font-semibold">
+                  Staged AACI Commands ({awaitingCommands.length})
+                </div>
+                {awaitingCommands.slice(0, 3).map((cmd) => (
+                  <div
+                    key={cmd.commandId}
+                    className="p-2.5 rounded bg-slate-950 border border-amber-800/70 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-100 font-semibold truncate">{cmd.commandType}</span>
+                      <span className="text-[11px] text-amber-300">{cmd.state}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {cmd.state === 'UNKNOWN_PENDING_RECONCILIATION' ? (
+                        <button
+                          type="button"
+                          onClick={() => void mcc.handleAaciReconcileCommand(cmd.commandId)}
+                          className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold whitespace-nowrap"
+                        >
+                          Reconcile Outcome
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void mcc.handleAaciApproveCommand(cmd.commandId, cmd.operationDigest)
+                            }
+                            className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold whitespace-nowrap"
+                          >
+                            Approve &amp; Execute
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void mcc.handleAaciRejectCommand(cmd.commandId)}
+                            className="px-2.5 py-1 rounded bg-slate-900 border border-rose-700 text-rose-300 font-semibold whitespace-nowrap"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Recommendations */}
+            {pendingRecs.length > 0 && (
+              <div className="space-y-2 text-xs font-mono">
+                <div className="text-cyan-300 font-semibold">
+                  Safety-Ranked Recommendations ({pendingRecs.length})
+                </div>
+                {pendingRecs.slice(0, 2).map((rec) => (
+                  <div
+                    key={rec.recommendationId}
+                    className="p-2.5 rounded bg-slate-950 border border-slate-800 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-100 font-semibold">{rec.title}</span>
+                      <span className="text-cyan-300 shrink-0">Score {rec.compositeRankScore}</span>
+                    </div>
+                    <p className="text-[11px] font-sans text-slate-400">{rec.reason}</p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void mcc.handleAaciRecommendationDecision(rec.recommendationId, 'ACCEPTED')
+                        }
+                        className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold whitespace-nowrap"
+                      >
+                        Accept
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void mcc.handleAaciRecommendationDecision(rec.recommendationId, 'REJECTED')
+                        }
+                        className="px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-slate-300 whitespace-nowrap"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Open Incidents */}
+            <div className="space-y-2 text-xs font-mono">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-200 font-semibold">
+                  Active Operational Incidents ({openIncidents.length})
+                </span>
+                {onNavigateTab && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('ALERT_CONSOLE')}
+                    className="text-cyan-300 hover:text-cyan-200 whitespace-nowrap"
+                  >
+                    Alert Console
+                  </button>
+                )}
+              </div>
+
+              {openIncidents.length === 0 ? (
+                <div className="p-3 rounded bg-slate-950 border border-slate-800 text-slate-400 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>Zero unresolved incidents across active planes.</span>
+                </div>
+              ) : (
+                openIncidents.slice(0, 3).map((inc) => (
+                  <div
+                    key={inc.id}
+                    className="p-2.5 rounded bg-slate-950 border border-slate-800 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`font-semibold truncate ${
+                          inc.severity === 'CRITICAL' ? 'text-rose-400' : 'text-amber-300'
+                        }`}
+                      >
+                        {inc.severity} · {inc.title}
+                      </span>
+                      <span className="text-[10px] text-slate-500 shrink-0">{inc.timestamp}</span>
+                    </div>
+                    <p className="text-[11px] font-sans text-slate-400 line-clamp-2">{inc.message}</p>
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {onDiagnoseIncident && (
+                        <button
+                          type="button"
+                          onClick={() => onDiagnoseIncident(inc)}
+                          className="px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-700 text-cyan-300 whitespace-nowrap"
+                        >
+                          AI Triage
+                        </button>
+                      )}
+                      {!inc.acknowledged && onAcknowledgeIncident && (
+                        <button
+                          type="button"
+                          onClick={() => onAcknowledgeIncident(inc.id)}
+                          className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-200 whitespace-nowrap"
+                        >
+                          Acknowledge
+                        </button>
+                      )}
+                      {onResolveIncident && (
+                        <button
+                          type="button"
+                          onClick={() => onResolveIncident(inc.id)}
+                          className="px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-700 text-emerald-300 whitespace-nowrap"
+                        >
+                          Resolve
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Direct Authority Jumps */}
+          {onNavigateTab && (
+            <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center gap-2 text-xs font-mono">
+              <button
+                type="button"
+                onClick={() => onNavigateTab('RISK_CAPITAL', 'CAPITAL_TREASURY')}
+                className="px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 hover:border-cyan-500 text-cyan-300 flex items-center gap-1 whitespace-nowrap"
+              >
+                <Wallet className="w-3.5 h-3.5" />
+                <span>Cash Treasury (Add / Out)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('SYSTEM_ADMIN', 'CAPABILITY_REGISTRY')}
+                className="px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 hover:border-cyan-500 text-slate-200 flex items-center gap-1 whitespace-nowrap"
+              >
+                <Cpu className="w-3.5 h-3.5" />
+                <span>Capability Registry</span>
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* ZONE 4: Subordinate Division Answer-Back Matrix & Command Outcome Ledger */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <section
+          aria-label="Subordinate Division Answer-Back Matrix"
+          className="xl:col-span-8 bg-slate-900/60 border border-slate-800 rounded-lg p-4 sm:p-5 space-y-3"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <div>
+              <h2 className="text-sm font-bold text-slate-100">
+                Subordinate App Divisions Reporting to Command Centre
+              </h2>
+              <p className="text-xs text-slate-400">
+                Live posture across every specialized workspace; drill down into full analytical detail anytime.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs font-mono">
+            {divisionAnswers.map((item) => (
+              <div
+                key={item.division}
+                className="p-3 rounded bg-slate-950 border border-slate-800 flex flex-col justify-between gap-2"
+              >
+                <div className="space-y-1">
+                  <div className="text-slate-200 font-semibold font-sans">{item.division}</div>
+                  <div className={`font-bold ${item.statusTone}`}>{item.status}</div>
+                  <div className="text-[11px] text-slate-400 tabular-nums">{item.metric}</div>
+                </div>
+                {onNavigateTab && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab(item.tab, item.subView)}
+                    className="text-[11px] text-cyan-300 hover:text-cyan-200 flex items-center gap-1 self-start whitespace-nowrap"
+                  >
+                    <span>Open {item.cta}</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section
+          aria-label="Recent Command Execution Ledger"
+          className="xl:col-span-4 bg-slate-900/60 border border-slate-800 rounded-lg p-4 sm:p-5 space-y-3"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <div className="flex items-center gap-1.5">
+              <Bot className="w-4 h-4 text-cyan-400 shrink-0" />
+              <h2 className="text-sm font-bold text-slate-100">Recent Command Ledger</h2>
+            </div>
+            {onOpenInvestigation && (
+              <button
+                type="button"
+                onClick={() => onOpenInvestigation({ kind: 'EVENT_TRACE', id: '' })}
+                className="text-xs font-mono text-cyan-300 hover:text-cyan-200 whitespace-nowrap"
+              >
+                Forensic Trace
+              </button>
+            )}
+          </div>
+
+          {allCommandHistory.length === 0 ? (
+            <div className="p-4 rounded bg-slate-950 border border-slate-800 text-xs font-mono text-slate-400">
+              No commands issued in current window. Any action dispatched above records a server-verified audit outcome here.
+            </div>
+          ) : (
+            <div className="space-y-2 text-xs font-mono">
+              {allCommandHistory.map((cmd) => (
+                <div
+                  key={cmd.commandId}
+                  className="p-2.5 rounded bg-slate-950 border border-slate-800 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="text-slate-200 font-semibold truncate">{cmd.commandType}</div>
+                    <div className="text-[10px] text-slate-500 truncate">
+                      {cmd.actorRole} · {cmd.acceptedAtEat}
+                    </div>
+                  </div>
+                  <span
+                    className={`text-[11px] font-semibold shrink-0 flex items-center gap-1 ${
+                      cmd.state === 'COMMAND_COMPLETED'
+                        ? 'text-emerald-400'
+                        : cmd.state === 'COMMAND_REJECTED'
+                        ? 'text-rose-400'
+                        : 'text-amber-300'
+                    }`}
+                  >
+                    {cmd.state === 'COMMAND_COMPLETED' ? (
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    ) : cmd.state === 'COMMAND_REJECTED' ? (
+                      <XCircle className="w-3.5 h-3.5" />
+                    ) : (
+                      <Activity className="w-3.5 h-3.5" />
+                    )}
+                    <span>{cmd.state.replace('COMMAND_', '')}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

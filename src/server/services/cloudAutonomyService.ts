@@ -134,6 +134,36 @@ export function evaluateAndEnforceCloudWatchdog(
   };
 }
 
+export interface AlwaysOnHostingTelemetry {
+  cloudStandaloneMode: boolean;
+  kServiceConfigured: boolean;
+  kServiceName: string | null;
+  minScaleRecommended: number;
+  cpuThrottlingDisabled: boolean;
+  startupCpuBoost: boolean;
+  livenessEndpoint: string;
+  readinessEndpoint: string;
+  cloudRunManifest: string;
+  schedulerKeepaliveManifest: string;
+  keepaliveIntervalSeconds: number;
+}
+
+export function getAlwaysOnHostingTelemetry(): AlwaysOnHostingTelemetry {
+  return {
+    cloudStandaloneMode: process.env.ATLAS_CLOUD_STANDALONE === 'true',
+    kServiceConfigured: Boolean(process.env.K_SERVICE),
+    kServiceName: process.env.K_SERVICE || null,
+    minScaleRecommended: 1,
+    cpuThrottlingDisabled: true,
+    startupCpuBoost: true,
+    livenessEndpoint: '/api/cloud/autonomy/heartbeat',
+    readinessEndpoint: '/api/ready',
+    cloudRunManifest: 'deploy/cloudrun-service.yaml',
+    schedulerKeepaliveManifest: 'deploy/cloud-scheduler-keepalive.yaml',
+    keepaliveIntervalSeconds: 300,
+  };
+}
+
 export function buildCloudAutonomyOverview(
   runtime: AtlasRuntime,
   infraProbe?: {
@@ -171,6 +201,43 @@ export function buildCloudAutonomyOverview(
   const dynamicRoadmapProgress =
     phase3Overview.dynamicRoadmapProgress ?? buildLiveDynamicRoadmapProgress(runtime);
 
+  const openLots = runtime.paperTradingState.lots.filter(
+    (lot) => Math.abs(lot.quantity) > 1e-10
+  );
+  const protectedLotsCount = openLots.filter(
+    (lot) => typeof lot.stopPrice === 'number' || typeof lot.takeProfitPrice === 'number'
+  ).length;
+  const ratchetsTightenedCount = runtime.auditLedger.filter(
+    (a) => a.action === 'ATR_RATCHET_STOP_TIGHTENED'
+  ).length;
+  const stopLossTriggersCount = runtime.auditLedger.filter(
+    (a) => a.action === 'PAPER_STOP_LOSS_TRIGGERED'
+  ).length;
+  const takeProfitTriggersCount = runtime.auditLedger.filter(
+    (a) => a.action === 'PAPER_TAKE_PROFIT_TRIGGERED'
+  ).length;
+  const recentProtectionEvents = runtime.auditLedger
+    .filter(
+      (a) =>
+        a.action === 'ATR_RATCHET_STOP_TIGHTENED' ||
+        a.action === 'PAPER_STOP_LOSS_TRIGGERED' ||
+        a.action === 'PAPER_TAKE_PROFIT_TRIGGERED'
+    )
+    .slice(0, 8)
+    .map((a) => ({
+      id: a.id,
+      timestamp: a.timestamp,
+      occurredAtIso: a.occurredAtIso ?? a.timestamp,
+      action: a.action,
+      details: a.details,
+    }));
+
+  const dualReport = runtime.dualLaneState.lastEvaluationReport;
+  const dualExitActionsTriggered = dualReport
+    ? dualReport.microDecisions.filter((d) => d.shouldExit).length +
+      dualReport.longTermUpdates.filter((u) => u.decision.shouldExit).length
+    : 0;
+
   return {
     autonomyLevel: masState.autonomyLevel,
     liveTradingEnabled: masState.liveTradingEnabled && process.env.ATLAS_LIVE_TRADING_ENABLED === 'true',
@@ -181,6 +248,7 @@ export function buildCloudAutonomyOverview(
     firebaseConfigured: runtime.firebaseConfigured,
     autopilotState: runtime.autopilotState,
     cloudAutonomyState: runtime.cloudAutonomyState,
+    alwaysOnConfig: getAlwaysOnHostingTelemetry(),
     backgroundDaemon: {
       active: runtime.autopilotState.enabled && runtime.systemState.activeTradingMode !== 'MANUAL',
       keepRunningWhenClientOffline: runtime.cloudAutonomyState.keepRunningWhenClientOffline,
@@ -190,6 +258,31 @@ export function buildCloudAutonomyOverview(
       noRestartPersistence: true,
       lastBootResumedAtUtc: runtime.cloudAutonomyState.lastBootResumedAtUtc,
       uptimeSec: sloTelemetry.uptimeSec,
+    },
+    profitProtectionSummary: {
+      trailMode: runtime.masterScreenConfig.trailMode,
+      confirmationBufferSeconds: runtime.masterScreenConfig.confirmationBufferSeconds,
+      openLotsCount: openLots.length,
+      protectedLotsCount,
+      ratchetsTightenedCount,
+      stopLossTriggersCount,
+      takeProfitTriggersCount,
+      realizedPnlUsd: snapshot.realizedPnlUsd,
+      unrealizedPnlUsd: snapshot.unrealizedPnlUsd,
+      dailyPnlUsd: snapshot.dailyPnlUsd,
+      recentProtectionEvents,
+    },
+    dualLaneSummary: {
+      microPositionsCount: runtime.dualLaneState.microPositions.length,
+      longTermPositionsCount: runtime.dualLaneState.longTermStates.length,
+      microMinNetProfitQuote: runtime.dualLaneState.microConfig.minNetProfitQuote,
+      microMaxLossQuote: runtime.dualLaneState.microConfig.maxLossQuote,
+      microNetFloatingPnlQuote: dualReport?.crossLaneRisk.microNetFloatingPnlQuote ?? 0,
+      longTermNetFloatingPnlQuote: dualReport?.crossLaneRisk.longTermNetFloatingPnlQuote ?? 0,
+      combinedFloatingPnlQuote: dualReport?.crossLaneRisk.combinedFloatingPnlQuote ?? 0,
+      exitActionsTriggered: dualExitActionsTriggered,
+      isolationVerified: dualReport?.isolationVerified ?? true,
+      evaluatedAtUtc: dualReport?.evaluatedAtUtc ?? null,
     },
     posture: watchdog.posture,
     dynamicRoadmapProgress,

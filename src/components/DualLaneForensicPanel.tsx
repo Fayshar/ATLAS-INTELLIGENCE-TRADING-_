@@ -22,7 +22,7 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
   selectedAssetSymbol,
   onRecordAudit,
 }) => {
-  const { sessionVersion } = useAuth();
+  const { sessionVersion, isAuthenticated } = useAuth();
 
   const [microConfig, setMicroConfig] = useState<MicroProfitConfig>({
     minNetProfitQuote: 18,
@@ -43,6 +43,11 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
   const [runningBenchmark, setRunningBenchmark] = useState(false);
 
   const loadLanes = async (isCancelled?: () => boolean) => {
+    if (!isAuthenticated) {
+      setLaneReport(null);
+      setLoadingLanes(false);
+      return;
+    }
     setLoadingLanes(true);
     try {
       const res = await authorizedFetch('/api/strategy/lanes/overview');
@@ -67,6 +72,10 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
   };
 
   const loadForensicAndArms = async (isCancelled?: () => boolean) => {
+    if (!isAuthenticated) {
+      setLoadingForensic(false);
+      return;
+    }
     setLoadingForensic(true);
     try {
       const [resF, resG] = await Promise.all([
@@ -105,7 +114,7 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [mode, sessionVersion]);
+  }, [mode, sessionVersion, isAuthenticated]);
 
   const handleEvaluateLanes = async (extra?: {
     rolloverUtcIso?: string;

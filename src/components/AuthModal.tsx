@@ -187,12 +187,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-lg shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#020612]/80 backdrop-blur-sm p-4">
+      <div className="w-full max-w-lg atlas-glass-panel-glow rounded-xl shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 bg-slate-950">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-cyan-500/15 bg-[#040a18]/90">
           <div className="flex items-center gap-2.5">
-            <Lock className="w-4 h-4 text-cyan-400" />
+            <Lock className="w-4 h-4 text-cyan-300" />
             <div>
               <h3 className="text-sm font-bold text-slate-100">
                 ATLAS Operator Authentication &amp; MFA
@@ -206,14 +206,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
             type="button"
             onClick={closeAuthModal}
             aria-label="Close authentication dialog"
-            className="p-1 text-slate-400 hover:text-slate-100 rounded border border-transparent hover:border-slate-700"
+            className="p-1.5 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-white/[0.06] transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="grid grid-cols-3 border-b border-slate-800 bg-slate-950/60 text-xs font-mono">
+        <div className="grid grid-cols-3 border-b border-cyan-500/15 bg-[#040b1a]/80 text-xs font-medium">
           <button
             type="button"
             onClick={() => {
@@ -222,7 +222,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
             }}
             className={`py-2.5 px-3 font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'SIGN_IN'
-                ? 'text-cyan-400 border-b-2 border-cyan-400 bg-slate-900/60'
+                ? 'text-cyan-300 border-b-2 border-cyan-400 bg-cyan-500/10'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -233,7 +233,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
             onClick={() => openAuthModal('REGISTER')}
             className={`py-2.5 px-3 font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'REGISTER'
-                ? 'text-cyan-400 border-b-2 border-cyan-400 bg-slate-900/60'
+                ? 'text-cyan-300 border-b-2 border-cyan-400 bg-cyan-500/10'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -244,7 +244,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
             onClick={() => openAuthModal('SECURITY')}
             className={`py-2.5 px-3 font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'SECURITY'
-                ? 'text-cyan-400 border-b-2 border-cyan-400 bg-slate-900/60'
+                ? 'text-cyan-300 border-b-2 border-cyan-400 bg-cyan-500/10'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -256,10 +256,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
         <div className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
           {(feedback || authError) && (
             <div
-              className={`p-3 rounded border text-xs font-mono flex items-start gap-2 ${
+              className={`p-3 rounded-lg border text-xs font-mono flex items-start gap-2 ${
                 feedback?.type === 'SUCCESS'
-                  ? 'bg-emerald-950/40 border-emerald-800 text-emerald-300'
-                  : 'bg-rose-950/40 border-rose-800 text-rose-300'
+                  ? 'bg-emerald-950/40 border-emerald-500/35 text-emerald-300'
+                  : 'bg-rose-950/40 border-rose-500/35 text-rose-300'
               }`}
             >
               {feedback?.type === 'SUCCESS' ? (
@@ -274,7 +274,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
           {activeTab === 'SIGN_IN' && !challengeToken && (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">
                   Operator Email
                 </label>
                 <input
@@ -283,26 +283,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   placeholder="operator@atlas.inst"
-                  className="w-full px-3 py-2 rounded bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-cyan-500 font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-lg atlas-input text-sm font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">Password</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
                 <input
                   type="password"
                   required
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full px-3 py-2 rounded bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-cyan-500 font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-lg atlas-input text-sm font-mono"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={signingIn}
-                className="w-full py-2.5 px-4 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-mono font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                className="w-full py-2.5 px-4 rounded-lg atlas-btn-primary text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <LogIn className="w-4 h-4" />
                 <span>{signingIn ? 'Verifying Credentials...' : 'Sign In with ATLAS Credentials'}</span>
@@ -310,10 +310,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
 
               <div className="relative py-2">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-800" />
+                  <div className="w-full border-t border-cyan-500/15" />
                 </div>
                 <div className="relative flex justify-center text-[11px] font-mono">
-                  <span className="px-2 bg-slate-900 text-slate-500">OR</span>
+                  <span className="px-2.5 bg-[#091326] text-slate-500">OR</span>
                 </div>
               </div>
 
@@ -321,9 +321,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                 type="button"
                 disabled={signingIn}
                 onClick={() => void signInWithGoogle()}
-                className="w-full py-2 px-4 rounded bg-slate-950 border border-slate-700 hover:border-cyan-500 text-slate-200 text-xs font-mono font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                className="w-full py-2.5 px-4 rounded-lg atlas-glass-subnode text-slate-200 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                <ShieldCheck className="w-4 h-4 text-cyan-400" />
+                <ShieldCheck className="w-4 h-4 text-cyan-300" />
                 <span>Continue with Google Sign-In (Firebase)</span>
               </button>
             </form>
@@ -331,15 +331,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
 
           {activeTab === 'SIGN_IN' && challengeToken && (
             <form onSubmit={handleMfaChallengeSubmit} className="space-y-4">
-              <div className="p-3 rounded bg-slate-950 border border-cyan-900/60 text-xs font-mono text-slate-300 space-y-1">
-                <div className="text-cyan-400 font-bold">Two-Factor Authentication Required</div>
+              <div className="p-3.5 rounded-xl atlas-recessed-surface border-cyan-500/25 text-xs font-mono text-slate-300 space-y-1">
+                <div className="text-cyan-300 font-bold">Two-Factor Authentication Required</div>
                 <div>
                   Enter the 6-digit TOTP code from your authenticator app or an 8-character single-use backup recovery code.
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">
+                <label className="block text-xs font-mono text-slate-400 mb-1.5">
                   Authenticator or Backup Code
                 </label>
                 <input
@@ -349,7 +349,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                   value={mfaLoginCode}
                   onChange={(e) => setMfaLoginCode(e.target.value)}
                   placeholder="123456 or ABCD-EF12"
-                  className="w-full px-3 py-2 rounded bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-cyan-500 font-mono tracking-widest"
+                  className="atlas-input w-full px-3 py-2 text-sm font-mono tracking-widest"
                 />
               </div>
 
@@ -360,14 +360,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                     setChallengeToken(null);
                     setMfaLoginCode('');
                   }}
-                  className="px-4 py-2 rounded bg-slate-950 border border-slate-700 text-xs font-mono text-slate-300 hover:text-white"
+                  className="px-4 py-2 rounded-lg atlas-glass-subnode text-xs font-mono text-slate-300 hover:text-white"
                 >
                   Back
                 </button>
                 <button
                   type="submit"
                   disabled={signingIn}
-                  className="flex-1 py-2 px-4 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-mono font-bold transition-colors disabled:opacity-50"
+                  className="flex-1 py-2 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-mono font-bold transition-colors disabled:opacity-50"
                 >
                   {signingIn ? 'Verifying Code...' : 'Verify & Unlock Session'}
                 </button>
@@ -378,37 +378,37 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
           {activeTab === 'REGISTER' && (
             <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">Display Name</label>
+                <label className="block text-xs font-mono text-slate-400 mb-1.5">Display Name</label>
                 <input
                   type="text"
                   required
                   value={regName}
                   onChange={(e) => setRegName(e.target.value)}
                   placeholder="Alex Mercer"
-                  className="w-full px-3 py-2 rounded bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-cyan-500 font-mono"
+                  className="atlas-input w-full px-3 py-2 text-sm font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">Email Address</label>
+                <label className="block text-xs font-mono text-slate-400 mb-1.5">Email Address</label>
                 <input
                   type="email"
                   required
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
                   placeholder="alex.mercer@atlas.inst"
-                  className="w-full px-3 py-2 rounded bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-cyan-500 font-mono"
+                  className="atlas-input w-full px-3 py-2 text-sm font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">
+                <label className="block text-xs font-mono text-slate-400 mb-1.5">
                   Desk Role (RBAC)
                 </label>
                 <select
                   value={regRole}
                   onChange={(e) => setRegRole(e.target.value as 'TRADER' | 'QUANT_ANALYST')}
-                  className="w-full px-3 py-2 rounded bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-cyan-500 font-mono"
+                  className="atlas-input w-full px-3 py-2 text-sm font-mono"
                 >
                   <option value="TRADER">Trader — Execution Desk, Paper OMS, Risk Limits</option>
                   <option value="QUANT_ANALYST">Analyst — Research, Backtesting, Alpha Calibration</option>
@@ -419,14 +419,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">Password</label>
+                <label className="block text-xs font-mono text-slate-400 mb-1.5">Password</label>
                 <input
                   type="password"
                   required
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
                   placeholder="Create a strong password"
-                  className="w-full px-3 py-2 rounded bg-slate-950 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-cyan-500 font-mono"
+                  className="atlas-input w-full px-3 py-2 text-sm font-mono"
                 />
                 <div className="grid grid-cols-2 gap-1 mt-2 text-[11px] font-mono">
                   {[
@@ -448,7 +448,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
               <button
                 type="submit"
                 disabled={signingIn || !pwStrength.valid}
-                className="w-full py-2.5 px-4 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-mono font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                className="atlas-btn-primary w-full py-2.5 px-4 rounded-lg text-xs font-mono flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>{signingIn ? 'Creating Account...' : 'Create Operator Account'}</span>
@@ -459,19 +459,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
           {activeTab === 'SECURITY' && (
             <div className="space-y-4">
               {!isAuthenticated || !user ? (
-                <div className="p-4 rounded bg-slate-950 border border-slate-800 text-xs font-mono text-slate-400 space-y-2">
+                <div className="p-4 rounded-xl atlas-recessed-surface text-xs font-mono text-slate-400 space-y-2.5">
                   <div>Sign in with ATLAS credentials to enroll and manage TOTP Multi-Factor Authentication.</div>
                   <button
                     type="button"
                     onClick={() => openAuthModal('SIGN_IN')}
-                    className="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-semibold"
+                    className="atlas-btn-primary px-3.5 py-2 rounded-lg font-semibold"
                   >
                     Go to Sign In
                   </button>
                 </div>
               ) : (
                 <>
-                  <div className="p-3.5 rounded bg-slate-950 border border-slate-800 space-y-1.5 text-xs font-mono">
+                  <div className="p-3.5 rounded-xl atlas-recessed-surface space-y-1.5 text-xs font-mono">
                     <div className="flex items-center justify-between">
                       <span className="text-slate-400">Operator:</span>
                       <span className="text-slate-100 font-semibold">{user.email}</span>
@@ -509,7 +509,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                         closeAuthModal();
                         onOpenVerificationCenter();
                       }}
-                      className="w-full py-2.5 px-4 rounded bg-slate-950 hover:bg-slate-800 border border-cyan-800/80 hover:border-cyan-500 text-cyan-300 text-xs font-mono font-semibold flex items-center justify-center gap-2 transition-colors"
+                      className="w-full py-2.5 px-4 rounded-lg atlas-glass-subnode border-cyan-500/30 hover:border-cyan-400/60 text-cyan-200 text-xs font-mono font-semibold flex items-center justify-center gap-2 transition-colors"
                     >
                       <Fingerprint className="w-4 h-4 text-emerald-400" />
                       <span>Open Identity, Fingerprint &amp; Broker Verification Center</span>
@@ -517,7 +517,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                   )}
 
                   {authProvider === 'firebase' && (
-                    <div className="p-3 rounded bg-slate-950 border border-slate-800 text-xs font-mono text-slate-400">
+                    <div className="p-3.5 rounded-xl atlas-recessed-surface text-xs font-mono text-slate-400">
                       You are authenticated via Google Sign-In. To manage ATLAS-native RFC 6238 TOTP MFA and backup recovery codes, register or sign in with ATLAS credentials.
                     </div>
                   )}
@@ -531,7 +531,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                         type="button"
                         disabled={mfaBusy}
                         onClick={handleStartMfaSetup}
-                        className="w-full py-2.5 px-4 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-mono font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                        className="w-full py-2.5 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-mono font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                       >
                         <KeyRound className="w-4 h-4" />
                         <span>{mfaBusy ? 'Generating Secret...' : 'Enroll TOTP Authenticator MFA'}</span>
@@ -540,11 +540,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                   )}
 
                   {authProvider === 'atlas_local' && pendingSecret && pendingOtpUri && (
-                    <form onSubmit={handleConfirmMfa} className="space-y-3 p-3.5 rounded bg-slate-950 border border-slate-800">
+                    <form onSubmit={handleConfirmMfa} className="space-y-3 p-3.5 rounded-xl atlas-recessed-surface">
                       <div className="text-xs font-mono text-cyan-300 font-bold">
                         Step 1: Add Secret to Authenticator App (Google Authenticator / Authy / 1Password)
                       </div>
-                      <div className="flex items-center justify-between gap-2 p-2 rounded bg-slate-900 border border-slate-800 text-xs font-mono">
+                      <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#030714] border border-cyan-500/20 text-xs font-mono">
                         <span className="text-slate-100 select-all break-all">{pendingSecret}</span>
                         <button
                           type="button"
@@ -566,7 +566,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                         </button>
                       </div>
 
-                      <div className="pt-2 border-t border-slate-800 space-y-2">
+                      <div className="pt-2 border-t border-cyan-500/15 space-y-2">
                         <label className="block text-xs font-mono text-slate-300">
                           Step 2: Enter 6-digit code generated by your app
                         </label>
@@ -577,12 +577,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                             value={verifyCode}
                             onChange={(e) => setVerifyCode(e.target.value)}
                             placeholder="123456"
-                            className="flex-1 px-3 py-2 rounded bg-slate-900 border border-slate-700 text-sm text-slate-100 font-mono tracking-widest focus:outline-none focus:border-cyan-500"
+                            className="atlas-input flex-1 px-3 py-2 text-sm font-mono tracking-widest"
                           />
                           <button
                             type="submit"
                             disabled={mfaBusy}
-                            className="px-4 py-2 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-mono font-bold whitespace-nowrap disabled:opacity-50"
+                            className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-mono font-bold whitespace-nowrap disabled:opacity-50"
                           >
                             {mfaBusy ? 'Activating...' : 'Verify & Enable'}
                           </button>
@@ -592,7 +592,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                   )}
 
                   {issuedBackupCodes && issuedBackupCodes.length > 0 && (
-                    <div className="p-3.5 rounded bg-emerald-950/30 border border-emerald-800/80 space-y-2">
+                    <div className="p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-500/35 space-y-2">
                       <div className="flex items-center justify-between text-xs font-mono">
                         <span className="font-bold text-emerald-300">
                           Single-Use Backup Recovery Codes
@@ -610,7 +610,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                         {issuedBackupCodes.map((c) => (
                           <div
                             key={c}
-                            className="px-2.5 py-1 rounded bg-slate-950 border border-emerald-900/60 text-slate-100 text-center"
+                            className="px-2.5 py-1 rounded-lg bg-[#030714] border border-emerald-500/25 text-slate-100 text-center"
                           >
                             {c}
                           </div>
@@ -622,7 +622,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                   {authProvider === 'atlas_local' && mfaEnabled && (
                     <form
                       onSubmit={handleDisableMfa}
-                      className="p-3.5 rounded bg-slate-950 border border-slate-800 space-y-2.5"
+                      className="p-3.5 rounded-xl atlas-recessed-surface space-y-2.5"
                     >
                       <div className="text-xs font-mono font-semibold text-rose-300">
                         Disable TOTP MFA
@@ -633,7 +633,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                         value={disablePw}
                         onChange={(e) => setDisablePw(e.target.value)}
                         placeholder="Current Password"
-                        className="w-full px-3 py-1.5 rounded bg-slate-900 border border-slate-800 text-xs text-slate-100 font-mono focus:outline-none focus:border-rose-500"
+                        className="atlas-input w-full px-3 py-1.5 text-xs font-mono"
                       />
                       <div className="flex gap-2">
                         <input
@@ -642,12 +642,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                           value={disableCode}
                           onChange={(e) => setDisableCode(e.target.value)}
                           placeholder="6-digit TOTP Code"
-                          className="flex-1 px-3 py-1.5 rounded bg-slate-900 border border-slate-800 text-xs text-slate-100 font-mono focus:outline-none focus:border-rose-500"
+                          className="atlas-input flex-1 px-3 py-1.5 text-xs font-mono"
                         />
                         <button
                           type="submit"
                           disabled={mfaBusy}
-                          className="px-3 py-1.5 rounded bg-rose-700 hover:bg-rose-600 text-white text-xs font-mono font-semibold whitespace-nowrap disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-mono font-semibold whitespace-nowrap disabled:opacity-50"
                         >
                           {mfaBusy ? 'Disabling...' : 'Disable MFA'}
                         </button>

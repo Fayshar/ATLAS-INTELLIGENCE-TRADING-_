@@ -1,0 +1,7 @@
+schema_version: "1.0.0"
+domain_id: "06-BEHAVIORAL-AND-INSTITUTIONAL-ECONOMICS"
+upstream_domains:
+  - "00-ECONOMIC-FOUNDATIONS"
+downstream_domains:
+  - "07-ECONOMETRICS-AND-CAUSAL-INFERENCE"
+cross_tenant_access_allowed: false

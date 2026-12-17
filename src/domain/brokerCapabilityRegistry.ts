@@ -1144,3 +1144,342 @@ export function evaluateBrokerFourGateReadiness(params: {
       guardianPassed,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Exness MT5 Priority #1 Readiness, Instrument Specs & Retcode Classification
+// ---------------------------------------------------------------------------
+
+export interface ExnessMt5InstrumentSpec {
+  atlasSymbol: string;
+  mt5Symbol: string;
+  contractSize: number;
+  lotStep: number;
+  minLot: number;
+  maxLot: number;
+  tickSize: number;
+  stopsLevelPoints: number;
+  freezeLevelPoints: number;
+  typicalSpreadPips: number;
+  commissionPerLotUsd: number;
+  swapLongPoints: number;
+  swapShortPoints: number;
+  tripleSwapDay: 'WEDNESDAY';
+}
+
+export const EXNESS_MT5_INSTRUMENT_SPECS: readonly ExnessMt5InstrumentSpec[] = [
+  {
+    atlasSymbol: 'EUR/USD',
+    mt5Symbol: 'EURUSDm',
+    contractSize: 100_000,
+    lotStep: 0.01,
+    minLot: 0.01,
+    maxLot: 200,
+    tickSize: 0.00001,
+    stopsLevelPoints: 10,
+    freezeLevelPoints: 5,
+    typicalSpreadPips: 0.2,
+    commissionPerLotUsd: 7.0,
+    swapLongPoints: -5.4,
+    swapShortPoints: 1.8,
+    tripleSwapDay: 'WEDNESDAY',
+  },
+  {
+    atlasSymbol: 'GBP/USD',
+    mt5Symbol: 'GBPUSDm',
+    contractSize: 100_000,
+    lotStep: 0.01,
+    minLot: 0.01,
+    maxLot: 200,
+    tickSize: 0.00001,
+    stopsLevelPoints: 12,
+    freezeLevelPoints: 5,
+    typicalSpreadPips: 0.4,
+    commissionPerLotUsd: 7.0,
+    swapLongPoints: -3.2,
+    swapShortPoints: -0.9,
+    tripleSwapDay: 'WEDNESDAY',
+  },
+  {
+    atlasSymbol: 'USD/JPY',
+    mt5Symbol: 'USDJPYm',
+    contractSize: 100_000,
+    lotStep: 0.01,
+    minLot: 0.01,
+    maxLot: 200,
+    tickSize: 0.001,
+    stopsLevelPoints: 12,
+    freezeLevelPoints: 5,
+    typicalSpreadPips: 0.3,
+    commissionPerLotUsd: 7.0,
+    swapLongPoints: 6.2,
+    swapShortPoints: -14.1,
+    tripleSwapDay: 'WEDNESDAY',
+  },
+  {
+    atlasSymbol: 'XAU/USD',
+    mt5Symbol: 'XAUUSDm',
+    contractSize: 100,
+    lotStep: 0.01,
+    minLot: 0.01,
+    maxLot: 100,
+    tickSize: 0.01,
+    stopsLevelPoints: 25,
+    freezeLevelPoints: 10,
+    typicalSpreadPips: 1.6,
+    commissionPerLotUsd: 7.0,
+    swapLongPoints: -18.5,
+    swapShortPoints: 8.4,
+    tripleSwapDay: 'WEDNESDAY',
+  },
+  {
+    atlasSymbol: 'BTC/USD',
+    mt5Symbol: 'BTCUSDm',
+    contractSize: 1,
+    lotStep: 0.01,
+    minLot: 0.01,
+    maxLot: 50,
+    tickSize: 0.01,
+    stopsLevelPoints: 50,
+    freezeLevelPoints: 20,
+    typicalSpreadPips: 18.0,
+    commissionPerLotUsd: 0,
+    swapLongPoints: -25.0,
+    swapShortPoints: -25.0,
+    tripleSwapDay: 'WEDNESDAY',
+  },
+];
+
+export type ExnessMt5RetcodeCategory =
+  | 'FILLED'
+  | 'PLACED'
+  | 'PARTIAL_FILL'
+  | 'REQUOTE_NO_BLIND_RETRY'
+  | 'EXCHANGE_REJECTED'
+  | 'UNKNOWN_RETCODE';
+
+export interface ExnessMt5RetcodeClassification {
+  accepted: boolean;
+  status: 'NEW' | 'PARTIALLY_FILLED' | 'FILLED' | 'REJECTED';
+  retryable: false;
+  category: ExnessMt5RetcodeCategory;
+  reason: string;
+}
+
+export function classifyExnessMt5Retcode(
+  numericCode?: number,
+  stringCode?: string
+): ExnessMt5RetcodeClassification {
+  const codeStr = (stringCode ?? '').toUpperCase();
+  if (numericCode === 10010 || codeStr === 'TRADE_RETCODE_DONE_PARTIAL') {
+    return {
+      accepted: true,
+      status: 'PARTIALLY_FILLED',
+      retryable: false,
+      category: 'PARTIAL_FILL',
+      reason: 'MT5 TRADE_RETCODE_DONE_PARTIAL (10010): order partially executed.',
+    };
+  }
+  if (numericCode === 0 || numericCode === 10009 || codeStr === 'TRADE_RETCODE_DONE') {
+    return {
+      accepted: true,
+      status: 'FILLED',
+      retryable: false,
+      category: 'FILLED',
+      reason: 'MT5 TRADE_RETCODE_DONE (10009): request completed.',
+    };
+  }
+  if (numericCode === 10008 || codeStr === 'TRADE_RETCODE_PLACED') {
+    return {
+      accepted: true,
+      status: 'NEW',
+      retryable: false,
+      category: 'PLACED',
+      reason: 'MT5 TRADE_RETCODE_PLACED (10008): pending order placed.',
+    };
+  }
+  if (
+    numericCode === 10004 ||
+    numericCode === 10020 ||
+    numericCode === 10021 ||
+    codeStr === 'TRADE_RETCODE_REQUOTE' ||
+    codeStr === 'TRADE_RETCODE_PRICE_CHANGED' ||
+    codeStr === 'TRADE_RETCODE_PRICE_OFF'
+  ) {
+    return {
+      accepted: false,
+      status: 'REJECTED',
+      retryable: false,
+      category: 'REQUOTE_NO_BLIND_RETRY',
+      reason: `MT5 Requote/Price Change (${numericCode ?? codeStr}): rejected safely with zero blind retry.`,
+    };
+  }
+  if (
+    numericCode === 10006 ||
+    numericCode === 10014 ||
+    numericCode === 10016 ||
+    numericCode === 10017 ||
+    numericCode === 10019 ||
+    codeStr === 'TRADE_RETCODE_REJECT' ||
+    codeStr === 'TRADE_RETCODE_INVALID_VOLUME' ||
+    codeStr === 'TRADE_RETCODE_INVALID_STOPS' ||
+    codeStr === 'TRADE_RETCODE_TRADE_DISABLED' ||
+    codeStr === 'TRADE_RETCODE_NO_MONEY'
+  ) {
+    return {
+      accepted: false,
+      status: 'REJECTED',
+      retryable: false,
+      category: 'EXCHANGE_REJECTED',
+      reason: `MT5 Exchange Rejection (${numericCode ?? codeStr}): deterministic veto.`,
+    };
+  }
+  if (numericCode === undefined && !codeStr) {
+    return {
+      accepted: true,
+      status: 'NEW',
+      retryable: false,
+      category: 'PLACED',
+      reason: 'MT5 HTTP 200 acceptance without numericCode.',
+    };
+  }
+  return {
+    accepted: false,
+    status: 'REJECTED',
+    retryable: false,
+    category: 'UNKNOWN_RETCODE',
+    reason: `Unrecognized MT5 retcode (${numericCode ?? codeStr}): treated as safe reject.`,
+  };
+}
+
+export interface ExnessMt5ReadinessReport {
+  connectorId: 'EXNESS';
+  mappedExecutionProviderId: 'METAAPI_MT5';
+  evaluatedAtIso: string;
+  liveExecutionLocked: boolean;
+  readOnlyTelemetryActive: boolean;
+  serverCompatibility: {
+    serverName: string;
+    accountMode: 'DEMO_TRIAL' | 'LIVE_BLOCKED' | 'UNCONFIGURED';
+    nettingHedgingMode: 'HEDGING' | 'NETTING';
+    tradeAllowed: boolean;
+    leverage: number;
+    compatible: boolean;
+    reason: string;
+  };
+  sessionWindow: {
+    fxMetalsOpen: boolean;
+    cryptoOpen: boolean;
+    tripleSwapActive: boolean;
+    statusLabel: 'OPEN_STANDARD' | 'WEEKEND_FX_CLOSED' | 'TRIPLE_SWAP_ROLLOVER';
+  };
+  marginAndStopOut: {
+    equityUsd: number;
+    marginUsedUsd: number;
+    freeMarginUsd: number;
+    marginLevelPct: number;
+    marginCallLevelPct: number;
+    stopOutLevelPct: number;
+    health: 'HEALTHY' | 'MARGIN_CALL_RISK' | 'STOP_OUT_CRITICAL';
+  };
+  retcodeHandlingReady: true;
+  instrumentSpecsCount: number;
+  instrumentSpecs: readonly ExnessMt5InstrumentSpec[];
+}
+
+export function evaluateExnessMt5Readiness(params: {
+  serverName?: string | null;
+  configured: boolean;
+  tradeAllowed?: boolean;
+  nettingHedgingMode?: 'HEDGING' | 'NETTING';
+  leverage?: number;
+  equityUsd: number;
+  marginUsedUsd: number;
+  freeMarginUsd: number;
+  liveTradingEnabled: boolean;
+  nowMs?: number;
+}): ExnessMt5ReadinessReport {
+  const nowMs = params.nowMs ?? Date.now();
+  const d = new Date(nowMs);
+  const utcDay = d.getUTCDay();
+  const utcHour = d.getUTCHours();
+
+  const serverName = (params.serverName ?? '').trim() || 'Exness-MT5Trial';
+  const isTrialServer = /trial|demo/i.test(serverName);
+  const isRealServer = /real|live/i.test(serverName) && !isTrialServer;
+
+  const accountMode: ExnessMt5ReadinessReport['serverCompatibility']['accountMode'] = !params.configured
+    ? 'UNCONFIGURED'
+    : isRealServer && !params.liveTradingEnabled
+    ? 'LIVE_BLOCKED'
+    : 'DEMO_TRIAL';
+
+  const tradeAllowed = Boolean(params.tradeAllowed);
+  const compatible =
+    accountMode !== 'LIVE_BLOCKED' &&
+    (!params.configured || isTrialServer || params.liveTradingEnabled);
+
+  const fxClosed =
+    (utcDay === 5 && utcHour >= 22) ||
+    utcDay === 6 ||
+    (utcDay === 0 && utcHour < 22);
+  const tripleSwapActive = utcDay === 3 && utcHour >= 21;
+
+  const equityUsd = Math.max(0, Number(params.equityUsd) || 0);
+  const marginUsedUsd = Math.max(0, Number(params.marginUsedUsd) || 0);
+  const freeMarginUsd = Math.max(0, Number(params.freeMarginUsd) || 0);
+  const marginLevelPct =
+    marginUsedUsd > 1e-6 ? Number(((equityUsd / marginUsedUsd) * 100).toFixed(2)) : 9999;
+  const marginCallLevelPct = 60;
+  const stopOutLevelPct = 20;
+  const marginHealth: ExnessMt5ReadinessReport['marginAndStopOut']['health'] =
+    marginLevelPct <= stopOutLevelPct
+      ? 'STOP_OUT_CRITICAL'
+      : marginLevelPct <= marginCallLevelPct
+      ? 'MARGIN_CALL_RISK'
+      : 'HEALTHY';
+
+  return {
+    connectorId: 'EXNESS',
+    mappedExecutionProviderId: 'METAAPI_MT5',
+    evaluatedAtIso: d.toISOString(),
+    liveExecutionLocked: !params.liveTradingEnabled,
+    readOnlyTelemetryActive: !params.liveTradingEnabled || !tradeAllowed,
+    serverCompatibility: {
+      serverName,
+      accountMode,
+      nettingHedgingMode: params.nettingHedgingMode ?? 'HEDGING',
+      tradeAllowed,
+      leverage: Math.max(1, Math.min(200, Math.round(params.leverage ?? 5))),
+      compatible,
+      reason:
+        accountMode === 'UNCONFIGURED'
+          ? 'Awaiting Exness MT5 Demo/Trial credentials in Vault or server environment; read-only telemetry armed.'
+          : accountMode === 'LIVE_BLOCKED'
+          ? 'Real Exness server blocked while ATLAS_LIVE_TRADING_ENABLED !== "true".'
+          : `Compatible Exness MT5 Trial/Demo topology (${serverName}) with read-only monitoring active.`,
+    },
+    sessionWindow: {
+      fxMetalsOpen: !fxClosed,
+      cryptoOpen: true,
+      tripleSwapActive,
+      statusLabel: fxClosed
+        ? 'WEEKEND_FX_CLOSED'
+        : tripleSwapActive
+        ? 'TRIPLE_SWAP_ROLLOVER'
+        : 'OPEN_STANDARD',
+    },
+    marginAndStopOut: {
+      equityUsd: Number(equityUsd.toFixed(2)),
+      marginUsedUsd: Number(marginUsedUsd.toFixed(2)),
+      freeMarginUsd: Number(freeMarginUsd.toFixed(2)),
+      marginLevelPct,
+      marginCallLevelPct,
+      stopOutLevelPct,
+      health: marginHealth,
+    },
+    retcodeHandlingReady: true,
+    instrumentSpecsCount: EXNESS_MT5_INSTRUMENT_SPECS.length,
+    instrumentSpecs: EXNESS_MT5_INSTRUMENT_SPECS,
+  };
+}
+

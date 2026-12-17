@@ -45,6 +45,10 @@ import type { AtlasRuntime } from '../state/atlasRuntime.ts';
 import { appendLedgerArchiveRecord } from './ledgerArchiveService.ts';
 import { getAssetOrderBook, getOrBuildCandles, getVenueForAsset } from './marketEngineService.ts';
 import { computeLiveArateSnapshot } from './quantIntelService.ts';
+import { evaluateLiveTradingLock } from '../../config/liveTradingLock.ts';
+import { atlasMetrics } from '../../observability/metrics.ts';
+import { evaluateAutonomousTradeAction } from '../../domain/autonomy/autopilotPolicy.ts';
+import { buildPhase3ReadinessOverview } from './productionService.ts';
 import {
   defaultOrchestrator,
   type AtlasDivisionId,
@@ -66,6 +70,10 @@ export interface AutopilotCycleResult {
   stagedProposalId?: string | null;
   orderSymbol: string | null;
   orderStatus: string | null;
+  tradeAction?: string | null;
+  plannedSide?: 'BUY' | 'SELL' | null;
+  plannedQty?: number;
+  liveOrderSubmissionAllowed?: boolean;
   skippedReason: string | null;
   summary: string;
   pipelineRun?: PipelineExecutionRun | null;
@@ -112,15 +120,29 @@ export function runAutopilotCycle(
       orderSubmittedId: null,
       orderSymbol: null,
       orderStatus: null,
+      liveOrderSubmissionAllowed: false,
       skippedReason: summary,
       summary,
     };
   }
 
+  const cycleStartedMs = performance.now();
+  try {
+  atlasMetrics.inc('autopilotCyclesTotal');
   runtime.autopilotState.cycleCount += 1;
   runtime.autopilotState.lastCycleAtUtc = dualNow.utcIso;
   runtime.autopilotState.lastCycleAtEat = dualNow.eatIso;
   runtime.cloudAutonomyState.lastHeartbeatUtc = dualNow.utcIso;
+
+  const masFull = runtime.getMasGovernanceState();
+  const phase3Overview = buildPhase3ReadinessOverview(runtime);
+  const liveLockStatus = evaluateLiveTradingLock({
+    autonomyLevel: masFull.autonomyLevel,
+    masLiveTradingEnabled: masFull.liveTradingEnabled,
+    killSwitchActive: runtime.systemState.killSwitchActive,
+    killSwitchFsmState: runtime.getKillSwitchFsm().state,
+    allReleaseGatesPassed: phase3Overview.allSixGatesPassed,
+  });
 
   let autoReconciledCount = 0;
   let maintenanceRan = false;
@@ -221,6 +243,7 @@ export function runAutopilotCycle(
       orderSubmittedId: null,
       orderSymbol: null,
       orderStatus: null,
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
       skippedReason: summary,
       summary,
     };
@@ -238,6 +261,7 @@ export function runAutopilotCycle(
       orderSubmittedId: null,
       orderSymbol: null,
       orderStatus: null,
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
       skippedReason: summary,
       summary,
     };
@@ -313,6 +337,39 @@ export function runAutopilotCycle(
       orderSubmittedId: null,
       orderSymbol: asset.symbol,
       orderStatus: null,
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
+      skippedReason: reason,
+      summary: reason,
+      pipelineRun,
+    };
+  }
+
+  const latestCandleClose = candles[candles.length - 1]?.close ?? 0;
+  if (
+    candles.length < 10 ||
+    !(latestCandleClose > 0 && asset.price > 0) ||
+    Math.abs(asset.price - latestCandleClose) / asset.price > 0.05
+  ) {
+    const reason = `Candle seam guard: ${asset.symbol} spot ($${asset.price}) diverged >5% from latest bar close ($${latestCandleClose}); abstained until synchronized`;
+    pipelineRun = advanceStageOrThrow(pipelineRun, 'VALIDATE', {
+      divisionId: '01_MARKET_INTELLIGENCE',
+      outcome: 'ABSTAINED',
+      detail: reason,
+      atUtcIso: dualNow.utcIso,
+    });
+    runtime.recordOrchestratorRun(pipelineRun);
+    runtime.autopilotState.autoOrdersSkippedOrVetoed += 1;
+    runtime.autopilotState.lastActionSummary = reason;
+    runtime.persistServerState();
+    return {
+      executed: true,
+      cycleCount: runtime.autopilotState.cycleCount,
+      autoReconciledCount,
+      maintenanceRan,
+      orderSubmittedId: null,
+      orderSymbol: asset.symbol,
+      orderStatus: null,
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
       skippedReason: reason,
       summary: reason,
       pipelineRun,
@@ -351,6 +408,7 @@ export function runAutopilotCycle(
       orderSubmittedId: null,
       orderSymbol: asset.symbol,
       orderStatus: null,
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
       skippedReason: reason,
       summary: reason,
       pipelineRun,
@@ -358,8 +416,11 @@ export function runAutopilotCycle(
   }
 
   const latestReport =
-    runtime.validationReports.find((r) => (r as { symbol?: string }).symbol === asset.symbol) ??
-    runtime.validationReports[0];
+    runtime.validationReports.find(
+      (r) =>
+        r.instrumentSymbol === asset.symbol ||
+        (r as { symbol?: string }).symbol === asset.symbol
+    ) ?? runtime.validationReports[0];
   const closedFills = prePortfolio.fills.filter((f) => Math.abs(f.realizedPnlDeltaUsd) > 1e-6);
   const calibrationSampleSize = latestReport?.sampleSize ?? closedFills.length;
   const measuredEce =
@@ -402,6 +463,7 @@ export function runAutopilotCycle(
       orderSubmittedId: null,
       orderSymbol: asset.symbol,
       orderStatus: null,
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
       skippedReason: reason,
       summary: reason,
       pipelineRun,
@@ -455,6 +517,7 @@ export function runAutopilotCycle(
         orderSubmittedId: null,
         orderSymbol: asset.symbol,
         orderStatus: null,
+        liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
         skippedReason: reason,
         summary: reason,
         pipelineRun,
@@ -512,6 +575,7 @@ export function runAutopilotCycle(
       orderSubmittedId: null,
       orderSymbol: asset.symbol,
       orderStatus: null,
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
       skippedReason: reason,
       summary: reason,
       pipelineRun,
@@ -659,6 +723,7 @@ export function runAutopilotCycle(
       orderSubmittedId: null,
       orderSymbol: asset.symbol,
       orderStatus: null,
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
       skippedReason: reason,
       summary: reason,
       pipelineRun,
@@ -751,6 +816,7 @@ export function runAutopilotCycle(
       stagedProposalId: null,
       orderSymbol: asset.symbol,
       orderStatus: null,
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
       skippedReason: shadowNote,
       summary: shadowNote,
       pipelineRun,
@@ -889,6 +955,7 @@ export function runAutopilotCycle(
           stagedProposalId: staged.proposalId,
           orderSymbol: asset.symbol,
           orderStatus: autoDecision.executionStatus,
+          liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
           skippedReason: null,
           summary: autoDecision.summary,
           pipelineRun,
@@ -915,11 +982,54 @@ export function runAutopilotCycle(
       stagedProposalId: staged.proposalId,
       orderSymbol: asset.symbol,
       orderStatus: 'PENDING_OPERATOR_SIGNOFF',
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
       skippedReason: stageSummary,
       summary: stageSummary,
       pipelineRun,
     };
   }
+
+  const tradePlan = evaluateAutonomousTradeAction({
+    existingPositionQty: existingLot?.quantity ?? 0,
+    candidateSide: chosenCand.side,
+    arbitrationConfidencePct: arbitration.confidencePct,
+    targetEntryQty: quantity,
+    maxPositionNotionalUsd: Math.max(
+      targetNotionalUsd * 2,
+      Math.min(40_000, prePortfolio.snapshot.equityUsd * 0.15)
+    ),
+    currentPrice: asset.price,
+    minFlipConfidencePct: 55,
+  });
+
+  if (tradePlan.action === 'HOLD_EXISTING' || !tradePlan.orderSide || tradePlan.orderQuantity <= 0) {
+    pipelineRun = advanceStageOrThrow(pipelineRun, 'AUTHORIZE', {
+      divisionId: '07_RISK_GUARDIAN',
+      outcome: 'ABSTAINED',
+      detail: tradePlan.reason,
+      atUtcIso: dualNow.utcIso,
+    });
+    runtime.recordOrchestratorRun(pipelineRun);
+    runtime.autopilotState.lastActionSummary = tradePlan.reason;
+    atlasMetrics.observeDuration('lastAutopilotCycleMs', performance.now() - cycleStartedMs);
+    runtime.persistServerState();
+    return {
+      executed: true,
+      cycleCount: runtime.autopilotState.cycleCount,
+      autoReconciledCount,
+      maintenanceRan,
+      orderSubmittedId: null,
+      orderSymbol: asset.symbol,
+      orderStatus: null,
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
+      skippedReason: tradePlan.reason,
+      summary: tradePlan.reason,
+      pipelineRun,
+    };
+  }
+
+  const plannedSide = tradePlan.orderSide;
+  const plannedQty = tradePlan.orderQuantity;
 
   // Stage 7: AUTHORIZE (07_RISK_GUARDIAN — Mandatory Exclusive Gate, Never Bypassed)
   const authDecision = runtime.authorizeRiskPipeline({
@@ -931,13 +1041,13 @@ export function runAutopilotCycle(
     dossierId: cieeDossier.dossierId,
     correlationId,
     symbol: asset.symbol,
-    side: chosenCand.side,
-    orderType: chosenCand.entryType,
-    quantity,
+    side: plannedSide,
+    orderType: tradePlan.isPositionExit ? 'MARKET' : chosenCand.entryType,
+    quantity: plannedQty,
     price: asset.price,
-    stopPrice: Number(chosenCand.stopPrice),
+    stopPrice: tradePlan.isPositionExit ? undefined : Number(chosenCand.stopPrice),
     timeframe: '15M',
-    executionMode: 'PAPER',
+    executionMode: liveLockStatus.liveOrderSubmissionAllowed ? 'LIVE' : 'PAPER',
     marketState: arateSnap,
     portfolioSnapshot: prePortfolio.snapshot,
     limits: runtime.paperTradingState.limits,
@@ -985,6 +1095,7 @@ export function runAutopilotCycle(
       orderSubmittedId: null,
       orderSymbol: asset.symbol,
       orderStatus: null,
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
       skippedReason: authDecision.reason,
       summary: runtime.autopilotState.lastActionSummary,
       pipelineRun,
@@ -995,8 +1106,8 @@ export function runAutopilotCycle(
   const verifyRes = runtime.verifyAndConsumeRiskToken({
     token: authorizationToken,
     symbol: asset.symbol,
-    side: chosenCand.side,
-    quantity,
+    side: plannedSide,
+    quantity: plannedQty,
     nowMs,
   });
 
@@ -1019,6 +1130,7 @@ export function runAutopilotCycle(
       orderSubmittedId: null,
       orderSymbol: asset.symbol,
       orderStatus: null,
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
       skippedReason: verifyRes.reason,
       summary: runtime.autopilotState.lastActionSummary,
       pipelineRun,
@@ -1041,8 +1153,9 @@ export function runAutopilotCycle(
     authorizationToken.authorizationId,
     {
       symbol: asset.symbol,
-      side: chosenCand.side,
-      quantity,
+      side: plannedSide,
+      quantity: plannedQty,
+      action: tradePlan.action,
       decisionId: authorizationToken.decisionId,
       signatureAlg: authorizationToken.signatureAlg,
       actor: 'ATLAS_AUTOPILOT',
@@ -1068,7 +1181,7 @@ export function runAutopilotCycle(
     correlationId,
     instrumentId: asset.symbol.replace('/', '-'),
     canonicalSymbol: asset.symbol,
-    direction: chosenCand.side,
+    direction: plannedSide,
     selectedStrategyId: chosenCand.strategyId,
     selectedStrategyVersion: chosenCand.strategyVersion,
     detectedRegime: arateSnap.regime.current,
@@ -1081,11 +1194,11 @@ export function runAutopilotCycle(
     abstentionOrWaitReasons: [],
     invalidationConditions: chosenCand.invalidationConditions,
     economics: {
-      entryType: chosenCand.entryType,
+      entryType: tradePlan.isPositionExit ? 'MARKET' : chosenCand.entryType,
       entryPrice: asset.price,
       takeProfitPrices: chosenCand.targetPrices.map((p) => Number(p)).filter((n) => Number.isFinite(n)),
-      intendedQuantity: quantity,
-      intendedNotionalUsd: Number((quantity * asset.price).toFixed(2)),
+      intendedQuantity: plannedQty,
+      intendedNotionalUsd: Number((plannedQty * asset.price).toFixed(2)),
       expectedGrossEdgeBps: Number.parseFloat(chosenCand.expectedGrossEdge) || 24,
       estimatedFeeBps: 3.5,
       estimatedSlippageBps: asset.spreadBps,
@@ -1099,19 +1212,20 @@ export function runAutopilotCycle(
   };
   runtime.recordTradeDecision(decision);
 
+  const plannedOrderType = tradePlan.isPositionExit ? 'MARKET' : chosenCand.entryType;
   const orderId = `ORD-AUTO-${nowMs.toString().slice(-6)}-${Math.floor(Math.random() * 89 + 10)}`;
   runtime.initOrderFsm({
     orderId,
     symbol: asset.symbol,
-    orderedQty: quantity,
+    orderedQty: plannedQty,
     nowIso: dualNow.utcIso,
   });
   runtime.advanceOrderFsm(orderId, 'PENDING_SUBMISSION', {
-    reason: 'Autopilot verified single-use Risk Grant ECDSA signature',
+    reason: `Autopilot verified single-use Risk Grant ECDSA signature (${tradePlan.action})`,
     nowIso: dualNow.utcIso,
   });
   runtime.advanceOrderFsm(orderId, 'SUBMITTED', {
-    reason: `Autopilot submitted to ${targetAdapter.adapterId} (PAPER/SHADOW)`,
+    reason: `Autopilot submitted ${tradePlan.action} to ${targetAdapter.adapterId} (${liveLockStatus.liveOrderSubmissionAllowed ? 'LIVE_GATED' : 'PAPER/SHADOW'})`,
     nowIso: dualNow.utcIso,
   });
 
@@ -1122,9 +1236,10 @@ export function runAutopilotCycle(
     orderId,
     {
       symbol: asset.symbol,
-      side: chosenCand.side,
-      type: chosenCand.entryType,
-      quantity,
+      side: plannedSide,
+      type: plannedOrderType,
+      quantity: plannedQty,
+      action: tradePlan.action,
       authorizationId: authorizationToken.authorizationId,
       decisionId,
       executionMode: 'AUTO',
@@ -1141,16 +1256,16 @@ export function runAutopilotCycle(
   const match = matchPaperOrder(
     {
       symbol: asset.symbol,
-      side: chosenCand.side,
-      type: chosenCand.entryType,
-      quantity,
+      side: plannedSide,
+      type: plannedOrderType,
+      quantity: plannedQty,
       price: asset.price,
       executionMode: 'AUTO',
     },
     asset,
     {
       orderBook: assetBook,
-      enableAlgoSlicing: true,
+      enableAlgoSlicing: !tradePlan.isPositionExit,
       enforceLiquidityLimit: true,
     }
   );
@@ -1159,8 +1274,8 @@ export function runAutopilotCycle(
     runtime.recordPaperFill({
       orderId,
       asset,
-      side: chosenCand.side,
-      type: chosenCand.entryType,
+      side: plannedSide,
+      type: plannedOrderType,
       quantity: match.filledQuantity,
       executedPrice: match.executedPrice,
       feeBps: match.feeBps,
@@ -1173,9 +1288,9 @@ export function runAutopilotCycle(
       correlationId,
       strategyId: chosenCand.strategyId,
       regime: arateSnap.regime.current,
-      stopPrice: candStopPrice,
-      takeProfitPrice: candTargetPrice,
-      exitReason: 'AUTOPILOT',
+      stopPrice: tradePlan.isPositionExit ? undefined : candStopPrice,
+      takeProfitPrice: tradePlan.isPositionExit ? undefined : candTargetPrice,
+      exitReason: tradePlan.isPositionExit ? 'SIGNAL_FLIP' : 'AUTOPILOT',
     });
     appendLedgerArchiveRecord(
       {
@@ -1187,7 +1302,8 @@ export function runAutopilotCycle(
           orderId,
           strategyId: chosenCand.strategyId,
           regime: arateSnap.regime.current,
-          side: chosenCand.side,
+          side: plannedSide,
+          action: tradePlan.action,
           entryPrice: match.executedPrice,
           stopPrice: candStopPrice,
           takeProfitPrice: candTargetPrice,
@@ -1214,10 +1330,10 @@ export function runAutopilotCycle(
       instrumentId: asset.symbol.replace('/', '-'),
       canonicalSymbol: asset.symbol,
       venue: targetAdapter.adapterId,
-      executionMode: 'SIMULATED_PAPER',
+      executionMode: liveLockStatus.liveOrderSubmissionAllowed ? 'GUARDED_LIVE_GATED' : 'SIMULATED_PAPER',
       tradingMode: 'AUTO',
-      side: chosenCand.side,
-      orderedQty: quantity,
+      side: plannedSide,
+      orderedQty: plannedQty,
       filledQty: match.filledQuantity,
       cumulativeQty: match.filledQuantity,
       leavesQty: match.remainingQuantity,
@@ -1252,9 +1368,9 @@ export function runAutopilotCycle(
     const workingOrder: Order = {
       id: orderId,
       symbol: asset.symbol,
-      side: chosenCand.side,
-      type: chosenCand.entryType,
-      quantity,
+      side: plannedSide,
+      type: plannedOrderType,
+      quantity: plannedQty,
       filledQuantity: match.filledQuantity,
       remainingQuantity: match.remainingQuantity,
       displayQuantity: match.displayQuantity,
@@ -1264,7 +1380,7 @@ export function runAutopilotCycle(
       l2LevelsConsumed: match.l2LevelsConsumed,
       price: asset.price,
       executedPrice: match.executedPrice,
-      notional: Number((quantity * asset.price).toFixed(2)),
+      notional: Number((plannedQty * asset.price).toFixed(2)),
       status: match.status,
       executionMode: 'AUTO',
       venue: targetAdapter.adapterId,
@@ -1284,8 +1400,8 @@ export function runAutopilotCycle(
   const dispatchResult = dispatchToBrokerAdapter(targetAdapter, {
     orderId,
     symbol: asset.symbol,
-    side: chosenCand.side,
-    notionalUsd: Number((quantity * asset.price).toFixed(2)),
+    side: plannedSide,
+    notionalUsd: Number((plannedQty * asset.price).toFixed(2)),
   });
   if (adapterIdx >= 0) {
     runtime.brokerIntegrationState.adapters[adapterIdx] = dispatchResult.updatedAdapter;
@@ -1302,7 +1418,7 @@ export function runAutopilotCycle(
   pipelineRun = advanceStageOrThrow(pipelineRun, 'EXECUTE', {
     divisionId: '08_EXECUTION_INTELLIGENCE',
     outcome: 'PASSED',
-    detail: `Order ${orderId} (${chosenCand.side} ${quantity} ${asset.symbol}) routed via ${targetAdapter.adapterId} (${match.status})`,
+    detail: `Order ${orderId} [${tradePlan.action}] (${plannedSide} ${plannedQty} ${asset.symbol}) routed via ${targetAdapter.adapterId} (${match.status})`,
     atUtcIso: dualNow.utcIso,
   });
 
@@ -1310,13 +1426,19 @@ export function runAutopilotCycle(
   pipelineRun = advanceStageOrThrow(pipelineRun, 'RECONCILE', {
     divisionId: '08_EXECUTION_INTELLIGENCE',
     outcome: 'PASSED',
-    detail: `Drop-copy & OMS event recorded (${match.filledQuantity}/${quantity} filled)`,
+    detail: `Drop-copy & OMS event recorded (${match.filledQuantity}/${plannedQty} filled)`,
     atUtcIso: dualNow.utcIso,
   });
 
+  atlasMetrics.inc(plannedSide === 'BUY' ? 'autopilotBuysTotal' : 'autopilotSellsTotal');
+  if (tradePlan.isPositionExit) {
+    atlasMetrics.inc('autopilotSignalExitsTotal');
+  }
+  atlasMetrics.observeDuration('lastAutopilotCycleMs', performance.now() - cycleStartedMs);
+
   runtime.autopilotState.autoOrdersSubmitted += 1;
   runtime.cloudAutonomyState.consecutiveHealthyCycles += 1;
-  runtime.autopilotState.lastActionSummary = `Auto-executed ${chosenCand.side} ${quantity} ${asset.symbol} (${chosenCand.strategyId} · ${match.status})`;
+  runtime.autopilotState.lastActionSummary = `Auto-executed [${tradePlan.action}] ${plannedSide} ${plannedQty} ${asset.symbol} (${chosenCand.strategyId} · ${match.status})`;
 
   const postPortfolio = runtime.getPaperPortfolioPayload();
 
@@ -1336,7 +1458,7 @@ export function runAutopilotCycle(
     instrument: asset.symbol,
     observationTime: dualNow.utcIso,
     observationTimeEat: dualNow.eatIso,
-    conclusion: `Recorded paper execution outcome for ${asset.symbol} (${chosenCand.strategyId}); no live strategy mutation performed.`,
+    conclusion: `Recorded paper execution outcome [${tradePlan.action}] for ${asset.symbol} (${chosenCand.strategyId}); no live strategy mutation performed.`,
     confidence: 0.72,
     confidenceCalibration: 'UNVERIFIED_HEURISTIC',
     supportingEvidence: [
@@ -1377,7 +1499,7 @@ export function runAutopilotCycle(
   runtime.appendServerAudit({
     actor: 'ATLAS_AUTOPILOT',
     action: `AUTOPILOT_ORDER_${match.status}`,
-    details: `${orderId}: ${chosenCand.side} ${match.filledQuantity}/${quantity} ${asset.symbol} @ ${match.executedPrice ?? asset.price} via ${targetAdapter.adapterId} (strategy=${chosenCand.strategyId})`,
+    details: `${orderId} [${tradePlan.action}]: ${plannedSide} ${match.filledQuantity}/${plannedQty} ${asset.symbol} @ ${match.executedPrice ?? asset.price} via ${targetAdapter.adapterId} (strategy=${chosenCand.strategyId})`,
     plane: 'P4_EXECUTION',
   });
   runtime.broadcastMarketMessage(
@@ -1397,8 +1519,15 @@ export function runAutopilotCycle(
     orderSubmittedId: orderId,
     orderSymbol: asset.symbol,
     orderStatus: match.status,
+    tradeAction: tradePlan.action,
+    plannedSide,
+    plannedQty,
+    liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
     skippedReason: null,
     summary: runtime.autopilotState.lastActionSummary,
     pipelineRun,
   };
+  } finally {
+    atlasMetrics.observeDuration('lastAutopilotCycleMs', performance.now() - cycleStartedMs);
+  }
 }

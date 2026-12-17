@@ -101,11 +101,11 @@ export const SmsMonitoringDashboard: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg flex items-center justify-between flex-wrap gap-4">
+      <div className="p-5 atlas-glass-panel-glow rounded-xl flex items-center justify-between flex-wrap gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <Activity className="w-5 h-5 text-cyan-400 shrink-0" />
-            <h2 className="text-base font-bold text-slate-100">
+            <Activity className="w-5 h-5 text-cyan-300 shrink-0" />
+            <h2 className="text-base font-bold text-slate-100 tracking-tight">
               Strategy Monitoring System (SMS)
             </h2>
           </div>
@@ -127,7 +127,7 @@ export const SmsMonitoringDashboard: React.FC = () => {
             type="button"
             disabled={loading || !isAuthenticated}
             onClick={() => void loadOverview(true)}
-            className="px-3 py-1.5 text-xs font-mono rounded bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono rounded-lg text-slate-200 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             Refresh
           </button>
@@ -135,7 +135,7 @@ export const SmsMonitoringDashboard: React.FC = () => {
             type="button"
             disabled={evaluating || !isAuthenticated}
             onClick={() => void handleRunEvaluation(selected?.symbol ?? 'XAUUSD')}
-            className="px-3.5 py-1.5 text-xs font-mono font-semibold rounded bg-cyan-500 hover:bg-cyan-400 text-slate-950 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="atlas-btn-primary px-3.5 py-1.5 text-xs font-mono font-semibold rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${evaluating ? 'animate-spin' : ''}`} />
             <span>{evaluating ? 'Evaluating...' : 'Evaluate Strategy Now'}</span>
@@ -144,13 +144,13 @@ export const SmsMonitoringDashboard: React.FC = () => {
       </div>
 
       {error && (
-        <div className="p-3 bg-slate-950 border border-slate-800 rounded text-xs font-mono text-amber-300">
+        <div className="p-3 atlas-recessed-surface border-amber-500/35 rounded-lg text-xs font-mono text-amber-300">
           {error}
         </div>
       )}
 
       {/* Strategy Roster Separating 5 Orthogonal Dimensions */}
-      <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg overflow-x-auto">
+      <div className="p-5 atlas-glass-panel rounded-xl overflow-x-auto">
         <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
           <div className="text-xs font-semibold text-slate-200">
             5-Axis Separation: Lifecycle vs. Health vs. Evidence vs. Risk vs. Authority
@@ -165,65 +165,67 @@ export const SmsMonitoringDashboard: React.FC = () => {
             {loading ? 'Loading observed SMS telemetry...' : 'No strategy monitoring reports loaded yet.'}
           </div>
         ) : (
-          <table className="w-full text-left text-xs font-mono tabular-nums">
-            <thead>
-              <tr className="text-slate-500 border-b border-slate-800">
-                <th className="py-2 px-2">Strategy</th>
-                <th className="py-2 px-2">Symbol</th>
-                <th className="py-2 px-2">Lifecycle</th>
-                <th className="py-2 px-2">Health Status</th>
-                <th className="py-2 px-2">Evidence</th>
-                <th className="py-2 px-2">Risk Elig.</th>
-                <th className="py-2 px-2">Execution Auth</th>
-                <th className="py-2 px-2 text-right">PSI</th>
-                <th className="py-2 px-2 text-right">Score</th>
-                <th className="py-2 px-2 text-right">Drift</th>
-                <th className="py-2 px-2">Recommendation</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/70">
-              {reports.map((rep) => (
-                <tr
-                  key={rep.reportId}
-                  onClick={() => setSelectedId(rep.reportId)}
-                  className={`cursor-pointer hover:bg-slate-800/40 ${
-                    selected?.reportId === rep.reportId ? 'bg-slate-800/50' : ''
-                  }`}
-                >
-                  <td className="py-2 px-2 text-slate-200 font-semibold">{rep.strategyId}</td>
-                  <td className="py-2 px-2 text-cyan-300">{rep.symbol}</td>
-                  <td className="py-2 px-2 text-slate-300">{rep.lifecycleStatus}</td>
-                  <td className={`py-2 px-2 font-semibold ${healthColor(rep.healthStatus)}`}>
-                    {rep.healthStatus}
-                  </td>
-                  <td className={`py-2 px-2 ${evidenceColor(rep.evidenceStatus)}`}>
-                    {rep.evidenceStatus ?? 'UNVERIFIED_EVIDENCE'}
-                  </td>
-                  <td className="py-2 px-2 text-slate-300">{rep.riskEligibility ?? 'RESTRICTED'}</td>
-                  <td className="py-2 px-2 text-slate-300">{rep.executionAuthority ?? 'REVALIDATION_REQUIRED'}</td>
-                  <td className="py-2 px-2 text-right text-slate-300">
-                    {rep.psi !== null && rep.psi !== undefined ? rep.psi.toFixed(3) : rep.psiState ?? 'NOT_COMPUTED'}
-                  </td>
-                  <td className="py-2 px-2 text-right text-slate-200">{rep.overallHealthScore}</td>
-                  <td className="py-2 px-2 text-right text-slate-300">{rep.triggeredDriftCount}/7</td>
-                  <td className="py-2 px-2 text-slate-200 font-semibold">{rep.recommendation}</td>
+          <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+            <table className="w-full text-left text-xs font-mono tabular-nums">
+              <thead>
+                <tr className="bg-[#050d1e] text-slate-400 border-b border-cyan-500/15 uppercase text-[11px]">
+                  <th className="py-2.5 px-2.5">Strategy</th>
+                  <th className="py-2.5 px-2.5">Symbol</th>
+                  <th className="py-2.5 px-2.5">Lifecycle</th>
+                  <th className="py-2.5 px-2.5">Health Status</th>
+                  <th className="py-2.5 px-2.5">Evidence</th>
+                  <th className="py-2.5 px-2.5">Risk Elig.</th>
+                  <th className="py-2.5 px-2.5">Execution Auth</th>
+                  <th className="py-2.5 px-2.5 text-right">PSI</th>
+                  <th className="py-2.5 px-2.5 text-right">Score</th>
+                  <th className="py-2.5 px-2.5 text-right">Drift</th>
+                  <th className="py-2.5 px-2.5">Recommendation</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-cyan-500/10">
+                {reports.map((rep) => (
+                  <tr
+                    key={rep.reportId}
+                    onClick={() => setSelectedId(rep.reportId)}
+                    className={`cursor-pointer transition-colors hover:bg-cyan-500/5 ${
+                      selected?.reportId === rep.reportId ? 'bg-cyan-500/12' : ''
+                    }`}
+                  >
+                    <td className="py-2.5 px-2.5 text-slate-200 font-semibold">{rep.strategyId}</td>
+                    <td className="py-2.5 px-2.5 text-cyan-300">{rep.symbol}</td>
+                    <td className="py-2.5 px-2.5 text-slate-300">{rep.lifecycleStatus}</td>
+                    <td className={`py-2.5 px-2.5 font-semibold ${healthColor(rep.healthStatus)}`}>
+                      {rep.healthStatus}
+                    </td>
+                    <td className={`py-2.5 px-2.5 ${evidenceColor(rep.evidenceStatus)}`}>
+                      {rep.evidenceStatus ?? 'UNVERIFIED_EVIDENCE'}
+                    </td>
+                    <td className="py-2.5 px-2.5 text-slate-300">{rep.riskEligibility ?? 'RESTRICTED'}</td>
+                    <td className="py-2.5 px-2.5 text-slate-300">{rep.executionAuthority ?? 'REVALIDATION_REQUIRED'}</td>
+                    <td className="py-2.5 px-2.5 text-right text-slate-300">
+                      {rep.psi !== null && rep.psi !== undefined ? rep.psi.toFixed(3) : rep.psiState ?? 'NOT_COMPUTED'}
+                    </td>
+                    <td className="py-2.5 px-2.5 text-right text-slate-200">{rep.overallHealthScore}</td>
+                    <td className="py-2.5 px-2.5 text-right text-slate-300">{rep.triggeredDriftCount}/7</td>
+                    <td className="py-2.5 px-2.5 text-slate-200 font-semibold">{rep.recommendation}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
       {selected && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* 9 Monitoring Dimensions */}
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-            <div className="text-xs font-semibold text-slate-200 border-b border-slate-800 pb-2">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
+            <div className="text-xs font-semibold text-slate-200 border-b border-cyan-500/15 pb-2.5">
               9 Monitoring Dimensions · {selected.strategyId} ({selected.symbol})
             </div>
-            <div className="divide-y divide-slate-800/60 text-xs font-mono tabular-nums">
+            <div className="divide-y divide-cyan-500/10 text-xs font-mono tabular-nums">
               {selected.dimensions.map((d) => (
-                <div key={d.dimension} className="py-2 flex items-center justify-between gap-3">
+                <div key={d.dimension} className="py-2.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-slate-200 font-semibold">{d.dimension}</div>
                     <div className="text-[11px] text-slate-400 truncate">{d.detail}</div>
@@ -238,14 +240,14 @@ export const SmsMonitoringDashboard: React.FC = () => {
           </div>
 
           {/* 7 Drift Detectors + 5 Health Axes */}
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
             <div>
-              <div className="text-xs font-semibold text-slate-200 border-b border-slate-800 pb-2">
+              <div className="text-xs font-semibold text-slate-200 border-b border-cyan-500/15 pb-2.5">
                 7 Specialized Drift Detectors
               </div>
-              <div className="divide-y divide-slate-800/60 text-xs font-mono tabular-nums mt-1">
+              <div className="divide-y divide-cyan-500/10 text-xs font-mono tabular-nums mt-1">
                 {selected.driftDetectors.map((det) => (
-                  <div key={det.detector} className="py-2 flex items-center justify-between gap-3">
+                  <div key={det.detector} className="py-2.5 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-slate-200 font-semibold">
                         {det.detector} Drift ({det.layer})
@@ -275,15 +277,15 @@ export const SmsMonitoringDashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-800">
-              <div className="text-xs font-semibold text-slate-200 mb-2">
+            <div className="pt-3 border-t border-cyan-500/15">
+              <div className="text-xs font-semibold text-slate-200 mb-2.5">
                 5 Health Assessment Axes
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono tabular-nums">
                 {selected.healthAssessment5D.map((axis) => (
                   <div
                     key={axis.dimension}
-                    className="p-2 bg-slate-950 border border-slate-800 rounded flex items-center justify-between"
+                    className="p-2.5 atlas-recessed-surface rounded-lg flex items-center justify-between"
                   >
                     <span className="text-slate-300 truncate">{axis.dimension}</span>
                     <span className={axis.passed ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>

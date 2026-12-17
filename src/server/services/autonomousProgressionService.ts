@@ -70,7 +70,7 @@ function broadcastProgressionUpdate(
   );
 }
 
-let progressionLock = false;
+const activeProgressionRuntimes = new WeakSet<AtlasRuntime>();
 
 /**
  * Executes bounded 24/7 non-cash progression across Paper tiers (L0 -> L1 -> L2),
@@ -86,7 +86,7 @@ export async function stepAutonomousProgression(
   const previousLevel = runtime.getMasGovernanceState().autonomyLevel;
   const envLiveTradingEnabled = process.env.ATLAS_LIVE_TRADING_ENABLED === 'true';
 
-  if (progressionLock) {
+  if (activeProgressionRuntimes.has(runtime)) {
     const dyn = buildLiveDynamicRoadmapProgress(runtime);
     return {
       progressed: false,
@@ -145,7 +145,7 @@ export async function stepAutonomousProgression(
     };
   }
 
-  progressionLock = true;
+  activeProgressionRuntimes.add(runtime);
   try {
     await flushOutboxPending(runtime, undefined, { respectBackoff: false });
     await ensureL0VerificationPrerequisites(runtime);
@@ -288,6 +288,6 @@ export async function stepAutonomousProgression(
     broadcastProgressionUpdate(runtime, nowMs, result);
     return result;
   } finally {
-    progressionLock = false;
+    activeProgressionRuntimes.delete(runtime);
   }
 }

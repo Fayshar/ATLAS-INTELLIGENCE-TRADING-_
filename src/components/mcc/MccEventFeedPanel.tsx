@@ -78,8 +78,8 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
   const [activeSubTab, setActiveSubTab] = useState<'FEED' | 'BENCHMARKS' | 'GATES'>('FEED');
 
   return (
-    <section className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+    <section className="atlas-glass-panel rounded-xl p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-500/12 pb-3">
         <div>
           <h2 className="text-sm font-bold text-slate-100 uppercase tracking-wider">
             Region 7 · Event Intelligence Feed, Integrity &amp; Telemetry Benchmarks
@@ -89,16 +89,16 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 text-xs font-mono">
+        <div className="flex items-center gap-0.5 p-1 atlas-segmented-group rounded-lg text-xs font-mono">
           {(['FEED', 'BENCHMARKS', 'GATES'] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setActiveSubTab(tab)}
-              className={`px-3 py-1.5 rounded border transition-colors ${
+              className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 activeSubTab === tab
-                  ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300 font-semibold'
-                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                  ? 'bg-cyan-500/18 border border-cyan-400/35 text-cyan-200 font-semibold'
+                  : 'border border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
               {tab === 'FEED'
@@ -113,7 +113,7 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
 
       {/* Integrity Banner */}
       {integrity && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 rounded bg-slate-950/80 border border-slate-800 text-xs font-mono">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 rounded-lg atlas-recessed-surface text-xs font-mono">
           <div className="flex items-center gap-2">
             {integrity.chainValid ? (
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -136,7 +136,7 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
       {activeSubTab === 'FEED' && (
         <>
           {!isAuthenticated ? (
-            <div className="p-4 rounded bg-slate-950/70 border border-slate-800 flex items-center gap-3 text-xs font-mono text-slate-400">
+            <div className="p-4 rounded-lg atlas-recessed-surface flex items-center gap-3 text-xs font-mono text-slate-400">
               <Lock className="w-4 h-4 text-cyan-400 shrink-0" />
               <span>Sign in to inspect the full authenticated append-only Event Intelligence Feed &amp; correlation traces.</span>
             </div>
@@ -150,10 +150,10 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                   onClick={() =>
                     onFilterChange({ domain: 'ALL', outcome: 'ALL', severity: 'ALL', operatingMode: 'ALL' })
                   }
-                  className={`px-2 py-1 rounded border transition-colors ${
+                  className={`px-2 py-1 rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                     filters.domain === 'ALL' && filters.outcome === 'ALL'
-                      ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300 font-semibold'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                      ? 'bg-cyan-500/18 border-cyan-400/35 text-cyan-200 font-semibold'
+                      : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   All Events
@@ -161,10 +161,10 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onFilterChange({ domain: 'ALL', outcome: 'REJECTED', severity: 'ALL' })}
-                  className={`px-2 py-1 rounded border transition-colors ${
+                  className={`px-2 py-1 rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                     filters.outcome === 'REJECTED'
-                      ? 'bg-rose-950/60 border-rose-500 text-rose-300 font-semibold'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                      ? 'bg-rose-500/20 border-rose-400/40 text-rose-200 font-semibold'
+                      : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   Rejects &amp; Retries
@@ -172,10 +172,10 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onFilterChange({ domain: 'RISK_GUARDIAN', outcome: 'ALL', severity: 'ALL' })}
-                  className={`px-2 py-1 rounded border transition-colors ${
+                  className={`px-2 py-1 rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                     filters.domain === 'RISK_GUARDIAN'
-                      ? 'bg-amber-950/60 border-amber-500 text-amber-300 font-semibold'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                      ? 'bg-amber-500/20 border-amber-400/40 text-amber-200 font-semibold'
+                      : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   Risk &amp; Ratchet Locks
@@ -185,10 +185,10 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                   onClick={() =>
                     onFilterChange({ domain: 'MARKET_RELATIONSHIPS', outcome: 'ALL', severity: 'ALL' })
                   }
-                  className={`px-2 py-1 rounded border transition-colors ${
+                  className={`px-2 py-1 rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                     filters.domain === 'MARKET_RELATIONSHIPS'
-                      ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300 font-semibold'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                      ? 'bg-cyan-500/18 border-cyan-400/35 text-cyan-200 font-semibold'
+                      : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   Macro &amp; Intermarket
@@ -204,13 +204,13 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                     value={filters.search}
                     onChange={(e) => onFilterChange({ search: e.target.value })}
                     placeholder="Search correlation, symbol, payload..."
-                    className="w-full pl-8 pr-2.5 py-1.5 rounded bg-slate-950 border border-slate-800 text-slate-200 focus:border-cyan-500 focus:outline-none"
+                    className="w-full pl-8 pr-2.5 py-1.5 rounded-lg atlas-input"
                   />
                 </div>
                 <select
                   value={filters.domain}
                   onChange={(e) => onFilterChange({ domain: e.target.value })}
-                  className="px-2.5 py-1.5 rounded bg-slate-950 border border-slate-800 text-slate-200 focus:border-cyan-500 focus:outline-none"
+                  className="px-2.5 py-1.5 rounded-lg atlas-input"
                 >
                   {DOMAINS.map((d) => (
                     <option key={d} value={d}>
@@ -221,7 +221,7 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                 <select
                   value={filters.outcome}
                   onChange={(e) => onFilterChange({ outcome: e.target.value })}
-                  className="px-2.5 py-1.5 rounded bg-slate-950 border border-slate-800 text-slate-200 focus:border-cyan-500 focus:outline-none"
+                  className="px-2.5 py-1.5 rounded-lg atlas-input"
                 >
                   {OUTCOMES.map((o) => (
                     <option key={o} value={o}>
@@ -232,7 +232,7 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                 <select
                   value={filters.severity}
                   onChange={(e) => onFilterChange({ severity: e.target.value })}
-                  className="px-2.5 py-1.5 rounded bg-slate-950 border border-slate-800 text-slate-200 focus:border-cyan-500 focus:outline-none"
+                  className="px-2.5 py-1.5 rounded-lg atlas-input"
                 >
                   {['ALL', 'INFO', 'WARNING', 'CRITICAL'].map((s) => (
                     <option key={s} value={s}>
@@ -243,7 +243,7 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                 <select
                   value={filters.operatingMode}
                   onChange={(e) => onFilterChange({ operatingMode: e.target.value })}
-                  className="px-2.5 py-1.5 rounded bg-slate-950 border border-slate-800 text-slate-200 focus:border-cyan-500 focus:outline-none"
+                  className="px-2.5 py-1.5 rounded-lg atlas-input"
                 >
                   {['ALL', 'PAPER', 'ASSISTED', 'SHADOW', 'REPLAY', 'RESEARCH'].map((m) => (
                     <option key={m} value={m}>
@@ -254,9 +254,9 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
               </div>
 
               {/* Event Rows */}
-              <div className="overflow-x-auto border border-slate-800 rounded bg-slate-950/60 max-h-[340px] overflow-y-auto">
+              <div className="overflow-x-auto border border-cyan-500/15 rounded-lg bg-[#040a16]/60 max-h-[340px] overflow-y-auto">
                 <table className="w-full text-left text-xs font-mono">
-                  <thead className="bg-slate-950 text-slate-400 sticky top-0 border-b border-slate-800">
+                  <thead className="bg-[#050d1e] text-slate-400 sticky top-0 border-b border-cyan-500/12">
                     <tr>
                       <th className="py-2 px-3">Seq</th>
                       <th className="py-2 px-3">UTC / EAT (Kampala)</th>
@@ -268,7 +268,7 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                       <th className="py-2 px-3">Payload</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70">
+                  <tbody className="divide-y divide-cyan-500/10">
                     {events.length === 0 ? (
                       <tr>
                         <td colSpan={8} className="py-6 text-center text-slate-500">
@@ -283,14 +283,14 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                         const outcome = ev.outcome ?? 'DELIVERED';
                         const outcomeCls =
                           outcome === 'FAILED' || outcome === 'DEAD_LETTERED'
-                            ? 'text-rose-300 bg-rose-950/50 border-rose-700/50'
+                            ? 'text-rose-300 font-semibold'
                             : outcome === 'REJECTED' || outcome === 'DUPLICATE_SUPPRESSED' || outcome === 'DELAYED'
-                            ? 'text-amber-300 bg-amber-950/50 border-amber-700/50'
-                            : 'text-emerald-300 bg-emerald-950/50 border-emerald-700/50';
+                            ? 'text-amber-300 font-semibold'
+                            : 'text-emerald-300 font-semibold';
 
                         return (
                           <React.Fragment key={ev.eventId}>
-                            <tr className="hover:bg-slate-900/50">
+                            <tr className="hover:bg-cyan-500/5 transition-colors">
                               <td className="py-2 px-3 text-slate-400 tabular-nums">
                                 #{ev.sequenceNumber ?? ev.sequence}
                               </td>
@@ -306,7 +306,7 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                               </td>
                               <td className="py-2 px-3 text-slate-100 font-semibold">{ev.eventType}</td>
                               <td className="py-2 px-3">
-                                <span className={`px-1.5 py-0.5 rounded border text-[10px] ${outcomeCls}`}>
+                                <span className={`text-[11px] ${outcomeCls}`}>
                                   {outcome}
                                 </span>
                               </td>
@@ -334,12 +334,12 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                               </td>
                             </tr>
                             {isExpanded && (
-                              <tr className="bg-slate-950">
-                                <td colSpan={8} className="p-3 border-t border-slate-800">
+                              <tr className="bg-[#040a16]">
+                                <td colSpan={8} className="p-3 border-t border-cyan-500/12">
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px]">
                                     <div>
                                       <div className="text-slate-400 mb-1">Provenance &amp; Hash Chain</div>
-                                      <pre className="p-2 rounded bg-slate-900 border border-slate-800 text-slate-300 overflow-x-auto">
+                                      <pre className="p-2 rounded-lg atlas-recessed-surface text-slate-300 overflow-x-auto">
                                         {JSON.stringify(
                                           {
                                             eventId: ev.eventId,
@@ -355,7 +355,7 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                                     </div>
                                     <div>
                                       <div className="text-slate-400 mb-1">Structured Event Payload</div>
-                                      <pre className="p-2 rounded bg-slate-900 border border-slate-800 text-cyan-200 overflow-x-auto">
+                                      <pre className="p-2 rounded-lg atlas-recessed-surface text-cyan-200 overflow-x-auto">
                                         {JSON.stringify(ev.payload, null, 2)}
                                       </pre>
                                     </div>
@@ -386,14 +386,14 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                 type="button"
                 onClick={onRunBenchmarkSweep}
                 disabled={benchmarkRunning}
-                className="px-3 py-1.5 rounded bg-slate-950 border border-cyan-700/60 hover:border-cyan-400 text-cyan-300 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg atlas-glass-subnode text-cyan-300 disabled:opacity-50 whitespace-nowrap shrink-0"
               >
                 {benchmarkRunning ? 'Measuring...' : 'Run 250-Event Replay Benchmark'}
               </button>
             )}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
-            <div className="p-3 rounded bg-slate-950 border border-slate-800">
+            <div className="p-3 rounded-xl atlas-kpi-card">
               <div className="text-slate-400">Projection Latency (ms)</div>
               <div className="text-slate-100 font-bold mt-1">
                 p50 {benchmarks.eventToProjectionLatencyMs.p50} · p95 {benchmarks.eventToProjectionLatencyMs.p95}
@@ -402,7 +402,7 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                 p99 {benchmarks.eventToProjectionLatencyMs.p99} · max {benchmarks.eventToProjectionLatencyMs.max}
               </div>
             </div>
-            <div className="p-3 rounded bg-slate-950 border border-slate-800">
+            <div className="p-3 rounded-xl atlas-kpi-card">
               <div className="text-slate-400">API Route Latency (ms)</div>
               <div className="text-slate-100 font-bold mt-1">
                 p50 {benchmarks.apiRouteLatencyMs.p50} · p95 {benchmarks.apiRouteLatencyMs.p95}
@@ -411,7 +411,7 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                 p99 {benchmarks.apiRouteLatencyMs.p99} · max {benchmarks.apiRouteLatencyMs.max}
               </div>
             </div>
-            <div className="p-3 rounded bg-slate-950 border border-slate-800">
+            <div className="p-3 rounded-xl atlas-kpi-card">
               <div className="text-slate-400">Stream Health &amp; Drops</div>
               <div className="text-slate-100 font-bold mt-1">
                 Err {benchmarks.errorRatePct}% · Drops {benchmarks.droppedEventsCount}
@@ -420,7 +420,7 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
                 Delayed {benchmarks.delayedEventsCount} · Outbox Queue {benchmarks.outboxQueueDepth}
               </div>
             </div>
-            <div className="p-3 rounded bg-slate-950 border border-slate-800">
+            <div className="p-3 rounded-xl atlas-kpi-card">
               <div className="text-slate-400">Data Age vs Lag</div>
               <div className="text-slate-100 font-bold mt-1">
                 Age {benchmarks.marketDataAgeMs}ms
@@ -438,7 +438,7 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
           {readinessGates.map((g) => (
             <div
               key={g.gateId}
-              className="p-2.5 rounded bg-slate-950 border border-slate-800 flex items-start gap-2.5"
+              className="p-2.5 rounded-lg atlas-recessed-surface flex items-start gap-2.5"
             >
               {g.status === 'VERIFIED' ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -450,13 +450,14 @@ export const MccEventFeedPanel: React.FC<MccEventFeedPanelProps> = ({
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-slate-200">{g.gateId}</span>
+                  <span aria-hidden="true" className="text-slate-600">·</span>
                   <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded border ${
+                    className={`text-[10px] font-semibold ${
                       g.status === 'VERIFIED'
-                        ? 'border-emerald-700/60 text-emerald-300'
+                        ? 'text-emerald-300'
                         : g.status === 'FAILED'
-                        ? 'border-rose-700/60 text-rose-300'
-                        : 'border-amber-700/60 text-amber-300'
+                        ? 'text-rose-300'
+                        : 'text-amber-300'
                     }`}
                   >
                     {g.status}

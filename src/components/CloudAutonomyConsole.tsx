@@ -776,7 +776,7 @@ export const CloudAutonomyConsole: React.FC = () => {
 
   if (loading && !overview) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-md p-6 text-xs font-mono text-slate-400">
+      <div className="atlas-glass-panel rounded-xl p-6 text-xs font-mono text-slate-400">
         Loading Cloud Autonomy Control Plane...
       </div>
     );
@@ -784,7 +784,7 @@ export const CloudAutonomyConsole: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-slate-900 border border-slate-800 rounded-md p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="atlas-glass-panel-glow rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
             <Cloud className="w-5 h-5 text-cyan-400 shrink-0" />
@@ -801,7 +801,7 @@ export const CloudAutonomyConsole: React.FC = () => {
           <button
             type="button"
             onClick={() => void loadOverview()}
-            className="px-3 py-1.5 rounded-md border border-slate-700 bg-slate-950 text-xs font-mono text-slate-200 hover:border-slate-500 flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-lg atlas-glass-subnode text-xs font-mono text-slate-200 flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Refresh</span>
@@ -811,7 +811,7 @@ export const CloudAutonomyConsole: React.FC = () => {
             <button
               type="button"
               onClick={() => openAuthModal('SIGN_IN')}
-              className="px-3 py-1.5 rounded-md border border-cyan-700 bg-cyan-950/60 text-xs font-mono font-semibold text-cyan-200 hover:bg-cyan-900/60"
+              className="atlas-btn-primary px-3.5 py-1.5 rounded-lg text-xs font-mono"
             >
               Sign In to Operate
             </button>
@@ -821,7 +821,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                 type="button"
                 disabled={actionBusy !== null}
                 onClick={() => void handleRunCycle()}
-                className="px-3 py-1.5 rounded-md border border-cyan-700 bg-cyan-950/70 text-xs font-mono font-semibold text-cyan-200 hover:bg-cyan-900/70 flex items-center gap-1.5 disabled:opacity-50"
+                className="atlas-btn-primary px-3.5 py-1.5 rounded-lg text-xs font-mono flex items-center gap-1.5 disabled:opacity-50"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>{actionBusy === 'CYCLE' ? 'Running Cycle...' : 'Run Supervised Cycle'}</span>
@@ -832,7 +832,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                   type="button"
                   disabled={syncingFirestore}
                   onClick={() => void handleSyncToFirestore()}
-                  className="px-3 py-1.5 rounded-md border border-emerald-700 bg-emerald-950/60 text-xs font-mono font-semibold text-emerald-200 hover:bg-emerald-900/60 flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/50 text-xs font-mono font-semibold text-emerald-200 hover:bg-emerald-900/60 flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Database className="w-3.5 h-3.5" />
                   <span>{syncingFirestore ? 'Syncing...' : 'Sync to Firestore'}</span>
@@ -844,7 +844,7 @@ export const CloudAutonomyConsole: React.FC = () => {
       </div>
 
       {!clientOnline && (
-        <div className="bg-amber-950/40 border border-amber-800 rounded-md px-4 py-3 text-xs font-mono text-amber-200 flex items-center gap-2">
+        <div className="bg-amber-950/35 border border-amber-500/35 rounded-xl px-4 py-3 text-xs font-mono text-amber-200 flex items-center gap-2">
           <Cloud className="w-4 h-4 text-amber-400 shrink-0" />
           <span>
             Device offline — Server background autopilot continues executing continuously with zero restart. Telemetry will re-sync automatically when you reconnect.
@@ -853,14 +853,14 @@ export const CloudAutonomyConsole: React.FC = () => {
       )}
 
       {errorMsg && clientOnline && (
-        <div className="bg-rose-950/50 border border-rose-800 rounded-md px-4 py-3 text-xs font-mono text-rose-200 flex items-center gap-2">
+        <div className="bg-rose-950/40 border border-rose-500/35 rounded-xl px-4 py-3 text-xs font-mono text-rose-200 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {statusNotice && (
-        <div className="bg-emerald-950/40 border border-emerald-800 rounded-md px-4 py-3 text-xs font-mono text-emerald-200 flex items-center gap-2">
+        <div className="bg-emerald-950/35 border border-emerald-500/35 rounded-xl px-4 py-3 text-xs font-mono text-emerald-200 flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{statusNotice}</span>
         </div>
@@ -870,7 +870,7 @@ export const CloudAutonomyConsole: React.FC = () => {
         <>
           {/* KPI Telemetry Strip */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div className="bg-slate-900 border border-slate-800 rounded-md p-4 space-y-1.5">
+            <div className="atlas-kpi-card rounded-xl p-4 space-y-1.5">
               <div className="text-[11px] font-mono text-slate-400">Daemon &amp; Watchdog</div>
               <div className="flex items-center justify-between">
                 <span
@@ -891,7 +891,7 @@ export const CloudAutonomyConsole: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-md p-4 space-y-1.5">
+            <div className="atlas-kpi-card rounded-xl p-4 space-y-1.5">
               <div className="text-[11px] font-mono text-slate-400">Progressive Autonomy Tier</div>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-mono font-bold text-cyan-300">
@@ -905,7 +905,7 @@ export const CloudAutonomyConsole: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-md p-4 space-y-1.5">
+            <div className="atlas-kpi-card rounded-xl p-4 space-y-1.5">
               <div className="text-[11px] font-mono text-slate-400">Cloud Hosting Topology</div>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-mono font-bold text-slate-100">
@@ -919,7 +919,7 @@ export const CloudAutonomyConsole: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-md p-4 space-y-1.5">
+            <div className="atlas-kpi-card rounded-xl p-4 space-y-1.5">
               <div className="text-[11px] font-mono text-slate-400">MCDE &amp; Watchdog Guardrails</div>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-mono font-bold text-slate-100 tabular-nums">
@@ -937,14 +937,14 @@ export const CloudAutonomyConsole: React.FC = () => {
           </div>
 
           {/* Policy Controls & Promotion Ladder Actions */}
-          <div className="bg-slate-900 border border-slate-800 rounded-md p-5 space-y-4">
+          <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <h2 className="text-sm font-semibold text-slate-100">
                   Autonomous Loop &amp; Fail-Closed Watchdog Policy
                 </h2>
                 <p className="text-xs font-mono text-slate-400 mt-0.5">
-                  Last Action: {overview.autopilotState.lastActionSummary} · Background 24/7 (Zero Client Dependency, No Restart)
+                  Last Action: {overview.autopilotState.lastActionSummary} · Background 24/7 (Zero Client Dependency, No Restart) · Human Intervention: CASH_TRANSACTIONS_ONLY
                 </p>
               </div>
 
@@ -956,18 +956,14 @@ export const CloudAutonomyConsole: React.FC = () => {
                     onClick={() =>
                       void handlePolicyPatch({ enabled: !overview.autopilotState.enabled })
                     }
-                    className={`px-3 py-1.5 rounded-md border text-xs font-mono font-semibold ${
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-semibold ${
                       overview.autopilotState.enabled
-                        ? 'border-amber-700 bg-amber-950/40 text-amber-200'
-                        : 'border-emerald-700 bg-emerald-950/40 text-emerald-200'
+                        ? 'border-amber-500/45 bg-amber-950/40 text-amber-200'
+                        : 'border-emerald-500/45 bg-emerald-950/40 text-emerald-200'
                     }`}
                   >
                     {overview.autopilotState.enabled ? 'Pause Autopilot' : 'Arm Autopilot'}
                   </button>
-
-                  <span className="px-3 py-1.5 rounded-md border border-cyan-800/80 bg-cyan-950/30 text-xs font-mono text-cyan-200">
-                    Human Intervention: CASH_TRANSACTIONS_ONLY (Deposits &amp; Withdrawals Only)
-                  </span>
 
                   <button
                     type="button"
@@ -978,10 +974,10 @@ export const CloudAutonomyConsole: React.FC = () => {
                           !overview.cloudAutonomyState.autoProgressLevelsAndPhases,
                       })
                     }
-                    className={`px-3 py-1.5 rounded-md border text-xs font-mono ${
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-mono ${
                       overview.cloudAutonomyState.autoProgressLevelsAndPhases
-                        ? 'border-emerald-700 bg-emerald-950/40 text-emerald-200'
-                        : 'border-slate-700 bg-slate-950 text-slate-300'
+                        ? 'border-emerald-500/45 bg-emerald-950/40 text-emerald-200'
+                        : 'atlas-glass-subnode text-slate-300'
                     }`}
                   >
                     Auto-Advance (Paper):{' '}
@@ -996,10 +992,10 @@ export const CloudAutonomyConsole: React.FC = () => {
                         autoExecuteL1Copilot: !overview.cloudAutonomyState.autoExecuteL1Copilot,
                       })
                     }
-                    className={`px-3 py-1.5 rounded-md border text-xs font-mono ${
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-mono ${
                       overview.cloudAutonomyState.autoExecuteL1Copilot
-                        ? 'border-emerald-700 bg-emerald-950/40 text-emerald-200'
-                        : 'border-slate-700 bg-slate-950 text-slate-300'
+                        ? 'border-emerald-500/45 bg-emerald-950/40 text-emerald-200'
+                        : 'atlas-glass-subnode text-slate-300'
                     }`}
                   >
                     Auto L1 Co-Pilot:{' '}
@@ -1015,10 +1011,10 @@ export const CloudAutonomyConsole: React.FC = () => {
                           !overview.cloudAutonomyState.autoVerifyOperationalRunbooks,
                       })
                     }
-                    className={`px-3 py-1.5 rounded-md border text-xs font-mono ${
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-mono ${
                       overview.cloudAutonomyState.autoVerifyOperationalRunbooks
-                        ? 'border-emerald-700 bg-emerald-950/40 text-emerald-200'
-                        : 'border-slate-700 bg-slate-950 text-slate-300'
+                        ? 'border-emerald-500/45 bg-emerald-950/40 text-emerald-200'
+                        : 'atlas-glass-subnode text-slate-300'
                     }`}
                   >
                     Auto Runbooks:{' '}
@@ -1033,7 +1029,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                         autoDemoteOnBreach: !overview.cloudAutonomyState.autoDemoteOnBreach,
                       })
                     }
-                    className="px-3 py-1.5 rounded-md border border-slate-700 bg-slate-950 text-xs font-mono text-slate-200 hover:border-cyan-600"
+                    className="px-3 py-1.5 rounded-lg atlas-glass-subnode text-xs font-mono text-slate-200"
                   >
                     Auto-Demotion:{' '}
                     {overview.cloudAutonomyState.autoDemoteOnBreach ? 'ARMED' : 'DISABLED'}
@@ -1043,7 +1039,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                     type="button"
                     disabled={actionBusy !== null}
                     onClick={() => void handleTriggerAutoProgress()}
-                    className="px-3 py-1.5 rounded-md border border-emerald-700 bg-emerald-950/60 text-xs font-mono font-semibold text-emerald-200 hover:bg-emerald-900/60"
+                    className="px-3 py-1.5 rounded-lg border border-emerald-500/45 bg-emerald-950/50 text-xs font-mono font-semibold text-emerald-200 hover:bg-emerald-900/60"
                   >
                     {actionBusy === 'AUTO_PROGRESS'
                       ? 'Auto-Progressing...'
@@ -1055,7 +1051,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                       type="button"
                       disabled={actionBusy !== null}
                       onClick={() => void handlePromoteNext()}
-                      className="px-3 py-1.5 rounded-md border border-cyan-700 bg-cyan-950/60 text-xs font-mono font-semibold text-cyan-200 hover:bg-cyan-900/60"
+                      className="atlas-btn-primary px-3 py-1.5 rounded-lg text-xs font-mono"
                     >
                       Promote -&gt; {overview.posture.nextStageTarget}
                     </button>
@@ -1065,7 +1061,7 @@ export const CloudAutonomyConsole: React.FC = () => {
             </div>
 
             {overview.dynamicRoadmapProgress && (
-              <div className="border-t border-slate-800 pt-3 space-y-2.5 text-xs font-mono tabular-nums">
+              <div className="border-t border-cyan-500/12 pt-3 space-y-2.5 text-xs font-mono tabular-nums">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-slate-200 font-semibold">
                     Autonomous Phase Pipeline (Phases 0–13):{' '}
@@ -1097,7 +1093,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                     {overview.releaseGatesSummary.gates.map((gate) => (
                       <div
                         key={gate.gateId}
-                        className="p-2 rounded bg-slate-950/90 border border-slate-800 space-y-0.5"
+                        className="p-2.5 rounded-lg atlas-recessed-surface space-y-0.5"
                       >
                         <div className="flex items-center justify-between gap-1 text-[11px]">
                           <span className="text-slate-300 truncate">{gate.gateId.replace('GATE_', '')}</span>
@@ -1122,7 +1118,7 @@ export const CloudAutonomyConsole: React.FC = () => {
             )}
 
             {overview.posture.nextStageBlockers.length > 0 && (
-              <div className="border-t border-slate-800 pt-3 text-xs font-mono text-slate-400">
+              <div className="border-t border-cyan-500/12 pt-3 text-xs font-mono text-slate-400">
                 Next-Tier Promotion Blockers ({overview.posture.nextStageTarget}):{' '}
                 <span className="text-amber-300">
                   {overview.posture.nextStageBlockers.join(' · ')}
@@ -1131,7 +1127,7 @@ export const CloudAutonomyConsole: React.FC = () => {
             )}
 
             {overview.alwaysOnConfig && (
-              <div className="border-t border-slate-800 pt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-slate-400">
+              <div className="border-t border-cyan-500/12 pt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-slate-400">
                 <span>
                   Always-On Hosting: minScale={overview.alwaysOnConfig.minScaleRecommended} · CPU Always Allocated=
                   {overview.alwaysOnConfig.cpuThrottlingDisabled ? 'YES' : 'NO'} · Standalone=
@@ -1149,8 +1145,8 @@ export const CloudAutonomyConsole: React.FC = () => {
 
           {/* 24/7 Paper Profit Protection, ATR Ratchet & Dual-Lane Telemetry */}
           {overview.profitProtectionSummary && (
-            <div className="bg-slate-900 border border-slate-800 rounded-md overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="atlas-glass-panel rounded-xl overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-cyan-500/15 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-semibold text-slate-100">
                     24/7 Paper Profit Protection, ATR Ratchet &amp; Dual-Lane Monitor
@@ -1173,7 +1169,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                             : 'ATR_RATCHET'
                         )
                       }
-                      className="px-3 py-1.5 rounded-md border border-cyan-700 bg-cyan-950/60 text-xs font-mono font-semibold text-cyan-200 hover:bg-cyan-900/60 disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-lg atlas-glass-subnode border-cyan-500/35 text-xs font-mono font-semibold text-cyan-200 disabled:opacity-50"
                     >
                       {actionBusy === 'TRAIL_MODE'
                         ? 'Updating Guard...'
@@ -1185,7 +1181,7 @@ export const CloudAutonomyConsole: React.FC = () => {
 
               <div className="p-5 space-y-4">
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
-                  <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-1">
+                  <div className="p-3 rounded-lg atlas-recessed-surface space-y-1">
                     <span className="text-[11px] text-slate-400 block">Realized Paper PnL</span>
                     <span
                       className={`text-sm font-bold ${
@@ -1197,7 +1193,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                       ${overview.profitProtectionSummary.realizedPnlUsd.toLocaleString()}
                     </span>
                   </div>
-                  <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-1">
+                  <div className="p-3 rounded-lg atlas-recessed-surface space-y-1">
                     <span className="text-[11px] text-slate-400 block">Unrealized Paper PnL</span>
                     <span
                       className={`text-sm font-bold ${
@@ -1209,27 +1205,27 @@ export const CloudAutonomyConsole: React.FC = () => {
                       ${overview.profitProtectionSummary.unrealizedPnlUsd.toLocaleString()}
                     </span>
                   </div>
-                  <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-1">
+                  <div className="p-3 rounded-lg atlas-recessed-surface space-y-1">
                     <span className="text-[11px] text-slate-400 block">ATR Ratchets Tightened</span>
                     <span className="text-sm font-bold text-cyan-300">
                       {overview.profitProtectionSummary.ratchetsTightenedCount}
                     </span>
                   </div>
-                  <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-1">
+                  <div className="p-3 rounded-lg atlas-recessed-surface space-y-1">
                     <span className="text-[11px] text-slate-400 block">Bracket TP / SL Exits</span>
                     <span className="text-sm font-bold text-slate-100">
                       {overview.profitProtectionSummary.takeProfitTriggersCount} TP /{' '}
                       {overview.profitProtectionSummary.stopLossTriggersCount} SL
                     </span>
                   </div>
-                  <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-1">
+                  <div className="p-3 rounded-lg atlas-recessed-surface space-y-1">
                     <span className="text-[11px] text-slate-400 block">Dual-Lane (Micro / LT)</span>
                     <span className="text-sm font-bold text-slate-100">
                       {overview.dualLaneSummary?.microPositionsCount ?? 0}M /{' '}
                       {overview.dualLaneSummary?.longTermPositionsCount ?? 0}LT
                     </span>
                   </div>
-                  <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-1">
+                  <div className="p-3 rounded-lg atlas-recessed-surface space-y-1">
                     <span className="text-[11px] text-slate-400 block">Dual-Lane Net Float</span>
                     <span
                       className={`text-sm font-bold ${
@@ -1248,7 +1244,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                     No ATR ratchet tightening or SL/TP bracket exits triggered yet — background worker monitors every 1.2s automatically even while logged out.
                   </div>
                 ) : (
-                  <div className="divide-y divide-slate-800/80 border border-slate-800 rounded bg-slate-950 text-xs font-mono">
+                  <div className="divide-y divide-cyan-500/10 atlas-recessed-surface rounded-lg text-xs font-mono">
                     {overview.profitProtectionSummary.recentProtectionEvents.slice(0, 6).map((ev) => (
                       <div key={ev.id} className="px-4 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
@@ -1278,8 +1274,8 @@ export const CloudAutonomyConsole: React.FC = () => {
 
           {/* L0 Completion & Governed Progression to L1 */}
           {l0Checklist && (
-            <div className="bg-slate-900 border border-slate-800 rounded-md overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="atlas-glass-panel rounded-xl overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-cyan-500/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-semibold text-slate-100">
                     L0 Shadow Readiness &amp; Governed L1 Progression Checklist
@@ -1296,13 +1292,13 @@ export const CloudAutonomyConsole: React.FC = () => {
                       value={l0TotpCode}
                       onChange={(e) => setL0TotpCode(e.target.value)}
                       placeholder="Step-Up TOTP (if enrolled)"
-                      className="px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 text-xs font-mono text-slate-100 w-44 tabular-nums"
+                      className="atlas-input px-2.5 py-1.5 text-xs font-mono w-44 tabular-nums"
                     />
                     <button
                       type="button"
                       disabled={actionBusy !== null}
                       onClick={() => void handleCompleteL0ProgressL1()}
-                      className="px-3 py-1.5 rounded-md border border-emerald-700 bg-emerald-950/60 text-xs font-mono font-semibold text-emerald-200 hover:bg-emerald-900/60 whitespace-nowrap shrink-0 disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-lg border border-emerald-500/45 bg-emerald-950/50 text-xs font-mono font-semibold text-emerald-200 hover:bg-emerald-900/60 whitespace-nowrap shrink-0 disabled:opacity-50"
                     >
                       {actionBusy === 'PROGRESS_L1'
                         ? 'Completing L0 & Promoting...'
@@ -1312,7 +1308,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                 )}
               </div>
 
-              <div className="divide-y divide-slate-800/70 text-xs font-mono">
+              <div className="divide-y divide-cyan-500/10 text-xs font-mono">
                 {l0Checklist.items.map((item) => (
                   <div
                     key={item.id}
@@ -1338,8 +1334,8 @@ export const CloudAutonomyConsole: React.FC = () => {
           )}
 
           {/* L1 Assisted Co-Pilot Ranked Proposal Queue */}
-          <div className="bg-slate-900 border border-slate-800 rounded-md overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="atlas-glass-panel rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-cyan-500/15 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-slate-100">
                   L1 Assisted Co-Pilot Ranked Proposal Queue (Human Sign-Off Required)
@@ -1349,16 +1345,16 @@ export const CloudAutonomyConsole: React.FC = () => {
                 </p>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
-                <div className="flex items-center gap-1 p-0.5 bg-slate-950 rounded border border-slate-800 text-[11px] font-mono">
+                <div className="atlas-segmented-group text-[11px] font-mono">
                   {(['ALL', 'PENDING', 'APPROVED', 'CLOSED'] as const).map((tab) => (
                     <button
                       key={tab}
                       type="button"
                       onClick={() => setCopilotFilter(tab)}
-                      className={`px-2 py-1 rounded transition-colors ${
+                      className={`px-2 py-1 rounded-md transition-colors ${
                         copilotFilter === tab
-                          ? 'bg-cyan-950/70 text-cyan-200 border border-cyan-800/80'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                          : 'text-slate-400 hover:text-slate-100 border border-transparent'
                       }`}
                     >
                       {tab}
@@ -1371,7 +1367,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                       aria-label="Co-Pilot Scan Universe"
                       value={copilotScanSymbol}
                       onChange={(e) => setCopilotScanSymbol(e.target.value)}
-                      className="px-2.5 py-1.5 rounded-md border border-slate-700 bg-slate-950 text-xs font-mono text-slate-200"
+                      className="atlas-input px-2.5 py-1.5 text-xs font-mono"
                     >
                       <option value="ALL">All Universe (6)</option>
                       <option value="BTC/USD">BTC/USD</option>
@@ -1385,7 +1381,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                       type="button"
                       disabled={actionBusy !== null}
                       onClick={() => void handleScanL1Candidate()}
-                      className="px-3 py-1.5 rounded-md border border-cyan-700 bg-cyan-950/60 text-xs font-mono font-semibold text-cyan-200 hover:bg-cyan-900/60 whitespace-nowrap shrink-0 disabled:opacity-50"
+                      className="atlas-btn-primary px-3 py-1.5 rounded-lg text-xs font-mono whitespace-nowrap shrink-0 disabled:opacity-50"
                     >
                       {actionBusy === 'COPILOT_SCAN' ? 'Scanning Universe...' : 'Scan & Stage L1 Candidates'}
                     </button>
@@ -1422,7 +1418,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                   );
                 }
                 return (
-                  <div className="divide-y divide-slate-800/80 text-xs font-mono">
+                  <div className="divide-y divide-cyan-500/10 text-xs font-mono">
                     {filteredProps.slice(0, 12).map((prop) => {
                       const isPending = prop.status === 'PENDING_OPERATOR_SIGNOFF';
                       const isExpanded = expandedProposalId === prop.proposalId;
@@ -1477,7 +1473,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                                 onClick={() =>
                                   setExpandedProposalId(isExpanded ? null : prop.proposalId)
                                 }
-                                className="px-2.5 py-1.5 rounded border border-slate-700 bg-slate-950 text-slate-300 hover:border-cyan-600 text-[11px]"
+                                className="px-2.5 py-1.5 rounded-lg atlas-glass-subnode text-slate-200 hover:border-cyan-400/50 text-[11px] whitespace-nowrap shrink-0"
                               >
                                 {isExpanded ? 'Hide Dossier' : isPending ? 'Review & Override' : 'Dossier'}
                               </button>
@@ -1487,7 +1483,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                                     type="button"
                                     disabled={actionBusy !== null}
                                     onClick={() => void handleDecideCopilotProposal(prop, 'APPROVE')}
-                                    className="px-2.5 py-1.5 rounded border border-emerald-700 bg-emerald-950/60 text-emerald-200 hover:bg-emerald-900/60 font-semibold whitespace-nowrap disabled:opacity-50"
+                                    className="px-2.5 py-1.5 rounded-lg border border-emerald-500/45 bg-emerald-950/50 text-emerald-200 hover:bg-emerald-900/60 font-semibold whitespace-nowrap shrink-0 disabled:opacity-50"
                                   >
                                     Approve &amp; Execute
                                   </button>
@@ -1495,7 +1491,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                                     type="button"
                                     disabled={actionBusy !== null}
                                     onClick={() => void handleDecideCopilotProposal(prop, 'REJECT')}
-                                    className="px-2.5 py-1.5 rounded border border-rose-700 bg-rose-950/50 text-rose-200 hover:bg-rose-900/50 font-semibold whitespace-nowrap disabled:opacity-50"
+                                    className="px-2.5 py-1.5 rounded-lg border border-rose-500/45 bg-rose-950/40 text-rose-200 hover:bg-rose-900/50 font-semibold whitespace-nowrap shrink-0 disabled:opacity-50"
                                   >
                                     Reject
                                   </button>
@@ -1517,7 +1513,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                           </div>
 
                           {isExpanded && (
-                            <div className="p-3.5 rounded bg-slate-950/90 border border-slate-800 space-y-3 text-[11px]">
+                            <div className="p-4 rounded-lg atlas-recessed-surface space-y-3 text-[11px]">
                               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 tabular-nums">
                                 <div>
                                   <span className="text-slate-500 block">CIEE Dossier</span>
@@ -1554,9 +1550,9 @@ export const CloudAutonomyConsole: React.FC = () => {
                               )}
 
                               {isPending && isAuthenticated && (
-                                <div className="pt-2 border-t border-slate-800 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                                <div className="pt-2.5 border-t border-cyan-500/12 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                                   <div>
-                                    <label className="text-slate-500 block mb-1">Order Type</label>
+                                    <label className="text-slate-400 block mb-1">Order Type</label>
                                     <select
                                       value={draft.entryType}
                                       onChange={(e) =>
@@ -1564,25 +1560,25 @@ export const CloudAutonomyConsole: React.FC = () => {
                                           entryType: e.target.value === 'MARKET' ? 'MARKET' : 'LIMIT',
                                         })
                                       }
-                                      className="w-full px-2 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100"
+                                      className="atlas-input w-full px-2.5 py-1.5 rounded-lg"
                                     >
                                       <option value="LIMIT">LIMIT</option>
                                       <option value="MARKET">MARKET</option>
                                     </select>
                                   </div>
                                   <div>
-                                    <label className="text-slate-500 block mb-1">Quantity</label>
+                                    <label className="text-slate-400 block mb-1">Quantity</label>
                                     <input
                                       type="number"
                                       step="any"
                                       min="0"
                                       value={draft.quantity}
                                       onChange={(e) => updateDraft({ quantity: e.target.value })}
-                                      className="w-full px-2 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 tabular-nums"
+                                      className="atlas-input w-full px-2.5 py-1.5 rounded-lg tabular-nums"
                                     />
                                   </div>
                                   <div>
-                                    <label className="text-slate-500 block mb-1">
+                                    <label className="text-slate-400 block mb-1">
                                       {draft.entryType === 'LIMIT' ? 'Limit Price' : 'Market Mark'}
                                     </label>
                                     <input
@@ -1592,11 +1588,11 @@ export const CloudAutonomyConsole: React.FC = () => {
                                       disabled={draft.entryType !== 'LIMIT'}
                                       value={draft.limitPrice}
                                       onChange={(e) => updateDraft({ limitPrice: e.target.value })}
-                                      className="w-full px-2 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 tabular-nums disabled:opacity-50"
+                                      className="atlas-input w-full px-2.5 py-1.5 rounded-lg tabular-nums disabled:opacity-50"
                                     />
                                   </div>
                                   <div>
-                                    <label className="text-slate-500 block mb-1">
+                                    <label className="text-slate-400 block mb-1">
                                       Stop (&ge; 1.2x ATR)
                                     </label>
                                     <input
@@ -1605,11 +1601,11 @@ export const CloudAutonomyConsole: React.FC = () => {
                                       min="0"
                                       value={draft.stopPrice}
                                       onChange={(e) => updateDraft({ stopPrice: e.target.value })}
-                                      className="w-full px-2 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 tabular-nums"
+                                      className="atlas-input w-full px-2.5 py-1.5 rounded-lg tabular-nums"
                                     />
                                   </div>
                                   <div>
-                                    <label className="text-slate-500 block mb-1">Take Profit</label>
+                                    <label className="text-slate-400 block mb-1">Take Profit</label>
                                     <input
                                       type="number"
                                       step="any"
@@ -1618,18 +1614,18 @@ export const CloudAutonomyConsole: React.FC = () => {
                                       onChange={(e) =>
                                         updateDraft({ takeProfitPrice: e.target.value })
                                       }
-                                      className="w-full px-2 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 tabular-nums"
+                                      className="atlas-input w-full px-2.5 py-1.5 rounded-lg tabular-nums"
                                     />
                                   </div>
                                   <div>
-                                    <label className="text-slate-500 block mb-1">Sign-Off Note</label>
+                                    <label className="text-slate-400 block mb-1">Sign-Off Note</label>
                                     <input
                                       type="text"
                                       maxLength={240}
                                       value={draft.note}
                                       onChange={(e) => updateDraft({ note: e.target.value })}
                                       placeholder="Operator rationale"
-                                      className="w-full px-2 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100"
+                                      className="atlas-input w-full px-2.5 py-1.5 rounded-lg"
                                     />
                                   </div>
                                 </div>
@@ -1647,8 +1643,8 @@ export const CloudAutonomyConsole: React.FC = () => {
 
           {/* L1 Operational Readiness & Governed L2 Progression Checklist */}
           {l1Checklist && (
-            <div className="bg-slate-900 border border-slate-800 rounded-md overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="atlas-glass-panel rounded-xl overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-cyan-500/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-semibold text-slate-100">
                     L1 Assisted Co-Pilot Readiness &amp; Governed L2 Progression Checklist
@@ -1665,13 +1661,13 @@ export const CloudAutonomyConsole: React.FC = () => {
                       value={l1TotpCode}
                       onChange={(e) => setL1TotpCode(e.target.value)}
                       placeholder="Step-Up TOTP (if enrolled)"
-                      className="px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 text-xs font-mono text-slate-100 w-44 tabular-nums"
+                      className="atlas-input px-2.5 py-1.5 text-xs font-mono w-44 tabular-nums"
                     />
                     <button
                       type="button"
                       disabled={actionBusy !== null}
                       onClick={() => void handleCompleteL1ProgressL2()}
-                      className="px-3 py-1.5 rounded-md border border-cyan-700 bg-cyan-950/60 text-xs font-mono font-semibold text-cyan-200 hover:bg-cyan-900/60 whitespace-nowrap shrink-0 disabled:opacity-50"
+                      className="atlas-btn-primary px-3 py-1.5 rounded-lg text-xs font-mono whitespace-nowrap shrink-0 disabled:opacity-50"
                     >
                       {actionBusy === 'PROGRESS_L2'
                         ? 'Graduating to L2...'
@@ -1681,7 +1677,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                 )}
               </div>
 
-              <div className="divide-y divide-slate-800/70 text-xs font-mono">
+              <div className="divide-y divide-cyan-500/10 text-xs font-mono">
                 {l1Checklist.items.map((item) => (
                   <div
                     key={item.id}
@@ -1707,8 +1703,8 @@ export const CloudAutonomyConsole: React.FC = () => {
           )}
 
           {/* Progressive Autonomy Ladder L0-L5 */}
-          <div className="bg-slate-900 border border-slate-800 rounded-md overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+          <div className="atlas-glass-panel rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-cyan-500/15 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-slate-100">
                 Progressive Autonomy Governance Matrix (L0-L5)
               </h2>
@@ -1719,7 +1715,7 @@ export const CloudAutonomyConsole: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs font-mono">
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 bg-slate-950/60">
+                  <tr className="border-b border-cyan-500/15 text-slate-400 bg-[#030816]/60">
                     <th className="py-2.5 px-4">Tier</th>
                     <th className="py-2.5 px-4">Capital Scope</th>
                     <th className="py-2.5 px-4">Human Intervention</th>
@@ -1735,8 +1731,8 @@ export const CloudAutonomyConsole: React.FC = () => {
                     return (
                       <tr
                         key={stage.level}
-                        className={`border-b border-slate-800/70 ${
-                          isCurrent ? 'bg-cyan-950/25 text-slate-100' : 'text-slate-300'
+                        className={`border-b border-cyan-500/10 hover:bg-cyan-500/[0.03] ${
+                          isCurrent ? 'bg-cyan-500/[0.08] text-slate-100' : 'text-slate-300'
                         }`}
                       >
                         <td className="py-2.5 px-4 whitespace-nowrap font-semibold">
@@ -1765,8 +1761,8 @@ export const CloudAutonomyConsole: React.FC = () => {
           </div>
 
           {/* Closed-Loop MCDE + Pure Price Action Telemetry */}
-          <div className="bg-slate-900 border border-slate-800 rounded-md overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+          <div className="atlas-glass-panel rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-cyan-500/15 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-slate-100">
                 Autonomous Closed-Loop MCDE &amp; SMC Intelligence Feed
               </h2>
@@ -1782,7 +1778,7 @@ export const CloudAutonomyConsole: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
                   <thead>
-                    <tr className="border-b border-slate-800 text-slate-400 bg-slate-950/60">
+                    <tr className="border-b border-cyan-500/15 text-slate-400 bg-[#030816]/60">
                       <th className="py-2.5 px-4">Symbol</th>
                       <th className="py-2.5 px-4">MCDE State</th>
                       <th className="py-2.5 px-4">Archetype</th>
@@ -1795,7 +1791,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                   </thead>
                   <tbody>
                     {overview.mcdeSnapshots.map((row) => (
-                      <tr key={row.symbol} className="border-b border-slate-800/70 text-slate-200">
+                      <tr key={row.symbol} className="border-b border-cyan-500/10 hover:bg-cyan-500/[0.03] text-slate-200">
                         <td className="py-2.5 px-4 font-semibold">{row.symbol}</td>
                         <td className="py-2.5 px-4">{row.directionalState}</td>
                         <td className="py-2.5 px-4 text-slate-400">{row.archetype}</td>
@@ -1832,8 +1828,8 @@ export const CloudAutonomyConsole: React.FC = () => {
 
           {/* Firestore Cloud Telemetry Stream & Recent Audits */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-slate-900 border border-slate-800 rounded-md overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+            <div className="atlas-glass-panel rounded-xl overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-cyan-500/15 flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-slate-100">
                   Cloud Firestore Telemetry &amp; Co-Pilot Stream
                 </h2>
@@ -1850,7 +1846,7 @@ export const CloudAutonomyConsole: React.FC = () => {
                     : 'Sign in via Firebase Google Auth to persist and stream cloud telemetry to users/{uid}/telemetry.'}
                 </div>
               ) : (
-                <div className="divide-y divide-slate-800/80 text-xs font-mono tabular-nums">
+                <div className="divide-y divide-cyan-500/10 text-xs font-mono tabular-nums">
                   {cloudTelemetry.slice(0, 8).map((pt) => (
                     <div key={pt.id} className="px-5 py-2.5 flex items-center justify-between gap-3">
                       <span className="text-slate-200 truncate">{pt.metricName}</span>
@@ -1862,14 +1858,14 @@ export const CloudAutonomyConsole: React.FC = () => {
               )}
             </div>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-md overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+            <div className="atlas-glass-panel rounded-xl overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-cyan-500/15 flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-slate-100">
                   Recent Watchdog &amp; Autonomy Audits
                 </h2>
                 <span className="text-xs font-mono text-slate-400">SHA-256 Ledger</span>
               </div>
-              <div className="divide-y divide-slate-800/80 text-xs font-mono">
+              <div className="divide-y divide-cyan-500/10 text-xs font-mono">
                 {overview.recentAudits.slice(0, 6).map((aud) => (
                   <div key={aud.id} className="px-5 py-2.5 space-y-0.5">
                     <div className="flex items-center justify-between text-slate-200">

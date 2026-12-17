@@ -25,6 +25,20 @@ import type {
   AaciRecommendation,
   AaciSituationAssessment,
 } from '../domain/aaciContracts';
+import type {
+  AaciSupervisorBriefing,
+  AaciSupervisorHealthSummary,
+} from '../domain/intelligenceEngines/aaci/aaciOutputs';
+
+export interface AaciSupervisorReport {
+  summary: AaciSupervisorHealthSummary;
+  briefing: AaciSupervisorBriefing;
+  metrics: Record<string, unknown>;
+  probesHealthy: boolean;
+  degradedProbes: string[];
+  aaciSnapshotId: string;
+  activeAlertsCount: number;
+}
 
 export interface AaciStatusSnapshot {
   interfaceState?: {
@@ -96,6 +110,8 @@ export function useMccTelemetry({
   const [ceiOverride, setCeiOverride] = useState<AtlasCeiSnapshot | null>(null);
   const [activeCeiStress, setActiveCeiStress] = useState<CeiStressScenarioKey | null>(null);
   const [ceiStressBusy, setCeiStressBusy] = useState<boolean>(false);
+  const [supervisorReport, setSupervisorReport] = useState<AaciSupervisorReport | null>(null);
+  const [supervisorBusy, setSupervisorBusy] = useState<boolean>(false);
 
   const fetchProjection = useCallback(async () => {
     try {
@@ -114,7 +130,7 @@ export function useMccTelemetry({
       if (period === 'CUSTOM' && customToUtc) qs.set('customToUtc', customToUtc);
 
       if (isAuthenticated) {
-        const [res, aaciRes] = await Promise.all([
+        const [res, aaciRes, supRes] = await Promise.all([
           authorizedFetch(`/api/mcc/projection?${qs.toString()}`),
           includeAaci
             ? authorizedFetch(
@@ -122,6 +138,9 @@ export function useMccTelemetry({
                   timeframe
                 )}&operatingMode=${encodeURIComponent(operatingMode)}`
               )
+            : Promise.resolve(null),
+          includeAaci
+            ? authorizedFetch(`/api/aaci/supervisor?symbol=${encodeURIComponent(symbol)}`)
             : Promise.resolve(null),
         ]);
         const data = await safeParseJson<{ success?: boolean; projection?: unknown; reason?: string }>(res);
@@ -140,6 +159,12 @@ export function useMccTelemetry({
               feedbackMetrics: (aaciJson.feedbackMetrics as AaciFeedbackMetrics | null) ?? null,
               componentRegistry: (aaciJson.componentRegistry as AaciComponentRegistryEntry[]) ?? [],
             });
+          }
+        }
+        if (supRes && supRes.ok) {
+          const supJson = await safeParseJson<{ success?: boolean; report?: AaciSupervisorReport }>(supRes);
+          if (supJson.success && supJson.report) {
+            setSupervisorReport(supJson.report);
           }
         }
         if (res.ok && data.success && data.projection) {
@@ -485,6 +510,32 @@ export function useMccTelemetry({
     [symbol, timeframe]
   );
 
+  const handleRunSupervisorSweep = useCallback(
+    async (includeAiBriefing: boolean = false): Promise<AaciSupervisorReport | null> => {
+      if (!isAuthenticated) {
+        openAuthModal('SIGN_IN');
+        return null;
+      }
+      setSupervisorBusy(true);
+      try {
+        const res = await authorizedFetch('/api/aaci/supervisor/sweep', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ symbol, includeAiBriefing }),
+        });
+        const data = await safeParseJson<{ success?: boolean; report?: AaciSupervisorReport }>(res);
+        if (res.ok && data.success && data.report) {
+          setSupervisorReport(data.report);
+          return data.report;
+        }
+        return null;
+      } finally {
+        setSupervisorBusy(false);
+      }
+    },
+    [isAuthenticated, openAuthModal, symbol]
+  );
+
   const masterCfg: MasterScreenObjectiveConfig =
     projection?.masterScreenConfig ?? DEFAULT_MASTER_SCREEN_OBJECTIVE_CONFIG;
   const effectiveDensity: AaciDensityMode =
@@ -507,6 +558,8 @@ export function useMccTelemetry({
     ceiOverride,
     activeCeiStress,
     ceiStressBusy,
+    supervisorReport,
+    supervisorBusy,
     fetchProjection,
     dispatchCommand,
     handleRunBenchmarkSweep,
@@ -519,5 +572,6 @@ export function useMccTelemetry({
     handleAaciFeedback,
     handleSetDensityPreference,
     handleSimulateCeiStress,
+    handleRunSupervisorSweep,
   };
 }

@@ -83,6 +83,7 @@ export function registerQuantRoutes(app: express.Express, runtime: AtlasRuntime)
       } else if (action === 'DEMOTE_SHADOW') {
         model.stage = 'SHADOW';
       } else if (action === 'RECALIBRATE') {
+        runtime.quantIntelState.manualDriftSimulationActive = false;
         model.maxPsiDrift = Number(Math.max(0.03, model.maxPsiDrift * 0.55).toFixed(3));
         model.sharpeOos = Number((model.sharpeOos + 0.04).toFixed(2));
         model.lastTrainedIso = nowIso;
@@ -94,6 +95,7 @@ export function registerQuantRoutes(app: express.Express, runtime: AtlasRuntime)
           updatedAt: nowIso,
         }));
       } else if (action === 'SIMULATE_DRIFT_SPIKE') {
+        runtime.quantIntelState.manualDriftSimulationActive = true;
         model.maxPsiDrift = 0.274;
         driftIncident = true;
         runtime.quantIntelState.featureDrift = runtime.quantIntelState.featureDrift.map(

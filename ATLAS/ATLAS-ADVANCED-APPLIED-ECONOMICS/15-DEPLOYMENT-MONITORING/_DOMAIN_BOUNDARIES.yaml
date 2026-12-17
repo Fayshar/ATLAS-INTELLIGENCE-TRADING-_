@@ -1,0 +1,6 @@
+schema_version: "1.0.0"
+domain_id: "15-DEPLOYMENT-MONITORING"
+upstream_domains:
+  - "14-SECURITY-GOVERNANCE-AND-COMPLIANCE"
+downstream_domains: []
+cross_tenant_access_allowed: false

@@ -1,0 +1,8 @@
+schema_version: "1.0.0"
+domain_id: "04-INTERNATIONAL-TRADE-AND-FX"
+upstream_domains:
+  - "02-MONETARY-AND-CENTRAL-BANKING"
+  - "03-FISCAL-AND-SOVEREIGN-DEBT"
+downstream_domains:
+  - "05-FINANCIAL-MARKETS-MICROSTRUCTURE"
+cross_tenant_access_allowed: false

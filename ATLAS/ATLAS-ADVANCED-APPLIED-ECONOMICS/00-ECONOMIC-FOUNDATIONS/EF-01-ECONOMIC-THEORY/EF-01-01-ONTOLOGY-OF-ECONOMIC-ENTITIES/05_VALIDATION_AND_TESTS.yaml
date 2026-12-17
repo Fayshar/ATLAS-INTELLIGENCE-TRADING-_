@@ -1,0 +1,12 @@
+schema_version: "1.0.0"
+reproducibility_contract: "09-MR-06"
+prng_seed: 20261212
+deterministic_runtime_lock: true
+required_assertions:
+  - "bfo_existence_mode_and_epistemic_status_present"
+  - "quad_temporal_causality_valid"
+  - "pit_bitemporal_vintage_zero_leakage"
+  - "schema_registry_semver_backward_compatible"
+  - "offline_equals_online_feature_parity"
+  - "tenant_boundary_isolated"
+  - "m4_external_signoff_non_self_signed"

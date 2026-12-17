@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   DeskTab,
   MarketAsset,
@@ -54,11 +54,13 @@ import {
   SloTelemetrySnapshot,
 } from './domain/productionValidation';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ThemeProvider } from './contexts/ThemeContext';
 import {
   NotificationProvider,
   useNotifications,
   type AtlasNotification,
 } from './contexts/NotificationContext';
+import { deriveUnifiedTelemetryMeta } from './domain/interfaceIntelligence';
 import {
   authorizedFetch,
   clearStoredAtlasToken,
@@ -230,6 +232,7 @@ function AtlasWorkspace() {
   // Market Infrastructure State (Authoritative Server + WebSocket Stream)
   const [timeframe, setTimeframe] = useState<MarketTimeframe>('15M');
   const [streamStatus, setStreamStatus] = useState<'CONNECTED' | 'RECONNECTING' | 'OFFLINE'>('RECONNECTING');
+  const [lastTelemetryUpdateIso, setLastTelemetryUpdateIso] = useState<string | null>(null);
   const [feeds, setFeeds] = useState<VenueFeedConnector[]>(INITIAL_VENUE_FEEDS);
   const [qualityEvents, setQualityEvents] = useState<DataQualityEvent[]>([]);
   const [recentTicks, setRecentTicks] = useState<NormalizedTickRecord[]>([]);
@@ -523,6 +526,7 @@ function AtlasWorkspace() {
               setTotalTicksQuarantined(data.totalTicksQuarantined);
             }
             if (data.stats) setStreamStats(data.stats);
+            setLastTelemetryUpdateIso(new Date().toISOString());
           }
         }
 
@@ -687,6 +691,7 @@ function AtlasWorkspace() {
               setTotalTicksNormalized(msg.totalTicksNormalized);
             }
             if (msg.stats) setStreamStats(msg.stats);
+            setLastTelemetryUpdateIso(new Date().toISOString());
 
             if (msg.paperPortfolio) {
               applyPaperPortfolioPayload(msg.paperPortfolio);
@@ -1929,6 +1934,29 @@ function AtlasWorkspace() {
 
   const openIncidentsCount = incidents.filter((inc) => !inc.resolved).length;
 
+  const workspaceTelemetryMeta = useMemo(
+    () =>
+      deriveUnifiedTelemetryMeta({
+        sourceLabel: `${selectedAsset.symbol} (${selectedAsset.externalVenue ?? 'STREAM'})`,
+        feedSource: selectedAsset.feedSource ?? 'LIVE_PUBLIC_API',
+        lastUpdatedIso: lastTelemetryUpdateIso,
+        streamStatus,
+        killSwitchActive,
+        openDriftCount: brokerReconciliations.filter((r) => r.status === 'OPEN').length,
+        dataHealthy: streamStats.dataQualityScore >= 95,
+      }),
+    [
+      selectedAsset.symbol,
+      selectedAsset.externalVenue,
+      selectedAsset.feedSource,
+      lastTelemetryUpdateIso,
+      streamStatus,
+      killSwitchActive,
+      brokerReconciliations,
+      streamStats.dataQualityScore,
+    ]
+  );
+
   const handleOpenInvestigation = (subject?: InvestigationRequest) => {
     setInvestigationSubject(subject ?? { kind: 'EVENT_TRACE', id: '' });
     setInvestigationOpen(true);
@@ -2020,21 +2048,21 @@ function AtlasWorkspace() {
           />
 
           {authReady && !isAuthenticated && (
-            <div className="border-b border-slate-800/80 bg-slate-900/40 px-4 sm:px-6 lg:px-8 py-2">
-              <div className="max-w-[1440px] mx-auto flex items-center justify-between flex-wrap gap-3 text-xs font-mono">
-                <div className="flex items-center gap-2 text-slate-400">
+            <div className="border-b border-cyan-500/12 bg-[#040b1b]/80 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-2">
+              <div className="max-w-[1440px] mx-auto flex items-center justify-between flex-wrap gap-3 text-xs">
+                <div className="flex items-center gap-2 text-slate-300">
                   <Database className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                   <span>
                     Read-Only Telemetry · Sign in to access Cash Treasury (Add Cash / Cash Out) and Private Ledger.
                   </span>
-                  {authError && <span className="text-rose-400">({authError})</span>}
+                  {authError && <span className="text-rose-400 font-mono">({authError})</span>}
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => openAuthModal('SIGN_IN')}
                     disabled={signingIn}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-950 border border-slate-700 hover:border-cyan-500 text-cyan-300 font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg atlas-glass-subnode text-cyan-200 hover:text-white font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
                   >
                     <LogIn className="w-3.5 h-3.5 shrink-0" />
                     <span>Sign In / Register</span>
@@ -2045,7 +2073,7 @@ function AtlasWorkspace() {
           )}
 
           {authNotice && (
-            <div className="border-b border-rose-800/70 bg-rose-950/30 px-4 sm:px-6 lg:px-8 py-2">
+            <div className="border-b border-rose-500/25 bg-rose-950/35 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-2">
               <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 text-xs font-mono text-rose-200">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
@@ -2063,7 +2091,7 @@ function AtlasWorkspace() {
             </div>
           )}
 
-          <main className="flex-1 w-full max-w-[1440px] mx-auto p-4 sm:p-6 lg:p-8 space-y-4">
+          <main className="flex-1 w-full max-w-[1440px] mx-auto p-4 sm:p-6 lg:p-8 space-y-5">
             <WorkspaceScreenFrame
               activeTab={activeTab}
               onTabChange={setActiveTab}
@@ -2079,6 +2107,7 @@ function AtlasWorkspace() {
                 });
               }}
               streamStatus={streamStatus}
+              telemetryMeta={workspaceTelemetryMeta}
             />
         {activeTab === 'COMMAND_CENTRE' && (
           <MasterCommandCentre
@@ -2124,6 +2153,15 @@ function AtlasWorkspace() {
                 subViewKey ? { tab, key: subViewKey, ts: Date.now() } : null
               );
             }}
+            subViewTrigger={
+              dashboardSubViewTrigger?.tab === 'COMMAND_CENTRE' ? dashboardSubViewTrigger : null
+            }
+            candles={candles}
+            hourlyPnLSeries={hourlyPnLSeries}
+            streamStats={streamStats}
+            brokerReconciliations={brokerReconciliations}
+            auditLogs={auditLogs}
+            dynamicRoadmapProgress={dynamicRoadmapProgress}
           />
         )}
 
@@ -2156,6 +2194,9 @@ function AtlasWorkspace() {
             onFeedAction={handleFeedAction}
             onIngestRawTick={handleIngestRawTick}
             onUpdateQualityConfig={handleUpdateQualityConfig}
+            subViewTrigger={
+              dashboardSubViewTrigger?.tab === 'INSTRUMENT_MASTER' ? dashboardSubViewTrigger : null
+            }
           />
         )}
 
@@ -2215,6 +2256,9 @@ function AtlasWorkspace() {
             dataQualityScore={streamStats.dataQualityScore}
             activeFeedsCount={streamStats.connectedVenues}
             totalFeedsCount={streamStats.totalVenues}
+            subViewTrigger={
+              dashboardSubViewTrigger?.tab === 'MARKET_OBSERVATORY' ? dashboardSubViewTrigger : null
+            }
           />
         )}
 
@@ -2232,6 +2276,9 @@ function AtlasWorkspace() {
               setSelectedAsset(asset);
               setActiveTab('EXECUTION_DESK');
             }}
+            subViewTrigger={
+              dashboardSubViewTrigger?.tab === 'MARKET_HEATMAP' ? dashboardSubViewTrigger : null
+            }
           />
         )}
 
@@ -2244,6 +2291,13 @@ function AtlasWorkspace() {
             onOrderSubmitted={handleOrderSubmitted}
             onNavigateToExecution={() => setActiveTab('EXECUTION_DESK')}
             onOpenInvestigation={handleOpenInvestigation}
+            candles={candles}
+            orderBook={orderBook}
+            recentTrades={recentTrades}
+            streamStatus={streamStatus}
+            subViewTrigger={
+              dashboardSubViewTrigger?.tab === 'ARATE_ENGINE' ? dashboardSubViewTrigger : null
+            }
           />
         )}
 
@@ -2276,6 +2330,9 @@ function AtlasWorkspace() {
             onCreateStrategyHypothesis={handleCreateStrategyHypothesis}
             onRecordResearchAudit={(action, details) =>
               handleRecordQuantAudit(action, details, false)
+            }
+            subViewTrigger={
+              dashboardSubViewTrigger?.tab === 'STRATEGY_LAB' ? dashboardSubViewTrigger : null
             }
           />
         )}
@@ -2367,6 +2424,9 @@ function AtlasWorkspace() {
                 autoRun: true,
               })
             }
+            subViewTrigger={
+              dashboardSubViewTrigger?.tab === 'EXECUTION_DESK' ? dashboardSubViewTrigger : null
+            }
           />
         )}
 
@@ -2374,6 +2434,9 @@ function AtlasWorkspace() {
           <BrokerConnectionDashboard
             onNavigateToExecution={() => setActiveTab('EXECUTION_DESK')}
             onNavigateToVerification={() => setActiveTab('VERIFICATION_CENTER')}
+            subViewTrigger={
+              dashboardSubViewTrigger?.tab === 'BROKER_DASHBOARD' ? dashboardSubViewTrigger : null
+            }
           />
         )}
 
@@ -2430,14 +2493,20 @@ function AtlasWorkspace() {
           />
           </main>
 
-          <footer className="border-t border-cyan-500/15 bg-[#040917]/80 backdrop-blur-md py-4 px-4 sm:px-6 lg:px-8 text-xs text-slate-400 flex items-center justify-between flex-wrap gap-4">
-            <div className="flex items-center gap-2.5">
+          <footer className="border-t border-cyan-500/15 bg-[#040917]/80 backdrop-blur-md py-3.5 px-4 sm:px-6 lg:px-8 text-xs text-slate-400 flex items-center justify-between flex-wrap gap-4">
+            <div className="flex items-center gap-2.5 flex-wrap">
               <span className="text-slate-200 font-semibold">ATLAS Institutional Workspace</span>
               <span aria-hidden="true">·</span>
-              <span>6-Stage ML &amp; Execution Architecture · Paper &amp; Sandbox Mode</span>
+              <span>L0 Shadow / Paper · Live Locked (L2 Max)</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono text-emerald-400 font-semibold">ATLAS_LIVE_TRADING_ENABLED=false</span>
             </div>
 
-            <div className="flex items-center gap-2.5 font-mono">
+            <div className="flex items-center gap-3 font-mono flex-wrap">
+              <span className="text-emerald-400 font-sans font-medium">
+                Human Intervention: Cash Transactions &amp; Approvals Only
+              </span>
+              <span aria-hidden="true" className="text-slate-600">·</span>
               <span className="text-cyan-300/90">
                 {user ? `Operator · ${roleLabel}` : 'Read-Only Guest'}
               </span>
@@ -2452,11 +2521,13 @@ function AtlasWorkspace() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <NotificationProvider>
-          <AtlasWorkspace />
-        </NotificationProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <NotificationProvider>
+            <AtlasWorkspace />
+          </NotificationProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

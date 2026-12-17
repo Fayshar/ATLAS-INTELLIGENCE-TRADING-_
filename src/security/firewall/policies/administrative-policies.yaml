@@ -1,0 +1,28 @@
+# ATLAS Unified Security Firewall (USF) - Administrative Governance & Recovery Policy
+version: "2026.12.16-v1"
+policyId: "USF-ADMIN-GOVERNANCE"
+defaultDecision: "DENY"
+requireHumanIdentity: true
+requireStepUpMfaForPrivilegedChanges: true
+requireDualControlForRecovery: true
+requireDualControlForPolicyChanges: true
+forbidSyntheticAdminIdentities: true
+forbidAutomaticAutonomyPromotion: true
+maxPrivilegedSessionTtlMs: 43200000
+allowedAdminRoles:
+  - "OWNER"
+  - "MASTER_ADMIN"
+  - "ADMIN"
+  - "RISK_OFFICER"
+recoveryAllowedRoles:
+  - "OWNER"
+  - "MASTER_ADMIN"
+  - "RISK_OFFICER"
+supportedSecurityStates:
+  - "NOMINAL"
+  - "DEGRADED"
+  - "WARNING"
+  - "UNDER_ATTACK"
+  - "CONTAINMENT"
+  - "RECOVERY_REQUIRED"
+  - "HALTED"

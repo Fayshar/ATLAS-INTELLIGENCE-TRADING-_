@@ -66,9 +66,9 @@ export const AaciAgentActivityPanel: React.FC<AaciAgentActivityPanelProps> = ({
   return (
     <section
       aria-label="Agent Activity, Approvals & Command Outcomes"
-      className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-4"
+      className="atlas-glass-panel rounded-xl p-4 sm:p-5 space-y-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-500/12 pb-3">
         <div>
           <h2 className="text-sm font-bold text-slate-100 uppercase tracking-wider flex items-center gap-2">
             <Bot className="w-4 h-4 text-cyan-400" />
@@ -79,16 +79,16 @@ export const AaciAgentActivityPanel: React.FC<AaciAgentActivityPanelProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
+        <div className="flex flex-wrap items-center gap-0.5 p-1 atlas-segmented-group rounded-lg text-xs font-mono">
           {(['COMMANDS', 'AGENTS', 'FEEDBACK_REGISTRY'] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setSubTab(tab)}
-              className={`px-3 py-1.5 rounded border transition-colors ${
+              className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 subTab === tab
-                  ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300 font-semibold'
-                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                  ? 'bg-cyan-500/18 border border-cyan-400/35 text-cyan-200 font-semibold'
+                  : 'border border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
               {tab === 'COMMANDS'
@@ -103,14 +103,14 @@ export const AaciAgentActivityPanel: React.FC<AaciAgentActivityPanelProps> = ({
 
       {/* Always-visible Pending Approvals & Unknown Command Warnings (even in COMPACT) */}
       {(awaitingApproval.length > 0 || unknownCommands.length > 0) && subTab !== 'COMMANDS' && (
-        <div className="p-2.5 rounded bg-amber-950/30 border border-amber-700/70 text-xs font-mono text-amber-200 flex flex-wrap items-center justify-between gap-2">
+        <div className="p-2.5 rounded-lg bg-amber-950/30 border border-amber-700/70 text-xs font-mono text-amber-200 flex flex-wrap items-center justify-between gap-2">
           <span>
             Attention: {awaitingApproval.length} proposal(s) awaiting approval · {unknownCommands.length} command(s) in UNKNOWN_PENDING_RECONCILIATION
           </span>
           <button
             type="button"
             onClick={() => setSubTab('COMMANDS')}
-            className="px-2.5 py-1 rounded bg-slate-950 border border-amber-600 text-amber-200"
+            className="px-2.5 py-1 rounded-lg atlas-glass-subnode border-amber-500/50 text-amber-200 whitespace-nowrap shrink-0"
           >
             Review Approvals
           </button>
@@ -120,11 +120,11 @@ export const AaciAgentActivityPanel: React.FC<AaciAgentActivityPanelProps> = ({
       {subTab === 'COMMANDS' && (
         <div className="space-y-3 text-xs font-mono">
           {commands.length === 0 ? (
-            <div className="p-4 rounded bg-slate-950 border border-slate-800 text-slate-400">
+            <div className="p-4 rounded-lg atlas-recessed-surface text-slate-400">
               No staged AACI command proposals yet. Propose one via the Natural Language Bar or accept a safety-ranked recommendation.
             </div>
           ) : (
-            <div className="bg-slate-950 border border-slate-800 rounded divide-y divide-slate-800/80">
+            <div className="atlas-recessed-surface rounded-lg divide-y divide-cyan-500/10">
               {commands.slice(0, density === 'COMPACT' ? 4 : 12).map((cmd) => (
                 <div key={cmd.commandId} className="p-3 space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -209,7 +209,7 @@ export const AaciAgentActivityPanel: React.FC<AaciAgentActivityPanelProps> = ({
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 text-xs font-mono">
           <div className="xl:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {agents.map((ag) => (
-              <div key={ag.agentId} className="p-3 rounded bg-slate-950 border border-slate-800 space-y-1.5 flex flex-col justify-between">
+              <div key={ag.agentId} className="p-3 rounded-xl atlas-kpi-card space-y-1.5 flex flex-col justify-between">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-100 font-semibold">{ag.displayName}</span>
@@ -224,7 +224,7 @@ export const AaciAgentActivityPanel: React.FC<AaciAgentActivityPanelProps> = ({
                   type="button"
                   disabled={runningAgentId === ag.agentId}
                   onClick={() => void triggerAgent(ag)}
-                  className="mt-2 py-1 px-2.5 rounded bg-slate-900 border border-slate-700 hover:border-cyan-500 text-cyan-300 text-[11px] flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  className="mt-2 py-1 px-2.5 rounded-lg atlas-glass-subnode text-cyan-300 text-[11px] flex items-center justify-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
                 >
                   <Play className="w-3 h-3" />
                   <span>{runningAgentId === ag.agentId ? 'Executing...' : 'Run Bounded Task'}</span>
@@ -233,7 +233,7 @@ export const AaciAgentActivityPanel: React.FC<AaciAgentActivityPanelProps> = ({
             ))}
           </div>
 
-          <div className="xl:col-span-5 bg-slate-950 border border-slate-800 rounded divide-y divide-slate-800/80 max-h-[420px] overflow-y-auto">
+          <div className="xl:col-span-5 atlas-recessed-surface rounded-lg divide-y divide-cyan-500/10 max-h-[420px] overflow-y-auto">
             <div className="px-3 py-2 text-slate-300 font-semibold">Recent Agent Task Executions</div>
             {agentTasks.length === 0 ? (
               <div className="p-3 text-slate-500 text-[11px]">No bounded agent tasks executed yet.</div>
@@ -273,7 +273,7 @@ export const AaciAgentActivityPanel: React.FC<AaciAgentActivityPanelProps> = ({
 
       {subTab === 'FEEDBACK_REGISTRY' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs font-mono">
-          <div className="lg:col-span-5 bg-slate-950 border border-slate-800 rounded p-3 space-y-2.5 tabular-nums">
+          <div className="lg:col-span-5 atlas-recessed-surface rounded-lg p-3 space-y-2.5 tabular-nums">
             <div className="text-slate-200 font-semibold">Intelligence Feedback Metrics (AACI-010)</div>
             <div className="grid grid-cols-2 gap-2 text-[11px]">
               <div>
@@ -308,7 +308,7 @@ export const AaciAgentActivityPanel: React.FC<AaciAgentActivityPanelProps> = ({
             <div className="text-[10px] text-slate-500">{feedbackMetrics?.epistemicNote}</div>
           </div>
 
-          <div className="lg:col-span-7 bg-slate-950 border border-slate-800 rounded divide-y divide-slate-800/80 max-h-[260px] overflow-y-auto">
+          <div className="lg:col-span-7 atlas-recessed-surface rounded-lg divide-y divide-cyan-500/10 max-h-[260px] overflow-y-auto">
             <div className="px-3 py-2 text-slate-200 font-semibold">AACI Component Verification Registry</div>
             {componentRegistry.map((c) => (
               <div key={c.componentId} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2">

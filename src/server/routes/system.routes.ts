@@ -9,9 +9,25 @@ import {
 } from '../../../ATLAS/core/orchestrator/centralOrchestrator.ts';
 import { buildKnowledgeGraphFromRuntime } from '../../../ATLAS/intelligence/knowledge_graph/knowledgeGraph.ts';
 import { STRATEGY_LIFECYCLE_ORDER } from '../../../ATLAS/divisions/strategy_intelligence/strategyLifecycle.ts';
+import type { AtlasDependencyContainer } from '../../bootstrap/dependencyContainer.ts';
+import { runReadinessChecks } from '../../bootstrap/readinessChecks.ts';
+import { atlasMetrics } from '../../observability/metrics.ts';
+import { getRecentSpans } from '../../observability/tracing.ts';
+import { asyncRoute } from '../middleware/asyncHandler.ts';
 import type { AtlasRuntime, AuthedRequest } from '../state/atlasRuntime.ts';
 import { computeAggregateIngestionStats } from '../services/marketEngineService.ts';
 import { readKnowledgeGraphArchiveMeta } from '../services/cognitiveCalibrationService.ts';
+
+function collectWorkerStats(container?: AtlasDependencyContainer) {
+  const workers = container?.workers;
+  if (!workers) return null;
+  return {
+    systemHealth: workers.systemHealthWorker.getStats(),
+    outboxRelay: workers.outboxRelayWorker.getStats(),
+    marketLoop: workers.marketLoopWorker?.getStats() ?? null,
+    fundamentalPoll: workers.fundamentalPollWorker?.getStats() ?? null,
+  };
+}
 
 async function probeFastApiEndpoint(pathSuffix: '/api/health' | '/api/ready') {
   const baseUrl = (process.env.FASTAPI_BASE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
@@ -72,109 +88,176 @@ export function registerSystemRoutes(app: express.Express, runtime: AtlasRuntime
     });
   });
 
-  app.get('/api/fastapi/health', async (_req, res) => {
-    const probe = await probeFastApiEndpoint('/api/health');
-    if (!probe.reachable || !probe.body) {
-      return res.status(503).json({
-        success: false,
-        status: 'unavailable',
-        error: 'FASTAPI_UNREACHABLE',
-        reason: probe.error ?? 'FastAPI service is not reachable.',
+  app.get(
+    '/api/fastapi/health',
+    asyncRoute(async (_req, res) => {
+      const probe = await probeFastApiEndpoint('/api/health');
+      if (!probe.reachable || !probe.body) {
+        return res.status(503).json({
+          success: false,
+          status: 'unavailable',
+          error: 'FASTAPI_UNREACHABLE',
+          reason: probe.error ?? 'FastAPI service is not reachable.',
+        });
+      }
+      return res.status(probe.httpStatus).json(probe.body);
+    })
+  );
+
+  app.get(
+    '/api/fastapi/ready',
+    asyncRoute(async (_req, res) => {
+      const probe = await probeFastApiEndpoint('/api/ready');
+      if (!probe.reachable || !probe.body) {
+        return res.status(503).json({
+          success: false,
+          status: 'not_ready',
+          ready: false,
+          error: 'FASTAPI_UNREACHABLE',
+          reason: probe.error ?? 'FastAPI service is not reachable.',
+        });
+      }
+      return res.status(probe.httpStatus).json(probe.body);
+    })
+  );
+
+  app.get(
+    '/api/ready',
+    asyncRoute(async (_req, res) => {
+      const auditCheck = verifyAuditChain(runtime.auditLedger);
+      const hasExplicitFastApi = Boolean(process.env.FASTAPI_BASE_URL && process.env.FASTAPI_BASE_URL.trim());
+      const isCloudStandalone =
+        (Boolean(process.env.K_SERVICE) || process.env.ATLAS_CLOUD_STANDALONE === 'true') &&
+        !hasExplicitFastApi;
+      const [fastApiProbe, readinessProbes] = await Promise.all([
+        isCloudStandalone
+          ? Promise.resolve({
+              reachable: false,
+              httpStatus: 200,
+              body: null as Record<string, unknown> | null,
+            })
+          : probeFastApiEndpoint('/api/ready'),
+        runReadinessChecks(runtime),
+      ]);
+      const fastApiChecks =
+        (fastApiProbe.body?.checks as Record<string, boolean> | undefined) ?? {};
+      const fastApiDetails =
+        (fastApiProbe.body?.details as Record<string, unknown> | undefined) ?? {};
+      const requireInfraReady =
+        process.env.VITEST !== 'true' &&
+        process.env.ATLAS_SKIP_INFRA_READY_GATE !== 'true' &&
+        !isCloudStandalone;
+
+      const infrastructure = {
+        cloudStandaloneMode: isCloudStandalone,
+        fastapiReachable: fastApiProbe.reachable,
+        fastapiReady: fastApiProbe.reachable && fastApiProbe.httpStatus === 200,
+        postgresConnected: Boolean(fastApiChecks.postgresConnected),
+        redisConnected: Boolean(fastApiChecks.redisConnected),
+        alembicAtHead: Boolean(fastApiChecks.alembicAtHead),
+        alembicRevision: (fastApiDetails.alembicRevision as string | null) ?? null,
+      };
+
+      const checks = {
+        durableStoreInitialized: Boolean(runtime.durableStore),
+        auditChainValid: auditCheck.valid,
+        riskEngineReady: Boolean(runtime.paperTradingState?.limits),
+        marketEngineReady:
+          Array.isArray(runtime.marketInfraState?.assets) &&
+          runtime.marketInfraState.assets.length > 0,
+        liveOrderSubmissionDisabled: process.env.ATLAS_LIVE_TRADING_ENABLED !== 'true',
+        cloudStandaloneMode: isCloudStandalone,
+        fastapiReady: infrastructure.fastapiReady,
+        postgresConnected: infrastructure.postgresConnected,
+        redisConnected: infrastructure.redisConnected,
+        alembicAtHead: infrastructure.alembicAtHead,
+      };
+
+      const coreReady =
+        checks.durableStoreInitialized &&
+        checks.auditChainValid &&
+        checks.riskEngineReady &&
+        checks.marketEngineReady;
+      const infraReady =
+        !requireInfraReady ||
+        (checks.fastapiReady &&
+          checks.postgresConnected &&
+          checks.redisConnected &&
+          checks.alembicAtHead);
+      const isReady = coreReady && infraReady;
+
+      return res.status(isReady ? 200 : 503).json({
+        status: isReady ? 'ready' : 'not_ready',
+        ready: isReady,
+        service: 'atlas-command-centre',
+        runtimeEngine: 'express-typescript',
+        persistenceBackend: infrastructure.postgresConnected
+          ? 'postgresql+redis+atomic-json-store'
+          : isCloudStandalone && runtime.firebaseConfigured
+          ? 'cloud-firestore+atomic-json-store'
+          : runtime.firebaseConfigured
+          ? 'atomic-json-store+firestore'
+          : 'atomic-json-store',
+        liveOrderSubmissionEnabled: process.env.ATLAS_LIVE_TRADING_ENABLED === 'true',
+        checks,
+        infrastructure,
+        probesHealthy: readinessProbes.overallHealthy,
+        probes: readinessProbes.probes,
+        workers: collectWorkerStats(app.locals.atlasContainer as AtlasDependencyContainer | undefined),
+        uptimeSec: Math.round((Date.now() - runtime.serverStartedAt) / 1000),
+        timestamp: new Date().toISOString(),
       });
-    }
-    return res.status(probe.httpStatus).json(probe.body);
-  });
+    })
+  );
 
-  app.get('/api/fastapi/ready', async (_req, res) => {
-    const probe = await probeFastApiEndpoint('/api/ready');
-    if (!probe.reachable || !probe.body) {
-      return res.status(503).json({
-        success: false,
-        status: 'not_ready',
-        ready: false,
-        error: 'FASTAPI_UNREACHABLE',
-        reason: probe.error ?? 'FastAPI service is not reachable.',
+  app.get('/api/metrics', (req, res) => {
+    const outboxPending = runtime.outboxEvents.filter((e) => e.status === 'PENDING').length;
+    const outboxPublished = runtime.outboxEvents.filter((e) => e.status === 'PUBLISHED').length;
+    const outboxDeadLetter = runtime.outboxEvents.filter((e) => e.status === 'DEAD_LETTER').length;
+    const mem = process.memoryUsage();
+    const uptimeSec = Math.round((Date.now() - runtime.serverStartedAt) / 1000);
+    const workers = collectWorkerStats(app.locals.atlasContainer as AtlasDependencyContainer | undefined);
+
+    if (req.query.format === 'prometheus' || req.headers.accept?.includes('text/plain')) {
+      const body = atlasMetrics.toPrometheusText({
+        atlas_uptime_seconds: uptimeSec,
+        atlas_process_memory_rss_bytes: mem.rss,
+        atlas_process_heap_used_bytes: mem.heapUsed,
+        atlas_rate_limit_tokens_remaining: runtime.systemState.rateLimitTokens,
+        atlas_outbox_pending: outboxPending,
+        atlas_outbox_dead_letter: outboxDeadLetter,
+        atlas_kill_switch_active: runtime.systemState.killSwitchActive ? 1 : 0,
+        atlas_working_orders_count: runtime.paperTradingState.workingOrders.length,
+        atlas_ws_clients_connected: runtime.wsClients.size,
       });
+      res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
+      return res.status(200).send(body);
     }
-    return res.status(probe.httpStatus).json(probe.body);
-  });
 
-  app.get('/api/ready', async (_req, res) => {
-    const auditCheck = verifyAuditChain(runtime.auditLedger);
-    const hasExplicitFastApi = Boolean(process.env.FASTAPI_BASE_URL && process.env.FASTAPI_BASE_URL.trim());
-    const isCloudStandalone =
-      (Boolean(process.env.K_SERVICE) || process.env.ATLAS_CLOUD_STANDALONE === 'true') &&
-      !hasExplicitFastApi;
-    const fastApiProbe = isCloudStandalone
-      ? {
-          reachable: false,
-          httpStatus: 200,
-          body: null as Record<string, unknown> | null,
-        }
-      : await probeFastApiEndpoint('/api/ready');
-    const fastApiChecks =
-      (fastApiProbe.body?.checks as Record<string, boolean> | undefined) ?? {};
-    const fastApiDetails =
-      (fastApiProbe.body?.details as Record<string, unknown> | undefined) ?? {};
-    const requireInfraReady =
-      process.env.VITEST !== 'true' &&
-      process.env.ATLAS_SKIP_INFRA_READY_GATE !== 'true' &&
-      !isCloudStandalone;
-
-    const infrastructure = {
-      cloudStandaloneMode: isCloudStandalone,
-      fastapiReachable: fastApiProbe.reachable,
-      fastapiReady: fastApiProbe.reachable && fastApiProbe.httpStatus === 200,
-      postgresConnected: Boolean(fastApiChecks.postgresConnected),
-      redisConnected: Boolean(fastApiChecks.redisConnected),
-      alembicAtHead: Boolean(fastApiChecks.alembicAtHead),
-      alembicRevision: (fastApiDetails.alembicRevision as string | null) ?? null,
-    };
-
-    const checks = {
-      durableStoreInitialized: Boolean(runtime.durableStore),
-      auditChainValid: auditCheck.valid,
-      riskEngineReady: Boolean(runtime.paperTradingState?.limits),
-      marketEngineReady:
-        Array.isArray(runtime.marketInfraState?.assets) &&
-        runtime.marketInfraState.assets.length > 0,
-      liveOrderSubmissionDisabled: process.env.ATLAS_LIVE_TRADING_ENABLED !== 'true',
-      cloudStandaloneMode: isCloudStandalone,
-      fastapiReady: infrastructure.fastapiReady,
-      postgresConnected: infrastructure.postgresConnected,
-      redisConnected: infrastructure.redisConnected,
-      alembicAtHead: infrastructure.alembicAtHead,
-    };
-
-    const coreReady =
-      checks.durableStoreInitialized &&
-      checks.auditChainValid &&
-      checks.riskEngineReady &&
-      checks.marketEngineReady;
-    const infraReady =
-      !requireInfraReady ||
-      (checks.fastapiReady &&
-        checks.postgresConnected &&
-        checks.redisConnected &&
-        checks.alembicAtHead);
-    const isReady = coreReady && infraReady;
-
-    return res.status(isReady ? 200 : 503).json({
-      status: isReady ? 'ready' : 'not_ready',
-      ready: isReady,
-      service: 'atlas-command-centre',
-      runtimeEngine: 'express-typescript',
-      persistenceBackend: infrastructure.postgresConnected
-        ? 'postgresql+redis+atomic-json-store'
-        : isCloudStandalone && runtime.firebaseConfigured
-        ? 'cloud-firestore+atomic-json-store'
-        : runtime.firebaseConfigured
-        ? 'atomic-json-store+firestore'
-        : 'atomic-json-store',
-      liveOrderSubmissionEnabled: process.env.ATLAS_LIVE_TRADING_ENABLED === 'true',
-      checks,
-      infrastructure,
-      uptimeSec: Math.round((Date.now() - runtime.serverStartedAt) / 1000),
+    return res.json({
+      success: true,
+      metrics: atlasMetrics.snapshot(),
+      runtimeMetrics: runtime.metrics,
+      outbox: {
+        pending: outboxPending,
+        published: outboxPublished,
+        deadLetter: outboxDeadLetter,
+      },
+      rateLimit: {
+        tokens: runtime.systemState.rateLimitTokens,
+        capacity: runtime.systemState.rateLimitCapacity,
+        throttledRequests: runtime.systemState.throttledRequests,
+      },
+      process: {
+        uptimeSec,
+        memoryRssMb: Number((mem.rss / (1024 * 1024)).toFixed(1)),
+        heapUsedMb: Number((mem.heapUsed / (1024 * 1024)).toFixed(1)),
+      },
+      workers,
+      tracing: {
+        recentSpansCount: getRecentSpans().length,
+        spans: getRecentSpans().slice(0, 20),
+      },
       timestamp: new Date().toISOString(),
     });
   });
@@ -279,6 +362,9 @@ export function registerSystemRoutes(app: express.Express, runtime: AtlasRuntime
           lastExternalPollIso: runtime.marketInfraState.externalSyncStats.lastPollIso,
         },
       },
+      metrics: atlasMetrics.snapshot(),
+      recentSpans: getRecentSpans().slice(0, 20),
+      workers: collectWorkerStats(app.locals.atlasContainer as AtlasDependencyContainer | undefined),
       systemState: runtime.systemState,
       killSwitchFsm: runtime.getKillSwitchFsm(),
     });

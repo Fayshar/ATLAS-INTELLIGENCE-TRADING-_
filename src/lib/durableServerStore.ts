@@ -70,6 +70,7 @@ import type {
   QrlMaResearchReport,
   QrlMultiYearForecastReport,
   QrlNyBreakoutReport,
+  TenStageLifecycleRecord,
 } from '../domain/qrlResearchEngine.ts';
 import {
   createInitialCloudAutonomyState,
@@ -227,6 +228,7 @@ export interface DurableAtlasState {
   researchArmRecords?: ResearchExperimentArmRecord[];
   researchTrialsCount?: number;
   qrlExperiments?: QrlExperimentRecord[];
+  qrlTenStageRecords?: TenStageLifecycleRecord[];
   qrlMaReports?: QrlMaResearchReport[];
   qrlHedgingSuites?: QrlHedgingSuiteReport[];
   qrlNyBreakoutReports?: QrlNyBreakoutReport[];
@@ -547,6 +549,9 @@ export function loadDurableAtlasState(
           qrlExperiments: Array.isArray(parsed.qrlExperiments)
             ? parsed.qrlExperiments.slice(0, 60)
             : defaults.qrlExperiments ?? [],
+          qrlTenStageRecords: Array.isArray(parsed.qrlTenStageRecords)
+            ? parsed.qrlTenStageRecords.slice(0, 80)
+            : defaults.qrlTenStageRecords ?? [],
           qrlMaReports: Array.isArray(parsed.qrlMaReports)
             ? parsed.qrlMaReports.slice(0, 20)
             : defaults.qrlMaReports ?? [],

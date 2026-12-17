@@ -1,0 +1,36 @@
+# ATLAS Unified Security Firewall (USF) - API Gateway & WAF Policy
+version: "2026.12.16-v1"
+policyId: "USF-API-GATEWAY"
+defaultDecision: "DENY"
+maxJsonBodyBytes: 1048576
+maxJsonDepth: 14
+maxJsonKeys: 400
+maxStringFieldLength: 16384
+requestTimeoutMs: 30000
+enforceOriginOnMutations: true
+enforceContentTypeJsonOnBody: true
+wsMaxPayloadBytes: 65536
+wsMessagesPerMinuteLimit: 180
+wafRules:
+  blockSqlInjection: true
+  blockNoSqlOperators: true
+  blockPrototypePollution: true
+  blockPathTraversal: true
+  blockCommandInjection: true
+  blockXssScripts: true
+  blockNullBytes: true
+dangerousObjectKeys:
+  - "__proto__"
+  - "constructor"
+  - "prototype"
+  - "$where"
+  - "$ne"
+  - "$gt"
+  - "$gte"
+  - "$lt"
+  - "$lte"
+  - "$regex"
+  - "$in"
+  - "$nin"
+  - "$or"
+  - "$and"

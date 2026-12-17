@@ -14,6 +14,7 @@ import type { AtlasRuntime } from '../state/atlasRuntime.ts';
 import {
   computeAggregateIngestionStats,
   getAssetOrderBook,
+  hydrateLiveCandlesForRuntime,
   isFeedActiveForAsset,
   syncExternalMarketsOnce,
 } from '../services/marketEngineService.ts';
@@ -25,8 +26,10 @@ import {
 import { runAutopilotCycle } from '../services/autopilotService.ts';
 import { stepAutonomousProgression } from '../services/autonomousProgressionService.ts';
 import { evaluateAndEnforceCloudWatchdog } from '../services/cloudAutonomyService.ts';
+import { runAaciSupervisorSweep } from '../../application/useCases/intelligence/EvaluateIntelligence.ts';
 import { listL1CopilotProposals } from '../services/l1CopilotService.ts';
 import { autoApproveNonCashAaciQueue } from '../services/aaciService.ts';
+import { startManagedWorker, type ManagedWorkerHandle } from '../../workers/workerRuntime.ts';
 import { flushOutboxPending } from './outboxRelayWorker.ts';
 
 export function applyAtrRatchetTrailingStops(
@@ -173,17 +176,21 @@ export function evaluateOpenPaperBrackets(runtime: AtlasRuntime, nowMs: number =
   return exitsTriggered;
 }
 
-export function startMarketLoopWorker(runtime: AtlasRuntime) {
+function createMarketLoopTickRunner(runtime: AtlasRuntime): () => void {
   runtime.cloudAutonomyState.lastBootResumedAtUtc = new Date().toISOString();
   runtime.cloudAutonomyState.lastHeartbeatUtc = runtime.cloudAutonomyState.lastBootResumedAtUtc;
   void syncExternalMarketsOnce(runtime).catch(() => undefined);
+  void hydrateLiveCandlesForRuntime(runtime).catch(() => undefined);
   let pollTickCounter = 0;
   const candleLastBucketMs = new Map<string, number>();
 
-  return setInterval(() => {
+  return () => {
     pollTickCounter += 1;
     if (pollTickCounter % 10 === 0) {
       void syncExternalMarketsOnce(runtime).catch(() => undefined);
+      if (Object.keys(runtime.strategyResearchState.datasets).length < 4) {
+        void hydrateLiveCandlesForRuntime(runtime).catch(() => undefined);
+      }
     }
 
     const nowMs = Date.now();
@@ -441,6 +448,13 @@ export function startMarketLoopWorker(runtime: AtlasRuntime) {
         evaluateAndEnforceCloudWatchdog(runtime, { nowMs });
         autoApproveNonCashAaciQueue(runtime, nowMs);
         runtime.evaluateAndPersistDualLanes();
+        void runAaciSupervisorSweep(runtime, {
+          nowMs,
+          includeAiBriefing: false,
+          broadcast: runtime.wsClients.size > 0,
+        }).catch((err) => {
+          console.warn('AACI supervisor sweep error:', err);
+        });
         void stepAutonomousProgression(runtime, { nowMs }).catch((err) => {
           console.warn('Autonomous progression error:', err);
         });
@@ -521,5 +535,25 @@ export function startMarketLoopWorker(runtime: AtlasRuntime) {
 
     // Flush any pending outbox events asynchronously while honoring exponential backoff
     void flushOutboxPending(runtime, undefined, { respectBackoff: true }).catch(() => undefined);
-  }, 1200);
+  };
+}
+
+export function startMarketLoopWorker(runtime: AtlasRuntime) {
+  const runTick = createMarketLoopTickRunner(runtime);
+  const timer = setInterval(runTick, 1200);
+  timer.unref?.();
+  return timer;
+}
+
+export function startManagedMarketLoopWorker(
+  runtime: AtlasRuntime,
+  options: { intervalMs?: number } = {}
+): ManagedWorkerHandle {
+  const runTick = createMarketLoopTickRunner(runtime);
+  return startManagedWorker({
+    workerId: 'market-loop',
+    intervalMs: options.intervalMs ?? 1200,
+    runImmediately: false,
+    tick: runTick,
+  });
 }

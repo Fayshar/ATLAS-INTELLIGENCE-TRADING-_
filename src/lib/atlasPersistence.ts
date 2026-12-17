@@ -50,9 +50,9 @@ export async function ensureUserProfile(user: User): Promise<OperatorRole> {
   const profilePath = `users/${uid}`;
   const privatePath = `users/${uid}/private/profile`;
 
+  let assignedRole: OperatorRole = 'TRADER';
   try {
     const profileRef = doc(db, 'users', uid);
-    const snap = await getDoc(profileRef);
     let isAssignedAdmin = false;
     if (user.emailVerified) {
       if (user.email === 'fayshar0092@gmail.com') {
@@ -66,8 +66,9 @@ export async function ensureUserProfile(user: User): Promise<OperatorRole> {
         }
       }
     }
-    const assignedRole: OperatorRole = isAssignedAdmin ? 'OWNER' : 'TRADER';
+    assignedRole = isAssignedAdmin ? 'OWNER' : 'TRADER';
 
+    const snap = await getDoc(profileRef);
     if (!snap.exists()) {
       await setDoc(profileRef, {
         uid,
@@ -95,6 +96,16 @@ export async function ensureUserProfile(user: User): Promise<OperatorRole> {
 
     return assignedRole;
   } catch (err) {
+    const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+    const code = (err as { code?: string } | null)?.code;
+    if (
+      msg.includes('client is offline') ||
+      msg.includes('network-request-failed') ||
+      code === 'unavailable'
+    ) {
+      console.warn('Firestore temporarily unreachable during profile sync; continuing with verified session role.');
+      return assignedRole;
+    }
     handleFirestoreError(err, OperationType.WRITE, `${profilePath} | ${privatePath}`);
   }
 }
@@ -982,6 +993,11 @@ export async function markNotificationReadInFirestore(
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
+    const code = (err as { code?: string } | null)?.code;
+    const message = err instanceof Error ? err.message : String(err);
+    if (code === 'not-found' || message.includes('No document to update')) {
+      return;
+    }
     handleFirestoreError(err, OperationType.UPDATE, path);
   }
 }

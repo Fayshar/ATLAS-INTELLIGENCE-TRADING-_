@@ -1,0 +1,18 @@
+export const ORDER_STATUSES = [
+  'NEW',
+  'ROUTING',
+  'CREATED',
+  'PENDING_SUBMISSION',
+  'SUBMITTED',
+  'ACKNOWLEDGED',
+  'PARTIALLY_FILLED',
+  'FILLED',
+  'CANCEL_PENDING',
+  'CANCELLED',
+  'REJECTED',
+  'EXPIRED',
+  'UNKNOWN',
+  'RECONCILIATION_REQUIRED',
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];

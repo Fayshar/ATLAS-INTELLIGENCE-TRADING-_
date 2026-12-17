@@ -277,11 +277,11 @@ export const HourlyPnLD3Chart: React.FC<HourlyPnLD3ChartProps> = ({
 
   if (layout.bars.length === 0) {
     return (
-      <div className="h-[300px] w-full flex flex-col items-center justify-center bg-slate-950/60 border border-slate-800/80 rounded p-6 text-center space-y-1.5">
+      <div className="h-[300px] w-full flex flex-col items-center justify-center atlas-recessed-surface rounded-lg p-6 text-center space-y-1.5">
         <p className="text-xs font-mono text-slate-300 font-semibold">
           No intraday hourly P&amp;L intervals recorded yet
         </p>
-        <p className="text-[11px] font-mono text-slate-500">
+        <p className="text-[11px] font-mono text-slate-400">
           Hourly bars and cumulative curve populate automatically as mark-to-market stream snapshots arrive.
         </p>
       </div>
@@ -292,7 +292,7 @@ export const HourlyPnLD3Chart: React.FC<HourlyPnLD3ChartProps> = ({
     <div className="space-y-2.5">
       {/* Live Inspection Readout Strip (Always accessible, zero clipping on mobile/desktop) */}
       {inspected && (
-        <div className="flex items-center justify-between flex-wrap gap-3 px-3 py-2 bg-slate-950/80 border border-slate-800 rounded text-[11px] font-mono tabular-nums">
+        <div className="flex items-center justify-between flex-wrap gap-3 px-3 py-2 atlas-recessed-surface rounded-lg text-[11px] font-mono tabular-nums">
           <div className="flex items-center gap-2 text-slate-300">
             <span className="font-bold text-slate-100">{inspected.point.hour} UTC-8</span>
             <span aria-hidden="true" className="text-slate-600">·</span>
@@ -358,7 +358,7 @@ export const HourlyPnLD3Chart: React.FC<HourlyPnLD3ChartProps> = ({
       {/* Responsive D3 SVG Canvas */}
       <div
         ref={containerRef}
-        className="relative w-full min-w-0 bg-slate-950/60 border border-slate-800/80 rounded p-2"
+        className="relative w-full min-w-0 atlas-recessed-surface rounded-lg p-2"
       >
         <svg
           role="img"
@@ -413,8 +413,8 @@ export const HourlyPnLD3Chart: React.FC<HourlyPnLD3ChartProps> = ({
                   y2={tick.y}
                   stroke={
                     Math.abs(tick.value) < 1e-6
-                      ? 'rgba(148, 163, 184, 0.4)'
-                      : 'rgba(51, 65, 85, 0.35)'
+                      ? 'rgba(148, 163, 184, 0.35)'
+                      : 'rgba(56, 189, 248, 0.08)'
                   }
                   strokeDasharray={Math.abs(tick.value) < 1e-6 ? undefined : '3 3'}
                 />

@@ -1,0 +1,31 @@
+schema_version: "1.0.0"
+gates:
+  M1:
+    id: M1
+    title: "Charter, Ontology & Schema Compliance"
+    requirements:
+      - "7-file leaf bundle present"
+      - "BFO/4D existence_mode & epistemic_status valid"
+      - "Schema Registry Semver valid"
+  M2:
+    id: M2
+    title: "Cross-Reference DAG & PIT Bitemporal Causality"
+    requirements:
+      - "Zero circular dependencies in META/DAG.json"
+      - "All ontology/glossary cross-references resolve"
+      - "Quad-temporal causality observation_t <= publication_t <= decision_t verified"
+  M3:
+    id: M3
+    title: "Offline===Online Feature Parity & Reproducibility Envelope"
+    requirements:
+      - "08-DI-11 transform digest & lookback parity verified"
+      - "09-MR-06 reproducibility envelope signed & seed-locked"
+      - "12-CC-05 / 14-SG-03 multi-tenant namespace & key-ring boundary verified"
+  M4:
+    id: M4
+    title: "Independent External Sign-Off Gate"
+    requirements:
+      - "Prerequisite M1..M3 gates passed"
+      - "externalSignOff.signedOff === true"
+      - "externalSignOff.reviewerId !== externalSignOff.authorId"
+      - "Non-empty reviewerOrganization, valid ISO signedAtIso, and artifactDigest"

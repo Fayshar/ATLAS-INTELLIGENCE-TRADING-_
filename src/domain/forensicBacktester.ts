@@ -59,6 +59,10 @@ export interface ForensicSimulatedTrade {
   strategyId: string;
   side: 'LONG' | 'SHORT';
   qty: number;
+  requestedQty: number;
+  partialFill: boolean;
+  fillRatio: number;
+  latencyBarsApplied: number;
   entryBarIndex: number;
   exitBarIndex: number;
   entryPrice: number;
@@ -88,6 +92,13 @@ export interface ForensicExperimentManifest {
   manifestSha256: string;
 }
 
+export interface ForensicExecutionConstraints {
+  executionLatencyBars?: number;
+  maxBarVolumeParticipation?: number;
+  maxAllowedSpreadBps?: number;
+  stopSlippageBps?: number;
+}
+
 export interface ForensicSimulationConfig {
   runId?: string;
   datasetManifestId: string;
@@ -97,6 +108,7 @@ export interface ForensicSimulationConfig {
   bars: ForensicQuoteBar[];
   signals: ForensicSignalEvent[];
   feeSchedule: ForensicFeeSchedule;
+  executionConstraints?: ForensicExecutionConstraints;
   seed?: number;
   nowIso?: string;
 }
@@ -104,6 +116,7 @@ export interface ForensicSimulationConfig {
 export interface ForensicSimulationResult {
   manifest: ForensicExperimentManifest;
   rejectedSignals: Array<{ signalId: string; reason: string }>;
+  partialFillsCount: number;
   trades: ForensicSimulatedTrade[];
   equityCurveMtm: number[];
   metrics: {
@@ -151,6 +164,102 @@ export function assertCausalBarAccess(
     };
   }
   return { allowed: true };
+}
+
+export function verifyMultiTimeframeCausality(params: {
+  ltfDecisionEpochMs: number;
+  htfBars: ReadonlyArray<{ barStartEpochMs: number; timeframeDurationMs: number }>;
+  requestedHtfIndex: number;
+}): { allowed: boolean; latestClosedHtfIndex: number; reason?: string } {
+  let latestClosedHtfIndex = -1;
+  for (let i = 0; i < params.htfBars.length; i++) {
+    const hb = params.htfBars[i];
+    if (isBarClosedCausal(hb.barStartEpochMs, hb.timeframeDurationMs, params.ltfDecisionEpochMs)) {
+      latestClosedHtfIndex = i;
+    }
+  }
+  if (params.requestedHtfIndex < 0 || params.requestedHtfIndex >= params.htfBars.length) {
+    return {
+      allowed: false,
+      latestClosedHtfIndex,
+      reason: 'HTF_BAR_INDEX_OUT_OF_RANGE',
+    };
+  }
+  const target = params.htfBars[params.requestedHtfIndex];
+  if (!isBarClosedCausal(target.barStartEpochMs, target.timeframeDurationMs, params.ltfDecisionEpochMs)) {
+    return {
+      allowed: false,
+      latestClosedHtfIndex,
+      reason: `MTF_LOOKAHEAD_BLOCKED: HTF bar ${params.requestedHtfIndex} unclosed at LTF decision clock`,
+    };
+  }
+  return { allowed: true, latestClosedHtfIndex };
+}
+
+export function auditForensicBarSeries(
+  bars: readonly ForensicQuoteBar[],
+  options?: { datasetIncludesDelisted?: boolean }
+): {
+  dataIntegrityPassed: boolean;
+  invertedOhlcBars: number;
+  duplicateTimestamps: number;
+  negativeOrZeroPrices: number;
+  nonMonotonicTimestamps: number;
+  survivorshipBiasFlag: 'VERIFIED_SURVIVORSHIP_FREE' | 'UNVERIFIED_UNIVERSE_SURVIVAL_BIAS_RISK';
+  issues: string[];
+} {
+  let invertedOhlcBars = 0;
+  let duplicateTimestamps = 0;
+  let negativeOrZeroPrices = 0;
+  let nonMonotonicTimestamps = 0;
+  const seenEpochs = new Set<number>();
+  const issues: string[] = [];
+
+  let prevEpoch = -Infinity;
+  for (let i = 0; i < bars.length; i++) {
+    const b = bars[i];
+    if (b.open <= 0 || b.high <= 0 || b.low <= 0 || b.close <= 0) {
+      negativeOrZeroPrices += 1;
+      issues.push(`Bar ${i} has non-positive OHLC price`);
+    }
+    const maxOc = Math.max(b.open, b.close);
+    const minOc = Math.min(b.open, b.close);
+    if (b.high < b.low || b.high < maxOc || b.low > minOc) {
+      invertedOhlcBars += 1;
+      issues.push(`Bar ${i} has inverted OHLC envelope`);
+    }
+    if (seenEpochs.has(b.barStartEpochMs)) {
+      duplicateTimestamps += 1;
+      issues.push(`Bar ${i} has duplicate barStartEpochMs ${b.barStartEpochMs}`);
+    }
+    seenEpochs.add(b.barStartEpochMs);
+    if (b.barStartEpochMs < prevEpoch) {
+      nonMonotonicTimestamps += 1;
+      issues.push(`Bar ${i} has non-monotonic timestamp`);
+    }
+    prevEpoch = b.barStartEpochMs;
+  }
+
+  const survivorshipBiasFlag =
+    options?.datasetIncludesDelisted === true
+      ? 'VERIFIED_SURVIVORSHIP_FREE'
+      : 'UNVERIFIED_UNIVERSE_SURVIVAL_BIAS_RISK';
+
+  const dataIntegrityPassed =
+    invertedOhlcBars === 0 &&
+    duplicateTimestamps === 0 &&
+    negativeOrZeroPrices === 0 &&
+    nonMonotonicTimestamps === 0;
+
+  return {
+    dataIntegrityPassed,
+    invertedOhlcBars,
+    duplicateTimestamps,
+    negativeOrZeroPrices,
+    nonMonotonicTimestamps,
+    survivorshipBiasFlag,
+    issues,
+  };
 }
 
 export function resolveExecutableQuote(
@@ -225,7 +334,12 @@ function calcSlippageQuote(qty: number, midPrice: number, slippageBps: number): 
 }
 
 export function runForensicSimulation(config: ForensicSimulationConfig): ForensicSimulationResult {
-  const { bars, signals, feeSchedule } = config;
+  const { bars, signals, feeSchedule, executionConstraints } = config;
+  const latencyBars = Math.max(0, Math.floor(executionConstraints?.executionLatencyBars ?? 0));
+  const maxParticipation = executionConstraints?.maxBarVolumeParticipation;
+  const maxAllowedSpreadBps = executionConstraints?.maxAllowedSpreadBps;
+  const stopSlippageBps = Math.max(0, executionConstraints?.stopSlippageBps ?? 0);
+
   const processedSignalIds = new Set<string>();
   const rejectedSignals: Array<{ signalId: string; reason: string }> = [];
   const trades: ForensicSimulatedTrade[] = [];
@@ -233,12 +347,17 @@ export function runForensicSimulation(config: ForensicSimulationConfig): Forensi
 
   let cashBalance = config.initialCapitalQuote;
   let causalClockVerified = true;
+  let partialFillsCount = 0;
 
   interface OpenPos {
     signalId: string;
     strategyId: string;
     side: 'LONG' | 'SHORT';
     qty: number;
+    requestedQty: number;
+    partialFill: boolean;
+    fillRatio: number;
+    latencyBarsApplied: number;
     entryBarIndex: number;
     entryPrice: number;
     entryCommission: number;
@@ -347,7 +466,11 @@ export function runForensicSimulation(config: ForensicSimulationConfig): Forensi
       if (exitPrice !== null && exitReason !== null) {
         const exitCommission = calcCommission(pos.qty, exitPrice, feeSchedule);
         const exitSlippage =
-          exitReason === 'GAP_STOP' ? 0 : calcSlippageQuote(pos.qty, exitPrice, feeSchedule.slippageBps);
+          exitReason === 'GAP_STOP'
+            ? 0
+            : exitReason === 'STOP_LOSS' && stopSlippageBps > 0
+            ? calcSlippageQuote(pos.qty, exitPrice, stopSlippageBps)
+            : calcSlippageQuote(pos.qty, exitPrice, feeSchedule.slippageBps);
         const effectiveExitPrice =
           pos.side === 'LONG'
             ? exitPrice - (exitSlippage / Math.max(1e-9, pos.qty))
@@ -367,6 +490,10 @@ export function runForensicSimulation(config: ForensicSimulationConfig): Forensi
           strategyId: pos.strategyId,
           side: pos.side,
           qty: pos.qty,
+          requestedQty: pos.requestedQty,
+          partialFill: pos.partialFill,
+          fillRatio: pos.fillRatio,
+          latencyBarsApplied: pos.latencyBarsApplied,
           entryBarIndex: pos.entryBarIndex,
           exitBarIndex: i,
           entryPrice: Number(pos.entryPrice.toFixed(6)),
@@ -387,8 +514,8 @@ export function runForensicSimulation(config: ForensicSimulationConfig): Forensi
       }
     }
 
-    // 2. Process signals targeting bar i (causal enforcement)
-    const barSignals = signals.filter((s) => s.barIndex === i);
+    // 2. Process signals whose scheduled execution bar is i (barIndex + latencyBars === i)
+    const barSignals = signals.filter((s) => s.barIndex + latencyBars === i);
     for (const sig of barSignals) {
       if (processedSignalIds.has(sig.signalId)) {
         rejectedSignals.push({ signalId: sig.signalId, reason: 'DUPLICATE_SIGNAL_IDEMPOTENT_SKIP' });
@@ -404,12 +531,55 @@ export function runForensicSimulation(config: ForensicSimulationConfig): Forensi
         }
       }
 
+      const rawMidEntry = latencyBars > 0 ? bar.open : bar.close;
+
+      // Spread shock gate (when maxAllowedSpreadBps configured)
+      if (typeof maxAllowedSpreadBps === 'number' && maxAllowedSpreadBps > 0 && rawMidEntry > 0) {
+        const spreadBps = (Math.max(0, bar.spreadPrice) / rawMidEntry) * 10_000;
+        if (spreadBps > maxAllowedSpreadBps) {
+          rejectedSignals.push({
+            signalId: sig.signalId,
+            reason: `SPREAD_LIMIT_EXCEEDED (${spreadBps.toFixed(1)} bps > ${maxAllowedSpreadBps} bps)`,
+          });
+          continue;
+        }
+      }
+
+      // Liquidity & bar volume participation cap
+      const requestedQty = sig.qty;
+      let fillQty = sig.qty;
+      let partialFill = false;
+      if (typeof bar.volume === 'number') {
+        if (bar.volume <= 0) {
+          rejectedSignals.push({
+            signalId: sig.signalId,
+            reason: 'LIQUIDITY_EXHAUSTED (bar volume=0)',
+          });
+          continue;
+        }
+        if (typeof maxParticipation === 'number' && maxParticipation > 0) {
+          const capQty = Number((bar.volume * maxParticipation).toFixed(6));
+          if (capQty <= 0) {
+            rejectedSignals.push({
+              signalId: sig.signalId,
+              reason: 'LIQUIDITY_EXHAUSTED (volume participation cap=0)',
+            });
+            continue;
+          }
+          if (fillQty > capQty) {
+            fillQty = capQty;
+            partialFill = true;
+          }
+        }
+      }
+      const fillRatio = Number((fillQty / Math.max(1e-9, requestedQty)).toFixed(4));
+
       const execAction = sig.side === 'LONG' ? 'BUY' : 'SELL';
-      const quoteEntry = resolveExecutableQuote(bar.close, bar.spreadPrice, execAction);
-      const entrySlippage = calcSlippageQuote(sig.qty, bar.close, feeSchedule.slippageBps);
-      const slipPerUnit = entrySlippage / Math.max(1e-9, sig.qty);
+      const quoteEntry = resolveExecutableQuote(rawMidEntry, bar.spreadPrice, execAction);
+      const entrySlippage = calcSlippageQuote(fillQty, rawMidEntry, feeSchedule.slippageBps);
+      const slipPerUnit = entrySlippage / Math.max(1e-9, fillQty);
       const fillPrice = sig.side === 'LONG' ? quoteEntry + slipPerUnit : quoteEntry - slipPerUnit;
-      const notional = sig.qty * fillPrice;
+      const notional = fillQty * fillPrice;
       const requiredMargin = notional / Math.max(1, config.leverage);
 
       // Compute current free margin across ALL open lanes before admitting
@@ -432,14 +602,19 @@ export function runForensicSimulation(config: ForensicSimulationConfig): Forensi
       }
 
       processedSignalIds.add(sig.signalId);
-      const entryCommission = calcCommission(sig.qty, fillPrice, feeSchedule);
+      if (partialFill) partialFillsCount += 1;
+      const entryCommission = calcCommission(fillQty, fillPrice, feeSchedule);
       cashBalance -= entryCommission;
 
       openPositions.push({
         signalId: sig.signalId,
         strategyId: sig.strategyId,
         side: sig.side,
-        qty: sig.qty,
+        qty: fillQty,
+        requestedQty,
+        partialFill,
+        fillRatio,
+        latencyBarsApplied: latencyBars,
         entryBarIndex: i,
         entryPrice: fillPrice,
         entryCommission,
@@ -492,6 +667,10 @@ export function runForensicSimulation(config: ForensicSimulationConfig): Forensi
         strategyId: pos.strategyId,
         side: pos.side,
         qty: pos.qty,
+        requestedQty: pos.requestedQty,
+        partialFill: pos.partialFill,
+        fillRatio: pos.fillRatio,
+        latencyBarsApplied: pos.latencyBarsApplied,
         entryBarIndex: pos.entryBarIndex,
         exitBarIndex: bars.length - 1,
         entryPrice: Number(pos.entryPrice.toFixed(6)),
@@ -596,6 +775,7 @@ export function runForensicSimulation(config: ForensicSimulationConfig): Forensi
   return {
     manifest,
     rejectedSignals,
+    partialFillsCount,
     trades,
     equityCurveMtm,
     metrics: {

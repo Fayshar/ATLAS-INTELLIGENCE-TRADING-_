@@ -1,5 +1,6 @@
 // Spec Sec 06/07: Hardened Outbox Relay Worker with Lease Recovery & Exponential Backoff
 import type { AtlasEventEnvelope, OutboxEventRecord } from '../../domain/eventOutboxCatalog.ts';
+import { startManagedWorker, type ManagedWorkerHandle } from '../../workers/workerRuntime.ts';
 import type { AtlasRuntime } from '../state/atlasRuntime.ts';
 
 export type OutboxDispatcher = (
@@ -153,7 +154,23 @@ export async function flushOutboxPending(
 }
 
 export function startOutboxRelayWorker(runtime: AtlasRuntime, intervalMs: number = 1500) {
-  return setInterval(() => {
+  const timer = setInterval(() => {
     void flushOutboxPending(runtime, undefined, { respectBackoff: true }).catch(() => undefined);
   }, intervalMs);
+  timer.unref?.();
+  return timer;
+}
+
+export function startManagedOutboxRelayWorker(
+  runtime: AtlasRuntime,
+  options: { intervalMs?: number } = {}
+): ManagedWorkerHandle {
+  return startManagedWorker({
+    workerId: 'outbox-relay',
+    intervalMs: options.intervalMs ?? 1500,
+    runImmediately: false,
+    tick: async () => {
+      await flushOutboxPending(runtime, undefined, { respectBackoff: true });
+    },
+  });
 }

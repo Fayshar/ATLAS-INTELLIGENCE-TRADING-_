@@ -44,9 +44,38 @@ export function buildWsSnapshotPayload(runtime: AtlasRuntime, authenticated: boo
 }
 
 export function attachMarketWebSocketServer(server: http.Server, runtime: AtlasRuntime) {
-  const wss = new WebSocketServer({ server, path: '/ws/market-stream' });
+  const wss = new WebSocketServer({
+    server,
+    path: '/ws/market-stream',
+    maxPayload: 64 * 1024,
+    verifyClient: (info, done) => {
+      const origin = typeof info.origin === 'string' ? info.origin : info.req.headers.origin;
+      const host = info.req.headers.host;
+      const originCheck = runtime.usf.originValidator.isAllowedOrigin(
+        typeof origin === 'string' ? origin : undefined,
+        host
+      );
+      const remoteIp = info.req.socket?.remoteAddress || '127.0.0.1';
+      if (!originCheck.allowed || runtime.usf.ipReputation.isBlocked(remoteIp)) {
+        runtime.usf.threatDetection.ingestEvent({
+          category: 'API_ABUSE',
+          severity: 'MEDIUM',
+          actorIdentity: `WS:${remoteIp}`,
+          ipAddress: remoteIp,
+          targetResource: '/ws/market-stream',
+          reasonCode: originCheck.allowed ? 'IP_QUARANTINED' : originCheck.reasonCode,
+          summary: `WebSocket upgrade rejected (${originCheck.reasonCode})`,
+          verifiedSignal: true,
+        });
+        done(false, 403, 'FORBIDDEN_WS_ORIGIN_OR_IP');
+        return;
+      }
+      done(true);
+    },
+  });
   const aliveSockets = new WeakSet<WebSocket>();
   const lastClientSeq = new WeakMap<WebSocket, number>();
+  const wsMessageTimestamps = new WeakMap<WebSocket, number[]>();
   const collabRoomsBySession = new Map<string, Set<WebSocket>>();
   const joinedRoomsBySocket = new WeakMap<WebSocket, Set<string>>();
 
@@ -155,7 +184,22 @@ export function attachMarketWebSocketServer(server: http.Server, runtime: AtlasR
     socket.on('message', async (raw) => {
       aliveSockets.add(socket);
       try {
-        const msg = JSON.parse(raw.toString('utf8')) as {
+        const nowMs = Date.now();
+        const prevWindow = (wsMessageTimestamps.get(socket) ?? []).filter((t) => nowMs - t < 60_000);
+        if (prevWindow.length >= 180) {
+          socket.close(4008, 'WS_RATE_LIMIT_EXCEEDED');
+          return;
+        }
+        prevWindow.push(nowMs);
+        wsMessageTimestamps.set(socket, prevWindow);
+
+        const rawStr = raw.toString('utf8');
+        if (rawStr.length > 64 * 1024) {
+          socket.close(1009, 'WS_PAYLOAD_TOO_LARGE');
+          return;
+        }
+
+        const msg = JSON.parse(rawStr) as {
           type?: string;
           token?: string;
           ticket?: string;
@@ -172,6 +216,25 @@ export function attachMarketWebSocketServer(server: http.Server, runtime: AtlasR
           body?: string;
           action?: string;
         };
+
+        const wafCheck = runtime.usf.waf.inspectRequest({
+          method: 'WS',
+          path: '/ws/market-stream',
+          body: msg,
+        });
+        if (!wafCheck.clean) {
+          if (socket.readyState === WebSocket.OPEN) {
+            socket.send(
+              JSON.stringify({
+                type: 'COMMAND_REJECTED',
+                status: 403,
+                error: `WAF_BLOCKED_${wafCheck.threats[0]}`,
+                reason: 'WebSocket payload blocked by ATLAS Unified Security Firewall.',
+              })
+            );
+          }
+          return;
+        }
 
         if (typeof msg.seq === 'number') {
           if (!Number.isFinite(msg.seq) || msg.seq < 0) {

@@ -36,8 +36,8 @@ export const AutonomyLevelBanner: React.FC<AutonomyLevelBannerProps> = ({
   const progress = dynamicProgress ?? getMasterRoadmapProgressSummary();
 
   return (
-    <div className="border-b border-cyan-500/15 bg-[#050d20]/75 backdrop-blur-md px-4 sm:px-6 py-1.5">
-      <div className="max-w-[1440px] mx-auto flex items-center justify-between flex-wrap gap-x-4 gap-y-1.5 text-xs font-mono tabular-nums">
+    <div className="border-b border-cyan-500/12 bg-[#040a1a]/75 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-2">
+      <div className="max-w-[1440px] mx-auto flex items-center justify-between flex-wrap gap-x-5 gap-y-1.5 text-xs font-mono tabular-nums">
         {/* Always-Visible Active Phase & Progress Indicator */}
         <div className="flex items-center gap-2.5 text-slate-200 flex-wrap min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">

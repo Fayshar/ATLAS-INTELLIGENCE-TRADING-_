@@ -83,12 +83,36 @@ export function registerGeminiRoutes(app: express.Express, runtime: AtlasRuntime
         RISK_GUARDIAN: `You are the Pre-Trade Risk Guardian Agent for ATLAS. Audit proposed execution for ${targetSymbol} against institutional mandates: VaR 99% ($${runtime.systemState.var99} / $${runtime.systemState.varLimit}), Gross Leverage (${runtime.systemState.leverage}x / ${runtime.systemState.maxAllowedLeverage}x), Kill Switch=${runtime.systemState.killSwitchActive}, EventRiskPhase=${fundamentalOverview.eventEvaluation.phase}, Realized Vol=${sig.realizedVolPct}%, VPIN=${micro.vpinToxicity}. Provide a clear verdict: [APPROVED] or [VETOED] with quantitative limits reasoning.`,
       };
 
+      const rawRole = typeof agentRole === 'string' && agentRole.trim() ? agentRole.trim() : 'MARKET_INTEL';
+      const rawQuestion =
+        typeof question === 'string' && question.trim()
+          ? question.trim()
+          : `Run full intelligence synthesis on ${targetSymbol} using live telemetry.`;
+      const rawCtx = typeof marketContext === 'string' ? marketContext : '';
+
+      const usfAgentCheck = runtime.usf.agentFirewall.evaluateAgentInvocation({
+        agentId: rawRole,
+        actorIdentity: `${principal.role}:${principal.email}`,
+        operation: 'GEMINI_AGENT_REASONING',
+        targetDomain: 'ADVISORY',
+        requestedTool: 'HYPOTHESIS_SYNTHESIS_TEXT',
+        prompts: [rawQuestion, rawCtx, rawRole],
+      });
+      if (!usfAgentCheck.allowed) {
+        return res.status(403).json({
+          success: false,
+          error: usfAgentCheck.reasonCode,
+          reason: `USF AI Agent Firewall blocked reasoning request (${usfAgentCheck.reasonCode}).`,
+          matchedRules: usfAgentCheck.matchedRules,
+        });
+      }
+
+      const [safeQuestion, safeContext, safeRole] = usfAgentCheck.sanitizedPrompts;
       const sourceSnapshotId = `SNAP-${targetSymbol.replace(/[^A-Z0-9]/gi, '')}-${liveOverview.timeframe}-${sig.price}-${sig.regime}-${liveOverview.serverTime}`;
       const systemInstruction =
-        rolePrompts[agentRole] ||
-        `You are an institutional trading AI agent in the ATLAS Command Centre. Provide quantitative, disciplined analysis for: ${agentRole}. Telemetry: ${liveQuantTelemetry}.`;
-      const userPrompt =
-        question || `Run full intelligence synthesis on ${targetSymbol} using live telemetry.`;
+        rolePrompts[safeRole] ||
+        `You are an institutional trading AI agent in the ATLAS Command Centre. Provide quantitative, disciplined analysis for: ${safeRole}. Telemetry: ${liveQuantTelemetry}.`;
+      const userPrompt = safeQuestion || `Run full intelligence synthesis on ${targetSymbol} using live telemetry.`;
 
       const fallbackResponses: Record<string, string> = {
         MARKET_INTEL: `[INSTITUTIONAL MEMO - ${targetSymbol}]\n• Live Snapshot: Px ${sig.price} · Regime ${sig.regime} (${sig.regimeConfidencePct}% conf) · 24h RV ${sig.realizedVolPct}%.\n• Fundamental & Event-Risk: ${fundamentalOverview.fundamentalSection.completenessStatus} across ${fundamentalOverview.fundamentalSection.independentOriginCount} origin(s) · Event Phase ${fundamentalOverview.eventEvaluation.phase}.\n• Liquidity Matrix: L2 OFI at ${micro.orderFlowImbalancePct >= 0 ? '+' : ''}${micro.orderFlowImbalancePct}% across 8 book levels (${micro.spreadBps} bps spread).\n• Quantitative Bias: ${sig.directionalBias} with ensemble expected edge ${sig.expectedEdgeBps >= 0 ? '+' : ''}${sig.expectedEdgeBps} bps.`,
@@ -98,11 +122,11 @@ export function registerGeminiRoutes(app: express.Express, runtime: AtlasRuntime
       };
 
       const result = await runVerifiedGeminiSynthesis({
-        systemInstruction,
+        systemInstruction: safeContext ? `${systemInstruction} SafeContext=${safeContext}` : systemInstruction,
         userPrompt,
         sourceSnapshotId,
         fallbackText:
-          fallbackResponses[agentRole] ||
+          fallbackResponses[safeRole] ||
           `Quantitative consensus synthesis for ${targetSymbol}: ${liveQuantTelemetry}`,
         fallbackModelName: 'quant-deterministic-engine',
       });
@@ -180,6 +204,27 @@ export function registerGeminiRoutes(app: express.Express, runtime: AtlasRuntime
         volume: b.volume,
       }));
 
+      const rawOperatorQuestion =
+        typeof body.operatorQuestion === 'string' ? body.operatorQuestion : '';
+      if (rawOperatorQuestion.trim()) {
+        const aiCheck = runtime.usf.agentFirewall.evaluateAgentInvocation({
+          agentId: 'GEMINI_RESEARCH',
+          actorIdentity: `${principal.role}:${principal.email}`,
+          operation: 'GEMINI_RESEARCH_EXECUTE',
+          targetDomain: 'RESEARCH',
+          requestedTool: 'HYPOTHESIS_SYNTHESIS_TEXT',
+          prompts: [rawOperatorQuestion],
+        });
+        if (!aiCheck.allowed) {
+          return res.status(403).json({
+            success: false,
+            error: aiCheck.reasonCode,
+            reason: `USF AI Agent Firewall blocked research prompt (${aiCheck.reasonCode}).`,
+            matchedRules: aiCheck.matchedRules,
+          });
+        }
+      }
+
       const workflow = await runCollaborativeCapabilityWorkflow({
         capability,
         symbol,
@@ -201,7 +246,9 @@ export function registerGeminiRoutes(app: express.Express, runtime: AtlasRuntime
           realizedVolPct: sig.realizedVolPct,
           vpinToxicity: micro.vpinToxicity,
         },
-        operatorQuestion: typeof body.operatorQuestion === 'string' ? body.operatorQuestion : undefined,
+        operatorQuestion: rawOperatorQuestion.trim()
+          ? runtime.usf.contextAccessGuard.redactText(rawOperatorQuestion).redactedText
+          : undefined,
       });
 
       runtime.geminiResearchBriefs.unshift(workflow.envelope);
@@ -553,6 +600,23 @@ export function registerGeminiRoutes(app: express.Express, runtime: AtlasRuntime
       const incidentSummary =
         typeof body.incidentSummary === 'string' ? body.incidentSummary.trim().slice(0, 400) : undefined;
 
+      const copilotCheck = runtime.usf.agentFirewall.evaluateAgentInvocation({
+        agentId: 'GEMINI_COPILOT',
+        actorIdentity: `${principal.role}:${principal.email}`,
+        operation: 'GEMINI_COPILOT_ANALYZE',
+        targetDomain: 'ADVISORY',
+        requestedTool: 'PORTFOLIO_SUMMARY_READ',
+        prompts: [question ?? '', incidentSummary ?? ''].filter(Boolean),
+      });
+      if (!copilotCheck.allowed) {
+        return res.status(403).json({
+          success: false,
+          error: copilotCheck.reasonCode,
+          reason: `USF AI Agent Firewall blocked copilot analysis (${copilotCheck.reasonCode}).`,
+          matchedRules: copilotCheck.matchedRules,
+        });
+      }
+
       const overview = buildQuantOverview(runtime, symbol, '15M');
       const sig = overview.selectedSignal;
       const micro = overview.microstructure;
@@ -565,6 +629,13 @@ export function registerGeminiRoutes(app: express.Express, runtime: AtlasRuntime
       const portfolioSnapshot = runtime.getPaperPortfolioPayload().snapshot;
       const killActive = runtime.systemState.killSwitchActive;
 
+      const safeIncidentSummary = incidentSummary
+        ? runtime.usf.contextAccessGuard.redactText(incidentSummary).redactedText
+        : undefined;
+      const safeQuestion = question
+        ? runtime.usf.contextAccessGuard.redactText(question).redactedText
+        : undefined;
+
       const telemetryFacts = [
         `${symbol} Spot=$${sig.price} · Regime=${sig.regime} (${sig.regimeConfidencePct}% conf) · Edge=${sig.expectedEdgeBps}bps (${sig.directionalBias})`,
         `Microstructure: L2 OFI=${micro.orderFlowImbalancePct}% · VPIN=${micro.vpinToxicity} (${micro.toxicityRegime}) · Spread=${micro.spreadBps}bps`,
@@ -572,8 +643,8 @@ export function registerGeminiRoutes(app: express.Express, runtime: AtlasRuntime
         `Event Risk: Phase=${fundamental.eventEvaluation.phase} · BlockNewEntries=${fundamental.eventEvaluation.blockNewRiskIncreasingEntries} · Completeness=${fundamental.fundamentalSection.completenessStatus}`,
         `Feeds Healthy=${runtime.marketInfraState.feeds.length - unhealthyFeeds.length}/${runtime.marketInfraState.feeds.length} · Recent DQ Events=${recentDq.length}`,
       ];
-      if (incidentSummary) {
-        telemetryFacts.unshift(`Target Incident: ${incidentSummary}`);
+      if (safeIncidentSummary) {
+        telemetryFacts.unshift(`Target Incident: ${safeIncidentSummary}`);
       }
 
       const sourceSnapshotId = `COPILOT-${mode}-${symbol.replace(/[^A-Z0-9]/gi, '')}-${Date.now()}`;
@@ -582,7 +653,7 @@ export function registerGeminiRoutes(app: express.Express, runtime: AtlasRuntime
         symbol,
         sourceSnapshotId,
         contextDigest: telemetryFacts.join('\n'),
-        question,
+        question: safeQuestion,
         telemetryFacts,
         telemetryHeadline: `${symbol} · ${sig.regime} · KillSwitch ${killActive ? 'HALTED' : 'NORMAL'}`,
       });

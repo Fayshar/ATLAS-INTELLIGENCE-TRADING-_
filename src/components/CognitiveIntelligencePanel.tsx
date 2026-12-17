@@ -269,11 +269,11 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
   return (
     <div className="space-y-4">
       {/* Control Header */}
-      <section className="rounded-lg border border-slate-800 bg-slate-950/90 p-4 space-y-3">
+      <section className="rounded-xl atlas-glass-panel p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
-              <Brain className="w-4 h-4 text-cyan-400 shrink-0" />
+              <Brain className="w-4 h-4 text-cyan-300 shrink-0" />
               <span className="text-cyan-300 font-semibold">Empirical Cognitive Calibration &amp; Lineage</span>
               <span>·</span>
               <span className="text-emerald-300 flex items-center gap-1">
@@ -281,7 +281,7 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
                 Advisory Only · No Execution/Risk Access
               </span>
             </div>
-            <h2 className="text-base font-bold text-slate-100">
+            <h2 className="text-base font-bold text-slate-100 tracking-tight">
               Bayesian Concept Posteriors, Knowledge Graph &amp; Isolated Candidate Sandbox
             </h2>
           </div>
@@ -295,7 +295,7 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
                   if (found) onSelectAsset(found);
                 }}
                 aria-label="Select asset for cognitive calibration"
-                className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-200"
+                className="atlas-input px-2.5 py-1.5 rounded-lg"
               >
                 {assets.slice(0, 12).map((a) => (
                   <option key={a.symbol} value={a.symbol}>
@@ -308,7 +308,7 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
               value={timeframe}
               onChange={(e) => setTimeframe(e.target.value as '5M' | '15M' | '1H' | '1D')}
               aria-label="Select timeframe"
-              className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-200"
+              className="atlas-input px-2.5 py-1.5 rounded-lg"
             >
               <option value="5M">5M</option>
               <option value="15M">15M</option>
@@ -319,16 +319,16 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
               type="button"
               onClick={() => void loadCognitiveState()}
               disabled={loading}
-              className="px-3 py-1.5 rounded border border-slate-700 bg-slate-900 hover:border-slate-500 text-slate-200 flex items-center gap-1.5 whitespace-nowrap"
+              className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-cyan-300 ${loading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
             </button>
             <button
               type="button"
               onClick={() => void handleRunLearningCycle()}
               disabled={runningCycle}
-              className="px-3 py-1.5 rounded border border-cyan-600 bg-cyan-950/60 hover:bg-cyan-900/60 text-cyan-200 font-semibold flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
+              className="atlas-btn-primary px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
             >
               <Play className="w-3.5 h-3.5" />
               <span>{runningCycle ? 'Running Cycle...' : 'Run Learning Cycle'}</span>
@@ -352,7 +352,7 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
 
       {/* Empirical Telemetry KPI Strip */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-mono tabular-nums">
-        <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-3.5">
+        <div className="rounded-xl atlas-kpi-card p-3.5">
           <div className="text-[11px] text-slate-400">Calibration Status</div>
           <div className="text-sm font-bold text-cyan-300 mt-1">
             {ledger?.calibrationStatus ?? 'UNCALIBRATED'}
@@ -361,7 +361,7 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
             Causal Outcomes: {ledger?.sampleSize ?? 0}
           </div>
         </div>
-        <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-3.5">
+        <div className="rounded-xl atlas-kpi-card p-3.5">
           <div className="text-[11px] text-slate-400">Expected Calibration Error</div>
           <div className="text-sm font-bold text-slate-100 mt-1">
             {ledger?.expectedCalibrationError !== null && ledger?.expectedCalibrationError !== undefined
@@ -370,7 +370,7 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
           </div>
           <div className="text-[11px] text-slate-500 mt-1">Gate Target: &lt;= 0.0500</div>
         </div>
-        <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-3.5">
+        <div className="rounded-xl atlas-kpi-card p-3.5">
           <div className="text-[11px] text-slate-400">Empirical Brier Score</div>
           <div className="text-sm font-bold text-slate-100 mt-1">
             {ledger?.brierScore !== null && ledger?.brierScore !== undefined
@@ -379,7 +379,7 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
           </div>
           <div className="text-[11px] text-slate-500 mt-1">Beta(1,1) Prior Applied</div>
         </div>
-        <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-3.5">
+        <div className="rounded-xl atlas-kpi-card p-3.5">
           <div className="text-[11px] text-slate-400">Knowledge Graph Lineage</div>
           <div className="text-sm font-bold text-emerald-300 mt-1">
             {lineageNodes.length} nodes · {lineageEdgesCount} edges
@@ -391,7 +391,7 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
       </section>
 
       {/* Concept Posteriors Table */}
-      <section className="rounded-lg border border-slate-800 bg-slate-950/80 p-4 space-y-3">
+      <section className="rounded-xl atlas-glass-panel p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">
             Concept Calibration Registry ({concepts.length})
@@ -404,29 +404,29 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
         {loading ? (
           <div className="space-y-2">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-9 rounded bg-slate-900/60 border border-slate-800/60 animate-pulse" />
+              <div key={i} className="h-9 rounded-lg atlas-recessed-surface animate-pulse" />
             ))}
           </div>
         ) : concepts.length === 0 ? (
-          <div className="p-4 rounded border border-slate-800 bg-slate-900/40 text-xs font-mono text-slate-400">
+          <div className="p-4 rounded-lg atlas-recessed-surface text-xs font-mono text-slate-400">
             No concepts evaluated yet. Run an empirical learning cycle to ingest causal bar excursions.
           </div>
         ) : (
-          <div className="overflow-x-auto border border-slate-800 rounded">
+          <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
             <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
               <thead>
-                <tr className="border-b border-slate-800 bg-slate-900/80 text-[11px] text-slate-400 uppercase">
-                  <th className="py-2 px-3">Concept</th>
-                  <th className="py-2 px-3">State</th>
-                  <th className="py-2 px-3">Status</th>
-                  <th className="py-2 px-3 text-right">N</th>
-                  <th className="py-2 px-3 text-right">Reliability</th>
-                  <th className="py-2 px-3 text-right">Brier</th>
+                <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase">
+                  <th className="py-2.5 px-3">Concept</th>
+                  <th className="py-2.5 px-3">State</th>
+                  <th className="py-2.5 px-3">Status</th>
+                  <th className="py-2.5 px-3 text-right">N</th>
+                  <th className="py-2.5 px-3 text-right">Reliability</th>
+                  <th className="py-2.5 px-3 text-right">Brier</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-cyan-500/10">
                 {concepts.map((c) => (
-                  <tr key={c.conceptId} className="hover:bg-slate-900/50">
+                  <tr key={c.conceptId} className="hover:bg-cyan-500/5 transition-colors">
                     <td className="py-2 px-3">
                       <div className="font-semibold text-slate-200">{c.conceptName}</div>
                       <div className="text-[11px] text-slate-500">{c.category}</div>
@@ -457,10 +457,10 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
       {/* Isolated Candidate Model Sandbox + Knowledge Graph Lineage */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Candidate Sandbox */}
-        <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-4 space-y-3">
+        <div className="rounded-xl atlas-glass-panel p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-cyan-400" />
+              <Activity className="w-3.5 h-3.5 text-cyan-300" />
               <span>Isolated Candidate Models ({candidates.length})</span>
             </h3>
             <span className="text-[11px] font-mono text-emerald-300">Guardian Review Required</span>
@@ -472,12 +472,12 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
               value={newCandidateName}
               onChange={(e) => setNewCandidateName(e.target.value)}
               placeholder="Stage shadow candidate name..."
-              className="flex-1 px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-200 placeholder:text-slate-500"
+              className="atlas-input flex-1 px-2.5 py-1.5 rounded-lg text-xs"
             />
             <button
               type="submit"
               disabled={stagingCandidate || !newCandidateName.trim()}
-              className="px-3 py-1.5 rounded border border-slate-700 bg-slate-900 hover:border-cyan-500 text-cyan-300 flex items-center gap-1 whitespace-nowrap disabled:opacity-50"
+              className="atlas-glass-subnode px-3 py-1.5 rounded-lg hover:border-cyan-400/50 text-cyan-300 flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Stage Sandbox</span>
@@ -485,11 +485,11 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
           </form>
 
           {candidates.length === 0 ? (
-            <div className="p-4 rounded border border-slate-800 bg-slate-900/40 text-xs font-mono text-slate-400">
+            <div className="p-4 rounded-lg atlas-recessed-surface text-xs font-mono text-slate-400">
               No isolated candidates staged. Stage a candidate to evaluate against the active champion.
             </div>
           ) : (
-            <div className="divide-y divide-slate-800/70 border border-slate-800 rounded text-xs font-mono tabular-nums">
+            <div className="divide-y divide-cyan-500/10 atlas-recessed-surface rounded-lg text-xs font-mono tabular-nums">
               {candidates.map(({ candidate, comparison }) => (
                 <div key={candidate.candidateId} className="p-3 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
@@ -511,7 +511,7 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
                     <button
                       type="button"
                       onClick={() => void handleProposePromotion(candidate.candidateId)}
-                      className="px-2.5 py-1 rounded border border-slate-700 bg-slate-900 hover:border-cyan-500 text-slate-200 text-[11px] whitespace-nowrap"
+                      className="atlas-glass-subnode px-2.5 py-1 rounded-md hover:border-cyan-400/50 text-slate-200 text-[11px] whitespace-nowrap shrink-0"
                     >
                       Propose Promotion
                     </button>
@@ -523,10 +523,10 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
         </div>
 
         {/* Knowledge Graph Lineage Traversal */}
-        <div className="rounded-lg border border-slate-800 bg-slate-950/80 p-4 space-y-3">
+        <div className="rounded-xl atlas-glass-panel p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-              <GitBranch className="w-3.5 h-3.5 text-cyan-400" />
+              <GitBranch className="w-3.5 h-3.5 text-cyan-300" />
               <span>Knowledge Graph Lineage</span>
             </h3>
             <span className="text-[11px] font-mono text-slate-500">Asset · Regime · Concept · Model</span>
@@ -537,17 +537,17 @@ export const CognitiveIntelligencePanel: React.FC<CognitiveIntelligencePanelProp
             value={lineageQueryNode}
             onChange={(e) => setLineageQueryNode(e.target.value)}
             placeholder="Filter start nodeId (optional)..."
-            className="w-full px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-xs font-mono text-slate-200 placeholder:text-slate-500"
+            className="atlas-input w-full px-2.5 py-1.5 rounded-lg text-xs font-mono"
           />
 
           {lineageNodes.length === 0 ? (
-            <div className="p-4 rounded border border-slate-800 bg-slate-900/40 text-xs font-mono text-slate-400">
+            <div className="p-4 rounded-lg atlas-recessed-surface text-xs font-mono text-slate-400">
               No Knowledge Graph snapshot materialized yet for {selectedAsset.symbol}.
             </div>
           ) : (
-            <div className="max-h-64 overflow-y-auto divide-y divide-slate-800/70 border border-slate-800 rounded text-xs font-mono">
+            <div className="max-h-64 overflow-y-auto divide-y divide-cyan-500/10 atlas-recessed-surface rounded-lg text-xs font-mono">
               {lineageNodes.slice(0, 20).map((node) => (
-                <div key={node.nodeId} className="px-3 py-2 flex items-center justify-between gap-2">
+                <div key={node.nodeId} className="px-3 py-2 flex items-center justify-between gap-2 hover:bg-cyan-500/5 transition-colors">
                   <div className="min-w-0">
                     <div className="text-slate-200 truncate">{node.label}</div>
                     <div className="text-[11px] text-slate-500 truncate">{node.nodeType} · {node.nodeId}</div>

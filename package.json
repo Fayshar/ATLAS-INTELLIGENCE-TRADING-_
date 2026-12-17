@@ -16,7 +16,8 @@
     "infra:ensure": "bash scripts/ensure_infra.sh",
     "fastapi:dev": ".venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000",
     "db:migrate": ".venv/bin/python -m alembic -c backend/alembic.ini upgrade head",
-    "infra:test": ".venv/bin/pytest -c backend/pytest.ini backend/tests -v"
+    "infra:test": ".venv/bin/pytest -c backend/pytest.ini backend/tests -v",
+    "validate:spec": "node ./bin/atlas-validate run"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

@@ -226,4 +226,76 @@ describe('Risk Guardian Pre-Trade Validation Pipeline', () => {
     expect(postRevoke.valid).toBe(false);
     expect(postRevoke.reason).toContain('REVOKED');
   });
+
+  it('rejects actorId mismatch, >2% price drift, and active kill-switch without consuming token', () => {
+    const decision = evaluateRiskAuthorizationPipeline({
+      actorId: 'usr-owner-1',
+      actorRole: 'TRADER',
+      actorHasExecutePermission: true,
+      symbol: 'XAU/USD',
+      assetClass: 'Commodities',
+      side: 'BUY',
+      orderType: 'LIMIT',
+      quantity: 5,
+      price: 2650,
+      stopPrice: 2620,
+      timeframe: '1H',
+      executionMode: 'PAPER',
+      portfolioSnapshot: HEALTHY_SNAPSHOT,
+      limits: BASE_LIMITS,
+      killSwitchActive: false,
+      existingPositionQty: 0,
+    });
+    expect(decision.authorized).toBe(true);
+    const token = decision.authorization!;
+
+    const wrongActor = verifyAndConsumeAuthorizationToken({
+      token,
+      symbol: 'XAU/USD',
+      side: 'BUY',
+      quantity: 5,
+      actorId: 'usr-attacker',
+      price: 2650,
+    });
+    expect(wrongActor.valid).toBe(false);
+    expect(wrongActor.reason).toContain('Actor mismatch');
+    expect(token.consumed).toBe(false);
+
+    const driftedPrice = verifyAndConsumeAuthorizationToken({
+      token,
+      symbol: 'XAU/USD',
+      side: 'BUY',
+      quantity: 5,
+      actorId: 'usr-owner-1',
+      price: 2800,
+    });
+    expect(driftedPrice.valid).toBe(false);
+    expect(driftedPrice.reason).toContain('drifted');
+    expect(token.consumed).toBe(false);
+
+    const killActive = verifyAndConsumeAuthorizationToken({
+      token,
+      symbol: 'XAU/USD',
+      side: 'BUY',
+      quantity: 5,
+      actorId: 'usr-owner-1',
+      price: 2650,
+      killSwitchActive: true,
+    });
+    expect(killActive.valid).toBe(false);
+    expect(killActive.reason).toContain('KILL_SWITCH_ACTIVE');
+    expect(token.consumed).toBe(false);
+
+    const ok = verifyAndConsumeAuthorizationToken({
+      token,
+      symbol: 'XAU/USD',
+      side: 'BUY',
+      quantity: 5,
+      actorId: 'usr-owner-1',
+      price: 2660,
+      killSwitchActive: false,
+    });
+    expect(ok.valid).toBe(true);
+    expect(token.consumed).toBe(true);
+  });
 });

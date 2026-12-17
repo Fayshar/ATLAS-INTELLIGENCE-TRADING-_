@@ -129,17 +129,17 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/75 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex justify-end bg-[#020612]/80 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Cross-Cutting Shared Investigation Drawer"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl h-full bg-slate-950 border-l border-slate-800 flex flex-col overflow-hidden shadow-2xl"
+        className="w-full max-w-2xl h-full bg-[#060d1c]/95 backdrop-blur-xl border-l border-cyan-500/20 flex flex-col overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-3.5 border-b border-slate-800 bg-slate-900/70 flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-b border-cyan-500/15 bg-[#050d1e]/90 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-mono text-cyan-400">
               <Search className="w-3.5 h-3.5 shrink-0" />
@@ -154,7 +154,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
               type="button"
               onClick={() => void loadDrawerData()}
               disabled={loading}
-              className="p-2 rounded border border-slate-800 bg-slate-900 text-slate-300 hover:text-cyan-300"
+              className="atlas-glass-subnode p-2 rounded-lg text-slate-300 hover:text-cyan-300"
               title="Refresh forensic snapshot"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -163,7 +163,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
               type="button"
               onClick={onClose}
               aria-label="Close Investigation Drawer"
-              className="p-2 rounded border border-slate-800 bg-slate-900 text-slate-300 hover:text-white"
+              className="atlas-glass-subnode p-2 rounded-lg text-slate-300 hover:text-white"
             >
               <X className="w-4 h-4" />
             </button>
@@ -171,15 +171,15 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
         </div>
 
         {/* Mode Switcher */}
-        <div className="px-5 py-2 border-b border-slate-800 bg-slate-950 flex items-center gap-1.5 overflow-x-auto text-xs font-mono">
+        <div className="px-5 py-2.5 border-b border-cyan-500/15 bg-[#050d1e]/60 flex items-center gap-1.5 overflow-x-auto text-xs font-mono">
           {MODES.map((m) => (
             <button
               key={m.id}
               type="button"
               onClick={() => setActiveKind(m.id)}
-              className={`px-2.5 py-1 rounded whitespace-nowrap shrink-0 transition-colors ${
+              className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
                 activeKind === m.id
-                  ? 'bg-slate-800 text-cyan-300 font-semibold border border-slate-700'
+                  ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
                   : 'text-slate-400 hover:text-slate-100 border border-transparent'
               }`}
             >
@@ -190,7 +190,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
           {errorMsg && (
-            <div className="p-3 rounded border border-rose-800/70 bg-rose-950/30 text-rose-200 font-mono">
+            <div className="p-3 rounded-lg border border-rose-500/40 bg-rose-950/30 text-rose-200 font-mono">
               {errorMsg}
             </div>
           )}
@@ -209,11 +209,11 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
                   value={corrInput}
                   onChange={(e) => setCorrInput(e.target.value)}
                   placeholder="Enter Correlation ID (leave empty for latest)..."
-                  className="flex-1 px-3 py-1.5 rounded bg-slate-900 border border-slate-800 text-slate-100 font-mono focus:outline-none focus:border-cyan-500"
+                  className="atlas-input flex-1 px-3 py-1.5 rounded-lg font-mono"
                 />
                 <button
                   type="submit"
-                  className="px-3 py-1.5 rounded bg-cyan-950/70 border border-cyan-700/70 text-cyan-200 font-mono font-semibold hover:border-cyan-500 whitespace-nowrap"
+                  className="atlas-btn-primary px-3.5 py-1.5 rounded-lg font-mono whitespace-nowrap shrink-0"
                 >
                   Trace Chain
                 </button>
@@ -221,7 +221,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
 
               {trace ? (
                 <div className="space-y-3">
-                  <div className="p-3 rounded border border-slate-800 bg-slate-900/50 flex flex-wrap items-center justify-between gap-2 font-mono">
+                  <div className="p-3 rounded-lg atlas-recessed-surface flex flex-wrap items-center justify-between gap-2 font-mono">
                     <div>
                       <span className="text-slate-400">Correlation:</span>{' '}
                       <span className="text-slate-100 font-semibold">{trace.correlationId || 'NONE'}</span>
@@ -234,7 +234,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
                   </div>
 
                   {trace.gaps.length > 0 && (
-                    <div className="p-3 rounded border border-amber-800/70 bg-amber-950/30 space-y-1">
+                    <div className="p-3 rounded-lg border border-amber-500/35 bg-amber-950/30 space-y-1">
                       <div className="font-mono font-semibold text-amber-300 flex items-center gap-1.5">
                         <AlertTriangle className="w-3.5 h-3.5" />
                         <span>Explicit Trace Chain Gaps (Rule S14.2)</span>
@@ -249,7 +249,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
                     {trace.hops.map((hop) => (
                       <div
                         key={hop.step}
-                        className="p-2.5 rounded border border-slate-800 bg-slate-900/40 flex items-start justify-between gap-3"
+                        className="p-3 rounded-lg atlas-recessed-surface flex items-start justify-between gap-3"
                       >
                         <div className="space-y-0.5 min-w-0">
                           <div className="font-mono font-semibold text-slate-100 flex items-center gap-2">
@@ -284,10 +284,10 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
                     key={n.nodeId}
                     type="button"
                     onClick={() => onSelectSubject({ kind: 'TOPOLOGY_NODE', id: n.nodeId, label: n.name })}
-                    className={`px-2 py-1 rounded border font-mono text-[11px] ${
+                    className={`atlas-glass-subnode px-2.5 py-1 rounded-lg font-mono text-[11px] whitespace-nowrap shrink-0 ${
                       selectedNode?.nodeId === n.nodeId
-                        ? 'border-cyan-500 bg-cyan-950/40 text-cyan-200'
-                        : 'border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700'
+                        ? 'border-cyan-400/50 bg-cyan-500/18 text-cyan-200 font-semibold'
+                        : 'text-slate-300'
                     }`}
                   >
                     {n.nodeId} ({n.healthState})
@@ -296,13 +296,13 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
               </div>
 
               {selectedNode && (
-                <div className="p-4 rounded border border-slate-800 bg-slate-900/50 space-y-3">
+                <div className="p-4 rounded-xl atlas-glass-panel space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <div className="font-mono text-cyan-400">{selectedNode.planeLabel}</div>
                       <div className="text-sm font-semibold text-slate-100">{selectedNode.name}</div>
                     </div>
-                    <span className="font-mono font-semibold text-xs px-2 py-0.5 rounded border border-slate-700 text-slate-200">
+                    <span className="font-mono font-semibold text-xs text-cyan-300">
                       {selectedNode.healthState} · {selectedNode.classification}
                     </span>
                   </div>
@@ -317,7 +317,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
                     <button
                       type="button"
                       onClick={() => void runFailureSim(selectedNode.nodeId)}
-                      className="px-3 py-1.5 rounded border border-amber-700/70 bg-amber-950/40 text-amber-200 font-mono hover:border-amber-500"
+                      className="atlas-glass-subnode px-3 py-1.5 rounded-lg border-amber-500/40 text-amber-200 font-mono hover:border-amber-400 whitespace-nowrap shrink-0"
                     >
                       Simulate Non-Prod Fault Cascade
                     </button>
@@ -327,7 +327,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
                         onNavigateTab(selectedNode.associatedDesk);
                         onClose();
                       }}
-                      className="px-3 py-1.5 rounded border border-slate-700 bg-slate-900 text-cyan-300 font-mono hover:border-cyan-500"
+                      className="atlas-btn-primary px-3 py-1.5 rounded-lg font-mono whitespace-nowrap shrink-0"
                     >
                       Open Workspace
                     </button>
@@ -336,14 +336,14 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
               )}
 
               {simResult && (
-                <div className="p-4 rounded border border-amber-800/70 bg-amber-950/20 space-y-2 font-mono">
+                <div className="p-4 rounded-lg border border-amber-500/35 bg-amber-950/20 space-y-2 font-mono">
                   <div className="font-semibold text-amber-300">
                     Isolated Simulation ({simResult.simulationId}) · Live Locked={String(simResult.executionLockedAtL0)}
                   </div>
                   <div className="text-slate-300">{simResult.summary}</div>
                   <div className="space-y-1 pt-1">
                     {simResult.impactedNodes.map((imp) => (
-                      <div key={imp.nodeId} className="flex items-center justify-between text-[11px] text-slate-300 border-t border-slate-800/70 pt-1">
+                      <div key={imp.nodeId} className="flex items-center justify-between text-[11px] text-slate-300 border-t border-cyan-500/12 pt-1">
                         <span>{imp.nodeId} ({imp.resultingState})</span>
                         <span className="text-slate-400 truncate max-w-[320px]">{imp.impactReason}</span>
                       </div>
@@ -360,7 +360,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
                 Intelligence Contracts & Semantic Heuristic Check (Schema vs Calibration Gate N≥30)
               </div>
               {auditReport.intelligenceContracts.map((c) => (
-                <div key={c.contractId} className="p-3 rounded border border-slate-800 bg-slate-900/50 space-y-1">
+                <div key={c.contractId} className="p-3 rounded-lg atlas-recessed-surface space-y-1">
                   <div className="flex items-center justify-between font-mono">
                     <span className="font-semibold text-slate-100">{c.name}</span>
                     <span className={c.semanticStatus === 'VERIFIED_EMPIRICAL' ? 'text-emerald-400' : 'text-amber-300'}>
@@ -378,7 +378,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
 
           {(activeKind === 'ENTITY' || activeKind === 'REPO_FILE') && auditReport && (
             <div className="space-y-3">
-              <div className="p-3 rounded border border-slate-800 bg-slate-900/50 font-mono">
+              <div className="p-3 rounded-lg atlas-recessed-surface font-mono">
                 <div className="text-slate-100 font-semibold">
                   Entity Discovery: {auditReport.entityAudit.discoveredSourceCount}/{auditReport.entityAudit.targetEntityCount} Target Entities Corroborated
                 </div>
@@ -386,7 +386,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
               </div>
               <div className="space-y-1.5">
                 {auditReport.entityAudit.entities.slice(0, 18).map((ent) => (
-                  <div key={ent.entityName} className="p-2 rounded border border-slate-800 bg-slate-900/40 flex items-center justify-between font-mono text-[11px]">
+                  <div key={ent.entityName} className="p-2.5 rounded-lg atlas-recessed-surface flex items-center justify-between font-mono text-[11px]">
                     <div>
                       <span className="text-slate-100 font-semibold">{ent.entityName}</span>
                       <span className="text-slate-500 ml-2">{ent.ownerDivision}</span>
@@ -405,7 +405,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
               <div className="space-y-2">
                 <div className="font-mono font-semibold text-slate-300">Architecture Decision Records (ADRs)</div>
                 {auditReport.adrs.map((adr) => (
-                  <div key={adr.adrId} className="p-2.5 rounded border border-slate-800 bg-slate-900/40 font-mono space-y-1">
+                  <div key={adr.adrId} className="p-3 rounded-lg atlas-recessed-surface font-mono space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="text-slate-100 font-semibold">{adr.adrId} · {adr.title}</span>
                       <span className={adr.gapFlag === 'OK' ? 'text-emerald-400' : 'text-amber-300'}>
@@ -419,7 +419,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
               <div className="space-y-2">
                 <div className="font-mono font-semibold text-slate-300">Operational Runbooks (12 Categories)</div>
                 {auditReport.runbooks.map((rb) => (
-                  <div key={rb.runbookId} className="p-2.5 rounded border border-slate-800 bg-slate-900/40 font-mono flex items-center justify-between">
+                  <div key={rb.runbookId} className="p-3 rounded-lg atlas-recessed-surface font-mono flex items-center justify-between">
                     <div>
                       <div className="text-slate-100 font-semibold">{rb.title}</div>
                       <div className="text-[11px] text-slate-500">{rb.sourcePath}</div>
@@ -434,14 +434,14 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
           )}
         </div>
 
-        <div className="px-5 py-3 border-t border-slate-800 bg-slate-900/70 flex items-center justify-between gap-2 text-xs font-mono">
+        <div className="px-5 py-3 border-t border-cyan-500/15 bg-[#050d1e]/90 flex items-center justify-between gap-2 text-xs font-mono">
           <button
             type="button"
             onClick={() => {
               onNavigateTab('AUDIT_GOVERNANCE');
               onClose();
             }}
-            className="px-3 py-1.5 rounded border border-cyan-700/70 bg-cyan-950/40 text-cyan-200 hover:border-cyan-500 flex items-center gap-1.5"
+            className="atlas-btn-primary px-3 py-1.5 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Open Full Audit Workspace</span>

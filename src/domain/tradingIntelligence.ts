@@ -624,7 +624,10 @@ export function computeStatisticalValidationTS(params: {
   const skew = retArr.reduce((a, x) => a + ((x - meanR) / stdR) ** 3, 0) / n;
   const kurt = retArr.reduce((a, x) => a + ((x - meanR) / stdR) ** 4, 0) / n;
   const eulerGamma = 0.5772156649;
-  const trialVar = Math.max(0.0005, params.trialSharpeVariance ?? (0.04 / Math.max(1, n / 252)));
+  const trialVar = Math.max(
+    0.000015,
+    params.trialSharpeVariance ?? 0.04 / 252 / Math.max(1, n / 252)
+  );
   const sr0 =
     numTrials > 1
       ? Math.sqrt(trialVar) *

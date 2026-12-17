@@ -142,6 +142,7 @@ import {
 import {
   type BrokerConnectorCapabilitySpec,
   evaluateBrokerFourGateReadiness,
+  evaluateExnessMt5Readiness,
   getBrokerCapabilityRegistry,
 } from '../../domain/brokerCapabilityRegistry.ts';
 import {
@@ -196,6 +197,7 @@ import type {
   QrlMaResearchReport,
   QrlMultiYearForecastReport,
   QrlNyBreakoutReport,
+  TenStageLifecycleRecord,
 } from '../../domain/qrlResearchEngine.ts';
 import type { DurableDualLaneState } from '../../lib/durableServerStore.ts';
 import { appendLedgerArchiveRecord } from '../services/ledgerArchiveService.ts';
@@ -210,6 +212,7 @@ import {
 } from '../../domain/fundamentalEvents.ts';
 import { analyzeAssetFundamentals } from '../../domain/fundamentalAnalyzers.ts';
 import type { FundamentalEventRiskWindowV1 } from '../../domain/contracts.ts';
+import { createUnifiedSecurityFirewall } from '../../security/firewall/index.ts';
 
 export type AuthedRequest = express.Request & { principal?: AuthenticatedPrincipal };
 
@@ -474,14 +477,45 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
     dispatches: durableStore.brokerIntegrationState.dispatches.map((d) => ({ ...d })) as BrokerDispatchReceipt[],
   };
 
+  const runtimeDataDir = path.dirname(resolvedStateFilePath);
+  const historicalDatasetsFilePath = path.join(runtimeDataDir, 'historical-datasets.json');
+  const marketHistoryFilePath = path.join(runtimeDataDir, 'market-history.json');
+
   const strategyResearchState = {
     experiments: [...durableStore.strategyExperiments] as BacktestExperimentResult[],
-    datasets: loadHistoricalDatasets() as Record<string, PersistedHistoricalDataset>,
+    datasets: loadHistoricalDatasets(historicalDatasetsFilePath) as Record<
+      string,
+      PersistedHistoricalDataset
+    >,
   };
+
+  const persistedHistory = loadPersistedMarketHistory(marketHistoryFilePath) as Record<
+    string,
+    PersistedMarketBar[]
+  >;
+  const rebasedAssets = INITIAL_ASSETS.map((a) => {
+    const histBars = persistedHistory[a.symbol];
+    const latestHist = histBars && histBars.length > 0 ? histBars[histBars.length - 1] : null;
+    const dsBars = strategyResearchState.datasets[a.symbol]?.bars;
+    const latestDs = dsBars && dsBars.length > 0 ? dsBars[dsBars.length - 1] : null;
+    const seedPrice =
+      latestHist && Number.isFinite(latestHist.close) && latestHist.close > 0
+        ? Number(latestHist.close.toFixed(a.decimals))
+        : latestDs && Number.isFinite(latestDs.close) && latestDs.close > 0
+        ? Number(latestDs.close.toFixed(a.decimals))
+        : a.price;
+    return {
+      ...a,
+      price: seedPrice,
+      high24h: Number(Math.max(seedPrice * 1.005, seedPrice).toFixed(a.decimals)),
+      low24h: Number(Math.min(seedPrice * 0.995, seedPrice).toFixed(a.decimals)),
+      feedSource: 'SIMULATED_RANDOM_WALK' as const,
+    };
+  }) as MarketAsset[];
 
   const hydratedInfra = durableStore.marketInfraConfig;
   const marketInfraState = {
-    assets: INITIAL_ASSETS.map((a) => ({ ...a, feedSource: 'SIMULATED_RANDOM_WALK' as const })) as MarketAsset[],
+    assets: rebasedAssets,
     feeds: (hydratedInfra?.feeds && hydratedInfra.feeds.length > 0
       ? hydratedInfra.feeds.map((f) => ({
           ...f,
@@ -489,7 +523,7 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
         }))
       : initialFeeds) as VenueFeedConnector[],
     externalOrderBooks: new Map<string, { bids: OrderBookEntry[]; asks: OrderBookEntry[]; venue: string; fetchedAtIso: string }>(),
-    persistedHistory: loadPersistedMarketHistory() as Record<string, PersistedMarketBar[]>,
+    persistedHistory,
     externalSyncStats: {
       lastPollIso: null as string | null,
       liveCount: 0,
@@ -516,6 +550,7 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
     featureDrift: (hydratedQuant?.featureDrift && hydratedQuant.featureDrift.length > 0
       ? hydratedQuant.featureDrift.map((f) => ({ ...f }))
       : INITIAL_FEATURE_DRIFT.map((f) => ({ ...f }))) as FeatureDriftMetric[],
+    manualDriftSimulationActive: false,
     priceHistoryMap: Object.fromEntries(
       marketInfraState.assets.map((asset) => [asset.symbol, [asset.price]])
     ) as Record<string, number[]>,
@@ -717,6 +752,9 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
   ];
   let researchTrialsCount = durableStore.researchTrialsCount ?? 0;
   const qrlExperiments: QrlExperimentRecord[] = [...(durableStore.qrlExperiments ?? [])];
+  const qrlTenStageRecords: TenStageLifecycleRecord[] = [
+    ...(durableStore.qrlTenStageRecords ?? []),
+  ];
   const qrlMaReports: QrlMaResearchReport[] = [...(durableStore.qrlMaReports ?? [])];
   const qrlHedgingSuites: QrlHedgingSuiteReport[] = [...(durableStore.qrlHedgingSuites ?? [])];
   const qrlNyBreakoutReports: QrlNyBreakoutReport[] = [
@@ -974,6 +1012,7 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
     durableStore.researchArmRecords = researchArmRecords.slice(0, 60);
     durableStore.researchTrialsCount = researchTrialsCount;
     durableStore.qrlExperiments = qrlExperiments.slice(0, 60);
+    durableStore.qrlTenStageRecords = qrlTenStageRecords.slice(0, 80);
     durableStore.qrlMaReports = qrlMaReports.slice(0, 20);
     durableStore.qrlHedgingSuites = qrlHedgingSuites.slice(0, 20);
     durableStore.qrlNyBreakoutReports = qrlNyBreakoutReports.slice(0, 20);
@@ -1476,10 +1515,34 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
       };
     });
 
+    const exnessEntry = connectors.find((c) => c.spec.connectorId === 'EXNESS');
+    const exnessVaultRec = findVaultRecord(
+      brokerCredentialVault,
+      'EXNESS',
+      'SANDBOX_PAPER',
+      false
+    );
+    const exnessPortfolio = getPaperPortfolioPayload();
+    const exnessReadiness = evaluateExnessMt5Readiness({
+      serverName:
+        (exnessEntry?.mappedProviderStatus?.endpointHost?.includes('london')
+          ? 'Exness-MT5Real'
+          : process.env.EXNESS_MT5_SERVER || 'Exness-MT5Trial'),
+      configured: Boolean(exnessEntry?.readiness.gates.credentialVault.passed || exnessVaultRec),
+      tradeAllowed: false,
+      nettingHedgingMode: 'HEDGING',
+      leverage: exnessEntry?.spec.riskGuardianPolicy.maxDefaultLeverage ?? 5,
+      equityUsd: exnessPortfolio.snapshot.equityUsd,
+      marginUsedUsd: exnessPortfolio.snapshot.marginUsedUsd,
+      freeMarginUsd: exnessPortfolio.snapshot.freeMarginUsd,
+      liveTradingEnabled,
+    });
+
     return {
       architectureVersion: 'ATLAS-BROKER-ARCH-V1',
       liveTradingEnabled,
       liveCredentialsGenerationBlocked: !liveTradingEnabled,
+      exnessReadiness,
       acquisitionOrder: specs.map((s) => ({
         order: s.integrationOrder,
         connectorId: s.connectorId,
@@ -1755,6 +1818,25 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
   };
 
   const { requireAuth, requirePermission } = createAuthMiddleware(authAccessors);
+  const usf = createUnifiedSecurityFirewall({
+    authAccessors,
+    auditSink: (entry) => appendServerAudit(entry),
+    storageBaseDir: runtimeDataDir,
+    onRevokeActorSessions: (actorEmail) => {
+      for (const sock of Array.from(wsClients)) {
+        const p = wsClientAuth.get(sock);
+        if (p && p.email.toLowerCase() === actorEmail.toLowerCase()) {
+          try {
+            sock.close(4001, 'SESSION_QUARANTINED');
+          } catch {
+            // Ignore socket close error
+          }
+          wsClients.delete(sock);
+          wsClientAuth.delete(sock);
+        }
+      }
+    },
+  });
   syncPaperRiskToSystemState();
 
   function authorizeRiskPipeline(
@@ -1803,8 +1885,14 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
       killSwitchActive:
         input.killSwitchActive ??
         (killSwitchFsm.state !== 'ARMED' || systemState.killSwitchActive),
-      nonce: riskSigner.issueNonce(),
-      signer: (fields) => riskSigner.sign(fields),
+      nonce:
+        input.targetEnvironment === 'LIVE_PRODUCTION'
+          ? liveRiskSigner.issueNonce()
+          : riskSigner.issueNonce(),
+      signer: (fields) =>
+        input.targetEnvironment === 'LIVE_PRODUCTION'
+          ? liveRiskSigner.sign(fields)
+          : riskSigner.sign(fields),
     });
   }
 
@@ -1813,12 +1901,19 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
     symbol: string;
     side: 'BUY' | 'SELL';
     quantity: number;
+    actorId?: string;
+    price?: number;
+    maxPriceDriftPct?: number;
+    killSwitchActive?: boolean;
     nowMs?: number;
     requireAsymmetricSig?: boolean;
     expectedScope?: SigningScope;
   }) {
     return verifyAndConsumeAuthorizationToken({
       ...params,
+      killSwitchActive:
+        params.killSwitchActive ??
+        (killSwitchFsm.state !== 'ARMED' || systemState.killSwitchActive),
       requireAsymmetricSig: params.requireAsymmetricSig ?? true,
       verifier: (fields, sig) =>
         executionVerifier.verifySignature(fields, sig, {
@@ -2951,6 +3046,7 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
     geminiResearchBriefs,
     researchArmRecords,
     qrlExperiments,
+    qrlTenStageRecords,
     qrlMaReports,
     qrlHedgingSuites,
     qrlNyBreakoutReports,
@@ -2985,6 +3081,9 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
     advanceOrderFsm,
     isSymbolHaltedByUnknownOrder,
     stateFilePath: options.stateFilePath,
+    runtimeDataDir,
+    historicalDatasetsFilePath,
+    marketHistoryFilePath,
     persistServerState,
     appendServerAudit,
     recordEventAndOutbox,
@@ -3007,6 +3106,7 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
     consumeWsTicket,
     fundamentalStore,
     getFundamentalOverviewPayload,
+    usf,
   };
 }
 

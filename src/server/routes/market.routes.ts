@@ -165,50 +165,53 @@ export function registerMarketRoutes(app: express.Express, runtime: AtlasRuntime
     });
   });
 
-  app.get('/api/market/data-plane-status', async (_req, res) => {
-    const baseUrl = (process.env.FASTAPI_BASE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
-    const hasExplicitFastApi = Boolean(process.env.FASTAPI_BASE_URL && process.env.FASTAPI_BASE_URL.trim());
-    const isCloudStandalone =
-      (Boolean(process.env.K_SERVICE) || process.env.ATLAS_CLOUD_STANDALONE === 'true') &&
-      !hasExplicitFastApi;
+  app.get(
+    '/api/market/data-plane-status',
+    asyncRoute(async (_req, res) => {
+      const baseUrl = (process.env.FASTAPI_BASE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+      const hasExplicitFastApi = Boolean(process.env.FASTAPI_BASE_URL && process.env.FASTAPI_BASE_URL.trim());
+      const isCloudStandalone =
+        (Boolean(process.env.K_SERVICE) || process.env.ATLAS_CLOUD_STANDALONE === 'true') &&
+        !hasExplicitFastApi;
 
-    let sidecar: Record<string, unknown> | null = null;
-    let sidecarReachable = false;
-    let sidecarError: string | null = isCloudStandalone
-      ? 'Running in Node standalone cloud mode (FASTAPI_BASE_URL not configured)'
-      : null;
+      let sidecar: Record<string, unknown> | null = null;
+      let sidecarReachable = false;
+      let sidecarError: string | null = isCloudStandalone
+        ? 'Running in Node standalone cloud mode (FASTAPI_BASE_URL not configured)'
+        : null;
 
-    if (!isCloudStandalone) {
-      try {
-        const dpRes = await fetch(`${baseUrl}/api/data-plane/health`, {
-          signal: AbortSignal.timeout(1200),
-        });
-        const body = (await dpRes.json()) as Record<string, unknown>;
-        sidecarReachable = dpRes.ok;
-        sidecar = body;
-      } catch (err: unknown) {
-        sidecarError = err instanceof Error ? err.message : 'Data plane sidecar unreachable';
+      if (!isCloudStandalone) {
+        try {
+          const dpRes = await fetch(`${baseUrl}/api/data-plane/health`, {
+            signal: AbortSignal.timeout(1200),
+          });
+          const body = (await dpRes.json()) as Record<string, unknown>;
+          sidecarReachable = dpRes.ok;
+          sidecar = body;
+        } catch (err: unknown) {
+          sidecarError = err instanceof Error ? err.message : 'Data plane sidecar unreachable';
+        }
       }
-    }
 
-    const stats = computeAggregateIngestionStats(runtime);
-    return res.json({
-      success: true,
-      sidecarReachable,
-      sidecarStatus: sidecar?.status ?? (sidecarReachable ? 'ok' : 'standalone_node'),
-      sidecarError,
-      redisStreams: sidecar?.streams ?? null,
-      watermarksCount: typeof sidecar?.watermarksCount === 'number' ? sidecar.watermarksCount : 0,
-      nodeIngestion: {
-        totalTicksNormalized: runtime.marketInfraState.totalTicksNormalized,
-        totalTicksQuarantined: runtime.marketInfraState.totalTicksQuarantined,
-        ringBufferSize: runtime.marketInfraState.tickRingBuffer.length,
-        lastExternalPollIso: runtime.marketInfraState.externalSyncStats.lastPollIso,
-        stats,
-      },
-      checkedAtIso: new Date().toISOString(),
-    });
-  });
+      const stats = computeAggregateIngestionStats(runtime);
+      return res.json({
+        success: true,
+        sidecarReachable,
+        sidecarStatus: sidecar?.status ?? (sidecarReachable ? 'ok' : 'standalone_node'),
+        sidecarError,
+        redisStreams: sidecar?.streams ?? null,
+        watermarksCount: typeof sidecar?.watermarksCount === 'number' ? sidecar.watermarksCount : 0,
+        nodeIngestion: {
+          totalTicksNormalized: runtime.marketInfraState.totalTicksNormalized,
+          totalTicksQuarantined: runtime.marketInfraState.totalTicksQuarantined,
+          ringBufferSize: runtime.marketInfraState.tickRingBuffer.length,
+          lastExternalPollIso: runtime.marketInfraState.externalSyncStats.lastPollIso,
+          stats,
+        },
+        checkedAtIso: new Date().toISOString(),
+      });
+    })
+  );
 
   app.post(
     '/api/market/data-plane-poll',

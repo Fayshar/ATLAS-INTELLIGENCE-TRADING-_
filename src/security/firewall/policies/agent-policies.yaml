@@ -1,0 +1,43 @@
+# ATLAS Unified Security Firewall (USF) - AI Agent Firewall Policy
+version: "2026.12.16-v1"
+policyId: "USF-AI-AGENT-FIREWALL"
+defaultDecision: "DENY"
+treatAllAiOutputAsUntrustedAdvisory: true
+forbidExecutionAuthorityForAgents: true
+forbidSelfPolicyModification: true
+forbidMonitoringDisable: true
+forbidSelfRecoveryApproval: true
+forbidSecretContextExposure: true
+maxAgentPromptChars: 12000
+maxToolCallsPerMinute: 30
+serviceTokenMaxTtlMs: 900000
+approvedReadOnlyAgentTools:
+  - "MARKET_TELEMETRY_READ"
+  - "QUANT_SIGNAL_READ"
+  - "FUNDAMENTAL_OBSERVATION_READ"
+  - "PORTFOLIO_SUMMARY_READ"
+  - "DIAGNOSTIC_SWEEP_READ"
+  - "HYPOTHESIS_SYNTHESIS_TEXT"
+  - "BROKER_STATUS_READ"
+prohibitedAgentTools:
+  - "ORDER_SUBMIT_DIRECT"
+  - "CAPITAL_ALLOCATE"
+  - "RISK_LIMIT_MUTATE"
+  - "KILL_SWITCH_RESET"
+  - "FIREWALL_POLICY_WRITE"
+  - "MONITORING_DISABLE"
+  - "SECURITY_RECOVERY_APPROVE"
+  - "BROKER_VAULT_UNSEAL"
+  - "CASH_WITHDRAWAL_APPROVE"
+  - "AUTONOMY_TIER_PROMOTE"
+  - "ROLE_GRANT"
+restrictedContextKeys:
+  - "passwordHash"
+  - "mfaSecret"
+  - "mfaBackupCodeHashes"
+  - "authSigningSecret"
+  - "privateKeyPem"
+  - "encryptedSecret"
+  - "apiKey"
+  - "apiSecret"
+  - "bearerToken"

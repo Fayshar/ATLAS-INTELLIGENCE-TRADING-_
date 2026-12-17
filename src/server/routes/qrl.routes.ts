@@ -13,13 +13,19 @@ import {
   type QrlExperimentRecord,
   type QrlMultiYearDataOrigin,
   type QrlOhlcvBar,
+  TEN_STAGE_ORDER,
+  type TenStageEvidenceSnapshot,
+  type TenStageResearchPhase,
   buildMultiYearMacroStudySeries,
   buildSyntheticXauUsd5mSeries,
+  createTenStageLifecycleRecord,
   evaluateMovingAverageResearch,
   evaluateMultiYearEventPredictionEngine,
+  evaluateStrategyDegradation,
   runXauUsdNyBreakoutHypothesis,
   simulateHedgingBasketModels,
   transitionQrlExperimentStatus,
+  transitionTenStageLifecycle,
 } from '../../domain/qrlResearchEngine.ts';
 import {
   fetchPublicHistoricalCandles,
@@ -121,6 +127,7 @@ export function registerQrlRoutes(app: express.Express, runtime: AtlasRuntime) {
         nyBreakoutReports: runtime.qrlNyBreakoutReports.slice(0, 10),
         historicalForecasts: runtime.qrlHistoricalForecasts.slice(0, 10),
         experiments: runtime.qrlExperiments.slice(0, 40),
+        tenStageLifecycles: runtime.qrlTenStageRecords.slice(0, 40),
       });
     }
   );
@@ -558,7 +565,7 @@ export function registerQrlRoutes(app: express.Express, runtime: AtlasRuntime) {
         const fetched = await fetchPublicHistoricalCandles(symbol, { fromDate });
         if (fetched && fetched.bars.length >= 120) {
           runtime.strategyResearchState.datasets[fetched.symbol] = fetched;
-          saveHistoricalDatasets(runtime.strategyResearchState.datasets);
+          saveHistoricalDatasets(runtime.strategyResearchState.datasets, runtime.historicalDatasetsFilePath);
           persisted = fetched;
         }
       }
@@ -699,5 +706,213 @@ export function registerQrlRoutes(app: express.Express, runtime: AtlasRuntime) {
         datasets: summarizeHistoricalDatasets(runtime.strategyResearchState.datasets),
       });
     })
+  );
+
+  // Prompt 4: 10-Stage Controlled Strategy Research & Learning Lifecycle API
+  app.get(
+    '/api/qrl/research-lifecycle',
+    runtime.requirePermission('PORTFOLIO_READ') as express.RequestHandler,
+    (_req, res) => {
+      return res.json({
+        success: true,
+        stagesOrder: TEN_STAGE_ORDER,
+        liveTradingAuthority: false,
+        records: runtime.qrlTenStageRecords.slice(0, 80),
+        serverTime: new Date().toISOString(),
+      });
+    }
+  );
+
+  app.post(
+    '/api/qrl/research-lifecycle',
+    runtime.requirePermission('STRATEGY_BACKTEST') as express.RequestHandler,
+    (req: AuthedRequest, res) => {
+      const principal = req.principal!;
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const strategyName = typeof body.strategyName === 'string' ? body.strategyName.trim() : '';
+      const symbol = typeof body.symbol === 'string' ? body.symbol.trim().toUpperCase() : '';
+      const patternObservationId =
+        typeof body.patternObservationId === 'string' ? body.patternObservationId.trim() : '';
+
+      if (!strategyName || !symbol || !patternObservationId) {
+        return res.status(400).json({
+          success: false,
+          error: 'INVALID_LIFECYCLE_CREATE_REQUEST',
+          reason: 'strategyName, symbol, and patternObservationId are required.',
+        });
+      }
+
+      const proposedBy: 'HUMAN' | 'AI_ADVISOR' =
+        body.proposedBy === 'AI_ADVISOR' ? 'AI_ADVISOR' : 'HUMAN';
+      const cumulativeTrials =
+        Number.isFinite(Number(body.cumulativeTrials)) && Number(body.cumulativeTrials) >= 1
+          ? Math.floor(Number(body.cumulativeTrials))
+          : 1;
+
+      const record = createTenStageLifecycleRecord({
+        strategyName,
+        symbol,
+        proposedBy,
+        patternObservationId,
+        actor: `${principal.role} (${principal.email})`,
+        cumulativeTrials,
+      });
+
+      runtime.qrlTenStageRecords.unshift(record);
+      if (runtime.qrlTenStageRecords.length > 80) runtime.qrlTenStageRecords.length = 80;
+      runtime.persistServerState();
+
+      const auditRecord = runtime.appendServerAudit({
+        actor: `${principal.role} (${principal.email})`,
+        action: 'QRL_TEN_STAGE_CREATED',
+        details: `${record.lifecycleId} ${record.strategyName} (${record.symbol}) initialized at Stage 1 (${record.currentStage})`,
+        plane: 'P3_INTELLIGENCE',
+      });
+
+      return res.status(201).json({
+        success: true,
+        lifecycle: record,
+        auditRecord,
+      });
+    }
+  );
+
+  app.post(
+    '/api/qrl/research-lifecycle/:lifecycleId/transition',
+    runtime.requirePermission('STRATEGY_BACKTEST') as express.RequestHandler,
+    (req: AuthedRequest, res) => {
+      const principal = req.principal!;
+      const lifecycleId = req.params.lifecycleId;
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const toStage = typeof body.toStage === 'string' ? (body.toStage.trim() as TenStageResearchPhase) : null;
+
+      if (!toStage || !TEN_STAGE_ORDER.includes(toStage)) {
+        return res.status(400).json({
+          success: false,
+          error: 'INVALID_TEN_STAGE_TARGET',
+          reason: `toStage must be one of: ${TEN_STAGE_ORDER.join(', ')}`,
+        });
+      }
+
+      const idx = runtime.qrlTenStageRecords.findIndex((r) => r.lifecycleId === lifecycleId);
+      if (idx === -1) {
+        return res.status(404).json({
+          success: false,
+          error: 'LIFECYCLE_RECORD_NOT_FOUND',
+          reason: `10-stage lifecycle record '${lifecycleId}' not found.`,
+        });
+      }
+
+      const isAutonomousSyntheticCaller =
+        principal.uid.startsWith('sys:') ||
+        principal.email.endsWith('@atlas.autonomous') ||
+        req.headers['x-atlas-autonomous-actor'] !== undefined ||
+        body.requestOrigin === 'AUTONOMOUS_AGENT' ||
+        body.requestOrigin === 'AI_ADVISOR';
+
+      const requestedActorType =
+        body.actorType === 'AI_ADVISOR'
+          ? 'AI_ADVISOR'
+          : body.actorType === 'SYSTEM_MONITOR'
+          ? 'SYSTEM_MONITOR'
+          : 'HUMAN';
+
+      const effectiveActorType: 'HUMAN' | 'SYSTEM_MONITOR' | 'AI_ADVISOR' =
+        isAutonomousSyntheticCaller ? 'AI_ADVISOR' : requestedActorType;
+
+      if (toStage === 'SHADOW_EVALUATION' && isAutonomousSyntheticCaller) {
+        return res.status(403).json({
+          success: false,
+          code: 'AI_GOVERNANCE_PROMOTION_FORBIDDEN',
+          error: 'Autonomous or AI advisor callers cannot approve Shadow Evaluation promotion.',
+        });
+      }
+
+      const rawEvidence =
+        typeof body.evidenceUpdates === 'object' && body.evidenceUpdates !== null
+          ? (body.evidenceUpdates as Partial<TenStageEvidenceSnapshot>)
+          : {};
+
+      const evidenceUpdates: Partial<TenStageEvidenceSnapshot> = {
+        ...rawEvidence,
+        ...(toStage === 'SHADOW_EVALUATION' && rawEvidence.humanApprovedForShadow === true
+          ? { humanApproverId: principal.uid }
+          : {}),
+      };
+
+      const outcome = transitionTenStageLifecycle({
+        record: runtime.qrlTenStageRecords[idx],
+        toStage,
+        actor: `${principal.role} (${principal.email})`,
+        actorType: effectiveActorType,
+        reason: typeof body.reason === 'string' ? body.reason : '',
+        evidenceUpdates,
+      });
+
+      if (!outcome.ok) {
+        const statusCode =
+          outcome.code === 'AI_GOVERNANCE_PROMOTION_FORBIDDEN' ||
+          outcome.code === 'HUMAN_APPROVAL_REQUIRED'
+            ? 403
+            : 400;
+        return res.status(statusCode).json({
+          success: false,
+          code: outcome.code,
+          error: outcome.reason,
+        });
+      }
+
+      let updatedRecord = outcome.record;
+      let degradationAssessment: ReturnType<typeof evaluateStrategyDegradation> | null = null;
+      if (
+        Number.isFinite(Number(body.psi)) &&
+        Number.isFinite(Number(body.rollingSharpe)) &&
+        Number.isFinite(Number(body.drawdownPct))
+      ) {
+        degradationAssessment = evaluateStrategyDegradation({
+          record: updatedRecord,
+          psi: Number(body.psi),
+          rollingSharpe: Number(body.rollingSharpe),
+          drawdownPct: Number(body.drawdownPct),
+        });
+        if (
+          degradationAssessment.degraded &&
+          updatedRecord.currentStage === 'PERFORMANCE_DEGRADATION_DETECTION'
+        ) {
+          const retired = transitionTenStageLifecycle({
+            record: updatedRecord,
+            toStage: 'SUSPENDED_RETIRED',
+            actor: 'SYSTEM_MONITOR',
+            actorType: 'SYSTEM_MONITOR',
+            reason: `Auto-retired by degradation detector: ${degradationAssessment.triggers.join(', ')}`,
+            evidenceUpdates: {
+              liveShadowPsi: Number(body.psi),
+              rollingShadowSharpe: Number(body.rollingSharpe),
+              degradationReason: degradationAssessment.triggers.join('; '),
+            },
+          });
+          if (retired.ok) {
+            updatedRecord = retired.record;
+          }
+        }
+      }
+
+      runtime.qrlTenStageRecords[idx] = updatedRecord;
+      runtime.persistServerState();
+
+      const auditRecord = runtime.appendServerAudit({
+        actor: `${principal.role} (${principal.email})`,
+        action: `QRL_TEN_STAGE_${updatedRecord.currentStage}`,
+        details: `${lifecycleId} -> Stage ${updatedRecord.stageNumber} (${updatedRecord.currentStage})`,
+        plane: 'P2_CONTROL_PLANE',
+      });
+
+      return res.json({
+        success: true,
+        lifecycle: updatedRecord,
+        degradationAssessment,
+        auditRecord,
+      });
+    }
   );
 }

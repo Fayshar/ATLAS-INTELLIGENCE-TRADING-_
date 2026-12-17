@@ -57,7 +57,8 @@ const YAHOO_SYMBOLS: Array<{ symbol: string; yahooTicker: string; decimals: numb
   { symbol: 'CRUDE-WTI', yahooTicker: 'CL=F', decimals: 2 },
 ];
 
-function resolveMarketHistoryPath(): string {
+function resolveMarketHistoryPath(customPath?: string): string {
+  if (customPath) return customPath;
   const baseState = process.env.ATLAS_STATE_PATH?.trim();
   if (baseState) {
     return path.join(path.dirname(path.resolve(baseState)), 'market-history.json');
@@ -65,8 +66,10 @@ function resolveMarketHistoryPath(): string {
   return path.resolve(process.cwd(), '.atlas-data', 'market-history.json');
 }
 
-export function loadPersistedMarketHistory(): Record<string, PersistedMarketBar[]> {
-  const filePath = resolveMarketHistoryPath();
+export function loadPersistedMarketHistory(
+  customPath?: string
+): Record<string, PersistedMarketBar[]> {
+  const filePath = resolveMarketHistoryPath(customPath);
   if (!fs.existsSync(filePath)) return {};
   try {
     const raw = fs.readFileSync(filePath, 'utf8');
@@ -81,9 +84,10 @@ export function loadPersistedMarketHistory(): Record<string, PersistedMarketBar[
 }
 
 export function savePersistedMarketHistory(
-  seriesBySymbol: Record<string, PersistedMarketBar[]>
+  seriesBySymbol: Record<string, PersistedMarketBar[]>,
+  customPath?: string
 ): void {
-  const filePath = resolveMarketHistoryPath();
+  const filePath = resolveMarketHistoryPath(customPath);
   const dir = path.dirname(filePath);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });

@@ -608,15 +608,18 @@ export function buildControlTowerSnapshot(runtime: AtlasRuntime): ControlTowerSn
     ],
   });
 
+  const masGovernance = runtime.getMasGovernanceState();
+  const envLiveEnabled = process.env.ATLAS_LIVE_TRADING_ENABLED === 'true';
+
   return {
     snapshotId: `CT-${nowMs.toString(36).toUpperCase()}`,
     generatedAtUtc: dualNow.utcIso,
     generatedAtEat: dualNow.eatIso,
     safetyControls: {
       killSwitchState: ksFsm.state,
-      liveTradingEnabled: false,
-      liveLockFlag: 'ATLAS_LIVE_TRADING_ENABLED=false',
-      operatingMode: 'L0_SHADOW_PAPER',
+      liveTradingEnabled: envLiveEnabled && masGovernance.liveTradingEnabled,
+      liveLockFlag: `ATLAS_LIVE_TRADING_ENABLED=${envLiveEnabled ? 'true' : 'false'}`,
+      operatingMode: masGovernance.autonomyLevel,
       riskGuardianStatus: riskNodeState,
       executionGatewayStatus: execNodeState,
       reconciliationStatus: openReconCount > 0 ? 'CRITICAL' : 'NOMINAL',

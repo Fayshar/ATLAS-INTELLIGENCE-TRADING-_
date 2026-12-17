@@ -15,6 +15,10 @@ import {
   verifyStepUpMfaForPrincipal,
 } from '../../lib/serverAuth.ts';
 import type { AtlasRuntime, AuthedRequest } from '../state/atlasRuntime.ts';
+import { asyncRoute } from '../middleware/asyncHandler.ts';
+import { NetworkFirewall } from '../../security/firewall/perimeter/NetworkFirewall.ts';
+
+const gatewayNetworkFirewall = new NetworkFirewall();
 
 export interface GatewayRoutePolicySpec {
   routeKey: string;
@@ -207,6 +211,33 @@ export const CONTROL_PLANE_GATEWAY_POLICIES: readonly GatewayRoutePolicySpec[] =
     requiresStepUpMfa: false,
     description: 'Poll external crypto/FX/equity feeds into data plane',
   },
+  {
+    routeKey: 'control-plane/status',
+    upstream: 'FASTAPI_LOCAL',
+    upstreamPath: '/api/control-plane/status',
+    allowedMethods: ['GET'],
+    requiredPermission: 'PORTFOLIO_READ',
+    requiresStepUpMfa: false,
+    description: 'Read Control Plane Saga Orchestrator and Internal Event Bus status',
+  },
+  {
+    routeKey: 'control-plane/sagas/execute',
+    upstream: 'FASTAPI_LOCAL',
+    upstreamPath: '/api/control-plane/sagas/execute',
+    allowedMethods: ['POST'],
+    requiredPermission: 'AACI_OPERATE',
+    requiresStepUpMfa: false,
+    description: 'Execute registered Control Plane Saga workflow with rollback support',
+  },
+  {
+    routeKey: 'control-plane/events',
+    upstream: 'FASTAPI_LOCAL',
+    upstreamPath: '/api/control-plane/events',
+    allowedMethods: ['GET'],
+    requiredPermission: 'PORTFOLIO_READ',
+    requiresStepUpMfa: false,
+    description: 'Inspect hash-chained Internal Event Bus envelopes',
+  },
 ];
 
 const POLICY_BY_ROUTE_KEY = new Map<string, GatewayRoutePolicySpec>(
@@ -279,18 +310,11 @@ export function validateSafeGatewayRouteKey(rawKey: string): string | null {
 
 function resolveValidatedFastApiBaseUrl(): string | null {
   const raw = (process.env.FASTAPI_BASE_URL || 'http://127.0.0.1:8000').trim();
-  try {
-    const parsed = new URL(raw);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
-    if (parsed.username || parsed.password) return null;
-    const host = parsed.hostname.toLowerCase();
-    const isLoopback = host === 'localhost' || host === '127.0.0.1' || host === '::1';
-    if (!isLoopback && parsed.protocol !== 'https:') return null;
-    if (host.startsWith('169.254.')) return null;
-    return parsed.origin;
-  } catch {
-    return null;
-  }
+  const check = gatewayNetworkFirewall.validateOutboundUrl(raw, {
+    allowConfiguredSidecarLoopback: true,
+    requireHttps: true,
+  });
+  return check.allowed ? check.normalizedUrl ?? null : null;
 }
 
 async function probeFastApiSidecar(): Promise<{
@@ -348,7 +372,7 @@ export function registerGatewayRoutes(app: express.Express, runtime: AtlasRuntim
   app.get(
     '/api/gateway/status',
     runtime.requireAuth as express.RequestHandler,
-    async (req: AuthedRequest, res) => {
+    asyncRoute<AuthedRequest>(async (req, res) => {
       const principal = req.principal!;
       const probe = await probeFastApiSidecar();
       const roleMatrixSummary = ([...CANONICAL_SPEC_ROLES, 'RISK_OFFICER', 'QUANT_ANALYST'] as OperatorRole[]).map(
@@ -390,11 +414,13 @@ export function registerGatewayRoutes(app: express.Express, runtime: AtlasRuntim
           separationOfDuties: 'Creator != Approver dual-control gate on promotions & governance',
         },
         metrics: { ...gatewayMetrics },
+        usfSecurityState: runtime.usf.recoveryController.getState(),
+        usfPolicyVersion: runtime.usf.policyVersionManager.getSnapshot().version,
         roleMatrixSummary,
         routes: CONTROL_PLANE_GATEWAY_POLICIES,
         timestamp: new Date().toISOString(),
       });
-    }
+    })
   );
 
   // POST /api/gateway/authorize
@@ -491,7 +517,7 @@ export function registerGatewayRoutes(app: express.Express, runtime: AtlasRuntim
   app.use(
     '/api/gateway/proxy',
     runtime.requireAuth as express.RequestHandler,
-    async (req: AuthedRequest, res) => {
+    asyncRoute<AuthedRequest>(async (req, res) => {
       const principal = req.principal!;
       const rawRouteKey = req.path.replace(/^\/+/, '');
       const safeKey = validateSafeGatewayRouteKey(rawRouteKey);
@@ -625,6 +651,6 @@ export function registerGatewayRoutes(app: express.Express, runtime: AtlasRuntim
           routeKey: policy.routeKey,
         });
       }
-    }
+    })
   );
 }

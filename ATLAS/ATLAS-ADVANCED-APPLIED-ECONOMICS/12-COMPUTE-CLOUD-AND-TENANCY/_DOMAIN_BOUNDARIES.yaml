@@ -1,0 +1,7 @@
+schema_version: "1.0.0"
+domain_id: "12-COMPUTE-CLOUD-AND-TENANCY"
+upstream_domains:
+  - "08-DATA-INFRASTRUCTURE-AND-VINTAGE"
+downstream_domains:
+  - "14-SECURITY-GOVERNANCE-AND-COMPLIANCE"
+cross_tenant_access_allowed: false

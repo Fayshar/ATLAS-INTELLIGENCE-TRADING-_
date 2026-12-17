@@ -37,6 +37,7 @@ import {
   runForensicSimulation,
 } from '../domain/forensicBacktester.ts';
 import { formatDualTimestamps } from '../domain/mccTelemetry.ts';
+import { parseQuotaRetryDelayMs } from './aiProviderService.ts';
 
 const GEMINI_RESEARCH_MODEL = 'gemini-4-hydrogen';
 
@@ -324,6 +325,7 @@ export class GeminiIntelligenceGateway implements IntelligenceGatewayPort {
   private readonly maxPromptTokensCap = 12_000;
   private readonly circuitCooldownMs = 60_000;
   private readonly maxConsecutiveFailures = 3;
+  private quotaCooldownLoggedUntilMs = 0;
 
   private totalCalls = 0;
   private validCalls = 0;
@@ -590,11 +592,27 @@ export class GeminiIntelligenceGateway implements IntelligenceGatewayPort {
         data: check.data,
       };
     } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
       this.consecutiveFailures += 1;
+      if (/429|RESOURCE_EXHAUSTED/i.test(msg)) {
+        const retryMs = parseQuotaRetryDelayMs(msg);
+        this.circuitOpenUntilMs = Math.max(this.circuitOpenUntilMs, Date.now() + retryMs);
+        const untilIso = new Date(this.circuitOpenUntilMs).toISOString();
+        if (this.quotaCooldownLoggedUntilMs < this.circuitOpenUntilMs) {
+          this.quotaCooldownLoggedUntilMs = this.circuitOpenUntilMs;
+          console.warn(
+            `Gemini research gateway quota exhausted (GEMINI_QUOTA_EXHAUSTED); circuit open until ${untilIso}.`
+          );
+        }
+        return this.buildUnavailableEnvelope(
+          request,
+          `GEMINI_QUOTA_EXHAUSTED: Cooldown active until ${untilIso}`,
+          startedMs
+        );
+      }
       if (this.consecutiveFailures >= this.maxConsecutiveFailures) {
         this.circuitOpenUntilMs = Date.now() + this.circuitCooldownMs;
       }
-      const msg = err instanceof Error ? err.message : String(err);
       return this.buildUnavailableEnvelope(
         request,
         `GEMINI_PROVIDER_ERROR: ${msg.slice(0, 140)}`,

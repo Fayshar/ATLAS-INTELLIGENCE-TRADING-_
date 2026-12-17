@@ -172,6 +172,20 @@ export function computeIntermarketSignals(
       relationship: 'INVERSE_MACRO',
       label: 'G10 dollar cycle vs sovereign store of value',
     },
+    {
+      pairId: 'ENERGY_PRECIOUS_INFLATION',
+      lead: 'CRUDE-WTI',
+      lag: 'GOLD',
+      relationship: 'RISK_SENTIMENT',
+      label: 'Energy supply pulse vs precious-metals inflation hedge',
+    },
+    {
+      pairId: 'CRYPTO_L1_SOL_ETH',
+      lead: 'ETH/USD',
+      lag: 'SOL/USD',
+      relationship: 'POSITIVE_BETA',
+      label: 'High-beta Layer-1 digital asset dispersion',
+    },
   ];
 
   for (const def of definitions) {
@@ -762,5 +776,500 @@ export function evaluateAdaptiveArbitration(params: {
     abstainReason,
     dominantConceptIds: concepts.filter((c) => c.activeNow).map((c) => c.conceptId),
     evaluatedAtIso: params.nowIso ?? new Date().toISOString(),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Prompt 2: Unified Multi-Asset, Multi-Timeframe Intelligence & Epistemic Separation
+// ---------------------------------------------------------------------------
+
+export type Prompt2AssetClass =
+  | 'FOREX'
+  | 'PRECIOUS_METALS'
+  | 'INDICES'
+  | 'EQUITIES'
+  | 'ENERGY'
+  | 'COMMODITIES'
+  | 'CRYPTOCURRENCIES';
+
+export const ALL_PROMPT2_ASSET_CLASSES: readonly Prompt2AssetClass[] = [
+  'FOREX',
+  'PRECIOUS_METALS',
+  'INDICES',
+  'EQUITIES',
+  'ENERGY',
+  'COMMODITIES',
+  'CRYPTOCURRENCIES',
+] as const;
+
+export type VolatilityStressState = 'COMPRESSED' | 'NORMAL' | 'EXPANDING' | 'ABNORMAL_STRESS';
+
+export interface AssetClassCoverageEntry {
+  assetClass: Prompt2AssetClass;
+  instrumentsCount: number;
+  symbols: string[];
+  coverageStatus: 'LIVE_VERIFIED' | 'BASELINE_DERIVED' | 'STALE_OR_MISSING';
+  avgSpreadBps: number | null;
+  avgVolatilityPct: number | null;
+}
+
+export interface EpistemicRecordItem {
+  id: string;
+  label: string;
+  value: string;
+  source: string;
+  observedAtIso: string;
+  epistemicStatus: 'OBSERVED_FACT' | 'CALCULATED_FEATURE' | 'MODEL_INTERPRETATION' | 'HYPOTHESIS';
+}
+
+export interface TimeframeCausalAlignment {
+  timeframe: '5M' | '15M' | '1H' | '1D';
+  barsEvaluated: number;
+  lastClosedBarTime: string | null;
+  direction: 'BULLISH' | 'BEARISH' | 'NEUTRAL';
+  atrPct: number;
+  rsi14: number;
+  causalClosedOnly: true;
+}
+
+export interface MultiAssetMtfIntelligenceReport {
+  reportId: string;
+  focusSymbol: string;
+  generatedAtIso: string;
+  advisoryOnly: true;
+  autonomousExecutionAuthority: false;
+  sevenClassCoverage: AssetClassCoverageEntry[];
+  coveredClassesCount: number;
+  mtfSync: {
+    alignmentPct: number;
+    dominantBias: 'BULLISH' | 'BEARISH' | 'MIXED';
+    timeframes: TimeframeCausalAlignment[];
+  };
+  volatilityStress: {
+    state: VolatilityStressState;
+    abnormalConditionDetected: boolean;
+    abnormalFlags: string[];
+    regimeTransitionRiskPct: number;
+  };
+  intermarketCorrelation: {
+    summary: IntermarketSummary;
+    breakdownPairs: string[];
+    divergencePairs: string[];
+    correlationBreakdownDetected: boolean;
+  };
+  epistemicBuckets: {
+    observedFacts: EpistemicRecordItem[];
+    calculatedFeatures: EpistemicRecordItem[];
+    modelInterpretations: EpistemicRecordItem[];
+    hypotheses: EpistemicRecordItem[];
+  };
+}
+
+export function mapMarketAssetToPrompt2Class(asset: Pick<MarketAsset, 'symbol' | 'category'>): Prompt2AssetClass {
+  const sym = asset.symbol.toUpperCase();
+  if (sym.includes('XAU') || sym.includes('GOLD') || sym.includes('XAG') || sym.includes('SILVER')) {
+    return 'PRECIOUS_METALS';
+  }
+  if (sym.includes('CRUDE') || sym.includes('WTI') || sym.includes('BRENT') || sym.includes('USOIL') || sym.includes('NATGAS')) {
+    return 'ENERGY';
+  }
+  if (sym === 'SPY' || sym === 'QQQ' || sym.includes('NASDAQ') || sym.includes('SPX') || sym.includes('US100') || sym.includes('US500')) {
+    return 'INDICES';
+  }
+  if (asset.category === 'Forex') return 'FOREX';
+  if (asset.category === 'Crypto') return 'CRYPTOCURRENCIES';
+  if (asset.category === 'Commodities') return 'COMMODITIES';
+  return 'EQUITIES';
+}
+
+function summarizeCausalTimeframe(
+  tf: '5M' | '15M' | '1H' | '1D',
+  candles: Candle[]
+): TimeframeCausalAlignment {
+  // Strictly exclude any trailing unclosed bar assumption by evaluating closed bars [0..length-1]
+  const usable = candles.filter(
+    (c) =>
+      Number.isFinite(c.open) &&
+      Number.isFinite(c.high) &&
+      Number.isFinite(c.low) &&
+      Number.isFinite(c.close) &&
+      c.high >= c.low
+  );
+  if (usable.length < 4) {
+    return {
+      timeframe: tf,
+      barsEvaluated: usable.length,
+      lastClosedBarTime: usable.length > 0 ? usable[usable.length - 1].time : null,
+      direction: 'NEUTRAL',
+      atrPct: 0,
+      rsi14: 50,
+      causalClosedOnly: true,
+    };
+  }
+
+  const last = usable[usable.length - 1];
+  const fastWindow = usable.slice(-5);
+  const slowWindow = usable.slice(-Math.min(20, usable.length));
+  const emaFast = fastWindow.reduce((s, b) => s + b.close, 0) / fastWindow.length;
+  const emaSlow = slowWindow.reduce((s, b) => s + b.close, 0) / slowWindow.length;
+
+  let trSum = 0;
+  let trCount = 0;
+  let gains = 0;
+  let losses = 0;
+  const startIdx = Math.max(1, usable.length - 14);
+  for (let i = startIdx; i < usable.length; i++) {
+    const cur = usable[i];
+    const prev = usable[i - 1];
+    const tr = Math.max(
+      cur.high - cur.low,
+      Math.abs(cur.high - prev.close),
+      Math.abs(cur.low - prev.close)
+    );
+    trSum += tr;
+    trCount += 1;
+    const diff = cur.close - prev.close;
+    if (diff > 0) gains += diff;
+    else losses += Math.abs(diff);
+  }
+  const atr = trCount > 0 ? trSum / trCount : 0;
+  const atrPct = last.close > 0 ? Number(((atr / last.close) * 100).toFixed(3)) : 0;
+  const rs = losses === 0 ? 100 : gains / losses;
+  const rsi14 = losses === 0 ? (gains > 0 ? 100 : 50) : Number((100 - 100 / (1 + rs)).toFixed(1));
+
+  const relDiffPct = emaSlow > 0 ? ((emaFast - emaSlow) / emaSlow) * 100 : 0;
+  const direction: TimeframeCausalAlignment['direction'] =
+    relDiffPct > 0.08 && rsi14 >= 52
+      ? 'BULLISH'
+      : relDiffPct < -0.08 && rsi14 <= 48
+      ? 'BEARISH'
+      : 'NEUTRAL';
+
+  return {
+    timeframe: tf,
+    barsEvaluated: usable.length,
+    lastClosedBarTime: last.time,
+    direction,
+    atrPct,
+    rsi14,
+    causalClosedOnly: true,
+  };
+}
+
+export function evaluateMultiAssetMtfIntelligence(params: {
+  assets: MarketAsset[];
+  focusSymbol: string;
+  marketState: MarketStateSnapshot;
+  candlesByTimeframe: Partial<Record<'5M' | '15M' | '1H' | '1D', Candle[]>>;
+  macroEventPhase?: string;
+  nowIso?: string;
+}): MultiAssetMtfIntelligenceReport {
+  const nowIso = params.nowIso ?? new Date().toISOString();
+  const focusAsset =
+    params.assets.find((a) => a.symbol === params.focusSymbol) ?? params.assets[0];
+
+  // 1. 7-Asset-Class Coverage Matrix
+  const grouped = new Map<Prompt2AssetClass, MarketAsset[]>();
+  for (const cls of ALL_PROMPT2_ASSET_CLASSES) grouped.set(cls, []);
+  for (const asset of params.assets) {
+    const cls = mapMarketAssetToPrompt2Class(asset);
+    grouped.get(cls)!.push(asset);
+  }
+
+  const sevenClassCoverage: AssetClassCoverageEntry[] = ALL_PROMPT2_ASSET_CLASSES.map((cls) => {
+    const list = grouped.get(cls) ?? [];
+    if (list.length === 0) {
+      return {
+        assetClass: cls,
+        instrumentsCount: 0,
+        symbols: [],
+        coverageStatus: 'STALE_OR_MISSING',
+        avgSpreadBps: null,
+        avgVolatilityPct: null,
+      };
+    }
+    const hasLive = list.some((a) => a.feedSource === 'LIVE_PUBLIC_API');
+    const avgSpreadBps = Number(
+      (list.reduce((s, a) => s + (Number.isFinite(a.spreadBps) ? a.spreadBps : 0), 0) / list.length).toFixed(2)
+    );
+    const avgVol = Number(
+      (list.reduce((s, a) => s + Math.abs(Number.isFinite(a.change24h) ? a.change24h : 0), 0) / list.length).toFixed(2)
+    );
+    return {
+      assetClass: cls,
+      instrumentsCount: list.length,
+      symbols: list.map((a) => a.symbol),
+      coverageStatus: hasLive ? 'LIVE_VERIFIED' : 'BASELINE_DERIVED',
+      avgSpreadBps,
+      avgVolatilityPct: avgVol,
+    };
+  });
+
+  // 2. Causal Multi-Timeframe Synchronization
+  const tfOrder: Array<'5M' | '15M' | '1H' | '1D'> = ['5M', '15M', '1H', '1D'];
+  const timeframes = tfOrder.map((tf) =>
+    summarizeCausalTimeframe(tf, params.candlesByTimeframe[tf] ?? [])
+  );
+  const nonNeutral = timeframes.filter((t) => t.direction !== 'NEUTRAL');
+  const bullCount = timeframes.filter((t) => t.direction === 'BULLISH').length;
+  const bearCount = timeframes.filter((t) => t.direction === 'BEARISH').length;
+  const dominantBias: 'BULLISH' | 'BEARISH' | 'MIXED' =
+    bullCount > bearCount && bullCount >= 2
+      ? 'BULLISH'
+      : bearCount > bullCount && bearCount >= 2
+      ? 'BEARISH'
+      : 'MIXED';
+  const maxDirCount = Math.max(bullCount, bearCount);
+  const alignmentPct =
+    nonNeutral.length === 0
+      ? 50
+      : Number(clamp((maxDirCount / timeframes.length) * 100, 25, 100).toFixed(1));
+
+  // 3. Volatility & Abnormal Stress Detection
+  const abnormalFlags: string[] = [];
+  const ms = params.marketState;
+  const garchVol = ms.garchAnnualizedVolPct ?? ms.indicators.atrPct * 16;
+  if (!ms.validAndFresh || ms.noNewEntry) {
+    abnormalFlags.push(`FEED_QUARANTINED:${ms.quarantineReason ?? 'STALE_OR_OOS'}`);
+  }
+  if (ms.regime.current === 'LIQUIDITY_VOID') {
+    abnormalFlags.push('LIQUIDITY_VOID_REGIME');
+  }
+  if (focusAsset && ms.spreadBps > Math.max(8, focusAsset.spreadBps * 3.0)) {
+    abnormalFlags.push(`SPREAD_BLOWOUT:${ms.spreadBps}bps`);
+  }
+  if (ms.indicators.atrPct >= 3.5 || garchVol >= 75) {
+    abnormalFlags.push(`VOLATILITY_SPIKE:ATR=${ms.indicators.atrPct}%`);
+  }
+  if (Math.abs(ms.velocityZScore ?? 0) >= 3.0) {
+    abnormalFlags.push(`VELOCITY_SHOCK:Z=${(ms.velocityZScore ?? 0).toFixed(2)}`);
+  }
+
+  const volState: VolatilityStressState =
+    abnormalFlags.length > 0
+      ? 'ABNORMAL_STRESS'
+      : ms.regime.current === 'HIGH_VOL_CHOP' || ms.indicators.atrPct >= 1.8
+      ? 'EXPANDING'
+      : ms.indicators.atrPct <= 0.35
+      ? 'COMPRESSED'
+      : 'NORMAL';
+
+  const regimeTransitionRiskPct = Number(
+    clamp(
+      ms.regime.transitionProbabilityPct + abnormalFlags.length * 14 + (dominantBias === 'MIXED' ? 10 : 0),
+      5,
+      98
+    ).toFixed(1)
+  );
+
+  // 4. Cross-Asset Intermarket Correlation Breakdown
+  const intermarketSummary = computeIntermarketSignals(params.assets, nowIso);
+  const breakdownPairs = intermarketSummary.pairs
+    .filter((p) => p.correlationState === 'BREAKDOWN')
+    .map((p) => p.pairId);
+  const divergencePairs = intermarketSummary.pairs
+    .filter((p) => p.correlationState === 'DIVERGENT')
+    .map((p) => p.pairId);
+
+  // 5. Strict 4-Bucket Epistemic Separation with Provenance
+  const observedAtIso = ms.timestampIso || nowIso;
+  const sourceLabel = focusAsset?.feedSource === 'LIVE_PUBLIC_API' ? 'LIVE_EXCHANGE_FEED' : 'ATLAS_MARKET_SNAPSHOT';
+
+  const observedFacts: EpistemicRecordItem[] = [
+    {
+      id: 'OBS-PRICE-SPREAD',
+      label: `${ms.symbol} Last / Bid / Ask / Spread`,
+      value: `${ms.lastPrice} (bid ${ms.bid} / ask ${ms.ask}, ${ms.spreadBps} bps)`,
+      source: sourceLabel,
+      observedAtIso,
+      epistemicStatus: 'OBSERVED_FACT',
+    },
+    {
+      id: 'OBS-FRESHNESS',
+      label: 'Feed Integrity & Macro Event Window',
+      value: `seq=${ms.sequence} fresh=${ms.validAndFresh} · eventPhase=${params.macroEventPhase ?? 'NORMAL'}`,
+      source: 'ARATE_FRESHNESS_GATE',
+      observedAtIso,
+      epistemicStatus: 'OBSERVED_FACT',
+    },
+  ];
+
+  const calculatedFeatures: EpistemicRecordItem[] = [
+    {
+      id: 'FEAT-INDICATORS',
+      label: 'Momentum & Volatility Features',
+      value: `RSI14=${ms.indicators.rsi14} · ATR14=${ms.indicators.atr14} (${ms.indicators.atrPct}%) · EMA_fast=${ms.indicators.emaFast} vs EMA_slow=${ms.indicators.emaSlow}`,
+      source: 'ARATE_INDICATOR_ENGINE',
+      observedAtIso,
+      epistemicStatus: 'CALCULATED_FEATURE',
+    },
+    {
+      id: 'FEAT-MTF-CORR',
+      label: 'MTF Alignment & Cross-Asset Coherence',
+      value: `MTF=${alignmentPct}% (${dominantBias}) · IntermarketCoherence=${intermarketSummary.crossAssetCoherencePct}% · OFI=${ms.liquidityOrderFlow.orderFlowImbalancePct}%`,
+      source: 'ADAPTIVE_MTF_CORRELATOR',
+      observedAtIso,
+      epistemicStatus: 'CALCULATED_FEATURE',
+    },
+  ];
+
+  const modelInterpretations: EpistemicRecordItem[] = [
+    {
+      id: 'INTERP-REGIME',
+      label: 'Regime & Volatility Stress Classification',
+      value: `Regime=${ms.regime.current} (${ms.regime.confidencePct}% conf) · VolState=${volState} · TransitionRisk=${regimeTransitionRiskPct}%`,
+      source: 'HMM_HYSTERESIS_CLASSIFIER',
+      observedAtIso,
+      epistemicStatus: 'MODEL_INTERPRETATION',
+    },
+    {
+      id: 'INTERP-INTERMARKET',
+      label: 'Macro & Correlation Structure',
+      value: `MacroBias=${intermarketSummary.macroRegimeBias} · Breakdowns=${breakdownPairs.length} (${breakdownPairs.join(',') || 'NONE'})`,
+      source: 'INTERMARKET_MODEL',
+      observedAtIso,
+      epistemicStatus: 'MODEL_INTERPRETATION',
+    },
+  ];
+
+  const hypotheses: EpistemicRecordItem[] = [
+    {
+      id: 'HYP-ADVISORY-1',
+      label: 'Falsifiable Research Hypothesis (Advisory Only)',
+      value:
+        abnormalFlags.length > 0
+          ? `Abstain / stand aside on ${ms.symbol} due to abnormal conditions (${abnormalFlags.join(', ')}). Invalidation: spread & volatility normalize below thresholds for 3 closed bars.`
+          : `Monitor ${dominantBias} continuation on ${ms.symbol} only if lower/higher timeframe alignment holds above 65%. Invalidation: opposite structure BOS/CHoCH or spread >3x baseline.`,
+      source: 'DOCTRINE_HYPOTHESIS_SYNTHESIZER',
+      observedAtIso,
+      epistemicStatus: 'HYPOTHESIS',
+    },
+  ];
+
+  return {
+    reportId: `MMTF-${ms.symbol.replace(/[^A-Z0-9]/gi, '')}-${ms.sequence}`,
+    focusSymbol: ms.symbol,
+    generatedAtIso: nowIso,
+    advisoryOnly: true,
+    autonomousExecutionAuthority: false,
+    sevenClassCoverage,
+    coveredClassesCount: sevenClassCoverage.filter((c) => c.instrumentsCount > 0).length,
+    mtfSync: {
+      alignmentPct,
+      dominantBias,
+      timeframes,
+    },
+    volatilityStress: {
+      state: volState,
+      abnormalConditionDetected: abnormalFlags.length > 0,
+      abnormalFlags,
+      regimeTransitionRiskPct,
+    },
+    intermarketCorrelation: {
+      summary: intermarketSummary,
+      breakdownPairs,
+      divergencePairs,
+      correlationBreakdownDetected: breakdownPairs.length > 0,
+    },
+    epistemicBuckets: {
+      observedFacts,
+      calculatedFeatures,
+      modelInterpretations,
+      hypotheses,
+    },
+  };
+}
+
+export interface BaselineVsModelOosResult {
+  sampleCount: number;
+  baselineBrierScore: number;
+  modelBrierScore: number;
+  brierSkillScore: number;
+  baselineOosSharpe: number;
+  modelOosSharpe: number;
+  sharpeDelta: number;
+  beatsBaselineOos: boolean;
+  promotionEligible: boolean;
+  rejectionReason: string | null;
+}
+
+/**
+ * Compares an ML/adaptive model's out-of-sample directional probability & return stream
+ * against a simple causal statistical baseline. Blocks promotion unless the model outperforms
+ * the statistical baseline out-of-sample.
+ */
+export function compareModelAgainstBaselineOos(params: {
+  oosSamples: Array<{
+    baselineProbUp: number;
+    modelProbUp: number;
+    actualOutcomeUp: 0 | 1;
+    baselineReturnPct: number;
+    modelReturnPct: number;
+  }>;
+  minOosSamples?: number;
+}): BaselineVsModelOosResult {
+  const minSamples = params.minOosSamples ?? 20;
+  const rows = params.oosSamples;
+  const n = rows.length;
+  if (n < minSamples) {
+    return {
+      sampleCount: n,
+      baselineBrierScore: 1,
+      modelBrierScore: 1,
+      brierSkillScore: 0,
+      baselineOosSharpe: 0,
+      modelOosSharpe: 0,
+      sharpeDelta: 0,
+      beatsBaselineOos: false,
+      promotionEligible: false,
+      rejectionReason: `INSUFFICIENT_OOS_SAMPLES: Need at least ${minSamples} OOS observations (got ${n}).`,
+    };
+  }
+
+  let baseBrierSum = 0;
+  let modelBrierSum = 0;
+  const baseRets: number[] = [];
+  const modelRets: number[] = [];
+
+  for (const r of rows) {
+    const bp = clamp(r.baselineProbUp, 0, 1);
+    const mp = clamp(r.modelProbUp, 0, 1);
+    baseBrierSum += (bp - r.actualOutcomeUp) ** 2;
+    modelBrierSum += (mp - r.actualOutcomeUp) ** 2;
+    baseRets.push(Number.isFinite(r.baselineReturnPct) ? r.baselineReturnPct : 0);
+    modelRets.push(Number.isFinite(r.modelReturnPct) ? r.modelReturnPct : 0);
+  }
+
+  const computeSharpe = (arr: number[]) => {
+    const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+    const varSum = arr.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, arr.length - 1);
+    const sd = Math.sqrt(varSum);
+    return sd > 1e-9 ? (mean / sd) * Math.sqrt(252) : 0;
+  };
+
+  const baselineBrierScore = Number((baseBrierSum / n).toFixed(5));
+  const modelBrierScore = Number((modelBrierSum / n).toFixed(5));
+  const brierSkillScore =
+    baselineBrierScore > 1e-9
+      ? Number(((1 - modelBrierScore / baselineBrierScore)).toFixed(4))
+      : 0;
+  const baselineOosSharpe = Number(computeSharpe(baseRets).toFixed(3));
+  const modelOosSharpe = Number(computeSharpe(modelRets).toFixed(3));
+  const sharpeDelta = Number((modelOosSharpe - baselineOosSharpe).toFixed(3));
+
+  const beatsBaselineOos = brierSkillScore > 0 && sharpeDelta > 0;
+  return {
+    sampleCount: n,
+    baselineBrierScore,
+    modelBrierScore,
+    brierSkillScore,
+    baselineOosSharpe,
+    modelOosSharpe,
+    sharpeDelta,
+    beatsBaselineOos,
+    promotionEligible: beatsBaselineOos,
+    rejectionReason: beatsBaselineOos
+      ? null
+      : `BASELINE_DOMINANCE: Model failed to outperform causal statistical baseline OOS (BrierSkill=${brierSkillScore}, SharpeDelta=${sharpeDelta}).`,
   };
 }

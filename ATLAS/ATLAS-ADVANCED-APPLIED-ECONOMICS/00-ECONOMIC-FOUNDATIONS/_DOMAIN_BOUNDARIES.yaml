@@ -1,0 +1,9 @@
+schema_version: "1.0.0"
+domain_id: "00-ECONOMIC-FOUNDATIONS"
+upstream_domains: []
+downstream_domains:
+  - "01-MACROECONOMIC-SYSTEMS"
+  - "05-FINANCIAL-MARKETS-MICROSTRUCTURE"
+  - "06-BEHAVIORAL-AND-INSTITUTIONAL-ECONOMICS"
+  - "07-ECONOMETRICS-AND-CAUSAL-INFERENCE"
+cross_tenant_access_allowed: false

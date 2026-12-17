@@ -1,0 +1,8 @@
+schema_version: "1.0.0"
+domain_id: "14-SECURITY-GOVERNANCE-AND-COMPLIANCE"
+upstream_domains:
+  - "12-COMPUTE-CLOUD-AND-TENANCY"
+  - "13-EXECUTION-AND-ROUTING-SCIENCE"
+downstream_domains:
+  - "15-DEPLOYMENT-MONITORING"
+cross_tenant_access_allowed: false

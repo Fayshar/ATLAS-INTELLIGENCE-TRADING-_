@@ -1,0 +1,34 @@
+schema_version: "1.0.0"
+terms:
+  BFO_4D_ENTITY:
+    title: "Basic Formal Ontology 4D Economic Entity"
+    domain: "00-ECONOMIC-FOUNDATIONS"
+    definition: "Economic continuant or occurrent indexed in 4D causal spacetime with explicit existence_mode and epistemic_status."
+  PIT_BITEMPORAL_VINTAGE:
+    title: "Point-in-Time Bitemporal Vintage (08-DI-04)"
+    domain: "08-DATA-INFRASTRUCTURE-AND-VINTAGE"
+    definition: "Immutable revision series keyed by (seriesId, observation_t, publication_t) preventing lookahead leakage."
+  SCHEMA_REGISTRY_SEMVER:
+    title: "Schema Registry with Semantic Versioning (08-DI-07)"
+    domain: "08-DATA-INFRASTRUCTURE-AND-VINTAGE"
+    definition: "Machine-checked contract registry enforcing backward/forward compatibility and major bumps on breaking changes."
+  FEATURE_STORE_PARITY:
+    title: "Offline === Online Feature Store Parity (08-DI-11)"
+    domain: "08-DATA-INFRASTRUCTURE-AND-VINTAGE"
+    definition: "Invariant guaranteeing identical feature transform digest and lookback bounds across research backtesting and live inference."
+  REPRODUCIBILITY_ENVELOPE:
+    title: "Deterministic Reproducibility Envelope (09-MR-06)"
+    domain: "09-MODELING-AND-REPRODUCIBILITY"
+    definition: "Signed manifest locking code digest, dataset vintage digest, schema digest, and PRNG seed for exact replay."
+  MULTI_TENANT_ISOLATION:
+    title: "Strict Multi-Tenant Boundary (12-CC-05 / 14-SG-03)"
+    domain: "12-COMPUTE-CLOUD-AND-TENANCY"
+    definition: "Namespace, AAD encryption, and key-ring isolation prohibiting cross-tenant reads or writes."
+  RISK_GUARDIAN_AUTHORITY:
+    title: "Risk Guardian Single-Use Authorization Authority"
+    domain: "10-RISK-AND-CAPITAL-THEORY"
+    definition: "Exclusive deterministic gatekeeper issuing single-use cryptographic capital grants."
+  M4_EXTERNAL_SIGNOFF:
+    title: "Maturity Gate 4 External Sign-Off"
+    domain: "14-SECURITY-GOVERNANCE-AND-COMPLIANCE"
+    definition: "Independent non-author sign-off required before any specification bundle achieves M4 readiness."

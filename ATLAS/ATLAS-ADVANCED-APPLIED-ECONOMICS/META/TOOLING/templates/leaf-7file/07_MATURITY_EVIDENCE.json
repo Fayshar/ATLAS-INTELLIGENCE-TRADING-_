@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0.0",
+  "bundleId": "{{LEAF_ID}}",
+  "m1CharterAndSchemaPassed": true,
+  "m2XrefAndPitCausalityPassed": true,
+  "m3FeatureParityAndReproPassed": true,
+  "reproducibilityEnvelope": {
+    "envelopeId": "REPRO-{{LEAF_ID}}",
+    "moduleCode": "09-MR-06",
+    "specVersion": "1.0.0",
+    "codeCommitOrDigest": "{{CODE_DIGEST}}",
+    "datasetVintageDigest": "{{VINTAGE_DIGEST}}",
+    "schemaDigest": "{{SCHEMA_DIGEST}}",
+    "prngSeed": 20261212,
+    "deterministicRuntimeLock": true,
+    "artifacts": [
+      "01_CHARTER.yaml",
+      "02_ONTOLOGY.yaml",
+      "03_FORMAL_MODEL.md",
+      "04_DATA_AND_VINTAGE_CONTRACT.yaml",
+      "05_VALIDATION_AND_TESTS.yaml",
+      "06_OPERATIONAL_RUNBOOK.md"
+    ],
+    "createdAtIso": "{{CREATED_AT_ISO}}"
+  },
+  "externalSignOff": null
+}

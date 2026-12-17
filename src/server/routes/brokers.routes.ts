@@ -158,12 +158,15 @@ export function registerBrokerRoutes(app: express.Express, runtime: AtlasRuntime
 
       const checkedAtIso = new Date().toISOString();
 
+      const archOverview = runtime.getBrokerArchitectureOverview();
+
       return res.json(
         brokerConfigManager.redactSensitivePayload({
           success: true,
           checkedAtIso,
           lastAutoConnectAtIso: brokerConfigManager.getLastAutoConnectAtIso(),
           overallHealth,
+          exnessReadiness: archOverview.exnessReadiness,
           summary: {
             totalApproved: allProviders.length,
             enabledCount: enabledProviders.length,
@@ -1036,6 +1039,22 @@ export function registerBrokerRoutes(app: express.Express, runtime: AtlasRuntime
           'sandboxBaseUrl'
         );
         const liveBaseUrl = validateSafeExternalConnectorUrl(body.liveBaseUrl, 'liveBaseUrl');
+        const usfSandboxCheck = runtime.usf.brokerConnectionGuard.validateConnectionRequest({
+          providerId: 'CUSTOM',
+          endpointUrl: sandboxBaseUrl,
+          environment: 'PAPER',
+        });
+        if (!usfSandboxCheck.allowed) {
+          throw new Error(usfSandboxCheck.reasonCode);
+        }
+        const usfLiveCheck = runtime.usf.brokerConnectionGuard.validateConnectionRequest({
+          providerId: 'CUSTOM',
+          endpointUrl: liveBaseUrl,
+          environment: 'PAPER',
+        });
+        if (!usfLiveCheck.allowed) {
+          throw new Error(usfLiveCheck.reasonCode);
+        }
         if (typeof body.displayName !== 'string' || body.displayName.trim().length < 2) {
           return res.status(400).json({
             success: false,

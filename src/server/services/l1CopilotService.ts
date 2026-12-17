@@ -172,11 +172,16 @@ function resolveFundamentalAlignment(
       return 'ADVERSE';
     }
     const bull =
-      overview?.observations?.filter(
-        (o) =>
-          o.quarantineReasons.length === 0 &&
-          (String(o.primaryRole) === 'MACRO_RATE' || String(o.primaryRole) === 'VALUATION')
-      ).length ?? 0;
+      overview?.observations?.filter((o) => {
+        if (o.quarantineReasons.length > 0) return false;
+        const role = String(o.primaryRole);
+        return (
+          role === 'CONTEXT' ||
+          role === 'CONDITIONING' ||
+          role === 'MACRO_RATE' ||
+          role === 'VALUATION'
+        );
+      }).length ?? 0;
     if (bull === 0) return 'NEUTRAL';
     return side === 'BUY' || side === 'SELL' ? 'SUPPORTIVE' : 'NEUTRAL';
   } catch {
@@ -235,6 +240,13 @@ export function scanAndStageL1CopilotCandidate(
 
     const candles = getOrBuildCandles(runtime, asset.symbol, '15M');
     if (candles.length < 10) continue;
+    const latestCandleClose = candles[candles.length - 1]?.close ?? 0;
+    if (
+      !(latestCandleClose > 0 && asset.price > 0) ||
+      Math.abs(asset.price - latestCandleClose) / asset.price > 0.05
+    ) {
+      continue;
+    }
 
     const arateSnap = computeLiveArateSnapshot(runtime, asset.symbol, '15M');
     if (arateSnap.noNewEntry) continue;

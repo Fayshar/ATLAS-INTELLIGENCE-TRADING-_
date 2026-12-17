@@ -6,11 +6,25 @@ import {
   evaluateTickIngestion,
 } from '../../domain/marketInfrastructure.ts';
 import {
+  type PersistedMarketBar,
   pollExternalPublicMarkets,
   savePersistedMarketHistory,
 } from '../../lib/marketDataConnectors.ts';
+import {
+  fetchPublicHistoricalCandles,
+  saveHistoricalDatasets,
+} from '../../lib/historicalDataStore.ts';
 import { evaluateGmosSessionWindow } from '../../domain/gmosCalendar.ts';
 import type { AtlasRuntime } from '../state/atlasRuntime.ts';
+
+export function pruneLegacyFlatBars(bars: PersistedMarketBar[]): PersistedMarketBar[] {
+  return bars.filter((b) => {
+    if (!b || !Number.isFinite(b.close) || b.close <= 0) return false;
+    const isZeroRangeFlatTick =
+      b.high <= b.low && b.open === b.close && (b.volume ?? 0) <= 10;
+    return !isZeroRangeFlatTick;
+  });
+}
 
 export function getOrBuildCandles(
   runtime: AtlasRuntime,
@@ -25,10 +39,9 @@ export function getOrBuildCandles(
     runtime.marketInfraState.assets.find((a) => a.symbol === symbol) ??
     runtime.marketInfraState.assets[0];
 
-  // Prefer persisted real historical dataset + persisted live bars when >= 30 bars exist
+  // Prefer persisted real historical daily dataset when >= 30 bars exist on 1D timeframe
   const dsBars = runtime.strategyResearchState.datasets[symbol]?.bars ?? [];
-  const histBars = runtime.marketInfraState.persistedHistory[symbol] ?? [];
-  if (dsBars.length >= 30) {
+  if (timeframe === '1D' && dsBars.length >= 30) {
     const mapped: Candle[] = dsBars.slice(-180).map((b) => ({
       time: b.date,
       open: Number(b.open.toFixed(asset.decimals)),
@@ -37,19 +50,14 @@ export function getOrBuildCandles(
       close: Number(b.close.toFixed(asset.decimals)),
       volume: Math.max(1, Math.round(b.volume)),
     }));
-    for (const hb of histBars.slice(-30)) {
-      const ts = new Date(hb.tsIso);
-      mapped.push({
-        time:
-          timeframe === '1D'
-            ? ts.toLocaleDateString([], { month: 'short', day: 'numeric' })
-            : ts.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        open: Number(hb.open.toFixed(asset.decimals)),
-        high: Number(hb.high.toFixed(asset.decimals)),
-        low: Number(hb.low.toFixed(asset.decimals)),
-        close: Number(hb.close.toFixed(asset.decimals)),
-        volume: Math.max(1, Math.round(hb.volume)),
-      });
+    const last = mapped[mapped.length - 1];
+    if (last && Number.isFinite(asset.price) && asset.price > 0) {
+      const px = Number(asset.price.toFixed(asset.decimals));
+      if (Math.abs(px - last.close) / Math.max(1e-9, last.close) < 0.25) {
+        last.close = px;
+        last.high = Math.max(last.high, px);
+        last.low = Math.min(last.low, px);
+      }
     }
     const sliced = mapped.slice(-160);
     runtime.marketInfraState.candlesCache.set(key, sliced);
@@ -127,19 +135,35 @@ export function rebaseSyntheticCandlesForSymbol(
     if (!key.startsWith(`${symbol}::`)) continue;
     const source = runtime.marketInfraState.candlesSourceByKey.get(key) ?? 'SYNTH';
     if (source !== 'SYNTH' || series.length === 0) continue;
+    const [, tfRaw] = key.split('::');
+    const tf = (tfRaw as MarketTimeframe) || '15M';
     const prevClose = series[series.length - 1]?.close ?? livePrice;
     if (prevClose <= 0) continue;
     const ratio = livePrice / prevClose;
+    let rebased = series;
     if (Math.abs(ratio - 1) > 0.015) {
-      const rebased = series.map((bar) => ({
+      rebased = series.map((bar) => ({
         ...bar,
         open: Number((bar.open * ratio).toFixed(decimals)),
         high: Number((bar.high * ratio).toFixed(decimals)),
         low: Number((bar.low * ratio).toFixed(decimals)),
         close: Number((bar.close * ratio).toFixed(decimals)),
       }));
-      runtime.marketInfraState.candlesCache.set(key, rebased);
     }
+    // Verify no bar-to-bar startup seam exceeds 3% (which distorts GARCH vol)
+    let hasDiscontinuity = false;
+    for (let i = 1; i < rebased.length; i++) {
+      const p0 = rebased[i - 1].close;
+      const p1 = rebased[i].close;
+      if (p0 > 0 && Math.abs(p1 - p0) / p0 > 0.03) {
+        hasDiscontinuity = true;
+        break;
+      }
+    }
+    if (hasDiscontinuity) {
+      rebased = buildServerCandles(livePrice, decimals, tf, Math.max(60, rebased.length));
+    }
+    runtime.marketInfraState.candlesCache.set(key, rebased);
     runtime.marketInfraState.candlesSourceByKey.set(key, 'LIVE');
   }
 }
@@ -303,7 +327,13 @@ export async function syncExternalMarketsOnce(
     });
 
     if (poll.liveCount > 0 && !options?.pollOverride) {
-      savePersistedMarketHistory(runtime.marketInfraState.persistedHistory);
+      for (const sym of Object.keys(runtime.marketInfraState.persistedHistory)) {
+        const cleaned = pruneLegacyFlatBars(runtime.marketInfraState.persistedHistory[sym] ?? []);
+        if (cleaned.length > 0) {
+          runtime.marketInfraState.persistedHistory[sym] = cleaned;
+        }
+      }
+      savePersistedMarketHistory(runtime.marketInfraState.persistedHistory, runtime.marketHistoryFilePath);
     }
 
     return {
@@ -313,5 +343,69 @@ export async function syncExternalMarketsOnce(
     };
   } finally {
     runtime.metrics.externalSyncInFlight = false;
+  }
+}
+
+const HYDRATION_SYMBOLS = [
+  'BTC/USD',
+  'ETH/USD',
+  'SOL/USD',
+  'GOLD',
+  'SPY',
+  'EUR/USD',
+  'USD/JPY',
+  'CRUDE-WTI',
+] as const;
+
+const hydrationInFlightRuntimes = new WeakSet<AtlasRuntime>();
+
+export async function hydrateLiveCandlesForRuntime(
+  runtime: AtlasRuntime,
+  options?: { fromDate?: string; forceRefresh?: boolean }
+): Promise<{ hydratedDatasets: number; symbols: string[] }> {
+  if (hydrationInFlightRuntimes.has(runtime)) {
+    return { hydratedDatasets: 0, symbols: [] };
+  }
+  hydrationInFlightRuntimes.add(runtime);
+  try {
+    const fromDate = options?.fromDate ?? '2022-01-01';
+    const symbolsToFetch = HYDRATION_SYMBOLS.filter((sym) => {
+      if (options?.forceRefresh) return true;
+      const ds = runtime.strategyResearchState.datasets[sym];
+      return !ds || !Array.isArray(ds.bars) || ds.bars.length < 180;
+    });
+    if (symbolsToFetch.length === 0) {
+      return { hydratedDatasets: 0, symbols: [] };
+    }
+
+    const fetchedList = await Promise.all(
+      symbolsToFetch.map((sym) =>
+        fetchPublicHistoricalCandles(sym, { fromDate }).catch(() => null)
+      )
+    );
+    const updatedSymbols: string[] = [];
+    for (const ds of fetchedList) {
+      if (ds && Array.isArray(ds.bars) && ds.bars.length >= 30) {
+        runtime.strategyResearchState.datasets[ds.symbol] = ds;
+        updatedSymbols.push(ds.symbol);
+        // Clear stale 1D candle cache so real historical daily bars take effect immediately
+        runtime.marketInfraState.candlesCache.delete(`${ds.symbol}::1D`);
+      }
+    }
+    if (updatedSymbols.length > 0) {
+      for (const sym of Object.keys(runtime.marketInfraState.persistedHistory)) {
+        runtime.marketInfraState.persistedHistory[sym] = pruneLegacyFlatBars(
+          runtime.marketInfraState.persistedHistory[sym] ?? []
+        );
+      }
+      saveHistoricalDatasets(runtime.strategyResearchState.datasets, runtime.historicalDatasetsFilePath);
+      savePersistedMarketHistory(runtime.marketInfraState.persistedHistory, runtime.marketHistoryFilePath);
+    }
+    return {
+      hydratedDatasets: updatedSymbols.length,
+      symbols: updatedSymbols,
+    };
+  } finally {
+    hydrationInFlightRuntimes.delete(runtime);
   }
 }

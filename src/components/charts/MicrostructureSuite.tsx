@@ -26,7 +26,7 @@ export const FootprintOrderFlowChart: React.FC<FootprintOrderFlowChartProps> = (
 
   if (visibleCandles.length === 0) {
     return (
-      <div className="p-6 bg-slate-950/70 border border-slate-800 rounded text-center text-xs font-mono text-slate-400">
+      <div className="p-6 atlas-recessed-surface rounded-lg text-center text-xs font-mono text-slate-400">
         No closed OHLCV bars available to decompose intra-candle Bid × Ask footprint levels.
       </div>
     );
@@ -38,7 +38,7 @@ export const FootprintOrderFlowChart: React.FC<FootprintOrderFlowChartProps> = (
   return (
     <div className="space-y-3">
       {/* Footprint Epistemic Provenance & Hover Readout */}
-      <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono bg-slate-950/80 border border-slate-800 rounded px-3 py-2 tabular-nums">
+      <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono atlas-recessed-surface rounded-lg px-3 py-2 tabular-nums">
         <div className="flex items-center flex-wrap gap-2 text-slate-300">
           <span className="text-amber-300 font-semibold">{snapshot.footprintProvenance}</span>
           <span aria-hidden="true">·</span>
@@ -78,8 +78,8 @@ export const FootprintOrderFlowChart: React.FC<FootprintOrderFlowChartProps> = (
       {/* Left Session Volume Profile + Central Bid x Ask Footprint Candles */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
         {/* Session Volume Profile (Left 3 cols) */}
-        <div className="lg:col-span-3 bg-slate-950/70 border border-slate-800 rounded p-2.5 space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 border-b border-slate-800 pb-1">
+        <div className="lg:col-span-3 atlas-recessed-surface rounded-lg p-2.5 space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 border-b border-cyan-500/12 pb-1">
             <span>Session Vol Profile</span>
             <span>Bid | Ask</span>
           </div>
@@ -98,7 +98,7 @@ export const FootprintOrderFlowChart: React.FC<FootprintOrderFlowChartProps> = (
                   <span className="w-16 shrink-0 text-slate-400 truncate">
                     {bin.price.toFixed(dec)}
                   </span>
-                  <div className="flex-1 h-2.5 bg-slate-900 rounded-sm overflow-hidden flex">
+                  <div className="flex-1 h-2.5 bg-[#040a16] border border-cyan-500/10 rounded-sm overflow-hidden flex">
                     <div
                       className="h-full bg-rose-500/75"
                       style={{ width: `${Math.min(100, bidShare)}%` }}
@@ -123,7 +123,7 @@ export const FootprintOrderFlowChart: React.FC<FootprintOrderFlowChartProps> = (
         </div>
 
         {/* Bid x Ask Footprint Columns (Right 9 cols) */}
-        <div className="lg:col-span-9 bg-slate-950/70 border border-slate-800 rounded p-2.5 overflow-x-auto">
+        <div className="lg:col-span-9 atlas-recessed-surface rounded-lg p-2.5 overflow-x-auto">
           <div className="min-w-[680px]">
             <div
               className="grid gap-1.5"
@@ -137,14 +137,14 @@ export const FootprintOrderFlowChart: React.FC<FootprintOrderFlowChartProps> = (
                     key={`${fc.index}-${fc.time}`}
                     onMouseEnter={() => setHoveredCandle(fc)}
                     onMouseLeave={() => setHoveredCandle(null)}
-                    className={`flex flex-col justify-between border rounded p-1 transition-colors cursor-crosshair ${
+                    className={`flex flex-col justify-between border rounded-lg p-1 transition-colors cursor-crosshair ${
                       isHovered
-                        ? 'border-cyan-500/70 bg-slate-900/90'
-                        : 'border-slate-800/90 bg-slate-950/80'
+                        ? 'border-cyan-400/60 bg-cyan-500/10'
+                        : 'border-cyan-500/12 bg-[#050b18]/75'
                     }`}
                   >
                     {/* Candle Polarity + Time Header */}
-                    <div className="flex items-center justify-between text-[10px] font-mono border-b border-slate-800/80 pb-1 mb-1">
+                    <div className="flex items-center justify-between text-[10px] font-mono border-b border-cyan-500/10 pb-1 mb-1">
                       <span className={isBull ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
                         {isBull ? 'BULL' : 'BEAR'}
                       </span>
@@ -189,7 +189,7 @@ export const FootprintOrderFlowChart: React.FC<FootprintOrderFlowChartProps> = (
                     </div>
 
                     {/* Delta Footer */}
-                    <div className="mt-1.5 pt-1 border-t border-slate-800 text-[10px] font-mono tabular-nums text-center">
+                    <div className="mt-1.5 pt-1 border-t border-cyan-500/10 text-[10px] font-mono tabular-nums text-center">
                       <div className={fc.delta >= 0 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
                         Δ {fc.delta >= 0 ? '+' : ''}
                         {fc.delta}
@@ -208,7 +208,7 @@ export const FootprintOrderFlowChart: React.FC<FootprintOrderFlowChartProps> = (
       </div>
 
       {/* Explanatory Footprint Mechanics Key */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px] font-mono text-slate-300 bg-slate-950/70 border border-slate-800 rounded p-2.5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px] font-mono text-slate-300 atlas-recessed-surface rounded-lg p-2.5">
         <div>
           <span className="text-rose-400 font-semibold">Bid Volume (Left)</span>: Aggressive selling hitting passive bid liquidity.
         </div>
@@ -259,7 +259,7 @@ export const CumulativeDepthAndBookWalkChart: React.FC<CumulativeDepthAndBookWal
 
   if (points.length === 0) {
     return (
-      <div className="p-6 bg-slate-950/70 border border-slate-800 rounded text-center text-xs font-mono text-slate-400">
+      <div className="p-6 atlas-recessed-surface rounded-lg text-center text-xs font-mono text-slate-400">
         No L2 order book depth levels available for {snapshot.symbol}.
       </div>
     );
@@ -325,24 +325,24 @@ export const CumulativeDepthAndBookWalkChart: React.FC<CumulativeDepthAndBookWal
     <div className="space-y-4">
       {/* Order Book Anatomy Summary Strip (Best Bid / Spread Area / Best Ask / Microprice) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono tabular-nums">
-        <div className="p-2.5 bg-slate-950 border border-slate-800 rounded">
+        <div className="p-2.5 atlas-recessed-surface rounded-lg">
           <div className="text-[11px] text-slate-400">Best Bid (Buyers)</div>
           <div className="text-sm font-bold text-emerald-400 mt-0.5">${snapshot.bestBid.toFixed(dec)}</div>
           <div className="text-[10px] text-slate-500">Depth {snapshot.totalBidDepth.toFixed(2)}</div>
         </div>
-        <div className="p-2.5 bg-slate-950 border border-slate-800 rounded">
+        <div className="p-2.5 atlas-recessed-surface rounded-lg">
           <div className="text-[11px] text-slate-400">Spread Area &amp; Mid</div>
           <div className="text-sm font-bold text-slate-100 mt-0.5">${snapshot.midPrice.toFixed(dec)}</div>
           <div className="text-[10px] text-cyan-300">
             ${snapshot.spreadAbs.toFixed(dec)} ({snapshot.spreadBps} bps)
           </div>
         </div>
-        <div className="p-2.5 bg-slate-950 border border-slate-800 rounded">
+        <div className="p-2.5 atlas-recessed-surface rounded-lg">
           <div className="text-[11px] text-slate-400">Best Ask (Sellers)</div>
           <div className="text-sm font-bold text-rose-400 mt-0.5">${snapshot.bestAsk.toFixed(dec)}</div>
           <div className="text-[10px] text-slate-500">Depth {snapshot.totalAskDepth.toFixed(2)}</div>
         </div>
-        <div className="p-2.5 bg-slate-950 border border-slate-800 rounded">
+        <div className="p-2.5 atlas-recessed-surface rounded-lg">
           <div className="text-[11px] text-slate-400">Microprice &amp; Walls</div>
           <div className="text-sm font-bold text-cyan-300 mt-0.5">
             ${snapshot.microprice.toFixed(Math.min(6, dec + 2))}
@@ -356,7 +356,7 @@ export const CumulativeDepthAndBookWalkChart: React.FC<CumulativeDepthAndBookWal
       </div>
 
       {/* Stepped Cumulative Bid / Ask Depth Chart */}
-      <div className="bg-slate-950/70 border border-slate-800 rounded p-3 space-y-2">
+      <div className="atlas-recessed-surface rounded-lg p-3 space-y-2">
         <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono tabular-nums">
           <span className="text-slate-200 font-semibold">
             Cumulative L2 Orderbook Depth ({snapshot.symbol})
@@ -451,8 +451,8 @@ export const CumulativeDepthAndBookWalkChart: React.FC<CumulativeDepthAndBookWal
       </div>
 
       {/* Discrete Level-by-Level Book Walk Simulator */}
-      <div className="bg-slate-950/70 border border-slate-800 rounded p-3 space-y-3">
-        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-2">
+      <div className="atlas-recessed-surface rounded-lg p-3 space-y-3">
+        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/12 pb-2">
           <div>
             <div className="text-xs font-semibold text-slate-100">
               Discrete Order Book Walk &amp; Market Impact Simulator
@@ -463,14 +463,14 @@ export const CumulativeDepthAndBookWalkChart: React.FC<CumulativeDepthAndBookWal
           </div>
 
           <div className="flex items-center gap-2 text-xs font-mono">
-            <div className="flex items-center gap-1 p-0.5 bg-slate-900 border border-slate-800 rounded">
+            <div className="flex items-center gap-1 p-0.5 atlas-segmented-group rounded-lg">
               <button
                 type="button"
                 onClick={() => setWalkSide('BUY')}
-                className={`px-2.5 py-1 rounded text-xs font-semibold whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   walkSide === 'BUY'
-                    ? 'bg-emerald-600 text-white'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
                 Buy (Lift Asks)
@@ -478,10 +478,10 @@ export const CumulativeDepthAndBookWalkChart: React.FC<CumulativeDepthAndBookWal
               <button
                 type="button"
                 onClick={() => setWalkSide('SELL')}
-                className={`px-2.5 py-1 rounded text-xs font-semibold whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   walkSide === 'SELL'
-                    ? 'bg-rose-600 text-white'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-rose-500/25 text-rose-200 border border-rose-400/40'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
                 Sell (Hit Bids)
@@ -497,7 +497,7 @@ export const CumulativeDepthAndBookWalkChart: React.FC<CumulativeDepthAndBookWal
                 value={walkQtyInput}
                 onChange={(e) => setWalkQtyInput(e.target.value)}
                 aria-label="Order book walk target quantity"
-                className="w-20 px-2 py-1 bg-slate-900 border border-slate-700 rounded text-slate-100 tabular-nums focus:outline-none focus:border-cyan-500"
+                className="w-20 px-2 py-1 atlas-input rounded-lg tabular-nums"
               />
             </label>
           </div>
@@ -530,9 +530,9 @@ export const CumulativeDepthAndBookWalkChart: React.FC<CumulativeDepthAndBookWal
           )}
         </div>
 
-        <div className="overflow-x-auto border border-slate-800 rounded">
+        <div className="overflow-x-auto border border-cyan-500/15 rounded-lg bg-[#040a16]/60">
           <table className="w-full text-left text-xs font-mono tabular-nums">
-            <thead className="bg-slate-900/90 text-slate-400 border-b border-slate-800">
+            <thead className="bg-[#050d1e] text-slate-400 border-b border-cyan-500/12">
               <tr>
                 <th className="py-1.5 px-2.5">Level</th>
                 <th className="py-1.5 px-2.5">Price</th>
@@ -541,9 +541,9 @@ export const CumulativeDepthAndBookWalkChart: React.FC<CumulativeDepthAndBookWal
                 <th className="py-1.5 px-2.5 text-right">Remaining After</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70">
+            <tbody className="divide-y divide-cyan-500/10">
               {bookWalk.steps.map((s) => (
-                <tr key={s.levelIndex} className="hover:bg-slate-900/40">
+                <tr key={s.levelIndex} className="hover:bg-cyan-500/5 transition-colors">
                   <td className="py-1 px-2.5 text-slate-400">L{s.levelIndex}</td>
                   <td className="py-1 px-2.5 text-slate-100">${s.price.toFixed(dec)}</td>
                   <td className="py-1 px-2.5 text-right text-slate-300">{s.availableSize}</td>
@@ -584,25 +584,25 @@ export const VerticalDomLadder: React.FC<VerticalDomLadderProps> = ({
     <div className="space-y-2.5">
       {/* Aggressive Buyer / Seller Flow Pressure Header */}
       <div className="grid grid-cols-2 gap-2 text-xs font-mono tabular-nums">
-        <div className="p-2 bg-slate-950 border border-slate-800 rounded">
+        <div className="p-2.5 atlas-recessed-surface rounded-lg">
           <div className="text-[10px] text-slate-400">Aggressive Sellers (Hit Bid)</div>
           <div className="text-rose-400 font-bold">{snapshot.aggressiveSellSharePct}% of Tape</div>
         </div>
-        <div className="p-2 bg-slate-950 border border-slate-800 rounded">
+        <div className="p-2.5 atlas-recessed-surface rounded-lg">
           <div className="text-[10px] text-slate-400">Aggressive Buyers (Lift Ask)</div>
           <div className="text-emerald-400 font-bold">{snapshot.aggressiveBuySharePct}% of Tape</div>
         </div>
       </div>
 
       {/* Stacked BID | PRICE | ASK Institutional Price Ladder */}
-      <div className="border border-slate-800 rounded bg-slate-950/80 overflow-hidden">
-        <div className="grid grid-cols-3 text-[11px] font-mono font-semibold text-slate-400 bg-slate-900 border-b border-slate-800 px-2 py-1.5">
+      <div className="border border-cyan-500/15 rounded-lg bg-[#040a16]/75 overflow-hidden">
+        <div className="grid grid-cols-3 text-[11px] font-mono font-semibold text-slate-400 bg-[#050d1e] border-b border-cyan-500/12 px-2 py-1.5">
           <span className="text-left text-emerald-400">BID (Passive)</span>
           <span className="text-center text-slate-200">PRICE</span>
           <span className="text-right text-rose-400">ASK (Passive)</span>
         </div>
 
-        <div className="divide-y divide-slate-800/60 max-h-[340px] overflow-y-auto text-xs font-mono tabular-nums">
+        <div className="divide-y divide-cyan-500/10 max-h-[340px] overflow-y-auto text-xs font-mono tabular-nums">
           {snapshot.verticalDomRows.map((row, idx) => {
             if (row.isInsideSpread) {
               return (
@@ -630,7 +630,7 @@ export const VerticalDomLadder: React.FC<VerticalDomLadderProps> = ({
                     ? 'bg-emerald-950/30'
                     : row.isBestAsk
                     ? 'bg-rose-950/30'
-                    : 'hover:bg-slate-900/50'
+                    : 'hover:bg-cyan-500/5'
                 }`}
               >
                 {/* BID Column */}
@@ -720,7 +720,7 @@ export const TickBidAskMidChart: React.FC<TickBidAskMidChartProps> = ({ snapshot
 
   if (series.length === 0) {
     return (
-      <div className="p-6 bg-slate-950/70 border border-slate-800 rounded text-center text-xs font-mono text-slate-400">
+      <div className="p-6 atlas-recessed-surface rounded-lg text-center text-xs font-mono text-slate-400">
         No L1 Bid/Ask tick sequence recorded for {snapshot.symbol}.
       </div>
     );
@@ -764,7 +764,7 @@ export const TickBidAskMidChart: React.FC<TickBidAskMidChartProps> = ({ snapshot
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono bg-slate-950/80 border border-slate-800 rounded px-3 py-2 tabular-nums">
+      <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono atlas-recessed-surface rounded-lg px-3 py-2 tabular-nums">
         <div className="flex items-center flex-wrap gap-2 text-slate-300">
           <span className={isFallback ? 'text-amber-300 font-semibold' : 'text-emerald-400 font-semibold'}>
             {isFallback ? 'BOOK_INTERPOLATED_FALLBACK' : 'LIVE_TICK_STREAM'}
@@ -791,7 +791,7 @@ export const TickBidAskMidChart: React.FC<TickBidAskMidChartProps> = ({ snapshot
         </div>
       </div>
 
-      <div className="bg-slate-950/70 border border-slate-800 rounded p-3">
+      <div className="atlas-recessed-surface rounded-lg p-3">
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-[230px] select-none overflow-visible">
           {[0, 0.25, 0.5, 0.75, 1].map((pct) => {
             const y = padT + pct * plotH;
@@ -864,7 +864,7 @@ export const TickBidAskMidChart: React.FC<TickBidAskMidChartProps> = ({ snapshot
             ))}
         </svg>
 
-        <div className="flex items-center gap-4 text-[11px] font-mono text-slate-400 pt-2 border-t border-slate-800/80">
+        <div className="flex items-center gap-4 text-[11px] font-mono text-slate-400 pt-2 border-t border-cyan-500/12">
           <span className="text-rose-400">Ask Quote (Offer)</span>
           <span className="text-cyan-300">Mid Reference</span>
           <span className="text-emerald-400">Bid Quote</span>
@@ -940,16 +940,16 @@ export const MicrostructureSuite: React.FC<MicrostructureSuiteProps> = ({
       freshness={asset.feedSource === 'LIVE_PUBLIC_API' ? 'LIVE PUBLIC L2' : 'SYNTHETIC / OHLCV APPROX'}
       asOfIso={asset.lastExternalSyncIso ?? 'Session Runtime'}
       rightSlot={
-        <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-md overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 atlas-segmented-group rounded-lg overflow-x-auto">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setView(tab.id)}
-              className={`px-2.5 py-1 text-xs font-medium rounded flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-2.5 py-1 text-xs rounded-md flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                 view === tab.id
-                  ? 'bg-slate-800 text-cyan-300'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                  : 'text-slate-400 hover:text-slate-200 font-medium border border-transparent'
               }`}
             >
               {tab.icon}

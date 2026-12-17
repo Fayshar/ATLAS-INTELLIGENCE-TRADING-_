@@ -14,6 +14,7 @@ import type {
   NormalizedPollingStatus,
   OrderStatusPollInput,
 } from './types.ts';
+import { classifyExnessMt5Retcode } from '../../domain/brokerCapabilityRegistry.ts';
 
 const ALPACA_SYMBOLS: Record<string, { brokerSymbol: string; assetClass: string }> = {
   AAPL: { brokerSymbol: 'AAPL', assetClass: 'US_EQUITY' },
@@ -1215,25 +1216,36 @@ export class MetaApiMt5BrokerAdapter extends BaseBrokerExchangeAdapter {
       message?: string;
       orderId?: string;
       positionId?: string;
+      filledVolume?: number;
+      volume?: number;
+      price?: number;
     };
     const safeJson = brokerConfigManager.redactSensitivePayload(json);
-    const okCode =
-      json.numericCode === 0 ||
-      json.numericCode === 10009 ||
-      json.numericCode === 10008 ||
-      json.stringCode === 'TRADE_RETCODE_DONE' ||
-      json.stringCode === 'TRADE_RETCODE_PLACED';
+    const classified = classifyExnessMt5Retcode(json.numericCode, json.stringCode);
 
-    if (!res.ok || (!okCode && json.numericCode !== undefined)) {
+    if (!res.ok || !classified.accepted) {
+      const rejectDiag = {
+        ...safeJson,
+        retcodeCategory: classified.category,
+        retryable: classified.retryable,
+        requoteNoBlindRetry: classified.category === 'REQUOTE_NO_BLIND_RETRY',
+      };
       return this.buildRejectedSubmission(
         input.clientOrderId,
         mapping.brokerSymbol,
         environmentMode,
         startedAt,
-        `MetaApi MT5 rejected order: ${json.message ?? json.stringCode ?? `HTTP ${res.status}`}`,
-        safeJson
+        `MetaApi MT5 rejected order (${classified.category}): ${json.message ?? classified.reason ?? `HTTP ${res.status}`}`,
+        rejectDiag
       );
     }
+
+    const isPartial = classified.status === 'PARTIALLY_FILLED';
+    const filledQty = isPartial
+      ? Math.max(0.01, Math.min(volume, Number(json.filledVolume ?? json.volume ?? volume * 0.5)))
+      : input.orderType === 'LIMIT' && classified.status === 'NEW'
+      ? 0
+      : volume;
 
     return {
       accepted: true,
@@ -1242,12 +1254,20 @@ export class MetaApiMt5BrokerAdapter extends BaseBrokerExchangeAdapter {
       externalOrderId: String(json.orderId ?? json.positionId ?? input.clientOrderId),
       clientOrderId: input.clientOrderId,
       brokerSymbol: mapping.brokerSymbol,
-      status: input.orderType === 'LIMIT' ? 'NEW' : 'FILLED',
-      filledQuantity: input.orderType === 'LIMIT' ? 0 : volume,
-      executedPrice: input.limitPrice ?? null,
+      status: isPartial
+        ? 'PARTIALLY_FILLED'
+        : input.orderType === 'LIMIT' && classified.status === 'NEW'
+        ? 'NEW'
+        : 'FILLED',
+      fsmState: isPartial ? 'PARTIALLY_FILLED' : undefined,
+      filledQuantity: filledQty,
+      executedPrice: json.price ?? input.limitPrice ?? null,
       latencyMs: Number((performance.now() - startedAt).toFixed(1)),
-      reason: `MetaApi MT5 accepted ${actionType} ${volume} lots ${mapping.brokerSymbol}.`,
-      diagnosticPayload: safeJson,
+      reason: `MetaApi MT5 (${classified.category}) ${actionType} ${filledQty}/${volume} lots ${mapping.brokerSymbol}.`,
+      diagnosticPayload: {
+        ...safeJson,
+        retcodeCategory: classified.category,
+      },
     };
   }
 

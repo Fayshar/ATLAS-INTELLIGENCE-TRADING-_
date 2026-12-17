@@ -11,6 +11,7 @@ export interface MarketHeatmapProps {
   streamStatus?: 'CONNECTED' | 'RECONNECTING' | 'OFFLINE';
   onOpenObservatory?: (asset: MarketAsset) => void;
   onOpenExecution?: (asset: MarketAsset) => void;
+  subViewTrigger?: { key?: string; ts: number } | null;
 }
 
 export interface AssetClassSummary {
@@ -328,11 +329,20 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
   streamStatus = 'CONNECTED',
   onOpenObservatory,
   onOpenExecution,
+  subViewTrigger = null,
 }) => {
   const [activeCategory, setActiveCategory] = useState<'ALL' | MarketAsset['category']>('ALL');
   const [sizeBy, setSizeBy] = useState<BubbleSizeMetric>('MAGNITUDE');
   const [groupByClass, setGroupByClass] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>('');
+
+  React.useEffect(() => {
+    if (subViewTrigger?.key === 'SESSION_STATUS' && typeof document !== 'undefined') {
+      window.setTimeout(() => {
+        document.getElementById('heatmap-session-rollup')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+  }, [subViewTrigger]);
 
   const classSummaries = useMemo(() => summarizeAssetClasses(assets), [assets]);
 
@@ -412,8 +422,8 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
   return (
     <div className="space-y-6">
       {/* Header & Interactive Toolbar */}
-      <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
-        <div className="flex items-start justify-between flex-wrap gap-4 border-b border-slate-800 pb-4">
+      <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
+        <div className="flex items-start justify-between flex-wrap gap-4 border-b border-cyan-500/15 pb-4">
           <div className="space-y-1">
             <h2 className="text-lg font-semibold text-slate-100">
               Asset Class Performance &amp; Bubble Heatmap
@@ -475,19 +485,19 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter ticker or class..."
                 aria-label="Filter instruments by ticker or asset class"
-                className="pl-8 pr-3 py-1.5 w-48 bg-slate-950 border border-slate-800 focus:border-cyan-500 focus:outline-none rounded-md text-xs text-slate-100 placeholder:text-slate-500"
+                className="atlas-input pl-8 pr-3 py-1.5 w-48 rounded-lg text-xs"
               />
             </label>
 
             {/* Layout Mode Toggle */}
-            <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-lg text-xs">
+            <div className="atlas-segmented-group rounded-lg text-xs">
               <button
                 type="button"
                 onClick={() => setGroupByClass(true)}
-                className={`px-3 py-1 rounded transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   groupByClass
-                    ? 'bg-slate-800 text-cyan-300 font-semibold'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
                 Group by Class
@@ -495,10 +505,10 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
               <button
                 type="button"
                 onClick={() => setGroupByClass(false)}
-                className={`px-3 py-1 rounded transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   !groupByClass
-                    ? 'bg-slate-800 text-cyan-300 font-semibold'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
                 Unified Field
@@ -506,14 +516,14 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
             </div>
 
             {/* Bubble Sizing Toggle */}
-            <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-lg text-xs">
+            <div className="atlas-segmented-group rounded-lg text-xs">
               <button
                 type="button"
                 onClick={() => setSizeBy('MAGNITUDE')}
-                className={`px-3 py-1 rounded transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   sizeBy === 'MAGNITUDE'
-                    ? 'bg-slate-800 text-cyan-300 font-semibold'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
                 Size: |24h Move|
@@ -521,10 +531,10 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
               <button
                 type="button"
                 onClick={() => setSizeBy('VOLUME')}
-                className={`px-3 py-1 rounded transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   sizeBy === 'VOLUME'
-                    ? 'bg-slate-800 text-cyan-300 font-semibold'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
                 Size: 24h Volume
@@ -535,14 +545,14 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
 
         {/* Category Filter Tabs */}
         <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-lg overflow-x-auto">
+          <div className="atlas-segmented-group rounded-lg overflow-x-auto">
             <button
               type="button"
               onClick={() => setActiveCategory('ALL')}
-              className={`px-3 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 activeCategory === 'ALL'
-                  ? 'bg-slate-800 text-cyan-300 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
               All Classes
@@ -552,10 +562,10 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
                 key={cls.category}
                 type="button"
                 onClick={() => setActiveCategory(cls.category)}
-                className={`px-3 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   activeCategory === cls.category
-                    ? 'bg-slate-800 text-cyan-300 font-semibold'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
                 {cls.category}
@@ -567,7 +577,7 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
             <button
               type="button"
               onClick={handleResetFilters}
-              className="px-3 py-1.5 text-xs font-medium rounded border border-slate-700 hover:border-cyan-500 text-slate-300 hover:text-cyan-300 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+              className="atlas-glass-subnode px-3 py-1.5 text-xs font-medium rounded-lg hover:border-cyan-400/50 text-slate-200 hover:text-cyan-300 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Filters</span>
@@ -579,7 +589,7 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
       {/* Main Focal Workspace: Interactive Bubble Field + Side Readout & Class Breakdown */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
         {/* Bubble Heatmap Visualization */}
-        <div className="xl:col-span-8 p-5 bg-slate-900/60 border border-slate-800 rounded-lg flex flex-col justify-between space-y-4">
+        <div className="xl:col-span-8 p-5 atlas-glass-panel rounded-xl flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
               <h3 className="text-sm font-semibold text-slate-100">
@@ -608,7 +618,7 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
           </div>
 
           {bubbles.length === 0 ? (
-            <div className="flex-1 min-h-[360px] flex flex-col items-center justify-center border border-dashed border-slate-800 rounded-lg p-6 text-center space-y-3">
+            <div className="flex-1 min-h-[360px] flex flex-col items-center justify-center atlas-recessed-surface rounded-lg p-6 text-center space-y-3">
               <p className="text-sm font-medium text-slate-200">
                 No matching instruments in the current view
               </p>
@@ -618,13 +628,13 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="px-4 py-2 text-xs font-medium rounded-md bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition-colors"
+                className="atlas-glass-subnode px-4 py-2 text-xs font-medium rounded-lg hover:border-cyan-400/50 text-cyan-300 transition-colors whitespace-nowrap shrink-0"
               >
                 Reset Filters
               </button>
             </div>
           ) : (
-            <div className="w-full overflow-hidden rounded-lg bg-slate-950/90 border border-slate-800/80">
+            <div className="w-full overflow-hidden rounded-lg atlas-recessed-surface">
               <svg
                 viewBox={`0 0 ${svgWidth} ${svgHeight}`}
                 role="img"
@@ -762,10 +772,10 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
         </div>
 
         {/* Focused Instrument Detail & Asset Class Performance Rollup */}
-        <div className="xl:col-span-4 p-5 bg-slate-900/60 border border-slate-800 rounded-lg flex flex-col justify-between space-y-5">
+        <div className="xl:col-span-4 p-5 atlas-glass-panel rounded-xl flex flex-col justify-between space-y-5">
           {/* Selected Asset Readout */}
           <div className="space-y-4">
-            <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+            <div className="flex items-start justify-between gap-3 border-b border-cyan-500/15 pb-3">
               <div>
                 <div className="text-xs text-slate-400">
                   {focusedAsset.category} · {focusedPalette.tierLabel}
@@ -828,7 +838,7 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
                     {focusedAsset.high24h.toFixed(focusedAsset.decimals)}
                   </span>
                 </div>
-                <div className="h-1.5 w-full bg-slate-950 border border-slate-800 rounded-xs overflow-hidden">
+                <div className="h-1.5 w-full bg-[#050d1e] border border-cyan-500/15 rounded-xs overflow-hidden">
                   <div
                     className={`h-full ${
                       focusedAsset.change24h >= 0 ? 'bg-emerald-500' : 'bg-rose-500'
@@ -845,7 +855,7 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenObservatory(focusedAsset)}
-                    className="flex-1 px-3 py-2 text-xs font-medium rounded-md border border-slate-700 hover:border-cyan-500 bg-slate-950 text-slate-200 hover:text-cyan-300 transition-colors whitespace-nowrap"
+                    className="flex-1 atlas-glass-subnode px-3 py-2 text-xs font-medium rounded-lg hover:border-cyan-400/50 text-slate-200 hover:text-cyan-300 transition-colors whitespace-nowrap shrink-0"
                   >
                     Open Observatory
                   </button>
@@ -854,7 +864,7 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenExecution(focusedAsset)}
-                    className="flex-1 px-3 py-2 text-xs font-medium rounded-md bg-cyan-500/15 border border-cyan-500/40 hover:bg-cyan-500/25 text-cyan-300 transition-colors whitespace-nowrap"
+                    className="flex-1 atlas-btn-primary px-3 py-2 text-xs rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     Trade Ticket
                   </button>
@@ -864,11 +874,11 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
           </div>
 
           {/* Asset Class Performance Rollup Table */}
-          <div className="border-t border-slate-800 pt-4 space-y-2.5">
+          <div id="heatmap-session-rollup" className="border-t border-cyan-500/15 pt-4 space-y-2.5">
             <h4 className="text-xs font-semibold text-slate-300">
               Asset Class Breadth &amp; Avg 24h Return
             </h4>
-            <div className="divide-y divide-slate-800/70">
+            <div className="divide-y divide-cyan-500/10">
               {classSummaries.map((cls) => {
                 const isActive = activeCategory === cls.category;
                 return (
@@ -878,8 +888,8 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
                     onClick={() =>
                       setActiveCategory(isActive ? 'ALL' : cls.category)
                     }
-                    className={`w-full py-2 px-2 flex items-center justify-between text-xs text-left rounded transition-colors ${
-                      isActive ? 'bg-slate-800/80' : 'hover:bg-slate-950/70'
+                    className={`w-full py-2 px-2.5 flex items-center justify-between text-xs text-left rounded-md transition-colors ${
+                      isActive ? 'bg-cyan-500/12 text-cyan-200' : 'hover:bg-cyan-500/5'
                     }`}
                   >
                     <div>
@@ -910,8 +920,8 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
       {/* Daily Gainers & Daily Losers Comparison Tables */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Daily Gainers Table */}
-        <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
+          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
             <h3 className="text-sm font-semibold text-slate-100">Daily Gainers</h3>
             <span className="text-xs font-mono text-emerald-400 tabular-nums">
               {gainers.length} Advancing
@@ -923,18 +933,18 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
               No advancing instruments match the current filter.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-lg border border-cyan-500/15">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 text-left">
-                    <th className="py-2 pr-3 font-medium">Instrument</th>
-                    <th className="py-2 pr-3 font-medium">Class</th>
-                    <th className="py-2 pr-3 text-right font-medium">Last Price</th>
-                    <th className="py-2 pr-3 text-right font-medium">24h Vol</th>
-                    <th className="py-2 text-right font-medium">24h Change</th>
+                  <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-slate-400 text-left">
+                    <th className="py-2 px-3 font-medium">Instrument</th>
+                    <th className="py-2 px-3 font-medium">Class</th>
+                    <th className="py-2 px-3 text-right font-medium">Last Price</th>
+                    <th className="py-2 px-3 text-right font-medium">24h Vol</th>
+                    <th className="py-2 px-3 text-right font-medium">24h Change</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 tabular-nums">
+                <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                   {gainers.map((asset) => {
                     const isSelected = focusedAsset.symbol === asset.symbol;
                     return (
@@ -942,20 +952,20 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
                         key={asset.symbol}
                         onClick={() => onSelectAsset(asset)}
                         className={`cursor-pointer transition-colors ${
-                          isSelected ? 'bg-slate-800/70' : 'hover:bg-slate-950/60'
+                          isSelected ? 'bg-cyan-500/12' : 'hover:bg-cyan-500/5'
                         }`}
                       >
-                        <td className="py-2.5 pr-3 font-semibold text-slate-100">
+                        <td className="py-2.5 px-3 font-semibold text-slate-100">
                           {asset.symbol}
                         </td>
-                        <td className="py-2.5 pr-3 text-slate-400">{asset.category}</td>
-                        <td className="py-2.5 pr-3 text-right font-mono text-slate-200">
+                        <td className="py-2.5 px-3 text-slate-400">{asset.category}</td>
+                        <td className="py-2.5 px-3 text-right font-mono text-slate-200">
                           ${asset.price.toFixed(asset.decimals)}
                         </td>
-                        <td className="py-2.5 pr-3 text-right font-mono text-slate-400">
+                        <td className="py-2.5 px-3 text-right font-mono text-slate-400">
                           {asset.volume24h}
                         </td>
-                        <td className="py-2.5 text-right font-mono font-semibold text-emerald-400">
+                        <td className="py-2.5 px-3 text-right font-mono font-semibold text-emerald-400">
                           {formatSignedPct(asset.change24h)}
                         </td>
                       </tr>
@@ -968,8 +978,8 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
         </div>
 
         {/* Daily Losers Table */}
-        <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
+          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
             <h3 className="text-sm font-semibold text-slate-100">Daily Losers</h3>
             <span className="text-xs font-mono text-rose-400 tabular-nums">
               {losers.length} Declining
@@ -981,18 +991,18 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
               No declining instruments match the current filter.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-lg border border-cyan-500/15">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 text-left">
-                    <th className="py-2 pr-3 font-medium">Instrument</th>
-                    <th className="py-2 pr-3 font-medium">Class</th>
-                    <th className="py-2 pr-3 text-right font-medium">Last Price</th>
-                    <th className="py-2 pr-3 text-right font-medium">24h Vol</th>
-                    <th className="py-2 text-right font-medium">24h Change</th>
+                  <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-slate-400 text-left">
+                    <th className="py-2 px-3 font-medium">Instrument</th>
+                    <th className="py-2 px-3 font-medium">Class</th>
+                    <th className="py-2 px-3 text-right font-medium">Last Price</th>
+                    <th className="py-2 px-3 text-right font-medium">24h Vol</th>
+                    <th className="py-2 px-3 text-right font-medium">24h Change</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 tabular-nums">
+                <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                   {losers.map((asset) => {
                     const isSelected = focusedAsset.symbol === asset.symbol;
                     return (
@@ -1000,20 +1010,20 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
                         key={asset.symbol}
                         onClick={() => onSelectAsset(asset)}
                         className={`cursor-pointer transition-colors ${
-                          isSelected ? 'bg-slate-800/70' : 'hover:bg-slate-950/60'
+                          isSelected ? 'bg-cyan-500/12' : 'hover:bg-cyan-500/5'
                         }`}
                       >
-                        <td className="py-2.5 pr-3 font-semibold text-slate-100">
+                        <td className="py-2.5 px-3 font-semibold text-slate-100">
                           {asset.symbol}
                         </td>
-                        <td className="py-2.5 pr-3 text-slate-400">{asset.category}</td>
-                        <td className="py-2.5 pr-3 text-right font-mono text-slate-200">
+                        <td className="py-2.5 px-3 text-slate-400">{asset.category}</td>
+                        <td className="py-2.5 px-3 text-right font-mono text-slate-200">
                           ${asset.price.toFixed(asset.decimals)}
                         </td>
-                        <td className="py-2.5 pr-3 text-right font-mono text-slate-400">
+                        <td className="py-2.5 px-3 text-right font-mono text-slate-400">
                           {asset.volume24h}
                         </td>
-                        <td className="py-2.5 text-right font-mono font-semibold text-rose-400">
+                        <td className="py-2.5 px-3 text-right font-mono font-semibold text-rose-400">
                           {formatSignedPct(asset.change24h)}
                         </td>
                       </tr>

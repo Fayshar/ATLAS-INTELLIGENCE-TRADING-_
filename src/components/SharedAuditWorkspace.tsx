@@ -117,7 +117,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
 
   if (loading && !report) {
     return (
-      <div className="p-6 rounded-lg border border-slate-800 bg-slate-900/50 text-xs font-mono text-slate-400">
+      <div className="p-6 rounded-xl atlas-glass-panel text-xs font-mono text-slate-400">
         Running read-only repository discovery, AST import verification & architecture audit...
       </div>
     );
@@ -150,7 +150,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
           <button
             type="button"
             onClick={() => void fetchFullAudit(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-700 bg-slate-950 text-slate-200 hover:border-cyan-500 whitespace-nowrap"
+            className="atlas-glass-subnode flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-200 hover:border-cyan-400/50 whitespace-nowrap shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Re-Scan Read-Only</span>
@@ -158,7 +158,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
           <button
             type="button"
             onClick={() => handleExportAudit('json')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-700 bg-slate-950 text-cyan-300 hover:border-cyan-500 whitespace-nowrap"
+            className="atlas-glass-subnode flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-cyan-300 hover:border-cyan-400/50 whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export JSON</span>
@@ -166,7 +166,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
           <button
             type="button"
             onClick={() => handleExportAudit('md')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-700 bg-slate-950 text-emerald-300 hover:border-emerald-500 whitespace-nowrap"
+            className="atlas-glass-subnode flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-emerald-300 hover:border-emerald-400/50 whitespace-nowrap shrink-0"
           >
             <FileText className="w-3.5 h-3.5" />
             <span>Export Markdown</span>
@@ -175,7 +175,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
       </div>
 
       {errorMsg && (
-        <div className="p-3 rounded border border-rose-800 bg-rose-950/40 text-xs font-mono text-rose-200">
+        <div className="p-3 rounded-lg border border-rose-500/40 bg-rose-950/35 text-xs font-mono text-rose-200">
           {errorMsg}
         </div>
       )}
@@ -184,7 +184,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
         <>
           {/* Summary KPI Strip */}
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 font-mono text-xs tabular-nums">
-            <div className="p-3 rounded-lg border border-slate-800 bg-slate-900/50">
+            <div className="p-3.5 rounded-xl atlas-kpi-card">
               <div className="text-slate-400">Decomposed System State</div>
               <div className="text-base font-bold text-slate-100 mt-0.5">
                 {report.decomposedHealth.overallSystemState}
@@ -193,7 +193,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
                 KS={report.decomposedHealth.killSwitchControlState}
               </div>
             </div>
-            <div className="p-3 rounded-lg border border-slate-800 bg-slate-900/50">
+            <div className="p-3.5 rounded-xl atlas-kpi-card">
               <div className="text-slate-400">7-Plane Aggregate</div>
               <div className="text-base font-bold text-amber-300 mt-0.5">
                 {report.controlTowerSummary.overallColor} ({report.controlTowerSummary.weightedScorePct}%)
@@ -202,7 +202,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
                 OTEL Probe: {report.controlTowerSummary.otelProbeAvailable ? 'ONLINE' : 'UNKNOWN (Override)'}
               </div>
             </div>
-            <div className="p-3 rounded-lg border border-slate-800 bg-slate-900/50">
+            <div className="p-3.5 rounded-xl atlas-kpi-card">
               <div className="text-slate-400">Import Rules Verified</div>
               <div className="text-base font-bold text-emerald-400 mt-0.5">
                 {report.importRulesSummary.verifiedCount}/{report.importRulesSummary.totalRules}
@@ -211,7 +211,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
                 {report.importRulesSummary.failedCount} violations · Zero stale
               </div>
             </div>
-            <div className="p-3 rounded-lg border border-slate-800 bg-slate-900/50">
+            <div className="p-3.5 rounded-xl atlas-kpi-card">
               <div className="text-slate-400">Entities Corroborated</div>
               <div className="text-base font-bold text-cyan-300 mt-0.5">
                 {report.entityAudit.discoveredSourceCount}/{report.entityAudit.targetEntityCount} Target
@@ -220,7 +220,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
                 {report.entityAudit.missingFromTargetCount} target gap (no padding)
               </div>
             </div>
-            <div className="p-3 rounded-lg border border-slate-800 bg-slate-900/50">
+            <div className="p-3.5 rounded-xl atlas-kpi-card">
               <div className="text-slate-400">Execution Hard Lock</div>
               <div className="text-base font-bold text-emerald-400 mt-0.5 flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5" />
@@ -233,7 +233,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
           </div>
 
           {/* 9 Decomposed Health Domains Matrix */}
-          <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-3">
+          <div className="rounded-xl atlas-glass-panel p-5 space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="text-xs font-mono font-semibold text-slate-200">
                 9 Decomposed Health Domains (Unified v2.0 · Critical-Path Roll-Up)
@@ -242,11 +242,11 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
                 {report.decomposedHealth.degradedCriticalReasons.length} critical-path advisory notices
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs font-mono">
               {report.decomposedHealth.domains.map((dom) => (
                 <div
                   key={dom.domainId}
-                  className="p-2.5 rounded border border-slate-800 bg-slate-950/70 flex items-center justify-between gap-2"
+                  className="p-2.5 rounded-lg atlas-recessed-surface flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
                     <div className="text-slate-100 font-semibold truncate">{dom.label}</div>
@@ -271,7 +271,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
           </div>
 
           {/* Sub-View Selector */}
-          <div className="flex items-center gap-2 border-b border-slate-800 pb-2 overflow-x-auto text-xs font-mono">
+          <div className="atlas-segmented-group rounded-lg overflow-x-auto text-xs font-mono">
             {[
               { id: 'MATRIX', label: `Audit Matrix (${report.items.length})` },
               { id: 'EVENT_CHAIN', label: 'Live Event Chain & Benchmarks' },
@@ -284,10 +284,10 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveSubView(tab.id as typeof activeSubView)}
-                className={`px-3 py-1.5 rounded whitespace-nowrap shrink-0 transition-colors ${
+                className={`px-3 py-1.5 rounded-md whitespace-nowrap shrink-0 transition-colors ${
                   activeSubView === tab.id
-                    ? 'bg-slate-800 text-cyan-300 font-semibold border border-slate-700'
-                    : 'text-slate-400 hover:text-slate-100'
+                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                    : 'text-slate-400 hover:text-slate-100 border border-transparent'
                 }`}
               >
                 {tab.label}
@@ -304,26 +304,26 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
                     key={ev}
                     type="button"
                     onClick={() => setEvidenceFilter(ev)}
-                    className={`px-2 py-1 rounded border whitespace-nowrap ${
+                    className={`atlas-glass-subnode px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0 ${
                       evidenceFilter === ev
-                        ? 'border-cyan-500 bg-cyan-950/40 text-cyan-200'
-                        : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200'
+                        ? 'border-cyan-400/50 bg-cyan-500/18 text-cyan-200 font-semibold'
+                        : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {ev}
                   </button>
                 ))}
-                <span className="text-slate-600 mx-1">|</span>
+                <span className="text-slate-600 mx-1" aria-hidden="true">|</span>
                 <span className="text-slate-400">State:</span>
                 {(['ALL', 'FUNCTIONAL', 'PARTIAL', 'DISCONNECTED'] as const).map((st) => (
                   <button
                     key={st}
                     type="button"
                     onClick={() => setStateFilter(st)}
-                    className={`px-2 py-1 rounded border whitespace-nowrap ${
+                    className={`atlas-glass-subnode px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0 ${
                       stateFilter === st
-                        ? 'border-cyan-500 bg-cyan-950/40 text-cyan-200'
-                        : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200'
+                        ? 'border-cyan-400/50 bg-cyan-500/18 text-cyan-200 font-semibold'
+                        : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {st}
@@ -331,9 +331,9 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
                 ))}
               </div>
 
-              <div className="overflow-x-auto rounded-lg border border-slate-800">
+              <div className="overflow-x-auto rounded-lg atlas-recessed-surface">
                 <table className="w-full text-left text-xs font-mono">
-                  <thead className="bg-slate-900/90 border-b border-slate-800 text-slate-400">
+                  <thead className="bg-[#050d1e] border-b border-cyan-500/15 text-slate-400">
                     <tr>
                       <th className="py-2.5 px-3">ID & Category</th>
                       <th className="py-2.5 px-3">Audit Requirement / Check</th>
@@ -342,9 +342,9 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
                       <th className="py-2.5 px-3">Verified Finding</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/80 bg-slate-950/60">
+                  <tbody className="divide-y divide-cyan-500/10">
                     {filteredItems.map((it) => (
-                      <tr key={it.id} className="hover:bg-slate-900/50">
+                      <tr key={it.id} className="hover:bg-cyan-500/5 transition-colors">
                         <td className="py-2.5 px-3 align-top whitespace-nowrap">
                           <div className="font-semibold text-cyan-300">{it.id}</div>
                           <div className="text-[10px] text-slate-500">{it.category}</div>
@@ -387,14 +387,14 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
 
           {activeSubView === 'ENTITIES' && (
             <div className="space-y-3 font-mono text-xs">
-              <div className="p-3 rounded border border-amber-800/60 bg-amber-950/20 text-amber-200">
+              <div className="p-3 rounded-lg border border-amber-500/35 bg-amber-950/20 text-amber-200">
                 {report.entityAudit.honestGapNote}
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 {report.entityAudit.entities.map((ent) => (
                   <div
                     key={ent.entityName}
-                    className="p-2.5 rounded border border-slate-800 bg-slate-900/50 flex items-center justify-between gap-2"
+                    className="p-3 rounded-lg atlas-recessed-surface flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
                       <div className="text-slate-100 font-semibold truncate">{ent.entityName}</div>
@@ -429,7 +429,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
                   type="button"
                   onClick={() => void handleRunReadOnlyImportRules()}
                   disabled={verifyingRules}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-cyan-700 bg-cyan-950/50 text-cyan-200 hover:border-cyan-500 whitespace-nowrap"
+                  className="atlas-btn-primary flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg whitespace-nowrap shrink-0"
                 >
                   <Play className="w-3.5 h-3.5" />
                   <span>{verifyingRules ? 'Verifying R01..R10...' : 'Run Import Boundary Verification (Read-Only)'}</span>
@@ -439,7 +439,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
                 {report.importRulesSummary.rules.map((r) => (
                   <div
                     key={r.ruleId}
-                    className="p-3 rounded border border-slate-800 bg-slate-900/50 flex items-center justify-between gap-3"
+                    className="p-3 rounded-lg atlas-recessed-surface flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="text-slate-100 font-semibold">
@@ -466,7 +466,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
               <div className="space-y-2">
                 <div className="font-semibold text-slate-200">Architecture Decision Records (ADRs)</div>
                 {report.adrs.map((adr) => (
-                  <div key={adr.adrId} className="p-3 rounded border border-slate-800 bg-slate-900/50 space-y-1">
+                  <div key={adr.adrId} className="p-3 rounded-lg atlas-recessed-surface space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="text-slate-100 font-semibold">{adr.adrId} · {adr.title}</span>
                       <span className={adr.gapFlag === 'OK' ? 'text-emerald-400' : 'text-amber-300'}>
@@ -480,7 +480,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
               <div className="space-y-2">
                 <div className="font-semibold text-slate-200">12 Operational Runbooks & Safety Blocker Audit</div>
                 {report.runbooks.map((rb) => (
-                  <div key={rb.runbookId} className="p-3 rounded border border-slate-800 bg-slate-900/50 space-y-1">
+                  <div key={rb.runbookId} className="p-3 rounded-lg atlas-recessed-surface space-y-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-slate-100 font-semibold truncate">{rb.title}</span>
                       <span className={rb.dryRunVerified ? 'text-emerald-400 shrink-0' : 'text-amber-300 shrink-0'}>
@@ -499,7 +499,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
           {activeSubView === 'FORENSIC_REGISTER' && (
             <div className="space-y-4 font-mono text-xs">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="p-3 rounded border border-slate-800 bg-slate-900/60 space-y-1">
+                <div className="p-3.5 rounded-xl atlas-kpi-card space-y-1">
                   <div className="text-slate-400">Report 12 · Acceptance Decision</div>
                   <div
                     className={`text-sm font-bold ${
@@ -514,7 +514,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
                     Shadow/Paper ceiling active ({report.posture.liveLockEnv}); Postgres/Redis/OTEL external infrastructure explicitly separated.
                   </div>
                 </div>
-                <div className="p-3 rounded border border-slate-800 bg-slate-900/60 space-y-1 tabular-nums">
+                <div className="p-3.5 rounded-xl atlas-kpi-card space-y-1 tabular-nums">
                   <div className="text-slate-400">Report 9 · Discovered Test Inventory</div>
                   <div className="text-sm font-bold text-cyan-300">
                     {report.testInventory?.totalTestFiles ?? 0} Discovered Test Suites
@@ -529,7 +529,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
               <div className="space-y-2">
                 <div className="font-semibold text-slate-200">Report 10 · Post-Integration Defect Register (F-001..F-005)</div>
                 {(report.defectRegister ?? []).map((def) => (
-                  <div key={def.defectId} className="p-3 rounded border border-slate-800 bg-slate-950/70 space-y-1">
+                  <div key={def.defectId} className="p-3 rounded-lg atlas-recessed-surface space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-slate-100 font-semibold">
                         {def.defectId} ({def.severity}) · {def.component}
@@ -558,14 +558,14 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigateTab('SHARED_COLLAB')}
-                    className="px-2.5 py-1 rounded border border-cyan-700 bg-cyan-950/40 text-cyan-200 hover:border-cyan-400"
+                    className="atlas-glass-subnode px-3 py-1 rounded-lg text-cyan-200 hover:border-cyan-400/50 whitespace-nowrap shrink-0"
                   >
                     Open Shared Collaboration Console
                   </button>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                   {(report.eadi11CollaborationAudit ?? []).map((sc) => (
-                    <div key={sc.scopeId} className="p-3 rounded border border-slate-800 bg-slate-950/70 space-y-1">
+                    <div key={sc.scopeId} className="p-3 rounded-lg atlas-recessed-surface space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-slate-100 font-semibold">Scope {sc.scopeId} · {sc.title}</span>
                         <span className={sc.implementationState === 'FUNCTIONAL' ? 'text-emerald-400 shrink-0' : 'text-amber-300 shrink-0'}>
@@ -597,26 +597,26 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
         </>
       )}
 
-      <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-800 text-xs font-mono">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between flex-wrap gap-2 pt-3 border-t border-cyan-500/15 text-xs font-mono">
+        <div className="flex items-center flex-wrap gap-2">
           <button
             type="button"
             onClick={() => onNavigateTab('SHARED_COLLAB')}
-            className="px-2.5 py-1 rounded border border-slate-800 bg-slate-900 text-cyan-300 hover:border-cyan-500"
+            className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-cyan-300 hover:border-cyan-400/50 whitespace-nowrap shrink-0"
           >
             Shared Collaboration (EADI-11)
           </button>
           <button
             type="button"
             onClick={() => onNavigateTab('CODEBASE_DDD')}
-            className="px-2.5 py-1 rounded border border-slate-800 bg-slate-900 text-cyan-300 hover:border-cyan-500"
+            className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-cyan-300 hover:border-cyan-400/50 whitespace-nowrap shrink-0"
           >
             Repo Governance (13 Tabs)
           </button>
           <button
             type="button"
             onClick={() => onNavigateTab('TOPOLOGY')}
-            className="px-2.5 py-1 rounded border border-slate-800 bg-slate-900 text-cyan-300 hover:border-cyan-500"
+            className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-cyan-300 hover:border-cyan-400/50 whitespace-nowrap shrink-0"
           >
             7-Plane Control Tower
           </button>
@@ -624,7 +624,7 @@ export const SharedAuditWorkspace: React.FC<SharedAuditWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => onOpenInvestigation({ kind: 'EVENT_TRACE', id: '' })}
-              className="px-2.5 py-1 rounded border border-slate-800 bg-slate-900 text-slate-200 hover:border-cyan-500"
+              className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-slate-200 hover:border-cyan-400/50 whitespace-nowrap shrink-0"
             >
               Open Investigation Drawer
             </button>

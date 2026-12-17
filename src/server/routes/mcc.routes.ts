@@ -370,6 +370,20 @@ export function registerMccRoutes(app: express.Express, runtime: AtlasRuntime) {
         rawChannel === 'INSTANT_SETTLEMENT' ? 'INSTANT_SETTLEMENT' : 'BANK_WIRE';
 
       const amount = Number(body.amount);
+      const usfCashCheck = runtime.usf.financialOperationGuard.authorizeCashOperation({
+        actorId: principal.email,
+        actorRole: principal.role,
+        operationType: txType,
+        amount,
+        isAutonomousCaller: autonomousApproval || requestOrigin === 'AUTONOMOUS_AGENT',
+      });
+      if (!usfCashCheck.allowed) {
+        return res.status(403).json({
+          success: false,
+          error: usfCashCheck.reasonCode,
+          reason: `USF Financial Operation Guard blocked cash transaction (${usfCashCheck.reasonCode}).`,
+        });
+      }
       const referenceNote = typeof body.referenceNote === 'string' ? body.referenceNote.slice(0, 140) : '';
       const idempotencyKey =
         typeof body.idempotencyKey === 'string' && body.idempotencyKey.trim()
@@ -515,13 +529,28 @@ export function registerMccRoutes(app: express.Express, runtime: AtlasRuntime) {
         record.history.push({ state: next, atUtc: ts, detail });
       };
 
-      // RBAC check
-      if (!policy.allowedRoles.includes(principal.role as OperatorRole)) {
+      const bodyObj = (req.body ?? {}) as Record<string, unknown>;
+      const reqOrigin =
+        typeof bodyObj.requestOrigin === 'string' ? bodyObj.requestOrigin.trim().toUpperCase() : '';
+      const isAutonomousCaller =
+        principal.uid.toLowerCase().startsWith('sys:') ||
+        principal.email.toLowerCase().startsWith('sys:') ||
+        principal.uid.toLowerCase().includes('@atlas.autonomous') ||
+        principal.email.toLowerCase().includes('@atlas.autonomous') ||
+        req.headers['x-atlas-autonomous-actor'] !== undefined ||
+        reqOrigin === 'AUTONOMOUS_AGENT' ||
+        reqOrigin === 'AI_ADVISOR';
+
+      // RBAC + autonomous-caller firewall check
+      if (
+        !policy.allowedRoles.includes(principal.role as OperatorRole) ||
+        (commandType === 'ProposeRiskPolicyUpdate' && isAutonomousCaller)
+      ) {
         transition(
           'COMMAND_REJECTED',
           `RBAC denied ${principal.role} for ${commandType}`,
           'FORBIDDEN_ROLE',
-          `Role ${principal.role} is not permitted to invoke ${commandType}. Allowed: ${policy.allowedRoles.join(', ')}.`
+          `Role ${principal.role} (or autonomous caller) is not permitted to invoke ${commandType}. Allowed: ${policy.allowedRoles.join(', ')}.`
         );
         runtime.mccCommands.unshift(record);
         runtime.persistServerState();

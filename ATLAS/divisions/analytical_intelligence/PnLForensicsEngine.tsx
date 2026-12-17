@@ -278,7 +278,7 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
   return (
     <div className="space-y-5">
       {/* Header & Action Controls */}
-      <section className="bg-slate-950/90 border border-slate-800 rounded-lg p-5">
+      <section className="atlas-glass-panel-glow rounded-xl p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-400">
@@ -286,18 +286,18 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
               <span className="text-cyan-300 font-semibold">
                 ATLAS · Analytical Intelligence Division
               </span>
-              <span>·</span>
+              <span aria-hidden="true">·</span>
               <span>{report.reportId}</span>
-              <span>·</span>
+              <span aria-hidden="true">·</span>
               <span className="text-emerald-300 flex items-center gap-1">
-                <Lock className="w-3 h-3" />
+                <Lock className="w-3 h-3 shrink-0" />
                 Live Locked (Shadow/Paper Diagnostic)
               </span>
             </div>
             <h1 className="text-xl font-bold text-slate-100 tracking-tight">
               Seven-Day P&amp;L Forensics Engine (PIDCP PF01–PF16)
             </h1>
-            <p className="text-xs font-mono text-slate-400">
+            <p className="text-xs font-mono text-slate-400 tabular-nums">
               Audit Window: {r.windowStartIso.slice(0, 16).replace('T', ' ')} UTC →{' '}
               {r.windowEndIso.slice(0, 16).replace('T', ' ')} UTC ({r.lookbackDays}d) · Source:{' '}
               <span className="text-slate-200">
@@ -313,7 +313,7 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
               <button
                 type="button"
                 onClick={onNavigateToRisk}
-                className="px-3 py-2 rounded-md border border-slate-700 bg-slate-900 hover:border-slate-500 text-slate-200 transition-colors"
+                className="px-3 py-2 rounded-md atlas-glass-subnode text-slate-200 whitespace-nowrap shrink-0"
               >
                 Open Risk Desk
               </button>
@@ -321,7 +321,7 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
             <button
               type="button"
               onClick={() => void handleCopyMarkdown()}
-              className="px-3 py-2 rounded-md border border-slate-700 bg-slate-900 hover:border-slate-500 text-slate-200 flex items-center gap-1.5 transition-colors"
+              className="px-3 py-2 rounded-md atlas-glass-subnode text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               {copiedMd ? (
                 <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -333,7 +333,7 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
             <button
               type="button"
               onClick={handleDownloadMarkdown}
-              className="px-3 py-2 rounded-md border border-slate-700 bg-slate-900 hover:border-slate-500 text-slate-200 flex items-center gap-1.5 transition-colors"
+              className="px-3 py-2 rounded-md atlas-glass-subnode text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export .md</span>
@@ -342,7 +342,7 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
               type="button"
               onClick={() => void handleRerunAudit()}
               disabled={runningAudit}
-              className="px-3.5 py-2 rounded-md border border-cyan-600 bg-cyan-950/60 hover:bg-cyan-900/60 text-cyan-200 font-semibold flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+              className="px-3.5 py-2 rounded-md atlas-btn-primary font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${runningAudit ? 'animate-spin' : ''}`} />
               <span>
@@ -357,13 +357,13 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
         </div>
 
         {statusMessage && (
-          <div className="mt-3 p-2.5 rounded border border-emerald-800/70 bg-emerald-950/30 text-xs font-mono text-emerald-200 flex items-center gap-2">
+          <div className="mt-3 p-2.5 rounded-lg atlas-recessed-surface border border-emerald-500/35 text-xs font-mono text-emerald-200 flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{statusMessage}</span>
           </div>
         )}
         {errorMsg && (
-          <div className="mt-3 p-2.5 rounded border border-rose-800/70 bg-rose-950/30 text-xs font-mono text-rose-200 flex items-center gap-2">
+          <div className="mt-3 p-2.5 rounded-lg atlas-recessed-surface border border-rose-500/35 text-xs font-mono text-rose-200 flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -372,8 +372,8 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
 
       {/* Top KPI Strip (6 flat tabular-nums cards) */}
       <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
-        <div className="bg-slate-950/80 border border-slate-800 rounded-lg p-3.5">
-          <div className="text-[11px] text-slate-400">7D Net Realized P&amp;L</div>
+        <div className="atlas-kpi-card rounded-xl p-3.5">
+          <div className="text-[11px] font-sans text-slate-400">7D Net Realized P&amp;L</div>
           <div
             className={`text-base font-bold mt-1 ${
               r.netRealizedPnlUsd >= 0 ? 'text-emerald-300' : 'text-rose-400'
@@ -381,23 +381,23 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
           >
             {fmtUsd(r.netRealizedPnlUsd)}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">
+          <div className="text-[11px] text-slate-400 mt-1">
             Gross {fmtUsd(r.grossRealizedPnlUsd)} · Float {fmtUsd(r.unrealizedPnlUsd)}
           </div>
         </div>
 
-        <div className="bg-slate-950/80 border border-slate-800 rounded-lg p-3.5">
-          <div className="text-[11px] text-slate-400">Execution Friction (7D)</div>
+        <div className="atlas-kpi-card rounded-xl p-3.5">
+          <div className="text-[11px] font-sans text-slate-400">Execution Friction (7D)</div>
           <div className="text-base font-bold text-amber-300 mt-1">
             {fmtUsd(r.totalFeesUsd + r.totalSlippageUsd)}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">
+          <div className="text-[11px] text-slate-400 mt-1">
             Avg cR: {r.estimatedAvgCostRatioCr !== null ? r.estimatedAvgCostRatioCr.toFixed(3) : 'N/A'}
           </div>
         </div>
 
-        <div className="bg-slate-950/80 border border-slate-800 rounded-lg p-3.5">
-          <div className="text-[11px] text-slate-400">Pace vs $0.01/min Target</div>
+        <div className="atlas-kpi-card rounded-xl p-3.5">
+          <div className="text-[11px] font-sans text-slate-400">Pace vs $0.01/min Target</div>
           <div
             className={`text-base font-bold mt-1 ${
               r.observedUsdPerMinute >= r.targetUsdPerMinuteBenchmark
@@ -407,38 +407,38 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
           >
             {fmtUsd(r.observedUsdPerMinute, 4)}/min
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">
+          <div className="text-[11px] text-slate-400 mt-1">
             Goal {fmtUsd(r.targetUsdPerMinuteBenchmark, 2)}/min ({fmtUsd(r.targetUsdPerMinuteBenchmark * 1440)}/d)
           </div>
         </div>
 
-        <div className="bg-slate-950/80 border border-slate-800 rounded-lg p-3.5">
-          <div className="text-[11px] text-slate-400">Win Rate &amp; Payoff R</div>
+        <div className="atlas-kpi-card rounded-xl p-3.5">
+          <div className="text-[11px] font-sans text-slate-400">Win Rate &amp; Payoff R</div>
           <div className="text-base font-bold text-slate-100 mt-1">
             {r.winRatePct !== null ? `${r.winRatePct}%` : 'UNVERIFIED'}
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">
+          <div className="text-[11px] text-slate-400 mt-1">
             Payoff {r.payoffRatioR !== null ? `${r.payoffRatioR}R` : '--'} · PF{' '}
             {r.profitFactor !== null ? r.profitFactor : '--'}
           </div>
         </div>
 
-        <div className="bg-slate-950/80 border border-slate-800 rounded-lg p-3.5">
-          <div className="text-[11px] text-slate-400">7D Sample Lineage</div>
+        <div className="atlas-kpi-card rounded-xl p-3.5">
+          <div className="text-[11px] font-sans text-slate-400">7D Sample Lineage</div>
           <div className="text-base font-bold text-cyan-300 mt-1">
             {r.fillsInWindowCount} fills
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">
+          <div className="text-[11px] text-slate-400 mt-1">
             {r.closedFillsCount} closed ({r.winningFillsCount}W / {r.losingFillsCount}L)
           </div>
         </div>
 
-        <div className="bg-slate-950/80 border border-slate-800 rounded-lg p-3.5">
-          <div className="text-[11px] text-slate-400">Active Failure Modes</div>
+        <div className="atlas-kpi-card rounded-xl p-3.5">
+          <div className="text-[11px] font-sans text-slate-400">Active Failure Modes</div>
           <div className="text-base font-bold text-rose-300 mt-1">
             {report.activeFailureModesCount} / 16
           </div>
-          <div className="text-[11px] text-slate-500 mt-1">
+          <div className="text-[11px] text-slate-400 mt-1">
             {report.totalFailureInstances} instance(s) · {report.confirmedFindingsCount} confirmed
           </div>
         </div>
@@ -446,12 +446,12 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
 
       {/* Primary Causes & Top Drawdown Drivers */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 bg-slate-950/80 border border-slate-800 rounded-lg p-4 space-y-3">
-          <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">
+        <div className="lg:col-span-7 atlas-glass-panel rounded-xl p-4 space-y-3">
+          <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300 border-b border-cyan-500/15 pb-2">
             Established Architectural &amp; Quantitative Root Causes
           </h2>
           <div className="space-y-2.5 text-xs font-mono">
-            <div className="p-3 rounded bg-slate-900/70 border border-slate-800/90">
+            <div className="p-3 rounded-lg atlas-recessed-surface">
               <div className="text-[11px] text-cyan-400 uppercase font-semibold">
                 Primary Architectural Cause
               </div>
@@ -459,7 +459,7 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
                 {report.primaryArchitecturalCause}
               </p>
             </div>
-            <div className="p-3 rounded bg-slate-900/70 border border-slate-800/90">
+            <div className="p-3 rounded-lg atlas-recessed-surface">
               <div className="text-[11px] text-amber-300 uppercase font-semibold">
                 Primary Quantitative Cause
               </div>
@@ -470,16 +470,16 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-slate-950/80 border border-slate-800 rounded-lg p-4 space-y-3">
-          <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">
+        <div className="lg:col-span-5 atlas-glass-panel rounded-xl p-4 space-y-3">
+          <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300 border-b border-cyan-500/15 pb-2">
             Top Drawdown Contributors (7-Day Impact)
           </h2>
           {report.topDrawdownDrivers.length === 0 ? (
-            <div className="p-4 rounded bg-slate-900/50 border border-slate-800 text-xs font-mono text-slate-400">
+            <div className="p-4 rounded-lg atlas-recessed-surface text-xs font-mono text-slate-400">
               No active drawdown drivers logged in the trailing 7-day dataset.
             </div>
           ) : (
-            <div className="divide-y divide-slate-800/80 text-xs font-mono tabular-nums">
+            <div className="divide-y divide-cyan-500/10 text-xs font-mono tabular-nums">
               {report.topDrawdownDrivers.map((drv) => (
                 <div key={drv.code} className="py-2 flex items-center justify-between gap-3">
                   <div className="min-w-0">
@@ -487,7 +487,7 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
                       <span className="text-cyan-300 mr-2">{drv.code}</span>
                       {drv.name}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-slate-400">
                       {drv.frequencyCount}x · {drv.confidence}
                     </div>
                   </div>
@@ -502,7 +502,7 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
       </section>
 
       {/* Filter & Frequency Table */}
-      <section className="bg-slate-950/80 border border-slate-800 rounded-lg p-4 space-y-4">
+      <section className="atlas-glass-panel rounded-xl p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-slate-100">
@@ -515,27 +515,27 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
 
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter PF01-16, symbol, module..."
                 aria-label="Filter failure frequency table"
-                className="pl-8 pr-3 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-200 placeholder:text-slate-500 w-56"
+                className="pl-8 pr-3 py-1.5 rounded-md atlas-input placeholder:text-slate-500 w-56"
               />
             </div>
 
-            <div className="flex items-center border border-slate-800 rounded overflow-hidden">
+            <div className="flex items-center p-0.5 atlas-segmented-group rounded-lg">
               {(['ALL', 'P0', 'P1', 'P2'] as SeverityFilter[]).map((sev) => (
                 <button
                   key={sev}
                   type="button"
                   onClick={() => setSeverityFilter(sev)}
-                  className={`px-2.5 py-1.5 ${
+                  className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     severityFilter === sev
-                      ? 'bg-slate-800 text-cyan-300 font-semibold'
-                      : 'bg-slate-950 text-slate-400 hover:text-slate-200'
+                      ? 'atlas-nav-active text-cyan-300 font-semibold'
+                      : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   {sev}
@@ -546,10 +546,10 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
             <button
               type="button"
               onClick={() => setActiveOnly((v) => !v)}
-              className={`px-2.5 py-1.5 rounded border ${
+              className={`px-2.5 py-1.5 rounded-md whitespace-nowrap shrink-0 ${
                 activeOnly
-                  ? 'border-cyan-500 bg-cyan-950/40 text-cyan-300 font-semibold'
-                  : 'border-slate-700 bg-slate-900 text-slate-300'
+                  ? 'atlas-nav-active text-cyan-300 font-semibold'
+                  : 'atlas-glass-subnode text-slate-300'
               }`}
             >
               {activeOnly ? 'Active Findings Only' : 'All 16 Categories'}
@@ -559,7 +559,7 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
               value={sortMode}
               onChange={(e) => setSortMode(e.target.value as SortMode)}
               aria-label="Sort failure table"
-              className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-200"
+              className="px-2.5 py-1.5 rounded-md atlas-input"
             >
               <option value="CANONICAL">Order: PF01–PF16</option>
               <option value="IMPACT">Sort: Drawdown Impact ($)</option>
@@ -582,12 +582,12 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
                 type="button"
                 onClick={() => setExpandedCode((prev) => (prev === item.code ? null : item.code))}
                 title={item.name}
-                className={`px-2 py-1 rounded border transition-colors whitespace-nowrap ${
+                className={`px-2 py-1 rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                   isSelected
-                    ? 'border-cyan-500 bg-cyan-950/60 text-cyan-200 font-semibold'
+                    ? 'atlas-nav-active text-cyan-200 font-semibold'
                     : item.frequencyCount > 0
-                    ? 'border-rose-800/70 bg-rose-950/20 text-rose-300 hover:border-rose-500'
-                    : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:text-slate-200'
+                    ? 'border-rose-500/40 bg-rose-950/20 text-rose-300 hover:border-rose-400'
+                    : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {item.code}
@@ -601,19 +601,19 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
             {Array.from({ length: 6 }).map((_, idx) => (
               <div
                 key={idx}
-                className="h-10 rounded bg-slate-900/60 border border-slate-800/60 animate-pulse"
+                className="h-10 rounded-lg atlas-recessed-surface animate-pulse"
               />
             ))}
           </div>
         ) : filteredRows.length === 0 ? (
-          <div className="p-8 text-center border border-slate-800 rounded bg-slate-900/40 text-xs font-mono text-slate-400">
+          <div className="p-8 text-center atlas-recessed-surface rounded-lg text-xs font-mono text-slate-400">
             No PF01–PF16 failure categories match the active search or severity filter.
           </div>
         ) : (
-          <div className="overflow-x-auto border border-slate-800 rounded-md">
+          <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
             <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
               <thead>
-                <tr className="border-b border-slate-800 bg-slate-900/80 text-[11px] text-slate-400 uppercase">
+                <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase font-sans">
                   <th className="py-2.5 px-3 w-20">Code</th>
                   <th className="py-2.5 px-3">Failure Mode &amp; Plane</th>
                   <th className="py-2.5 px-3 w-16">Sev</th>
@@ -625,7 +625,7 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
                   <th className="py-2.5 px-3">Primary Module</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-cyan-500/10">
                 {filteredRows.map((row) => {
                   const isExpanded = expandedCode === row.code;
                   return (
@@ -635,9 +635,11 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
                           setExpandedCode((prev) => (prev === row.code ? null : row.code))
                         }
                         className={`cursor-pointer transition-colors ${
-                          row.frequencyCount > 0
-                            ? 'hover:bg-slate-900/80 bg-slate-950'
-                            : 'hover:bg-slate-900/40 bg-slate-950/40 text-slate-500'
+                          isExpanded
+                            ? 'bg-cyan-500/12'
+                            : row.frequencyCount > 0
+                            ? 'hover:bg-cyan-500/5'
+                            : 'hover:bg-cyan-500/5 text-slate-400'
                         }`}
                       >
                         <td className="py-2.5 px-3 font-bold text-cyan-300">
@@ -668,7 +670,7 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
                         </td>
                         <td
                           className={`py-2.5 px-3 text-right font-bold ${
-                            row.frequencyCount > 0 ? 'text-slate-100' : 'text-slate-600'
+                            row.frequencyCount > 0 ? 'text-slate-100' : 'text-slate-500'
                           }`}
                         >
                           {row.frequencyCount}
@@ -678,14 +680,14 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
                         </td>
                         <td
                           className={`py-2.5 px-3 text-right font-bold ${
-                            row.drawdownImpactUsd > 0 ? 'text-rose-400' : 'text-slate-600'
+                            row.drawdownImpactUsd > 0 ? 'text-rose-400' : 'text-slate-500'
                           }`}
                         >
                           {row.drawdownImpactUsd > 0 ? fmtUsd(-row.drawdownImpactUsd) : '$0.00'}
                         </td>
                         <td
                           className={`py-2.5 px-3 text-right ${
-                            row.frictionCostUsd > 0 ? 'text-amber-300' : 'text-slate-600'
+                            row.frictionCostUsd > 0 ? 'text-amber-300' : 'text-slate-500'
                           }`}
                         >
                           {fmtUsd(row.frictionCostUsd)}
@@ -696,8 +698,8 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
                       </tr>
 
                       {isExpanded && (
-                        <tr className="bg-slate-900/60">
-                          <td colSpan={9} className="p-4 border-t border-slate-800/80">
+                        <tr className="bg-[#050d1e]/90">
+                          <td colSpan={9} className="p-4 border-t border-cyan-500/15">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
                               <div className="space-y-2">
                                 <div className="text-[11px] text-cyan-300 font-semibold uppercase">
@@ -739,14 +741,14 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
       </section>
 
       {/* Collapsible PIDCP Part VIII Markdown Forensic Report */}
-      <section className="bg-slate-950/80 border border-slate-800 rounded-lg p-4">
+      <section className="atlas-glass-panel rounded-xl p-4">
         <button
           type="button"
           onClick={() => setShowMarkdown((v) => !v)}
           className="w-full flex items-center justify-between text-xs font-mono text-slate-200 hover:text-cyan-300"
         >
           <span className="flex items-center gap-2 font-semibold">
-            <FileText className="w-4 h-4 text-cyan-400" />
+            <FileText className="w-4 h-4 text-cyan-400 shrink-0" />
             <span>PIDCP Part VIII Structured Markdown Report ({report.reportId})</span>
           </span>
           <span className="text-slate-400">
@@ -754,7 +756,7 @@ export const PnLForensicsEngine: React.FC<PnLForensicsEngineProps> = ({
           </span>
         </button>
         {showMarkdown && (
-          <pre className="mt-3 p-4 rounded bg-slate-900 border border-slate-800 text-[11px] font-mono text-slate-300 overflow-x-auto whitespace-pre-wrap leading-relaxed">
+          <pre className="mt-3 p-4 rounded-lg atlas-recessed-surface text-[11px] font-mono text-slate-300 overflow-x-auto whitespace-pre-wrap leading-relaxed">
             {report.markdownReport}
           </pre>
         )}

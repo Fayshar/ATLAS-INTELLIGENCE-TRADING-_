@@ -1,0 +1,7 @@
+schema_version: "1.0.0"
+domain_id: "02-MONETARY-AND-CENTRAL-BANKING"
+upstream_domains:
+  - "01-MACROECONOMIC-SYSTEMS"
+downstream_domains:
+  - "04-INTERNATIONAL-TRADE-AND-FX"
+cross_tenant_access_allowed: false

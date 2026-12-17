@@ -1,0 +1,43 @@
+# ATLAS Unified Security Firewall (USF) - Data & Storage Security Policy
+version: "2026.12.16-v1"
+policyId: "USF-DATA-GUARD"
+defaultDecision: "DENY"
+requirePathConfinement: true
+requireAes256GcmEnvelope: true
+enforceKeyEnvironmentSeparation: true
+maxKeyRotationAgeDays: 90
+blockRawSecretInResponses: true
+exfiltrationBulkExportThresholdPerHour: 25
+classifications:
+  PUBLIC:
+    roles:
+      - "OWNER"
+      - "MASTER_ADMIN"
+      - "ADMIN"
+      - "TRADER"
+      - "RESEARCHER"
+      - "QUANT_ANALYST"
+      - "RISK_OFFICER"
+      - "VIEWER"
+      - "SYSTEM_AGENT"
+  INTERNAL:
+    roles:
+      - "OWNER"
+      - "MASTER_ADMIN"
+      - "ADMIN"
+      - "TRADER"
+      - "RESEARCHER"
+      - "QUANT_ANALYST"
+      - "RISK_OFFICER"
+      - "VIEWER"
+  CONFIDENTIAL:
+    roles:
+      - "OWNER"
+      - "MASTER_ADMIN"
+      - "ADMIN"
+      - "RISK_OFFICER"
+      - "TRADER"
+  RESTRICTED_SECRET:
+    roles:
+      - "OWNER"
+      - "MASTER_ADMIN"

@@ -1,3 +1,4 @@
+import type { Candle } from '../../types/atlas.ts';
 import { MarketTimeframe } from '../../domain/marketInfrastructure.ts';
 import {
   analyzeMicrostructure,
@@ -93,26 +94,44 @@ export function buildQuantOverview(
     corrSymbols
   );
 
-  if (candles.length >= 24) {
-    const seriesForDrift = indicatorSeries.length >= 24 ? indicatorSeries : buildQuantIndicatorSeries(candles);
-    const zScores = seriesForDrift.map((p) => p.zScore);
-    const rsiVals = seriesForDrift.map((p) => p.rsi14);
-    const retPct = candles.slice(1).map((c, idx) => {
-      const prev = candles[idx].close;
-      return prev > 0 ? ((c.close - prev) / prev) * 100 : 0;
-    });
-    const rangePct = candles.map((c) => (c.close > 0 ? ((c.high - c.low) / c.close) * 100 : 0));
-    const halfSplit = (arr: number[]) => ({
-      ref: arr.slice(0, Math.floor(arr.length / 2)),
-      cur: arr.slice(Math.floor(arr.length / 2)),
-    });
-    const zS = halfSplit(zScores);
-    const rS = halfSplit(rsiVals);
-    const retS = halfSplit(retPct);
-    const rngS = halfSplit(rangePct);
-    // Preserve manually simulated drift spikes during test assertions unless recalibrated explicitly
-    const hasActiveAlert = runtime.quantIntelState.featureDrift.some((f) => f.status === 'DRIFT_ALERT');
-    if (!hasActiveAlert) {
+  // Preserve manually simulated drift spikes during operator/test assertions unless recalibrated explicitly
+  const manualDriftSimulationActive = Boolean(runtime.quantIntelState.manualDriftSimulationActive);
+  if (!manualDriftSimulationActive) {
+    const dsBars = runtime.strategyResearchState.datasets[asset.symbol]?.bars ?? [];
+    const driftCandles: Candle[] =
+      dsBars.length >= 120
+        ? dsBars.slice(-504).map((b) => ({
+            time: b.date,
+            open: b.open,
+            high: b.high,
+            low: b.low,
+            close: b.close,
+            volume: b.volume,
+          }))
+        : candles;
+    if (driftCandles.length >= 24) {
+      const seriesForDrift =
+        driftCandles === candles && indicatorSeries.length >= 24
+          ? indicatorSeries
+          : buildQuantIndicatorSeries(driftCandles);
+      const warmupOffset = seriesForDrift.length >= 60 ? 20 : 0;
+      const warmedSeries = seriesForDrift.slice(warmupOffset);
+      const zScores = warmedSeries.map((p) => p.zScore);
+      const rsiVals = warmedSeries.map((p) => p.rsi14);
+      const rsiDeltas = rsiVals.slice(1).map((r, idx) => r - rsiVals[idx]);
+      const retPct = driftCandles.slice(1).map((c, idx) => {
+        const prev = driftCandles[idx].close;
+        return prev > 0 ? ((c.close - prev) / prev) * 100 : 0;
+      });
+      const rangePct = driftCandles.map((c) => (c.close > 0 ? ((c.high - c.low) / c.close) * 100 : 0));
+      const halfSplit = (arr: number[]) => ({
+        ref: arr.slice(0, Math.floor(arr.length / 2)),
+        cur: arr.slice(Math.floor(arr.length / 2)),
+      });
+      const zS = halfSplit(zScores);
+      const rS = halfSplit(rsiDeltas.length >= 16 ? rsiDeltas : rsiVals);
+      const retS = halfSplit(retPct);
+      const rngS = halfSplit(rangePct);
       runtime.quantIntelState.featureDrift = computeEmpiricalFeatureDrift([
         { featureName: 'ou_spread_zscore_20b', plane: 'P3_QUANT', referenceValues: zS.ref, currentValues: zS.cur },
         { featureName: 'rsi14_momentum_state', plane: 'P3_PATTERN', referenceValues: rS.ref, currentValues: rS.cur },

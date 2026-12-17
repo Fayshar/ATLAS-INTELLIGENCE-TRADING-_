@@ -24,6 +24,7 @@ import {
 import { Phase3ReadinessPanel } from './Phase3ReadinessPanel';
 import { ReadinessProgrammePanel } from './ReadinessProgrammePanel';
 import { DashboardEvolutionHubView } from './DashboardEvolutionHubView';
+import { CyberSecurityControlCenter } from './CyberSecurityControlCenter';
 import { INITIAL_ASSETS } from '../data/mockMarketData';
 import type { DashboardSpec } from '../domain/dashboardRegistry';
 import type { MarketAsset } from '../types/atlas';
@@ -97,6 +98,7 @@ interface GatewayStatusPayload {
 
 type ConsoleSectionTab =
   | 'GOVERNANCE'
+  | 'SECURITY_FIREWALL'
   | 'READINESS'
   | 'ACCESS_FLAGS'
   | 'AUDIT_SAGA'
@@ -104,6 +106,7 @@ type ConsoleSectionTab =
 
 const CONSOLE_TABS: Array<{ id: ConsoleSectionTab; label: string }> = [
   { id: 'GOVERNANCE', label: 'Autonomy & MAS' },
+  { id: 'SECURITY_FIREWALL', label: 'Cyber Security (USF)' },
   { id: 'READINESS', label: 'Validation & Readiness' },
   { id: 'ACCESS_FLAGS', label: 'Identity & Flags' },
   { id: 'AUDIT_SAGA', label: 'Audit & Saga Trail' },
@@ -131,8 +134,13 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
 
   useEffect(() => {
     const key = subViewTrigger?.key;
+    if (key === 'AUTONOMY_MAS') {
+      setActiveSection('GOVERNANCE');
+      return;
+    }
     if (
       key === 'GOVERNANCE' ||
+      key === 'SECURITY_FIREWALL' ||
       key === 'READINESS' ||
       key === 'ACCESS_FLAGS' ||
       key === 'AUDIT_SAGA' ||
@@ -404,12 +412,12 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
   return (
     <div className="space-y-6">
       {/* Control Plane Header & Segmented Console Switcher */}
-      <div className="p-5 bg-slate-900/50 border border-slate-800 rounded-lg space-y-4">
+      <div className="p-5 atlas-glass-panel-glow rounded-xl space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
             <div className="flex items-center gap-2.5">
               <Cpu className="w-5 h-5 text-cyan-400 shrink-0" />
-              <h1 className="text-lg font-bold tracking-tight text-slate-100">
+              <h1 className="text-lg font-bold tracking-tight text-slate-50">
                 Control Plane &amp; System Governance
               </h1>
             </div>
@@ -439,7 +447,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
         <div
           role="tablist"
           aria-label="Control plane sections"
-          className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-md overflow-x-auto"
+          className="flex items-center gap-1 p-1 atlas-segmented-group rounded-lg overflow-x-auto"
         >
           {CONSOLE_TABS.map((tab) => {
             const isSelected = activeSection === tab.id;
@@ -450,10 +458,10 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => setActiveSection(tab.id)}
-                className={`px-3.5 py-2 rounded text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   isSelected
-                    ? 'bg-slate-800 text-cyan-300 font-semibold'
-                    : 'text-slate-400 hover:text-slate-100'
+                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                    : 'text-slate-400 hover:text-slate-100 border border-transparent'
                 }`}
               >
                 {tab.label}
@@ -465,8 +473,8 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
 
       {/* SECTION 1: Autonomy Ladder & Master Administration System (MAS) */}
       {activeSection === 'GOVERNANCE' && (
-        <div className="p-5 bg-slate-900/50 border border-slate-800 rounded-lg space-y-6">
-          <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-800 pb-4">
+        <div className="p-5 atlas-glass-panel rounded-xl space-y-6">
+          <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/12 pb-4">
             <div>
               <div className="flex items-center gap-2">
                 <Lock className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -483,21 +491,21 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
             <button
               type="button"
               onClick={() => void loadMasOverview()}
-              className="px-3.5 py-2 min-h-[36px] text-xs font-medium rounded-md bg-slate-950 border border-slate-700 hover:border-cyan-500 text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              className="px-3.5 py-2 min-h-[36px] text-xs font-medium rounded-lg atlas-glass-subnode text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+              <RefreshCw className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
               <span>Sync Governance</span>
             </button>
           </div>
 
           {masFeedback && (
-            <div className="p-3 rounded-md bg-slate-950 border border-cyan-800/70 text-xs font-mono text-cyan-300">
+            <div className="p-3 rounded-lg atlas-recessed-surface border-cyan-500/35 text-xs font-mono text-cyan-200">
               {masFeedback}
             </div>
           )}
 
           {!masState ? (
-            <div className="py-10 text-center space-y-3 border border-slate-800/80 rounded-lg bg-slate-950/40">
+            <div className="py-10 text-center space-y-3 rounded-xl atlas-recessed-surface">
               <p className="text-sm font-semibold text-slate-200">
                 Governance controls require an authenticated operator session
               </p>
@@ -508,7 +516,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                 <button
                   type="button"
                   onClick={() => openAuthModal(user ? 'SECURITY' : 'SIGN_IN')}
-                  className="px-4 py-2 min-h-[38px] rounded-md bg-cyan-600 hover:bg-cyan-500 text-slate-950 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                  className="px-4 py-2 min-h-[38px] rounded-lg atlas-btn-primary text-xs font-semibold whitespace-nowrap shrink-0"
                 >
                   {user ? 'Review Session Security' : 'Sign In to Manage Governance'}
                 </button>
@@ -518,7 +526,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
             <div className="space-y-6">
               {/* Autonomy Ladder + Maker-Checker Action Queue */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs font-mono">
-                <div className="lg:col-span-5 space-y-3 border-b lg:border-b-0 lg:border-r border-slate-800 pb-5 lg:pb-0 lg:pr-6">
+                <div className="lg:col-span-5 space-y-3 border-b lg:border-b-0 lg:border-r border-cyan-500/12 pb-5 lg:pb-0 lg:pr-6">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-200 font-sans text-sm">
                       L0–L5 Autonomy Ladder
@@ -539,12 +547,12 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                           key={lvl}
                           type="button"
                           onClick={() => setAutonomyDraft(lvl)}
-                          className={`px-2.5 py-2 rounded-md border text-left text-[11px] transition-colors ${
+                          className={`px-2.5 py-2 rounded-lg border text-left text-[11px] transition-colors ${
                             autonomyDraft === lvl
-                              ? 'bg-cyan-950/60 border-cyan-500 text-cyan-200 font-semibold'
+                              ? 'atlas-nav-active text-cyan-200 font-semibold'
                               : isLiveTier
-                              ? 'bg-slate-950/50 border-slate-800 text-slate-500'
-                              : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                              ? 'atlas-recessed-surface text-slate-500'
+                              : 'atlas-glass-subnode text-slate-300'
                           }`}
                         >
                           {lvl.replace(/_/g, ' ')}
@@ -566,7 +574,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                       value={masTotpCode}
                       onChange={(e) => setMasTotpCode(e.target.value)}
                       placeholder="123456"
-                      className="w-full px-2.5 py-1.5 rounded-md bg-slate-950 border border-slate-700 text-xs font-mono text-slate-100"
+                      className="w-full px-3 py-2 rounded-lg atlas-input text-xs font-mono"
                     />
                   </div>
 
@@ -578,7 +586,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                       type="button"
                       disabled={masBusy}
                       onClick={() => void handleApplyAutonomy()}
-                      className="px-3.5 py-1.5 min-h-[36px] rounded-md bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
+                      className="px-3.5 py-1.5 min-h-[36px] rounded-lg atlas-btn-primary font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
                     >
                       Apply Level
                     </button>
@@ -601,7 +609,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                       value={actionModule}
                       onChange={(e) => setActionModule(e.target.value as MasModuleId)}
                       aria-label="MAS governance module"
-                      className="sm:col-span-4 px-2.5 py-2 rounded-md bg-slate-950 border border-slate-700 text-xs text-slate-200"
+                      className="sm:col-span-4 px-2.5 py-2 rounded-lg atlas-input text-xs"
                     >
                       {masModules.map((m) => (
                         <option key={m.moduleId} value={m.moduleId}>
@@ -613,7 +621,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                       value={actionType}
                       onChange={(e) => setActionType(e.target.value as AdminActionType)}
                       aria-label="Action type"
-                      className="sm:col-span-3 px-2.5 py-2 rounded-md bg-slate-950 border border-slate-700 text-xs text-slate-200"
+                      className="sm:col-span-3 px-2.5 py-2 rounded-lg atlas-input text-xs"
                     >
                       <option value="POLICY_CHANGE">POLICY_CHANGE</option>
                       <option value="SYSTEM_CONFIG_UPDATE">SYSTEM_CONFIG_UPDATE</option>
@@ -627,22 +635,22 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                       value={actionSummary}
                       onChange={(e) => setActionSummary(e.target.value)}
                       placeholder="Describe governance action..."
-                      className="sm:col-span-3 px-2.5 py-2 rounded-md bg-slate-950 border border-slate-700 text-xs text-slate-100"
+                      className="sm:col-span-3 px-2.5 py-2 rounded-lg atlas-input text-xs"
                     />
                     <button
                       type="submit"
                       disabled={masBusy || actionSummary.trim().length < 5}
-                      className="sm:col-span-2 px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 font-semibold whitespace-nowrap shrink-0 disabled:opacity-50"
+                      className="sm:col-span-2 px-3 py-2 rounded-lg atlas-glass-subnode text-cyan-300 font-semibold whitespace-nowrap shrink-0 disabled:opacity-50"
                     >
                       Propose
                     </button>
                   </form>
 
-                  <div className="border border-slate-800 rounded-md divide-y divide-slate-800/80 max-h-56 overflow-y-auto bg-slate-950/50">
+                  <div className="atlas-recessed-surface rounded-lg divide-y divide-cyan-500/10 max-h-56 overflow-y-auto">
                     {masState.actions.slice(0, 6).map((act) => (
                       <div
                         key={act.actionId}
-                        className="px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap"
+                        className="px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap hover:bg-white/[0.02]"
                       >
                         <div className="min-w-0">
                           <div className="text-slate-200 font-semibold truncate">
@@ -659,7 +667,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                                 type="button"
                                 disabled={masBusy}
                                 onClick={() => void handleReviewAction(act.actionId, 'APPROVE')}
-                                className="px-2.5 py-1 rounded bg-emerald-950 border border-emerald-700 text-emerald-300 hover:bg-emerald-900/50 text-[11px] font-semibold whitespace-nowrap"
+                                className="px-2.5 py-1 rounded-md bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/60 text-[11px] font-semibold whitespace-nowrap"
                               >
                                 Approve
                               </button>
@@ -667,7 +675,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                                 type="button"
                                 disabled={masBusy}
                                 onClick={() => void handleReviewAction(act.actionId, 'REJECT')}
-                                className="px-2.5 py-1 rounded bg-rose-950 border border-rose-700 text-rose-300 hover:bg-rose-900/50 text-[11px] font-semibold whitespace-nowrap"
+                                className="px-2.5 py-1 rounded-md bg-rose-950/70 border border-rose-500/40 text-rose-300 hover:bg-rose-900/60 text-[11px] font-semibold whitespace-nowrap"
                               >
                                 Reject
                               </button>
@@ -693,13 +701,13 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
               </div>
 
               {/* 10 Canonical MAS Modules + Configuration Version Ledger */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-5 border-t border-slate-800 text-xs font-mono">
-                <div className="lg:col-span-7 border border-slate-800 rounded-md divide-y divide-slate-800/80 bg-slate-950/40">
-                  <div className="px-3.5 py-2.5 font-sans font-semibold text-slate-200 bg-slate-900/60">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-5 border-t border-cyan-500/12 text-xs font-mono">
+                <div className="lg:col-span-7 atlas-recessed-surface rounded-lg divide-y divide-cyan-500/10 overflow-hidden">
+                  <div className="px-3.5 py-2.5 font-sans font-semibold text-slate-200 bg-[#050d1e]">
                     Canonical Governance Modules ({masModules.length})
                   </div>
                   {masModules.map((mod) => (
-                    <div key={mod.moduleId} className="px-3.5 py-2.5 space-y-0.5">
+                    <div key={mod.moduleId} className="px-3.5 py-2.5 space-y-0.5 hover:bg-white/[0.02]">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <span className="text-slate-100 font-semibold font-sans">{mod.title}</span>
                         <span className="text-[11px] text-slate-400">
@@ -712,12 +720,12 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                   ))}
                 </div>
 
-                <div className="lg:col-span-5 border border-slate-800 rounded-md divide-y divide-slate-800/80 bg-slate-950/40 self-start">
-                  <div className="px-3.5 py-2.5 font-sans font-semibold text-slate-200 bg-slate-900/60">
+                <div className="lg:col-span-5 atlas-recessed-surface rounded-lg divide-y divide-cyan-500/10 self-start overflow-hidden">
+                  <div className="px-3.5 py-2.5 font-sans font-semibold text-slate-200 bg-[#050d1e]">
                     Configuration Version Ledger ({masState.configVersions.length})
                   </div>
                   {masState.configVersions.slice(0, 6).map((cfg) => (
-                    <div key={cfg.configId} className="px-3.5 py-2.5 space-y-0.5 tabular-nums">
+                    <div key={cfg.configId} className="px-3.5 py-2.5 space-y-0.5 tabular-nums hover:bg-white/[0.02]">
                       <div className="flex items-center justify-between text-slate-200 font-semibold">
                         <span>
                           v{cfg.versionNumber} · {cfg.configId}
@@ -750,8 +758,8 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
             }}
           />
 
-          <div className="p-5 bg-slate-900/50 border border-slate-800 rounded-lg space-y-5">
-            <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-800 pb-4">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-5">
+            <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/12 pb-4">
               <div>
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -777,9 +785,9 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                         setRefreshing(false);
                       }
                     }}
-                    className="px-3.5 py-2 min-h-[36px] text-xs font-medium rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                    className="px-3.5 py-2 min-h-[36px] text-xs font-medium rounded-lg atlas-glass-subnode text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
                   >
-                    <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`w-3.5 h-3.5 text-cyan-400 ${refreshing ? 'animate-spin' : ''}`} />
                     <span>Re-evaluate</span>
                   </button>
                 )}
@@ -796,7 +804,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                         setRunningSuite(false);
                       }
                     }}
-                    className="px-4 py-2 min-h-[36px] text-xs font-semibold rounded-md bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors"
+                    className="px-4 py-2 min-h-[36px] text-xs font-semibold rounded-lg atlas-btn-primary flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
                   >
                     <Play className="w-3.5 h-3.5" />
                     <span>
@@ -810,7 +818,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
             {productionReport ? (
               <div className="space-y-5">
                 {/* Summary Strip */}
-                <div className="grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-slate-800 border border-slate-800 rounded-md bg-slate-950/60 font-mono text-xs tabular-nums">
+                <div className="grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-cyan-500/12 atlas-recessed-surface rounded-xl font-mono text-xs tabular-nums">
                   <div className="p-3.5">
                     <span className="text-[11px] text-slate-500 block font-sans">Certification Verdict</span>
                     <span
@@ -856,22 +864,22 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                 </div>
 
                 {/* 10-Gate Readiness Table */}
-                <div className="overflow-x-auto border border-slate-800 rounded-md">
+                <div className="overflow-x-auto atlas-recessed-surface rounded-xl">
                   <table className="w-full text-left text-xs font-mono">
                     <thead>
-                      <tr className="text-slate-400 bg-slate-950/80 border-b border-slate-800 font-sans">
+                      <tr className="text-slate-400 bg-[#050d1e] border-b border-cyan-500/15 font-sans">
                         <th className="py-2.5 px-3 font-medium">Gate</th>
                         <th className="py-2.5 px-3 font-medium">Status</th>
                         <th className="py-2.5 px-3 font-medium">Observed</th>
                         <th className="py-2.5 px-3 font-medium">Threshold &amp; Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/70 tabular-nums">
+                    <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                       {productionReport.checks.map((chk) => {
                         const isPass = chk.status === 'PASS';
                         const isWarn = chk.status === 'WARN';
                         return (
-                          <tr key={chk.id} className="hover:bg-slate-900/70">
+                          <tr key={chk.id} className="hover:bg-white/[0.02]">
                             <td className="py-2.5 px-3 font-sans font-semibold text-slate-100">
                               <span className="inline-flex items-center gap-2">
                                 {isPass ? (
@@ -914,8 +922,8 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                 </div>
 
                 {/* Chaos & Invariant Drills */}
-                <div className="border border-slate-800 rounded-md divide-y divide-slate-800/70 bg-slate-950/40 text-xs font-mono">
-                  <div className="px-4 py-2.5 flex items-center justify-between bg-slate-900/60">
+                <div className="atlas-recessed-surface rounded-xl divide-y divide-cyan-500/10 text-xs font-mono overflow-hidden">
+                  <div className="px-4 py-2.5 flex items-center justify-between bg-[#050d1e]">
                     <span className="font-sans font-semibold text-slate-200">
                       Automated Chaos &amp; Invariant Verification Suite
                     </span>
@@ -934,7 +942,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                     productionReport.chaosDrills.map((drill) => (
                       <div
                         key={drill.drillId}
-                        className="px-4 py-2.5 flex items-center justify-between gap-4 flex-wrap"
+                        className="px-4 py-2.5 flex items-center justify-between gap-4 flex-wrap hover:bg-white/[0.02]"
                       >
                         <div>
                           <div className="font-sans font-semibold text-slate-100">{drill.title}</div>
@@ -968,8 +976,8 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
       {activeSection === 'ACCESS_FLAGS' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Dynamic Feature Flags (5 cols) */}
-          <div className="lg:col-span-5 p-5 bg-slate-900/50 border border-slate-800 rounded-lg space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="lg:col-span-5 p-5 atlas-glass-panel rounded-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3">
               <div className="flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-cyan-400 shrink-0" />
                 <h2 className="text-sm font-bold text-slate-100">Dynamic Feature Flags</h2>
@@ -977,17 +985,17 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
               <span className="text-xs text-slate-400">Live propagation</span>
             </div>
 
-            <div className="divide-y divide-slate-800/80 border border-slate-800 rounded-md bg-slate-950/40 text-xs font-mono">
+            <div className="divide-y divide-cyan-500/10 atlas-recessed-surface rounded-xl text-xs font-mono overflow-hidden">
               {Object.entries(featureFlags).map(([key, enabled]) => (
-                <div key={key} className="px-3.5 py-2.5 flex items-center justify-between gap-3">
+                <div key={key} className="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-white/[0.02]">
                   <span className="text-slate-200 font-semibold truncate">{key}</span>
                   <button
                     type="button"
                     onClick={() => toggleFlag(key as keyof FeatureFlagsMap)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                       enabled
-                        ? 'bg-emerald-950 text-emerald-400 border border-emerald-800/80'
-                        : 'bg-slate-800 text-slate-400 border border-slate-700'
+                        ? 'bg-emerald-950/70 text-emerald-300 border border-emerald-500/40'
+                        : 'atlas-glass-subnode text-slate-400'
                     }`}
                   >
                     {enabled ? (
@@ -1003,8 +1011,8 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
           </div>
 
           {/* Identity & Access RBAC (7 cols) */}
-          <div className="lg:col-span-7 p-5 bg-slate-900/50 border border-slate-800 rounded-lg space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 gap-2 flex-wrap">
+          <div className="lg:col-span-7 p-5 atlas-glass-panel rounded-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3 gap-2 flex-wrap">
               <div className="flex items-center gap-2">
                 <Key className="w-4 h-4 text-amber-400 shrink-0" />
                 <h2 className="text-sm font-bold text-slate-100">Identity, RBAC &amp; MFA</h2>
@@ -1018,7 +1026,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
               </button>
             </div>
 
-            <div className="border border-slate-800 rounded-md divide-y divide-slate-800/80 bg-slate-950/40 text-xs font-mono">
+            <div className="atlas-recessed-surface rounded-xl divide-y divide-cyan-500/10 text-xs font-mono">
               <div className="px-3.5 py-2.5 flex justify-between items-center gap-2">
                 <span className="text-slate-400 font-sans">Active Operator</span>
                 <span className="text-slate-100 font-semibold truncate">
@@ -1050,7 +1058,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
             </div>
 
             {rbacMessage && (
-              <div className="p-2.5 rounded-md bg-slate-950 border border-slate-700 text-xs font-mono text-cyan-300">
+              <div className="p-2.5 rounded-lg atlas-recessed-surface text-xs font-mono text-cyan-300">
                 {rbacMessage}
               </div>
             )}
@@ -1068,11 +1076,11 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                   </button>
                 </div>
                 {managedUsers.length === 0 ? (
-                  <div className="p-3 bg-slate-950/60 rounded-md border border-slate-800 text-slate-400 font-sans">
+                  <div className="p-3 rounded-lg atlas-recessed-surface text-slate-400 font-sans">
                     No local password accounts registered yet (Google Sign-In operators manage roles via Firebase profile).
                   </div>
                 ) : (
-                  <div className="border border-slate-800 rounded-md divide-y divide-slate-800/80 bg-slate-950/40">
+                  <div className="atlas-recessed-surface rounded-xl divide-y divide-cyan-500/10">
                     {managedUsers.map((u) => (
                       <div
                         key={u.uid}
@@ -1097,7 +1105,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                           onChange={(e) =>
                             void handleChangeUserRole(u.uid, e.target.value as OperatorRole)
                           }
-                          className="px-2.5 py-1.5 rounded-md bg-slate-900 border border-slate-700 text-xs text-cyan-300 font-mono disabled:opacity-60"
+                          className="px-2.5 py-1.5 rounded-lg atlas-input text-xs text-cyan-300 font-mono disabled:opacity-60"
                         >
                           {CANONICAL_SPEC_ROLES.map((r) => (
                             <option key={r} value={r}>
@@ -1113,7 +1121,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                 )}
               </div>
             ) : (
-              <div className="border border-slate-800 rounded-md divide-y divide-slate-800/80 bg-slate-950/40 text-xs">
+              <div className="atlas-recessed-surface rounded-xl divide-y divide-cyan-500/10 text-xs">
                 {[
                   { role: 'Owner / Developer', scope: 'Full administration, kill switch reset, operator role governance' },
                   { role: 'Trader', scope: 'Order routing, paper OMS execution, risk limit adjustments' },
@@ -1130,8 +1138,8 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
           </div>
 
           {/* FastAPI Control Plane Gateway & RBAC/MFA Matrix (12 cols) */}
-          <div className="lg:col-span-12 p-5 bg-slate-900/50 border border-slate-800 rounded-lg space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 gap-2 flex-wrap">
+          <div className="lg:col-span-12 p-5 atlas-glass-panel rounded-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3 gap-2 flex-wrap">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" />
                 <div>
@@ -1147,22 +1155,22 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                 type="button"
                 onClick={() => void loadGatewayStatus()}
                 disabled={!user || gatewayLoading}
-                className="px-3 py-1.5 min-h-[34px] text-xs font-medium rounded-md bg-slate-950 border border-slate-700 hover:border-cyan-500 text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="px-3 py-1.5 min-h-[34px] text-xs font-medium rounded-lg atlas-glass-subnode text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${gatewayLoading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 text-cyan-400 ${gatewayLoading ? 'animate-spin' : ''}`} />
                 <span>Refresh Gateway</span>
               </button>
             </div>
 
             {!user ? (
-              <div className="py-6 text-center space-y-2 border border-slate-800/80 rounded-md bg-slate-950/40">
+              <div className="py-6 text-center space-y-2 rounded-xl atlas-recessed-surface">
                 <p className="text-xs font-semibold text-slate-200">
                   Sign in to inspect authenticated gateway policies and live route assertions
                 </p>
                 <button
                   type="button"
                   onClick={() => openAuthModal('SIGN_IN')}
-                  className="px-3.5 py-1.5 rounded-md bg-cyan-600 hover:bg-cyan-500 text-slate-950 text-xs font-semibold"
+                  className="px-3.5 py-1.5 rounded-lg atlas-btn-primary text-xs font-semibold"
                 >
                   Sign In
                 </button>
@@ -1173,7 +1181,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-800 border border-slate-800 rounded-md bg-slate-950/60 text-xs font-mono tabular-nums">
+                <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-cyan-500/12 atlas-recessed-surface rounded-xl text-xs font-mono tabular-nums">
                   <div className="p-3">
                     <span className="text-[11px] text-slate-500 block font-sans">Gateway Mode</span>
                     <span className="text-cyan-300 font-semibold">
@@ -1204,17 +1212,17 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                   {Object.entries(gatewayStatus.securityControls).map(([k, v]) => (
                     <div
                       key={k}
-                      className="px-3 py-2 rounded-md border border-slate-800 bg-slate-950/50 space-y-0.5"
+                      className="px-3 py-2 rounded-lg atlas-recessed-surface space-y-0.5"
                     >
-                      <div className="text-slate-500 uppercase tracking-wider">{k}</div>
+                      <div className="text-slate-500">{k}</div>
                       <div className="text-slate-200 font-sans">{v}</div>
                     </div>
                   ))}
                 </div>
 
-                <div className="overflow-x-auto border border-slate-800 rounded-md max-h-64 overflow-y-auto">
+                <div className="overflow-x-auto atlas-recessed-surface rounded-xl max-h-64 overflow-y-auto">
                   <table className="w-full text-left text-xs font-mono">
-                    <thead className="sticky top-0 bg-slate-950 border-b border-slate-800 text-slate-400 font-sans">
+                    <thead className="sticky top-0 bg-[#050d1e] border-b border-cyan-500/15 text-slate-400 font-sans">
                       <tr>
                         <th className="py-2 px-3 font-medium">Route Key</th>
                         <th className="py-2 px-3 font-medium">Upstream</th>
@@ -1223,9 +1231,9 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                         <th className="py-2 px-3 font-medium">Step-Up MFA</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/70">
+                    <tbody className="divide-y divide-cyan-500/10">
                       {gatewayStatus.routes.map((route) => (
-                        <tr key={route.routeKey} className="hover:bg-slate-900/70">
+                        <tr key={route.routeKey} className="hover:bg-white/[0.02]">
                           <td className="py-2 px-3 text-cyan-300 font-semibold">{route.routeKey}</td>
                           <td className="py-2 px-3 text-slate-400">{route.upstream}</td>
                           <td className="py-2 px-3 text-slate-300">{route.allowedMethods.join(', ')}</td>
@@ -1258,8 +1266,8 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
           {/* Distributed Saga Workflow & Infrastructure Telemetry */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Saga Workflow Steps (7 cols) */}
-            <div className="lg:col-span-7 p-5 bg-slate-900/50 border border-slate-800 rounded-lg space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="lg:col-span-7 p-5 atlas-glass-panel rounded-xl space-y-3">
+              <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3">
                 <div className="flex items-center gap-2">
                   <Layers className="w-4 h-4 text-cyan-400 shrink-0" />
                   <h2 className="text-sm font-bold text-slate-100">
@@ -1269,18 +1277,18 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                 <span className="text-xs font-mono text-emerald-400">2PC Atomic Commit</span>
               </div>
 
-              <div className="overflow-x-auto border border-slate-800 rounded-md">
+              <div className="overflow-x-auto atlas-recessed-surface rounded-xl">
                 <table className="w-full text-left text-xs font-mono">
                   <thead>
-                    <tr className="text-slate-400 bg-slate-950/80 border-b border-slate-800 font-sans">
+                    <tr className="text-slate-400 bg-[#050d1e] border-b border-cyan-500/15 font-sans">
                       <th className="py-2 px-3 font-medium">Step</th>
                       <th className="py-2 px-3 font-medium">Stage</th>
                       <th className="py-2 px-3 font-medium text-right">Latency</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70 tabular-nums">
+                  <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                     {sagaSteps.map((step) => (
-                      <tr key={step.step} className="hover:bg-slate-900/70">
+                      <tr key={step.step} className="hover:bg-white/[0.02]">
                         <td className="py-2 px-3 text-slate-400">{step.step}</td>
                         <td className="py-2 px-3 text-slate-200 font-sans font-medium">{step.name}</td>
                         <td className="py-2 px-3 text-right text-emerald-400">{step.latency}</td>
@@ -1292,8 +1300,8 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
             </div>
 
             {/* Durable Broker & Token Bucket Rate Limiter (5 cols) */}
-            <div className="lg:col-span-5 p-5 bg-slate-900/50 border border-slate-800 rounded-lg space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="lg:col-span-5 p-5 atlas-glass-panel rounded-xl space-y-4">
+              <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3">
                 <h2 className="text-sm font-bold text-slate-100">
                   Event Bus &amp; Rate Limiter
                 </h2>
@@ -1303,9 +1311,9 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                 </span>
               </div>
 
-              <div className="w-full bg-slate-800 h-2 rounded overflow-hidden">
+              <div className="w-full bg-[#040a16] border border-cyan-500/10 h-2 rounded-full overflow-hidden">
                 <div
-                  className="bg-cyan-400 h-full rounded"
+                  className="bg-gradient-to-r from-cyan-500 to-teal-400 h-full rounded-full"
                   style={{
                     width: `${
                       sloTelemetry && sloTelemetry.rateLimitCapacity > 0
@@ -1318,7 +1326,7 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                 />
               </div>
 
-              <div className="border border-slate-800 rounded-md divide-y divide-slate-800/70 bg-slate-950/40 text-xs font-mono tabular-nums">
+              <div className="atlas-recessed-surface rounded-xl divide-y divide-cyan-500/10 text-xs font-mono tabular-nums">
                 <div className="px-3.5 py-2 flex justify-between">
                   <span className="text-slate-400 font-sans">Kafka / NATS Partitions</span>
                   <span className="text-slate-200 font-semibold">24 partitions (RF 3)</span>
@@ -1356,8 +1364,8 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
           </div>
 
           {/* Audit Lineage & Provenance */}
-          <div className="p-5 bg-slate-900/50 border border-slate-800 rounded-lg space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 gap-3 flex-wrap">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3 gap-3 flex-wrap">
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-cyan-400 shrink-0" />
                 <h2 className="text-sm font-bold text-slate-100">
@@ -1392,29 +1400,29 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                 onChange={(e) => setAuditSearch(e.target.value)}
                 placeholder="Filter audit trail by record ID, actor, action, or details..."
                 aria-label="Filter audit trail"
-                className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-md text-xs font-mono text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+                className="w-full pl-9 pr-3 py-2 rounded-lg atlas-input text-xs font-mono placeholder:text-slate-500"
               />
             </div>
 
             {filteredAuditLogs.length === 0 ? (
-              <div className="py-10 text-center space-y-2 border border-slate-800 rounded-md bg-slate-950/40">
+              <div className="py-10 text-center space-y-2 rounded-xl atlas-recessed-surface">
                 <p className="text-sm font-semibold text-slate-200">No matching audit records</p>
                 <p className="text-xs text-slate-400">Clear your filter query to inspect the complete provenance log.</p>
                 {auditSearch && (
                   <button
                     type="button"
                     onClick={() => setAuditSearch('')}
-                    className="mt-2 px-3.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-100 whitespace-nowrap shrink-0"
+                    className="mt-2 px-3.5 py-1.5 rounded-lg atlas-glass-subnode text-xs font-medium text-slate-100 whitespace-nowrap shrink-0"
                   >
                     Clear Search
                   </button>
                 )}
               </div>
             ) : (
-              <div className="overflow-x-auto border border-slate-800 rounded-md">
+              <div className="overflow-x-auto atlas-recessed-surface rounded-xl">
                 <table className="w-full text-left text-xs font-mono tabular-nums">
                   <thead>
-                    <tr className="text-slate-400 bg-slate-950/80 border-b border-slate-800 font-sans">
+                    <tr className="text-slate-400 bg-[#050d1e] border-b border-cyan-500/15 font-sans">
                       <th className="py-2.5 px-3 font-medium">Record ID</th>
                       <th className="py-2.5 px-3 font-medium">Time</th>
                       <th className="py-2.5 px-3 font-medium">Plane</th>
@@ -1424,9 +1432,9 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
                       <th className="py-2.5 px-3 font-medium">Hash</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70">
+                  <tbody className="divide-y divide-cyan-500/10">
                     {filteredAuditLogs.map((log) => (
-                      <tr key={log.id} className="hover:bg-slate-900/70">
+                      <tr key={log.id} className="hover:bg-white/[0.02]">
                         <td className="py-2.5 px-3 text-slate-400">{log.id}</td>
                         <td className="py-2.5 px-3 text-slate-500 whitespace-nowrap">{log.timestamp}</td>
                         <td className="py-2.5 px-3 text-cyan-400">{log.plane.split('_')[0]}</td>
@@ -1450,6 +1458,17 @@ export const SystemAdmin: React.FC<SystemAdminProps> = ({
           assets={assets}
           selectedAsset={selectedAsset ?? assets[0] ?? INITIAL_ASSETS[0]}
           onSelectDashboard={onSelectDashboard ?? (() => {})}
+        />
+      )}
+
+      {/* SECTION 6: Unified Security Firewall (USF) Cyber Security Control Center */}
+      {activeSection === 'SECURITY_FIREWALL' && (
+        <CyberSecurityControlCenter
+          user={user}
+          mfaEnabled={mfaEnabled}
+          authProvider={authProvider}
+          openAuthModal={openAuthModal}
+          auditChainValid={auditChainValid}
         />
       )}
     </div>

@@ -1,0 +1,50 @@
+# ATLAS Unified Security Firewall (USF) - Master Default-Deny Policy
+version: "2026.12.16-v1"
+policyId: "USF-DEFAULT-DENY"
+authority: "INDEPENDENT_SECURITY_AUTHORITY"
+defaultDecision: "DENY"
+failClosedOnPolicyError: true
+failClosedOnMissingDependency: true
+failClosedOnDegradedEngine: true
+requireIdentityForNonPublicRoutes: true
+requireServiceIdentityForInternalCalls: true
+enforceSeparationOfDuties: true
+forbidSelfPermissionModification: true
+forbidAiPolicyMutation: true
+
+decisions:
+  allowedOutcomes:
+    - "ALLOW"
+    - "DENY"
+    - "QUARANTINE"
+    - "ESCALATE"
+
+publicAllowlistRoutes:
+  - "GET:/api/health"
+  - "GET:/api/ready"
+  - "GET:/api/metrics"
+  - "GET:/api/fastapi/health"
+  - "GET:/api/fastapi/ready"
+  - "GET:/api/system/telemetry"
+  - "GET:/api/architecture/blueprint"
+  - "GET:/api/auth/config"
+  - "GET:/api/auth/session"
+  - "POST:/api/auth/login"
+  - "POST:/api/auth/register"
+  - "POST:/api/auth/logout"
+  - "POST:/api/auth/bootstrap-admin"
+  - "GET:/api/market/overview"
+  - "GET:/api/market/candles"
+  - "GET:/api/market/ticker"
+  - "GET:/api/mcc/public-telemetry"
+  - "POST:/api/cloud/autonomy/heartbeat"
+
+sensitiveOperationsRequireMfa:
+  - "SECURITY_POLICY_UPDATE"
+  - "SECURITY_RECOVERY_APPROVE"
+  - "QUARANTINE_RELEASE"
+  - "KILL_SWITCH_RESET"
+  - "MAS_AUTONOMY_PROMOTE"
+  - "MAS_ACTION_APPROVE"
+  - "BROKER_VAULT_UNSEAL"
+  - "LIVE_TRADING_GATE_CHANGE"

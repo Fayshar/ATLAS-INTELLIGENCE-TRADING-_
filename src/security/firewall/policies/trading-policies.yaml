@@ -1,0 +1,23 @@
+# ATLAS Unified Security Firewall (USF) - Trading & Risk Guardian Boundary Policy
+version: "2026.12.16-v1"
+policyId: "USF-TRADING-BOUNDARY"
+defaultDecision: "DENY"
+liveTradingHardLock: true
+requireRiskGuardianAuthorization: true
+forbidRiskGuardianBypass: true
+requireCryptographicOrderProvenance: true
+enforceOrderParameterImmutability: true
+rejectReplayedRiskGrant: true
+rejectExpiredRiskGrant: true
+requireHumanApprovalForCashOperations: true
+forbidAutonomousCashMovement: true
+preserveAuflcgeLedgerIntegrity: true
+allowedExecutionModes:
+  - "PAPER"
+  - "SHADOW"
+  - "ASSISTED"
+  - "MANUAL"
+  - "AUTO"
+forbiddenLiveModes:
+  - "LIVE_UNSUPERVISED"
+  - "BYPASS_RISK_GUARDIAN"

@@ -1,0 +1,23 @@
+schema_version: "1.0.0"
+ontology_class: "BFO_4D_ENTITY"
+existence_mode: "INFORMATION_ARTIFACT"
+epistemic_status: "OBSERVED_FACT"
+timestamps:
+  decision_t: "{{DECISION_T}}"
+  observation_t: "{{OBSERVATION_T}}"
+  publication_t: "{{PUBLICATION_T}}"
+  effective_t: "{{EFFECTIVE_T}}"
+counterfactual_grounding:
+  scmGraphId: "{{SCM_GRAPH_ID}}"
+  interventionTarget: "{{INTERVENTION_TARGET}}"
+  baselinePolicy: "{{BASELINE_POLICY}}"
+  counterfactualPolicy: "{{COUNTERFACTUAL_POLICY}}"
+  identificationAssumption: "UNCONFOUNDEDNESS"
+  falsificationCriteria:
+    - "Placebo lead-test p-value > 0.10"
+institution_interpretation:
+  jurisdiction: "{{JURISDICTION}}"
+  accountingStandard: "IFRS"
+  reportingCurrency: "USD"
+  governanceAuthority: "ATLAS_RISK_GUARDIAN"
+  interpretiveNotes: "{{INTERPRETIVE_NOTES}}"

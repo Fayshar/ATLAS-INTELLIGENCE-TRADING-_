@@ -7,6 +7,7 @@
 //   - EADI-10 Seven-Plane Architecture Topology & Control Tower v1.1 (7 Planes, S3.2 KPIs, T-01..T-28)
 
 import type { DeskTab, PlaneId } from '../types/atlas.ts';
+import type { AutonomyLevel } from './masGovernance.ts';
 
 // ── 1. Strictly Separated Epistemic & Implementation Taxonomies (D.3) ───────
 
@@ -1051,9 +1052,9 @@ export interface ControlTowerSnapshotPayload {
   generatedAtEat: string;
   safetyControls: {
     killSwitchState: 'ARMED' | 'TRIGGERED' | 'RECOVERY_REQUIRED';
-    liveTradingEnabled: false;
-    liveLockFlag: 'ATLAS_LIVE_TRADING_ENABLED=false';
-    operatingMode: 'L0_SHADOW_PAPER';
+    liveTradingEnabled: boolean;
+    liveLockFlag: 'ATLAS_LIVE_TRADING_ENABLED=false' | 'ATLAS_LIVE_TRADING_ENABLED=true';
+    operatingMode: AutonomyLevel;
     riskGuardianStatus: NodeHealthState;
     executionGatewayStatus: NodeHealthState;
     reconciliationStatus: NodeHealthState;

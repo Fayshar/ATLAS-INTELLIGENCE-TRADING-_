@@ -1,0 +1,23 @@
+#!/usr/bin/env node
+import fs from 'fs';
+import { CliUsageError, formatAndExit, parseCliArgs, runGen } from './lib/specEngine.mjs';
+
+try {
+  const args = parseCliArgs(process.argv.slice(2));
+  const allowedSubcommands = new Set([null, 'sync', 'scaffold', 'verify']);
+  if (!allowedSubcommands.has(args.subcommand)) {
+    throw new CliUsageError(`Unknown subcommand for atlas-gen: ${args.subcommand}`);
+  }
+  if (!fs.existsSync(args.root) || !fs.statSync(args.root).isDirectory()) {
+    throw new CliUsageError(`Specification root directory does not exist: ${args.root}`);
+  }
+  const result = runGen(args.root, {
+    materializeDomains: args.subcommand === 'sync',
+    target: args.target,
+    dryRun: args.dryRun || args.subcommand === 'verify',
+  });
+  formatAndExit(result, args.format);
+} catch (err) {
+  process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
+  process.exit(2);
+}

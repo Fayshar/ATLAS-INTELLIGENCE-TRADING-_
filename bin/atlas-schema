@@ -1,0 +1,18 @@
+#!/usr/bin/env node
+import fs from 'fs';
+import { CliUsageError, formatAndExit, parseCliArgs, runSchema } from './lib/specEngine.mjs';
+
+try {
+  const args = parseCliArgs(process.argv.slice(2));
+  if (args.subcommand !== null || args.target !== null || args.dryRun) {
+    throw new CliUsageError(`Unexpected argument or option for atlas-schema`);
+  }
+  if (!fs.existsSync(args.root) || !fs.statSync(args.root).isDirectory()) {
+    throw new CliUsageError(`Specification root directory does not exist: ${args.root}`);
+  }
+  const result = runSchema(args.root);
+  formatAndExit(result, args.format);
+} catch (err) {
+  process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
+  process.exit(2);
+}

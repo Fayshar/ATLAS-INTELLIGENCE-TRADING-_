@@ -1,0 +1,9 @@
+schema_version: "1.0.0"
+reproducibility_contract: "09-MR-06"
+prng_seed: 20261212
+deterministic_runtime_lock: true
+required_assertions:
+  - "quad_temporal_causality_valid"
+  - "offline_equals_online_feature_parity"
+  - "zero_lookahead_leakage"
+  - "tenant_boundary_isolated"

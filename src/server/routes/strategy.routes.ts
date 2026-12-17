@@ -54,7 +54,7 @@ export function registerStrategyRoutes(app: express.Express, runtime: AtlasRunti
         }
       }
       if (updatedSymbols.length > 0) {
-        saveHistoricalDatasets(runtime.strategyResearchState.datasets);
+        saveHistoricalDatasets(runtime.strategyResearchState.datasets, runtime.historicalDatasetsFilePath);
       }
 
       const auditRecord = runtime.appendServerAudit({

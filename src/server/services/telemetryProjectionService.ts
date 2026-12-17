@@ -282,10 +282,29 @@ export function buildMccProjectionSnapshot(
 
   // 4. Mathematical Intelligence & Calibration Gate (ECE <= 0.05 strict rule, zero fabricated constants)
   const latestReport =
-    runtime.validationReports.find((r) => (r as { symbol?: string }).symbol === asset.symbol) ??
-    runtime.validationReports[0];
+    runtime.validationReports.find(
+      (r) =>
+        r.instrumentSymbol === asset.symbol ||
+        (r as { symbol?: string }).symbol === asset.symbol
+    ) ?? runtime.validationReports[0];
   const closedFills = paperPortfolio.fills.filter((f) => Math.abs(f.realizedPnlDeltaUsd) > 1e-6);
   const calibrationSampleSize = latestReport?.sampleSize ?? closedFills.length;
+  const mathDataSource:
+    | 'PAPER_FILLS_EMPIRICAL'
+    | 'HISTORICAL_DATASET'
+    | 'LIVE_PUBLIC_API'
+    | 'SIMULATED_RANDOM_WALK' =
+    latestReport?.strategyId === 'STRAT-PAPER-FILLS-EMPIRICAL' || closedFills.length >= 30
+      ? 'PAPER_FILLS_EMPIRICAL'
+      : latestReport &&
+        (latestReport.strategyId.startsWith('STRAT-CTA-') ||
+          Boolean(
+            runtime.strategyResearchState.datasets[latestReport.instrumentSymbol ?? asset.symbol]?.bars?.length
+          ))
+      ? 'HISTORICAL_DATASET'
+      : asset.feedSource === 'LIVE_PUBLIC_API'
+      ? 'LIVE_PUBLIC_API'
+      : 'SIMULATED_RANDOM_WALK';
   const measuredEce =
     latestReport && typeof latestReport.ece === 'number'
       ? Number(latestReport.ece.toFixed(4))
@@ -790,6 +809,38 @@ export function buildMccProjectionSnapshot(
     ? Math.max(0, nowMs - (Date.parse(latestEventEnvelope.occurredAtIso) || nowMs))
     : null;
 
+  const correlatedFillsCount = paperPortfolio.fills.filter((f) =>
+    Boolean(f.decisionId || f.authorizationId || f.correlationId)
+  ).length;
+  const correlatedJoinPct =
+    paperPortfolio.fills.length > 0
+      ? Number(((correlatedFillsCount / paperPortfolio.fills.length) * 100).toFixed(1))
+      : 100;
+  const outboxPendingCount = runtime.outboxEvents.filter((e) => e.status === 'PENDING').length;
+  const maxFeatureDriftPsi = Number(
+    Math.max(0, ...runtime.quantIntelState.featureDrift.map((f) => Number(f.psi ?? 0))).toFixed(3)
+  );
+  const activeDriftAlertsCount = runtime.quantIntelState.featureDrift.filter(
+    (f) => f.status !== 'NOMINAL'
+  ).length;
+
+  const observabilitySummary = {
+    decisionsCount: runtime.decisionsHistory.length,
+    authorizationsCount: runtime.riskAuthorizationHistory.length,
+    fillsCount: paperPortfolio.fills.length,
+    correlatedFillsCount,
+    correlatedJoinPct,
+    outboxPendingCount,
+    outboxDispatchedCount: runtime.metrics.outboxDispatchedCount,
+    outboxDeadLetterCount: runtime.metrics.outboxDeadLetterCount,
+    outboxLagMs: benchmarks.consumerLagMs,
+    maxFeatureDriftPsi,
+    activeDriftAlertsCount,
+    killSwitchState: killFsm.state,
+    auditChainValid: eventFeed.integrity.chainValid,
+    measuredAtUtc: dualNow.utcIso,
+  };
+
   return {
     generatedAtUtc: dualNow.utcIso,
     generatedAtEat: dualNow.eatIso,
@@ -869,6 +920,13 @@ export function buildMccProjectionSnapshot(
       modelVersion: hmm.version,
       windowBars: candles.length,
       sampleSize: calibrationSampleSize,
+      dataSource: mathDataSource,
+      deflatedSharpe: latestReport ? Number(latestReport.deflatedSharpe.toFixed(4)) : 0,
+      maxFeatureDriftPsi,
+      liveAssetsCount: runtime.marketInfraState.assets.filter(
+        (a) => a.feedSource === 'LIVE_PUBLIC_API'
+      ).length,
+      totalAssetsCount: runtime.marketInfraState.assets.length,
       provenanceHash: cieeDossier.inputHash,
       calibration,
       hypotheses,
@@ -899,7 +957,17 @@ export function buildMccProjectionSnapshot(
       })),
       // Strictly separated OMS records
       approvedWorkingOrders: paperPortfolio.workingOrders,
-      openPositions: paperPortfolio.positions,
+      openPositions: paperPortfolio.positions.map((pos) => {
+        const lot = runtime.paperTradingState.lots.find((l) => l.symbol === pos.symbol);
+        return {
+          ...pos,
+          stopPrice: lot?.stopPrice ?? null,
+          takeProfitPrice: lot?.takeProfitPrice ?? null,
+          strategyId: lot?.strategyId ?? null,
+          regime: lot?.regime ?? null,
+          openedAtIso: lot?.openedAtIso ?? null,
+        };
+      }),
       recentFillsCount: paperPortfolio.fills.length,
     },
     // Region 6: Risk Guardian, Macro/Shock Guard, Kelly Allocation, Kill-Switch & Replay State
@@ -913,7 +981,10 @@ export function buildMccProjectionSnapshot(
         kellyMultiplier: kellyResult.kellyMultiplier,
         deltaPct: Number((actualAllocatedRiskPct - kellyResult.authorizedRiskFraction * 100).toFixed(3)),
       },
-      cvar99Pct: Number((cvar.cvarExpectedShortfall * 100).toFixed(3)),
+      cvar99Pct: capitalExposureIntelligence.totalPortfolioRiskBudget.cvar99Pct,
+      cvar99Usd: capitalExposureIntelligence.totalPortfolioRiskBudget.cvar99Usd,
+      liquidityReserveUsd: capitalExposureIntelligence.totalPortfolioRiskBudget.liquidityReserveUsd,
+      liquidityReservePct: capitalExposureIntelligence.totalPortfolioRiskBudget.liquidityReservePct,
       marginUtilizationPct:
         paperPortfolio.snapshot.equityUsd > 0
           ? Number(((financialLedger.consolidated.usedMargin.usd / paperPortfolio.snapshot.equityUsd) * 100).toFixed(2))
@@ -954,6 +1025,7 @@ export function buildMccProjectionSnapshot(
     atrRatchetLock,
     masterScreenConfig: { ...runtime.masterScreenConfig },
     benchmarks,
+    observabilitySummary,
     readinessGates,
   };
 }

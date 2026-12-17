@@ -1,0 +1,8 @@
+schema_version: "1.0.0"
+domain_id: "12-COMPUTE-CLOUD-AND-TENANCY"
+domain_code: "CC"
+title: "Compute Infrastructure, Cloud & Multi-Tenancy"
+l2_module_count: 13
+ontology_standard: "BFO-2020 / 4D-SPATIOTEMPORAL"
+live_trading_locked: true
+risk_guardian_exclusive_capital_authority: true

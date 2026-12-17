@@ -364,7 +364,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
 
   if (!user) {
     return (
-      <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-6 space-y-4">
+      <div className="rounded-xl atlas-glass-panel p-6 space-y-4">
         <div className="flex items-center gap-2 text-xs font-mono text-cyan-400">
           <Users className="w-4 h-4" />
           <span>EADI-11 SHARED SCREENS & MULTI-USER COLLABORATION</span>
@@ -376,7 +376,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
         <button
           type="button"
           onClick={() => openAuthModal('SIGN_IN')}
-          className="px-4 py-2 rounded border border-cyan-600 bg-cyan-950/50 text-cyan-200 text-xs font-mono hover:border-cyan-400 whitespace-nowrap"
+          className="atlas-btn-primary px-4 py-2 rounded-lg text-xs font-mono whitespace-nowrap shrink-0"
         >
           Sign In to Enter Collaboration Workspace
         </button>
@@ -387,7 +387,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
   return (
     <div className="space-y-5">
       {/* Top Architecture Header & Privilege Boundary Proof */}
-      <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-xl atlas-glass-panel-glow p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2 text-xs font-mono text-cyan-400">
             <Users className="w-4 h-4 shrink-0" />
@@ -396,26 +396,27 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
           <h1 className="text-lg font-bold text-slate-100">
             Shared Dashboards, Live Synchronized Sessions &amp; Collaborative Research
           </h1>
-          <div className="text-xs font-mono text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="text-xs font-mono text-slate-400 flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span>Operator: {user.email} ({operatorRole})</span>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             <span>Room Role: {currentParticipant?.collabRole ?? 'UNJOINED'}</span>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             <span className={wsRoomConnected ? 'text-emerald-400' : 'text-amber-300'}>
               WS Room: {wsRoomConnected ? 'SYNCHRONIZED' : 'HTTP POLL / STANDBY'}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="text-emerald-300 inline-flex items-center gap-1 whitespace-nowrap">
+              <Lock className="w-3 h-3" />
+              <span>Zero Risk/Order Privilege · L0 Locked</span>
             </span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs font-mono shrink-0">
-          <div className="px-2.5 py-1.5 rounded border border-emerald-800/70 bg-emerald-950/30 text-emerald-300 flex items-center gap-1.5 whitespace-nowrap">
-            <Lock className="w-3.5 h-3.5" />
-            <span>Zero Risk/Order Privilege · L0 Locked</span>
-          </div>
           <button
             type="button"
             onClick={() => void loadCollabData()}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-700 bg-slate-950 text-slate-200 hover:border-cyan-500 whitespace-nowrap"
+            className="atlas-glass-subnode flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-200 hover:border-cyan-400/50 whitespace-nowrap shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh Sync</span>
@@ -423,7 +424,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
           <button
             type="button"
             onClick={() => onNavigateTab('AUDIT_GOVERNANCE')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-700 bg-slate-950 text-cyan-300 hover:border-cyan-500 whitespace-nowrap"
+            className="atlas-glass-subnode flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-cyan-300 hover:border-cyan-400/50 whitespace-nowrap shrink-0"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Full Audit Report</span>
@@ -433,16 +434,16 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
 
       {feedback && (
         <div
-          className={`p-3 rounded border text-xs font-mono flex items-center justify-between gap-2 ${
+          className={`p-3 rounded-lg border text-xs font-mono flex items-center justify-between gap-2 ${
             feedback.kind === 'ERR'
-              ? 'border-rose-800 bg-rose-950/40 text-rose-200'
+              ? 'border-rose-500/40 bg-rose-950/35 text-rose-200'
               : feedback.kind === 'WARN'
-              ? 'border-amber-700 bg-amber-950/40 text-amber-200'
-              : 'border-emerald-800 bg-emerald-950/40 text-emerald-200'
+              ? 'border-amber-500/40 bg-amber-950/35 text-amber-200'
+              : 'border-emerald-500/40 bg-emerald-950/35 text-emerald-200'
           }`}
         >
           <span>{feedback.text}</span>
-          <button type="button" onClick={() => setFeedback(null)} className="text-slate-400 hover:text-white">
+          <button type="button" onClick={() => setFeedback(null)} className="text-slate-400 hover:text-white whitespace-nowrap shrink-0">
             Dismiss
           </button>
         </div>
@@ -451,7 +452,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
       {/* Row 1: Scope A (Shared Dashboards) + Scope B (Create/Join Session) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Session Selector, Creation & Invite Join */}
-        <div className="lg:col-span-7 rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-3">
+        <div className="lg:col-span-7 rounded-xl atlas-glass-panel p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-mono font-semibold text-slate-200 uppercase tracking-wider">
               Scope B · Synchronized Sessions &amp; Invite Access
@@ -469,7 +470,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                 onChange={(e) => setNewSessionTitle(e.target.value)}
                 placeholder="New room title..."
                 aria-label="New collaboration session title"
-                className="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-100"
+                className="atlas-input flex-1 min-w-0 px-2.5 py-1.5 rounded-lg"
               />
               <button
                 type="button"
@@ -483,7 +484,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                   });
                   if (res?.session) setActiveSessionId(res.session.sessionId);
                 }}
-                className="px-3 py-1.5 rounded border border-cyan-700 bg-cyan-950/50 text-cyan-200 hover:border-cyan-400 flex items-center gap-1 whitespace-nowrap shrink-0"
+                className="atlas-btn-primary px-3 py-1.5 rounded-lg flex items-center gap-1 whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Create Room</span>
@@ -497,7 +498,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                 onChange={(e) => setJoinInviteCode(e.target.value)}
                 placeholder="Invite code (INV-XXXXXX)"
                 aria-label="Invite code"
-                className="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-100 uppercase"
+                className="atlas-input flex-1 min-w-0 px-2.5 py-1.5 rounded-lg uppercase"
               />
               <button
                 type="button"
@@ -510,7 +511,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                     setJoinInviteCode('');
                   }
                 }}
-                className="px-3 py-1.5 rounded border border-slate-700 bg-slate-950 text-slate-200 hover:border-cyan-500 whitespace-nowrap shrink-0"
+                className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-slate-200 hover:border-cyan-400/50 whitespace-nowrap shrink-0"
               >
                 Join Invite
               </button>
@@ -519,7 +520,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
 
           <div className="space-y-1.5 max-h-40 overflow-y-auto text-xs font-mono">
             {sessions.length === 0 ? (
-              <div className="p-3 rounded border border-slate-800 bg-slate-950/60 text-slate-500">
+              <div className="p-3 rounded-lg atlas-recessed-surface text-slate-500">
                 No synchronized session rooms created yet. Create a room or join with an invite code above.
               </div>
             ) : (
@@ -530,10 +531,10 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                     key={s.sessionId}
                     type="button"
                     onClick={() => setActiveSessionId(s.sessionId)}
-                    className={`w-full text-left p-2.5 rounded border flex items-center justify-between gap-3 transition-colors ${
+                    className={`w-full text-left p-2.5 rounded-lg border flex items-center justify-between gap-3 transition-colors ${
                       isSelected
-                        ? 'border-cyan-600 bg-cyan-950/30 text-slate-100'
-                        : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700'
+                        ? 'border-cyan-400/50 bg-cyan-500/15 text-slate-100'
+                        : 'border-cyan-500/12 bg-[#070f22]/70 text-slate-300 hover:border-cyan-400/35'
                     }`}
                   >
                     <div className="min-w-0">
@@ -565,7 +566,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
         </div>
 
         {/* Scope A: Saved Shared Dashboards */}
-        <div className="lg:col-span-5 rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-3">
+        <div className="lg:col-span-5 rounded-xl atlas-glass-panel p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-mono font-semibold text-slate-200 uppercase tracking-wider">
               Scope A · Saved Shared Dashboards
@@ -580,7 +581,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
               onChange={(e) => setNewDashName(e.target.value)}
               placeholder="Preset layout name..."
               aria-label="Dashboard preset name"
-              className="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-100"
+              className="atlas-input flex-1 min-w-0 px-2.5 py-1.5 rounded-lg"
             />
             <button
               type="button"
@@ -607,7 +608,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                   await loadCollabData();
                 }
               }}
-              className="px-3 py-1.5 rounded border border-slate-700 bg-slate-950 text-cyan-300 hover:border-cyan-500 whitespace-nowrap shrink-0"
+              className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-cyan-300 hover:border-cyan-400/50 whitespace-nowrap shrink-0"
             >
               Save Current
             </button>
@@ -617,7 +618,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
             {dashboards.map((dash) => (
               <div
                 key={dash.dashboardId}
-                className="p-2.5 rounded border border-slate-800 bg-slate-950/70 flex items-center justify-between gap-2"
+                className="p-2.5 rounded-lg atlas-recessed-surface flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
                   <div className="text-slate-100 font-semibold truncate">{dash.name}</div>
@@ -637,7 +638,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                         filters: dash.filters,
                       })
                     }
-                    className="px-2 py-1 rounded border border-slate-700 bg-slate-900 text-cyan-300 hover:border-cyan-500 whitespace-nowrap shrink-0"
+                    className="atlas-glass-subnode px-2.5 py-1 rounded-md text-cyan-300 hover:border-cyan-400/50 whitespace-nowrap shrink-0"
                   >
                     Sync to Room
                   </button>
@@ -654,7 +655,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
           {/* Scope B + C: Presenter Lease, Follow Mode, Session Lifecycle & Screen Broadcast */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* Shared Viewport & Presenter Lease Controls */}
-            <div className="lg:col-span-6 rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-3 font-mono text-xs">
+            <div className="lg:col-span-6 rounded-xl atlas-glass-panel p-4 sm:p-5 space-y-3 font-mono text-xs">
               <div className="flex items-center justify-between gap-2">
                 <div className="font-semibold text-slate-200 uppercase tracking-wider">
                   Presenter Lease &amp; Synchronized Viewport
@@ -663,19 +664,19 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div className="p-2.5 rounded border border-slate-800 bg-slate-950/80">
+                <div className="p-2.5 rounded-lg atlas-recessed-surface">
                   <div className="text-[10px] text-slate-500">Shared Instrument</div>
                   <div className="text-slate-100 font-semibold mt-0.5">{activeSession.sharedViewport.instrument}</div>
                 </div>
-                <div className="p-2.5 rounded border border-slate-800 bg-slate-950/80">
+                <div className="p-2.5 rounded-lg atlas-recessed-surface">
                   <div className="text-[10px] text-slate-500">Timeframe</div>
                   <div className="text-slate-100 font-semibold mt-0.5">{activeSession.sharedViewport.timeframe}</div>
                 </div>
-                <div className="p-2.5 rounded border border-slate-800 bg-slate-950/80">
+                <div className="p-2.5 rounded-lg atlas-recessed-surface">
                   <div className="text-[10px] text-slate-500">Shared View</div>
                   <div className="text-cyan-300 font-semibold mt-0.5 truncate">{activeSession.sharedViewport.activeTab}</div>
                 </div>
-                <div className="p-2.5 rounded border border-slate-800 bg-slate-950/80">
+                <div className="p-2.5 rounded-lg atlas-recessed-surface">
                   <div className="text-[10px] text-slate-500">Lease Holder</div>
                   <div className="text-emerald-300 font-semibold mt-0.5 truncate">
                     {activeSession.presenterLease ? activeSession.presenterLease.holderName : 'NONE'}
@@ -694,16 +695,16 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                         timeframe: activeSession.sharedViewport.timeframe,
                       })
                     }
-                    className={`px-2.5 py-1 rounded border whitespace-nowrap ${
+                    className={`atlas-glass-subnode px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0 ${
                       activeSession.sharedViewport.instrument === sym
-                        ? 'border-cyan-500 bg-cyan-950/40 text-cyan-200'
-                        : 'border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-100'
+                        ? 'border-cyan-400/50 bg-cyan-500/18 text-cyan-200 font-semibold'
+                        : 'text-slate-400 hover:text-slate-100'
                     }`}
                   >
                     {sym}
                   </button>
                 ))}
-                <span className="text-slate-700">|</span>
+                <span className="text-slate-700" aria-hidden="true">|</span>
                 {(['1M', '5M', '15M', '1H'] as const).map((tf) => (
                   <button
                     key={tf}
@@ -713,10 +714,10 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                         timeframe: tf,
                       })
                     }
-                    className={`px-2 py-1 rounded border whitespace-nowrap ${
+                    className={`atlas-glass-subnode px-2 py-1 rounded-lg whitespace-nowrap shrink-0 ${
                       activeSession.sharedViewport.timeframe === tf
-                        ? 'border-cyan-500 bg-cyan-950/40 text-cyan-200'
-                        : 'border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-100'
+                        ? 'border-cyan-400/50 bg-cyan-500/18 text-cyan-200 font-semibold'
+                        : 'text-slate-400 hover:text-slate-100'
                     }`}
                   >
                     {tf}
@@ -725,7 +726,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
               </div>
 
               {/* Follow Presenter vs Private Exploration + Presenter Lease Actions */}
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-cyan-500/12">
                 <button
                   type="button"
                   onClick={() =>
@@ -734,10 +735,10 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                       privateTab: privateExploreTab,
                     })
                   }
-                  className={`px-2.5 py-1.5 rounded border flex items-center gap-1.5 whitespace-nowrap ${
+                  className={`px-2.5 py-1.5 rounded-lg border flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                     currentParticipant?.followPresenter ?? true
-                      ? 'border-emerald-700 bg-emerald-950/40 text-emerald-300'
-                      : 'border-amber-700 bg-amber-950/40 text-amber-300'
+                      ? 'border-emerald-500/40 bg-emerald-950/35 text-emerald-300'
+                      : 'border-amber-500/40 bg-amber-950/35 text-amber-300'
                   }`}
                 >
                   <Eye className="w-3.5 h-3.5" />
@@ -757,7 +758,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                       privateTab: nextTab,
                     });
                   }}
-                  className="px-2 py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-200"
+                  className="atlas-input px-2.5 py-1.5 rounded-lg"
                 >
                   <option value="SHARED_COLLAB">Private Tab: Shared Collab</option>
                   <option value="ARATE_ENGINE">Private Tab: ARATE Engine</option>
@@ -773,7 +774,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                       ttlSec: 300,
                     })
                   }
-                  className="px-2.5 py-1.5 rounded border border-slate-700 bg-slate-950 text-cyan-300 hover:border-cyan-500 whitespace-nowrap"
+                  className="atlas-glass-subnode px-2.5 py-1.5 rounded-lg text-cyan-300 hover:border-cyan-400/50 whitespace-nowrap shrink-0"
                 >
                   Acquire Lease
                 </button>
@@ -784,7 +785,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                       action: 'RELEASE',
                     })
                   }
-                  className="px-2.5 py-1.5 rounded border border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500 whitespace-nowrap"
+                  className="atlas-glass-subnode px-2.5 py-1.5 rounded-lg text-slate-300 hover:border-slate-500 whitespace-nowrap shrink-0"
                 >
                   Release Lease
                 </button>
@@ -795,7 +796,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                       action: 'REVOKE',
                     })
                   }
-                  className="px-2.5 py-1.5 rounded border border-slate-700 bg-slate-950 text-amber-300 hover:border-amber-500 whitespace-nowrap"
+                  className="atlas-glass-subnode px-2.5 py-1.5 rounded-lg text-amber-300 hover:border-amber-500/50 whitespace-nowrap shrink-0"
                 >
                   Revoke Lease
                 </button>
@@ -811,14 +812,14 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                           )
                         : onNavigateTab(activeSession.sharedViewport.activeTab)
                     }
-                    className="px-2.5 py-1.5 rounded border border-cyan-700 bg-cyan-950/40 text-cyan-200 hover:border-cyan-400 whitespace-nowrap"
+                    className="atlas-btn-primary px-2.5 py-1.5 rounded-lg whitespace-nowrap shrink-0"
                   >
                     Open Shared View ({activeSession.sharedViewport.activeTab})
                   </button>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-cyan-500/12">
                 <button
                   type="button"
                   onClick={() =>
@@ -826,7 +827,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                       action: activeSession.status === 'ACTIVE' ? 'PAUSE' : 'RESUME',
                     })
                   }
-                  className="px-2.5 py-1 rounded border border-slate-700 bg-slate-950 text-slate-200 hover:border-amber-500 flex items-center gap-1 whitespace-nowrap"
+                  className="atlas-glass-subnode px-2.5 py-1 rounded-lg text-slate-200 hover:border-amber-500/50 flex items-center gap-1 whitespace-nowrap shrink-0"
                 >
                   {activeSession.status === 'ACTIVE' ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                   <span>{activeSession.status === 'ACTIVE' ? 'Pause Room' : 'Resume Room'}</span>
@@ -839,7 +840,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                       reason: 'Closed by session owner',
                     })
                   }
-                  className="px-2.5 py-1 rounded border border-rose-800/70 bg-rose-950/30 text-rose-300 hover:border-rose-500 flex items-center gap-1 whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-lg border border-rose-500/40 bg-rose-950/30 text-rose-300 hover:border-rose-400 flex items-center gap-1 whitespace-nowrap shrink-0"
                 >
                   <XCircle className="w-3 h-3" />
                   <span>Terminate Session</span>
@@ -848,7 +849,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
             </div>
 
             {/* Scope C: Explicit-Consent, Exposure-Redacted Screen Broadcasting */}
-            <div className="lg:col-span-6 rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-3 font-mono text-xs">
+            <div className="lg:col-span-6 rounded-xl atlas-glass-panel p-4 sm:p-5 space-y-3 font-mono text-xs">
               <div className="flex items-center justify-between gap-2">
                 <div className="font-semibold text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
                   <Monitor className="w-4 h-4 text-cyan-400" />
@@ -864,7 +865,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                   aria-label="Broadcast surface"
                   value={selectedSurface}
                   onChange={(e) => setSelectedSurface(e.target.value as BroadcastableSurfaceId)}
-                  className="px-2.5 py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-100"
+                  className="atlas-input px-2.5 py-1.5 rounded-lg"
                 >
                   {BROADCAST_SURFACES.map((sf) => (
                     <option key={sf.id} value={sf.id}>
@@ -873,12 +874,12 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                   ))}
                 </select>
 
-                <label className="flex items-center gap-2 px-2.5 py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-200 cursor-pointer">
+                <label className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg atlas-recessed-surface text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={captureConsent}
                     onChange={(e) => setCaptureConsent(e.target.checked)}
-                    className="rounded border-slate-700 bg-slate-900"
+                    className="rounded border-cyan-500/40 bg-[#050d1e] accent-cyan-400"
                   />
                   <span>Explicit Capture Consent Granted</span>
                 </label>
@@ -901,7 +902,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                       },
                     })
                   }
-                  className="px-3 py-1.5 rounded border border-cyan-700 bg-cyan-950/40 text-cyan-200 hover:border-cyan-400 flex items-center gap-1.5 whitespace-nowrap"
+                  className="atlas-btn-primary px-3 py-1.5 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 >
                   <Radio className="w-3.5 h-3.5" />
                   <span>Start Broadcast</span>
@@ -913,7 +914,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                       action: 'SUBSCRIBE',
                     })
                   }
-                  className="px-3 py-1.5 rounded border border-slate-700 bg-slate-950 text-slate-200 hover:border-cyan-500 whitespace-nowrap"
+                  className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-slate-200 hover:border-cyan-400/50 whitespace-nowrap shrink-0"
                 >
                   Subscribe
                 </button>
@@ -924,13 +925,13 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                       action: 'TERMINATE',
                     })
                   }
-                  className="px-3 py-1.5 rounded border border-rose-800/70 bg-rose-950/30 text-rose-300 hover:border-rose-500 whitespace-nowrap"
+                  className="px-3 py-1.5 rounded-lg border border-rose-500/40 bg-rose-950/30 text-rose-300 hover:border-rose-400 whitespace-nowrap shrink-0"
                 >
                   Terminate Broadcast
                 </button>
               </div>
 
-              <div className="p-2.5 rounded border border-slate-800 bg-slate-950/80 space-y-1">
+              <div className="p-3 rounded-lg atlas-recessed-surface space-y-1">
                 <div className="flex items-center justify-between text-[11px] text-slate-400">
                   <span>Exposure Protection: REDACTED (zero secrets/tokens/keys)</span>
                   <span className="tabular-nums">
@@ -949,7 +950,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
           {/* Row 3: Scope D (Collaborative Research Annotations) + Scope E/F (Participants, RBAC & Chat) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* Collaborative Research Annotations */}
-            <div className="lg:col-span-7 rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-3">
+            <div className="lg:col-span-7 rounded-xl atlas-glass-panel p-4 sm:p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-xs font-mono font-semibold text-slate-200 uppercase tracking-wider">
                   Scope D · Collaborative Research Annotations (Optimistic Versioning)
@@ -966,7 +967,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                   onChange={(e) => setNoteTitle(e.target.value)}
                   placeholder="Annotation title..."
                   aria-label="Annotation title"
-                  className="px-2.5 py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-100"
+                  className="atlas-input px-2.5 py-1.5 rounded-lg"
                 />
                 <input
                   type="text"
@@ -974,7 +975,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                   onChange={(e) => setNoteBody(e.target.value)}
                   placeholder={`Observation on ${activeSession.sharedViewport.instrument}...`}
                   aria-label="Annotation body"
-                  className="sm:col-span-2 px-2.5 py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-100"
+                  className="atlas-input sm:col-span-2 px-2.5 py-1.5 rounded-lg"
                 />
               </div>
 
@@ -1003,7 +1004,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                       await loadCollabData();
                     }
                   }}
-                  className="px-3 py-1.5 rounded border border-cyan-700 bg-cyan-950/40 text-cyan-200 hover:border-cyan-400 whitespace-nowrap"
+                  className="atlas-btn-primary px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0"
                 >
                   Publish Anchored Note
                 </button>
@@ -1011,14 +1012,14 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
 
               <div className="space-y-2 max-h-72 overflow-y-auto text-xs">
                 {activeSession.annotations.length === 0 ? (
-                  <div className="p-3 rounded border border-slate-800 bg-slate-950/60 font-mono text-slate-500">
+                  <div className="p-3 rounded-lg atlas-recessed-surface font-mono text-slate-500">
                     No research annotations recorded yet in this room.
                   </div>
                 ) : (
                   activeSession.annotations.map((ann) => (
                     <div
                       key={ann.annotationId}
-                      className="p-3 rounded border border-slate-800 bg-slate-950/70 space-y-2"
+                      className="p-3 rounded-lg atlas-recessed-surface space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2 font-mono">
                         <div className="min-w-0">
@@ -1040,7 +1041,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                             value={editingBody}
                             onChange={(e) => setEditingBody(e.target.value)}
                             rows={2}
-                            className="w-full px-2.5 py-1.5 rounded border border-slate-700 bg-slate-900 text-slate-100 text-xs"
+                            className="atlas-input w-full px-2.5 py-1.5 rounded-lg text-xs"
                           />
                           <div className="flex items-center gap-2">
                             <button
@@ -1057,14 +1058,14 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                                 setEditingNoteId(null);
                                 await loadCollabData();
                               }}
-                              className="px-2.5 py-1 rounded border border-cyan-600 bg-cyan-950/40 text-cyan-200"
+                              className="atlas-btn-primary px-2.5 py-1 rounded-lg"
                             >
                               Save (v{editingVersion})
                             </button>
                             <button
                               type="button"
                               onClick={() => setEditingNoteId(null)}
-                              className="px-2.5 py-1 rounded border border-slate-700 text-slate-400"
+                              className="atlas-glass-subnode px-2.5 py-1 rounded-lg text-slate-300"
                             >
                               Cancel
                             </button>
@@ -1120,7 +1121,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                       </div>
 
                       {ann.replies.length > 0 && (
-                        <div className="pl-3 border-l border-slate-800 space-y-1 font-mono text-[11px]">
+                        <div className="pt-2 border-t border-cyan-500/12 space-y-1 font-mono text-[11px]">
                           {ann.replies.map((rep) => (
                             <div key={rep.replyId} className="text-slate-300">
                               <span className="text-cyan-400">{rep.authorEmail}</span> ({rep.authorRole}): {rep.body}
@@ -1137,7 +1138,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                             setReplyDrafts((prev) => ({ ...prev, [ann.annotationId]: e.target.value }))
                           }
                           placeholder="Add discussion reply..."
-                          className="flex-1 px-2 py-1 rounded border border-slate-800 bg-slate-900 text-slate-100"
+                          className="atlas-input flex-1 px-2.5 py-1 rounded-lg"
                         />
                         <button
                           type="button"
@@ -1151,7 +1152,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                             setReplyDrafts((prev) => ({ ...prev, [ann.annotationId]: '' }));
                             await loadCollabData();
                           }}
-                          className="px-2.5 py-1 rounded border border-slate-700 bg-slate-900 text-slate-200 hover:border-cyan-500"
+                          className="atlas-glass-subnode px-2.5 py-1 rounded-lg text-slate-200 hover:border-cyan-400/50 whitespace-nowrap shrink-0"
                         >
                           Reply
                         </button>
@@ -1165,7 +1166,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
             {/* Scope E & F: Live WS Presence, RBAC Roster & Room Chat */}
             <div className="lg:col-span-5 space-y-4 font-mono text-xs">
               {/* Participant Presence & Server-Side RBAC */}
-              <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-2.5">
+              <div className="rounded-xl atlas-glass-panel p-4 sm:p-5 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="font-semibold text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
                     <UserCheck className="w-4 h-4 text-cyan-400" />
@@ -1192,7 +1193,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                     return (
                       <div
                         key={p.email}
-                        className="p-2 rounded border border-slate-800 bg-slate-950/70 flex items-center justify-between gap-2"
+                        className="p-2.5 rounded-lg atlas-recessed-surface flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
                           <div className="text-slate-100 font-semibold truncate">
@@ -1214,7 +1215,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                                   ttlSec: 300,
                                 })
                               }
-                              className="px-1.5 py-1 rounded border border-slate-700 bg-slate-900 text-emerald-300 hover:border-emerald-500 text-[10px] whitespace-nowrap"
+                              className="atlas-glass-subnode px-2 py-1 rounded-md text-emerald-300 hover:border-emerald-400/50 text-[10px] whitespace-nowrap shrink-0"
                             >
                               Handover
                             </button>
@@ -1229,7 +1230,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                                 collabRole: e.target.value as CollaborationRole,
                               })
                             }
-                            className="px-1.5 py-1 rounded border border-slate-700 bg-slate-900 text-cyan-300 text-[11px] disabled:opacity-70"
+                            className="atlas-input px-2 py-1 rounded-md text-cyan-300 text-[11px] disabled:opacity-70"
                           >
                             {(['OWNER', 'PRESENTER', 'ANALYST', 'VIEWER', 'AUDITOR'] as const).map((r) => (
                               <option key={r} value={r}>
@@ -1246,7 +1247,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                                   targetEmail: p.email,
                                 })
                               }
-                              className="px-1.5 py-1 rounded border border-rose-800/70 bg-rose-950/30 text-rose-300 hover:border-rose-500 text-[10px] whitespace-nowrap"
+                              className="px-2 py-1 rounded-md border border-rose-500/40 bg-rose-950/30 text-rose-300 hover:border-rose-400 text-[10px] whitespace-nowrap shrink-0"
                             >
                               Remove
                             </button>
@@ -1259,19 +1260,19 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
               </div>
 
               {/* Room Chat */}
-              <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-2.5">
+              <div className="rounded-xl atlas-glass-panel p-4 sm:p-5 space-y-2.5">
                 <div className="font-semibold text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
                   <MessageSquare className="w-4 h-4 text-cyan-400" />
                   <span>Live Room Communication</span>
                 </div>
                 <div className="space-y-1.5 max-h-36 overflow-y-auto">
                   {activeSession.chatMessages.length === 0 ? (
-                    <div className="text-slate-500 p-2 rounded border border-slate-800 bg-slate-950/60">
+                    <div className="text-slate-500 p-2.5 rounded-lg atlas-recessed-surface">
                       No messages in room yet.
                     </div>
                   ) : (
                     activeSession.chatMessages.map((m) => (
-                      <div key={m.messageId} className="p-2 rounded border border-slate-800 bg-slate-950/60">
+                      <div key={m.messageId} className="p-2.5 rounded-lg atlas-recessed-surface">
                         <div className="text-[10px] text-cyan-400">
                           {m.authorEmail} ({m.authorRole})
                         </div>
@@ -1287,7 +1288,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                     onChange={(e) => setChatInput(e.target.value)}
                     placeholder="Send room message..."
                     aria-label="Room chat message"
-                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-100"
+                    className="atlas-input flex-1 min-w-0 px-2.5 py-1.5 rounded-lg"
                   />
                   <button
                     type="button"
@@ -1298,7 +1299,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                       });
                       setChatInput('');
                     }}
-                    className="px-3 py-1.5 rounded border border-slate-700 bg-slate-950 text-cyan-300 hover:border-cyan-500 flex items-center gap-1 whitespace-nowrap"
+                    className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-cyan-300 hover:border-cyan-400/50 flex items-center gap-1 whitespace-nowrap shrink-0"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>Send</span>
@@ -1311,7 +1312,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
       )}
 
       {/* Scope G: Privilege Isolation Boundary Verification Panel */}
-      <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-2.5 font-mono text-xs">
+      <div className="rounded-xl atlas-glass-panel p-4 sm:p-5 space-y-2.5 font-mono text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-amber-300 font-semibold">
             <ShieldAlert className="w-4 h-4" />
@@ -1333,7 +1334,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
                 `HTTP ${res.status} (${json?.error ?? 'BLOCKED'}): ${json?.reason ?? 'Privileged execution strictly isolated.'}`
               );
             }}
-            className="px-3 py-1.5 rounded border border-slate-700 bg-slate-950 text-slate-200 hover:border-amber-500 whitespace-nowrap"
+            className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-slate-200 hover:border-amber-400/50 whitespace-nowrap shrink-0"
           >
             Verify 403 Firewall Probe
           </button>
@@ -1342,7 +1343,7 @@ export const SharedCollaborationWorkspace: React.FC<SharedCollaborationWorkspace
           Blocked across all roles (OWNER..AUDITOR): {COLLAB_FORBIDDEN_PRIVILEGES.join(', ')}
         </div>
         {firewallProbeResult && (
-          <div className="p-2.5 rounded border border-emerald-800/70 bg-emerald-950/30 text-emerald-300 flex items-center gap-2">
+          <div className="p-2.5 rounded-lg border border-emerald-500/35 bg-emerald-950/30 text-emerald-300 flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{firewallProbeResult}</span>
           </div>

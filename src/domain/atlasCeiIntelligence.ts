@@ -186,6 +186,11 @@ export interface AtlasCeiSnapshot {
     stressExposureUsd: number;
     var99Usd: number;
     varLimitUsd: number;
+    cvar99Usd: number;
+    cvar99Pct: number;
+    liquidityReserveUsd: number;
+    liquidityReservePct: number;
+    marginUtilizationHealth: 'NORMAL' | 'ELEVATED' | 'CRITICAL';
   };
   capitalSegregation: CeiCapitalBucket[];
   hierarchy: {
@@ -830,6 +835,19 @@ export function evaluateAtlasCei(params: {
       stressExposureUsd,
       var99Usd: round(snapshot.var99Usd, 2),
       varLimitUsd: limits.var99LimitUsd,
+      cvar99Usd: round(Math.max(snapshot.expectedShortfall99Usd, snapshot.var99Usd * 1.25), 2),
+      cvar99Pct: round(
+        (Math.max(snapshot.expectedShortfall99Usd, snapshot.var99Usd * 1.25) / equity) * 100,
+        3
+      ),
+      liquidityReserveUsd: round(Math.max(0, snapshot.freeMarginUsd), 2),
+      liquidityReservePct: round((Math.max(0, snapshot.freeMarginUsd) / equity) * 100, 2),
+      marginUtilizationHealth:
+        (snapshot.marginUsedUsd / equity) * 100 >= 75
+          ? 'CRITICAL'
+          : (snapshot.marginUsedUsd / equity) * 100 >= 45
+          ? 'ELEVATED'
+          : 'NORMAL',
     },
     capitalSegregation,
     hierarchy: {

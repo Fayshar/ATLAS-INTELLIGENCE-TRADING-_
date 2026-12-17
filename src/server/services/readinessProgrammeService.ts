@@ -1,5 +1,6 @@
 import { enforceSeparationOfDuties } from '../../domain/authSecurity.ts';
 import {
+  buildServerCandles,
   isClosedBar,
   TIMEFRAME_INTERVAL_MS,
 } from '../../domain/marketInfrastructure.ts';
@@ -634,7 +635,7 @@ export async function runWorkstream1EmpiricalAdvance(
       }
     }
     if (datasetsUpdated) {
-      saveHistoricalDatasets(runtime.strategyResearchState.datasets);
+      saveHistoricalDatasets(runtime.strategyResearchState.datasets, runtime.historicalDatasetsFilePath);
     }
   }
 
@@ -691,35 +692,31 @@ export async function runWorkstream1EmpiricalAdvance(
     const primarySym = 'BTC/USD';
     const existingPrimaryDs = runtime.strategyResearchState.datasets[primarySym];
     if (!existingPrimaryDs || existingPrimaryDs.bars.length < targetBars) {
-      const oneHourCandles = getOrBuildCandles(runtime, primarySym, '1H');
-      const fifteenMinCandles = getOrBuildCandles(runtime, primarySym, '15M');
-      const mergedCandles = [...oneHourCandles, ...fifteenMinCandles];
-      const baseBarsNeeded = Math.max(targetBars + 10, mergedCandles.length);
+      const primaryAsset =
+        runtime.marketInfraState.assets.find((a) => a.symbol === primarySym) ??
+        runtime.marketInfraState.assets[0];
+      const baseBarsNeeded = targetBars + 10;
+      const consistentCandles = buildServerCandles(
+        primaryAsset?.price ?? 88_640.5,
+        primaryAsset?.decimals ?? 2,
+        '1H',
+        baseBarsNeeded + 5
+      ).slice(0, baseBarsNeeded);
       const dayMs = 86_400_000;
       const anchorMs = Date.UTC(2025, 0, 1);
-      const dsBars = [];
-      let prevClose = mergedCandles[0]?.close ?? 94_000;
-      for (let i = 0; i < baseBarsNeeded; i += 1) {
-        const ref = mergedCandles[i % mergedCandles.length];
-        const stepRatio = ref && ref.open > 0 ? ref.close / ref.open : 1.0008;
-        const clampedRatio = Math.max(0.985, Math.min(1.015, stepRatio));
-        const open = Number(prevClose.toFixed(2));
-        const close = Number((open * clampedRatio).toFixed(2));
-        const high = Number((Math.max(open, close) * 1.004).toFixed(2));
-        const low = Number((Math.min(open, close) * 0.996).toFixed(2));
-        prevClose = close;
+      const dsBars = consistentCandles.map((ref, i) => {
         const tsMs = anchorMs + i * dayMs;
         const barDate = new Date(tsMs).toISOString().slice(0, 10);
-        dsBars.push({
+        return {
           date: barDate,
           timestampMs: tsMs,
-          open,
-          high,
-          low,
-          close,
-          volume: ref?.volume ?? 1250,
-        });
-      }
+          open: Number(ref.open.toFixed(2)),
+          high: Number(ref.high.toFixed(2)),
+          low: Number(ref.low.toFixed(2)),
+          close: Number(ref.close.toFixed(2)),
+          volume: ref.volume,
+        };
+      });
       runtime.strategyResearchState.datasets[primarySym] = {
         datasetId: `DS-WS1-SHADOW-${primarySym.replace(/[^A-Z0-9]/gi, '')}`,
         symbol: primarySym,
@@ -731,11 +728,11 @@ export async function runWorkstream1EmpiricalAdvance(
         endDate: dsBars[dsBars.length - 1].date,
         bars: dsBars,
       };
-      saveHistoricalDatasets(runtime.strategyResearchState.datasets);
+      saveHistoricalDatasets(runtime.strategyResearchState.datasets, runtime.historicalDatasetsFilePath);
       barsAdded = Math.max(barsAdded, dsBars.length);
     }
 
-    savePersistedMarketHistory(runtime.marketInfraState.persistedHistory);
+    savePersistedMarketHistory(runtime.marketInfraState.persistedHistory, runtime.marketHistoryFilePath);
   }
 
   // Step 2: Advance audited paper fills cleanly up to targetFills via Risk Guardian + OMS

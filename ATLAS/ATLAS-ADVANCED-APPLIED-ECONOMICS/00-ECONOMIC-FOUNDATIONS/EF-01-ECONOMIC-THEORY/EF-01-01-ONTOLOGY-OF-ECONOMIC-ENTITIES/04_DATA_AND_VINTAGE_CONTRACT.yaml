@@ -1,0 +1,19 @@
+schema_version: "1.0.0"
+pit_vintage_contract: "08-DI-04"
+schema_registry_contract: "08-DI-07"
+schema_semver: "1.2.0"
+compatibility_mode: "BACKWARD"
+feature_store_contract: "08-DI-11"
+offline_transform_digest: "sha256:ef0101_bfo4d_transform_v1_2_0"
+online_transform_digest: "sha256:ef0101_bfo4d_transform_v1_2_0"
+lookback_window_bars: 252
+offline_lookback_window_bars: 252
+max_allowed_skew_abs: 0.000001
+observed_max_skew_abs: 0.0
+pit_safe: true
+multi_tenancy_contract: "12-CC-05 / 14-SG-03"
+tenant_isolation:
+  namespace_prefix: "tenant/atlas-core"
+  key_ring_scope: "TENANT_SANDBOX"
+  allow_cross_tenant_reads: false
+  allow_cross_tenant_writes: false

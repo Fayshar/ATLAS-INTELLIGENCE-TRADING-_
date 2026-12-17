@@ -115,6 +115,7 @@ export type AtlasEventType =
   | 'AACI.ApprovalRejected'
   | 'AACI.CommandOutcomeUpdated'
   | 'AACI.FeedbackRecorded'
+  | 'AACI.SupervisorSwept'
   // ATLAS-GEMINI-ARCH-001 Intelligence Layer family
   | 'GeminiResearchCompleted'
   | 'GeminiSchemaRejected'

@@ -134,10 +134,10 @@ export const MccMarketChart: React.FC<MccMarketChartProps> = ({
               type="button"
               onClick={() => toggleOverlay(ov.overlayId)}
               title={ov.explanation}
-              className={`px-2 py-1 rounded border text-[11px] font-mono transition-colors flex items-center gap-1.5 ${
+              className={`px-2.5 py-1 rounded-md border text-[11px] font-mono transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                 enabled
                   ? VALIDITY_STYLES[ov.validityStatus]
-                  : 'border-slate-800 bg-slate-950 text-slate-500'
+                  : 'atlas-glass-subnode text-slate-500'
               }`}
             >
               <span className="font-bold">[{VALIDITY_LABEL[ov.validityStatus]}]</span>
@@ -148,7 +148,7 @@ export const MccMarketChart: React.FC<MccMarketChartProps> = ({
       </div>
 
       {/* Responsive Non-Overlapping SVG Chart Canvas */}
-      <div ref={containerRef} className="w-full h-[250px] bg-slate-950/70 border border-slate-800/80 rounded overflow-hidden">
+      <div ref={containerRef} className="w-full h-[250px] atlas-recessed-surface rounded-lg overflow-hidden">
         <svg
           width="100%"
           height={chartHeight}
@@ -167,7 +167,7 @@ export const MccMarketChart: React.FC<MccMarketChartProps> = ({
                   y1={y}
                   x2={chartWidth - padRight}
                   y2={y}
-                  stroke="#1e293b"
+                  stroke="rgba(56, 189, 248, 0.08)"
                   strokeDasharray="3 3"
                   strokeWidth={1}
                 />
@@ -292,7 +292,7 @@ export const MccMarketChart: React.FC<MccMarketChartProps> = ({
       </div>
 
       {/* Synchronized Open Paper Position Strip for Selected Symbol */}
-      <div className="mt-2.5 px-3 py-2 rounded bg-slate-950/70 border border-slate-800/80 text-[11px] font-mono tabular-nums flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-2.5 px-3 py-2 rounded-lg atlas-recessed-surface text-[11px] font-mono tabular-nums flex flex-wrap items-center justify-between gap-2">
         {(() => {
           const matching = openPositions.filter((p) => p.symbol === symbol && Math.abs(p.quantity) > 0);
           if (matching.length === 0) {

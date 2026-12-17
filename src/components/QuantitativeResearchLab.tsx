@@ -503,7 +503,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
   return (
     <div className="space-y-6">
       {/* Header Surface */}
-      <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="atlas-glass-panel-glow rounded-xl p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <span>Quantitative Research Laboratory</span>
@@ -523,7 +523,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             aria-label="Target research symbol"
             value={symbol}
             onChange={(e) => setSymbol(e.target.value)}
-            className="px-3 py-2 text-xs font-mono bg-slate-950 border border-slate-800 rounded text-slate-100 focus:outline-none focus:border-cyan-500"
+            className="atlas-input px-3 py-2 text-xs font-mono rounded-lg text-slate-100"
           >
             <option value="XAUUSD">XAUUSD (Gold Spot)</option>
             <option value="EUR/USD">EUR/USD</option>
@@ -535,7 +535,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             type="button"
             disabled={runningTask !== null}
             onClick={() => void runMaResearch()}
-            className="px-4 py-2 text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="atlas-btn-primary px-4 py-2 text-xs font-semibold rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <Play className="w-3.5 h-3.5" />
             <span>{runningTask === 'MA' ? 'Running 10k Sims...' : 'Run MA44/332 Research'}</span>
@@ -545,7 +545,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             type="button"
             disabled={runningTask !== null}
             onClick={() => void runHedgingSuite()}
-            className="px-4 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="atlas-glass-subnode px-4 py-2 text-xs font-semibold text-slate-100 hover:border-cyan-400/45 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <Layers className="w-3.5 h-3.5" />
             <span>{runningTask === 'HEDGE' ? 'Simulating A-F...' : 'Run Hedging Models A-F'}</span>
@@ -555,7 +555,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             type="button"
             disabled={runningTask !== null}
             onClick={() => void runNyBreakout()}
-            className="px-4 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="atlas-glass-subnode px-4 py-2 text-xs font-semibold text-slate-100 hover:border-cyan-400/45 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <TrendingUp className="w-3.5 h-3.5" />
             <span>{runningTask === 'NYB' ? 'Running 08:20 NY...' : 'Run 08:20 NY Breakout'}</span>
@@ -565,7 +565,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             type="button"
             disabled={runningTask !== null}
             onClick={() => void runHistoricalEventForecast(false)}
-            className="px-4 py-2 text-xs font-semibold bg-emerald-700 hover:bg-emerald-600 text-white rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="px-4 py-2 text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/35 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <GitBranch className="w-3.5 h-3.5" />
             <span>
@@ -579,10 +579,10 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
 
       {feedback && (
         <div
-          className={`px-4 py-3 rounded border text-xs font-mono ${
+          className={`px-4 py-3 rounded-xl border text-xs font-mono backdrop-blur-md ${
             feedback.type === 'OK'
-              ? 'bg-emerald-950/40 border-emerald-800 text-emerald-300'
-              : 'bg-rose-950/40 border-rose-800 text-rose-300'
+              ? 'bg-emerald-950/35 border-emerald-500/30 text-emerald-300'
+              : 'bg-rose-950/35 border-rose-500/30 text-rose-300'
           }`}
         >
           {feedback.message}
@@ -590,7 +590,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
       )}
 
       {/* 13-Subsection Navigation Strip */}
-      <div className="bg-slate-900/50 border border-slate-800 rounded-lg p-1.5 flex flex-wrap gap-1">
+      <div className="atlas-segmented-group rounded-xl p-1.5 flex flex-wrap gap-1">
         {SUBSECTIONS.map((sub) => {
           const active = activeSection === sub.id;
           return (
@@ -598,9 +598,9 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               key={sub.id}
               type="button"
               onClick={() => setActiveSection(sub.id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 active
-                  ? 'bg-slate-800 text-cyan-300 border border-slate-700'
+                  ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
                   : 'text-slate-400 hover:text-slate-100 border border-transparent'
               }`}
             >
@@ -614,7 +614,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
       {activeSection === 'OVERVIEW' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
-            <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-1">
+            <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
               <span className="text-xs text-slate-400">MA44/MA332 Net Profit</span>
               <div
                 className={`text-xl font-bold font-mono ${
@@ -630,7 +630,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
             </div>
 
-            <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-1">
+            <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
               <span className="text-xs text-slate-400">10,000-Run Random Null p-Value</span>
               <div className="text-xl font-bold font-mono text-cyan-300">
                 {maReport ? maReport.randomizedBenchmark.empiricalPValueNetProfit.toFixed(4) : '—'}
@@ -644,7 +644,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
             </div>
 
-            <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-1">
+            <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
               <span className="text-xs text-slate-400">6-Stage Cost Drag</span>
               <div className="text-xl font-bold font-mono text-amber-300">
                 {maReport ? `$${maReport.costWaterfall.totalCostDragUsd.toLocaleString()}` : '—'}
@@ -658,7 +658,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
             </div>
 
-            <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-1">
+            <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
               <span className="text-xs text-slate-400">08:20 NY Breakout Net</span>
               <div
                 className={`text-xl font-bold font-mono ${
@@ -677,7 +677,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             </div>
           </div>
 
-          <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-3">
+          <div className="atlas-glass-panel rounded-xl p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-100">
                 Research Isolation & Governance Architecture
@@ -693,21 +693,21 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-300">
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+              <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                 <div className="font-semibold text-slate-100">Causal Closed-Candle Integrity</div>
                 <p className="text-slate-400">
                   Every indicator and trigger validates barStartEpochMs + timeframeDurationMs &lt;=
                   evalClock. Zero future high/low leakage.
                 </p>
               </div>
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+              <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                 <div className="font-semibold text-slate-100">Strict Bounded Hedging</div>
                 <p className="text-slate-400">
                   Models A–F enforce hard position counts, gross lot caps, and basket stop-losses.
                   Unbounded martingale sizing is structurally prohibited.
                 </p>
               </div>
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+              <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                 <div className="font-semibold text-slate-100">Non-Auto-Promotion Registry</div>
                 <p className="text-slate-400">
                   Experiments transition manually through the 9-state research lifecycle and cannot
@@ -728,8 +728,8 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
       {activeSection === 'MARKET_DATA' && (
         <div className="space-y-5">
           {maReport ? (
-            <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/12 pb-3">
                 <div>
                   <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                     <Database className="w-4 h-4 text-cyan-400" />
@@ -746,31 +746,31 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs font-mono tabular-nums">
-                <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                <div className="p-3 atlas-recessed-surface rounded-lg">
                   <div className="text-slate-500">Bars Verified</div>
                   <div className="text-sm font-bold text-slate-100">
                     {maReport.dataQuality.causalClosedBarsCount} / {maReport.dataQuality.totalBars}
                   </div>
                 </div>
-                <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                <div className="p-3 atlas-recessed-surface rounded-lg">
                   <div className="text-slate-500">Missing Gaps</div>
                   <div className="text-sm font-bold text-slate-100">
                     {maReport.dataQuality.missingGapCount}
                   </div>
                 </div>
-                <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                <div className="p-3 atlas-recessed-surface rounded-lg">
                   <div className="text-slate-500">Duplicates</div>
                   <div className="text-sm font-bold text-slate-100">
                     {maReport.dataQuality.duplicateTimestampCount}
                   </div>
                 </div>
-                <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                <div className="p-3 atlas-recessed-surface rounded-lg">
                   <div className="text-slate-500">Outliers (&gt;4.5σ)</div>
                   <div className="text-sm font-bold text-slate-100">
                     {maReport.dataQuality.outlierBarCount}
                   </div>
                 </div>
-                <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                <div className="p-3 atlas-recessed-surface rounded-lg">
                   <div className="text-slate-500">Contract Size</div>
                   <div className="text-sm font-bold text-slate-100">
                     {maReport.dataQuality.contractSpec.contractSizeUnits} units/lot
@@ -788,12 +788,12 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
             </div>
           ) : (
-            <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-6 text-xs text-slate-400">
+            <div className="atlas-glass-panel rounded-xl p-6 text-xs text-slate-400">
               Run MA44/332 Research to inspect causal data quality telemetry and contract specs.
             </div>
           )}
 
-          <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-3">
+          <div className="atlas-glass-panel rounded-xl p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-slate-100">
                 Persisted Historical Datasets ({datasets.length})
@@ -802,7 +802,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 type="button"
                 disabled={runningTask !== null}
                 onClick={() => void syncDatasetsFrom2006()}
-                className="px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="atlas-glass-subnode px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:border-cyan-400/45 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${runningTask === 'SYNC2006' ? 'animate-spin' : ''}`}
@@ -822,7 +822,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs font-mono tabular-nums">
-                  <thead className="text-slate-500 border-b border-slate-800 text-left">
+                  <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
                     <tr>
                       <th className="py-2 pr-4">Symbol</th>
                       <th className="py-2 pr-4">Source</th>
@@ -833,9 +833,9 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                       <th className="py-2">Checksum</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60">
+                  <tbody className="divide-y divide-cyan-500/10">
                     {datasets.map((ds) => (
-                      <tr key={ds.datasetId} className="hover:bg-slate-950/60">
+                      <tr key={ds.datasetId} className="hover:bg-cyan-500/5 transition-colors">
                         <td className="py-2 pr-4 text-slate-100 font-semibold">{ds.symbol}</td>
                         <td className="py-2 pr-4 text-slate-400">{ds.source}</td>
                         <td className="py-2 pr-4 text-right text-slate-200">{ds.barCount}</td>
@@ -866,13 +866,13 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
       {/* 03. MOVING AVERAGE LAB */}
       {activeSection === 'MA_LAB' && (
         <div className="space-y-5">
-          <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 grid grid-cols-2 md:grid-cols-6 gap-3 text-xs font-mono">
+          <div className="atlas-glass-panel rounded-xl p-5 grid grid-cols-2 md:grid-cols-6 gap-3 text-xs font-mono">
             <div>
               <label className="text-slate-400 block mb-1">Timeframe</label>
               <select
                 value={timeframe}
                 onChange={(e) => setTimeframe(e.target.value as '5M' | '1D')}
-                className="w-full px-2.5 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100"
+                className="atlas-input w-full px-2.5 py-2 rounded-lg text-slate-100"
               >
                 <option value="5M">5M Intraday</option>
                 <option value="1D">1D Daily</option>
@@ -883,7 +883,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               <select
                 value={maVariant}
                 onChange={(e) => setMaVariant(e.target.value as MaVariant)}
-                className="w-full px-2.5 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100"
+                className="atlas-input w-full px-2.5 py-2 rounded-lg text-slate-100"
               >
                 <option value="SMA">SMA</option>
                 <option value="EMA">EMA</option>
@@ -897,7 +897,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 type="number"
                 value={fastPeriod}
                 onChange={(e) => setFastPeriod(Number(e.target.value))}
-                className="w-full px-2.5 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 tabular-nums"
+                className="atlas-input w-full px-2.5 py-2 rounded-lg text-slate-100 tabular-nums"
               />
             </div>
             <div>
@@ -906,7 +906,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 type="number"
                 value={slowPeriod}
                 onChange={(e) => setSlowPeriod(Number(e.target.value))}
-                className="w-full px-2.5 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 tabular-nums"
+                className="atlas-input w-full px-2.5 py-2 rounded-lg text-slate-100 tabular-nums"
               />
             </div>
             <div>
@@ -915,7 +915,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 type="number"
                 value={numRandomSims}
                 onChange={(e) => setNumRandomSims(Number(e.target.value))}
-                className="w-full px-2.5 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 tabular-nums"
+                className="atlas-input w-full px-2.5 py-2 rounded-lg text-slate-100 tabular-nums"
               />
             </div>
             <div className="flex items-end">
@@ -923,7 +923,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 type="button"
                 onClick={() => void runMaResearch()}
                 disabled={runningTask !== null}
-                className="w-full py-2 px-3 bg-cyan-600 hover:bg-cyan-500 text-white font-semibold rounded"
+                className="atlas-btn-primary w-full py-2 px-3 font-semibold rounded-lg"
               >
                 Execute Sweep
               </button>
@@ -931,13 +931,13 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
           </div>
 
           {maReport && (
-            <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-4">
+            <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
               <h3 className="text-sm font-bold text-slate-100">
                 Systematic Parameter Sensitivity Around {maReport.fastPeriod}/{maReport.slowPeriod}
               </h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs font-mono tabular-nums">
-                  <thead className="text-slate-500 border-b border-slate-800 text-left">
+                  <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
                     <tr>
                       <th className="py-2 pr-4">Pair</th>
                       <th className="py-2 pr-4 text-right">Trades</th>
@@ -948,9 +948,9 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                       <th className="py-2 text-right">Max DD</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60">
+                  <tbody className="divide-y divide-cyan-500/10">
                     {maReport.parameterSweep.map((row) => (
-                      <tr key={`${row.fastPeriod}-${row.slowPeriod}`} className="hover:bg-slate-950/60">
+                      <tr key={`${row.fastPeriod}-${row.slowPeriod}`} className="hover:bg-cyan-500/5 transition-colors">
                         <td className="py-2 pr-4 font-semibold text-slate-100">
                           {row.variant}({row.fastPeriod}/{row.slowPeriod})
                         </td>
@@ -978,10 +978,10 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
 
       {/* 04. MARKET REGIME INTELLIGENCE (QRL-001) */}
       {activeSection === 'REGIME_INTEL' && (
-        <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-5">
+        <div className="atlas-glass-panel rounded-xl p-5 space-y-5">
           {maReport ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/12 pb-3">
                 <div>
                   <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                     <Activity className="w-4 h-4 text-cyan-400" />
@@ -997,19 +997,19 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 tabular-nums">
-                <div className="p-4 bg-slate-950 border border-slate-800 rounded space-y-1">
+                <div className="p-4 atlas-recessed-surface rounded-lg space-y-1">
                   <div className="text-xs text-slate-500">Directional Bias (Separated)</div>
                   <div className="text-lg font-bold font-mono text-slate-100">
                     {maReport.latestRegime.directionalBias}
                   </div>
                 </div>
-                <div className="p-4 bg-slate-950 border border-slate-800 rounded space-y-1">
+                <div className="p-4 atlas-recessed-surface rounded-lg space-y-1">
                   <div className="text-xs text-slate-500">Confirmed Entry Signal (Separated)</div>
                   <div className="text-lg font-bold font-mono text-cyan-300">
                     {maReport.latestRegime.confirmedEntrySignal}
                   </div>
                 </div>
-                <div className="p-4 bg-slate-950 border border-slate-800 rounded space-y-1">
+                <div className="p-4 atlas-recessed-surface rounded-lg space-y-1">
                   <div className="text-xs text-slate-500">8-State Market Regime</div>
                   <div className="text-lg font-bold font-mono text-amber-300">
                     {maReport.latestRegime.regimeClassification}
@@ -1018,7 +1018,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-                <div className="p-4 bg-slate-950 border border-slate-800 rounded space-y-2">
+                <div className="p-4 atlas-recessed-surface rounded-lg space-y-2">
                   <div className="text-slate-200 font-bold">Evidence & Supporting Measurements</div>
                   {maReport.latestRegime.evidence.map((item, i) => (
                     <div key={i} className="text-slate-400">• {item}</div>
@@ -1027,7 +1027,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                     <div key={i} className="text-emerald-400">+ {item}</div>
                   ))}
                 </div>
-                <div className="p-4 bg-slate-950 border border-slate-800 rounded space-y-2">
+                <div className="p-4 atlas-recessed-surface rounded-lg space-y-2">
                   <div className="text-slate-200 font-bold">Conflicts & Invalidating Conditions</div>
                   {maReport.latestRegime.conflictingMeasurements.map((item, i) => (
                     <div key={i} className="text-amber-300">! {item}</div>
@@ -1048,8 +1048,8 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
 
       {/* 05. HEDGING & BASKET RESEARCH (MODELS A-F) */}
       {activeSection === 'HEDGING_BASKET' && (
-        <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/12 pb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-100">
                 QRL-002 Adaptive Hedging & Basket Risk Research (Models A–F)
@@ -1064,7 +1064,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               type="button"
               onClick={() => void runHedgingSuite()}
               disabled={runningTask !== null}
-              className="px-3 py-1.5 text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white rounded"
+              className="atlas-btn-primary px-3 py-1.5 text-xs font-semibold rounded-lg"
             >
               Simulate Models A–F
             </button>
@@ -1073,7 +1073,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
           {hedgingSuite ? (
             <div className="overflow-x-auto">
               <table className="w-full text-xs font-mono tabular-nums">
-                <thead className="text-slate-500 border-b border-slate-800 text-left">
+                <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
                   <tr>
                     <th className="py-2 pr-4">Model</th>
                     <th className="py-2 pr-4 text-right">Max Pos</th>
@@ -1085,9 +1085,9 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                     <th className="py-2">Stress Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody className="divide-y divide-cyan-500/10">
                   {hedgingSuite.models.map((m) => (
-                    <tr key={m.modelId} className="hover:bg-slate-950/60">
+                    <tr key={m.modelId} className="hover:bg-cyan-500/5 transition-colors">
                       <td className="py-2.5 pr-4 text-slate-100 font-semibold">{m.modelLabel}</td>
                       <td className="py-2.5 pr-4 text-right text-slate-300">{m.maxPositionsUsed}</td>
                       <td className="py-2.5 pr-4 text-right text-slate-300">
@@ -1130,7 +1130,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
         <div className="space-y-5">
           {maReport ? (
             <>
-              <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-4">
+              <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
                 <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                   <BarChart3 className="w-4 h-4 text-cyan-400" />
                   <span>
@@ -1143,38 +1143,38 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 </p>
 
                 <div className="grid grid-cols-2 md:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-500">Observed Net</div>
                     <div className="text-sm font-bold text-slate-100">
                       ${maReport.randomizedBenchmark.observedNetProfitUsd.toLocaleString()}
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-500">Random Mean</div>
                     <div className="text-sm font-bold text-slate-300">
                       ${maReport.randomizedBenchmark.randomMeanNetProfitUsd.toLocaleString()}
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-500">Random p05 / p95</div>
                     <div className="text-sm font-bold text-slate-300">
                       ${maReport.randomizedBenchmark.randomPercentilesNetProfitUsd.p05} / $
                       {maReport.randomizedBenchmark.randomPercentilesNetProfitUsd.p95}
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-500">Empirical p (Net)</div>
                     <div className="text-sm font-bold text-cyan-300">
                       {maReport.randomizedBenchmark.empiricalPValueNetProfit.toFixed(4)}
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-500">Empirical p (Sharpe)</div>
                     <div className="text-sm font-bold text-cyan-300">
                       {maReport.randomizedBenchmark.empiricalPValueSharpe.toFixed(4)}
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-500">Z-Score vs Null</div>
                     <div className="text-sm font-bold text-slate-100">
                       {maReport.randomizedBenchmark.zScoreVsRandomNull}σ
@@ -1183,7 +1183,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 </div>
               </div>
 
-              <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-3">
+              <div className="atlas-glass-panel rounded-xl p-5 space-y-3">
                 <h3 className="text-sm font-bold text-slate-100">Full 20-Metric Performance Profile</h3>
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs font-mono tabular-nums">
                   {[
@@ -1203,7 +1203,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                     ['Exposure Time', `${maReport.metrics.exposureTimePct}%`],
                     ['Risk of Ruin', `${maReport.metrics.riskOfRuinPct}%`],
                   ].map(([k, v]) => (
-                    <div key={String(k)} className="p-3 bg-slate-950 border border-slate-800 rounded">
+                    <div key={String(k)} className="p-3 atlas-recessed-surface rounded-lg">
                       <div className="text-slate-500">{k}</div>
                       <div className="text-sm font-bold text-slate-100">{v}</div>
                     </div>
@@ -1212,7 +1212,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
             </>
           ) : (
-            <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-6 text-xs text-slate-400">
+            <div className="atlas-glass-panel rounded-xl p-6 text-xs text-slate-400">
               Run MA44/332 Research to view the 10,000-run randomized benchmark and empirical p-values.
             </div>
           )}
@@ -1221,43 +1221,43 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
 
       {/* 07. MONTE CARLO LAB */}
       {activeSection === 'MONTE_CARLO' && (
-        <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-4">
+        <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
           <h3 className="text-sm font-bold text-slate-100">
             Bootstrap Monte Carlo Resampling Laboratory
           </h3>
           {maReport ? (
             <div className="grid grid-cols-2 md:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+              <div className="p-3 atlas-recessed-surface rounded-lg">
                 <div className="text-slate-500">Iterations</div>
                 <div className="text-sm font-bold text-slate-100">
                   {maReport.monteCarlo.iterations.toLocaleString()}
                 </div>
               </div>
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+              <div className="p-3 atlas-recessed-surface rounded-lg">
                 <div className="text-slate-500">5th Pct Net</div>
                 <div className="text-sm font-bold text-rose-400">
                   ${maReport.monteCarlo.p05NetProfitUsd.toLocaleString()}
                 </div>
               </div>
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+              <div className="p-3 atlas-recessed-surface rounded-lg">
                 <div className="text-slate-500">50th Pct Net</div>
                 <div className="text-sm font-bold text-slate-100">
                   ${maReport.monteCarlo.p50NetProfitUsd.toLocaleString()}
                 </div>
               </div>
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+              <div className="p-3 atlas-recessed-surface rounded-lg">
                 <div className="text-slate-500">95th Pct Net</div>
                 <div className="text-sm font-bold text-emerald-400">
                   ${maReport.monteCarlo.p95NetProfitUsd.toLocaleString()}
                 </div>
               </div>
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+              <div className="p-3 atlas-recessed-surface rounded-lg">
                 <div className="text-slate-500">95th Pct Max DD</div>
                 <div className="text-sm font-bold text-amber-300">
                   {maReport.monteCarlo.p95MaxDrawdownPct}%
                 </div>
               </div>
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+              <div className="p-3 atlas-recessed-surface rounded-lg">
                 <div className="text-slate-500">Prob. of Profit</div>
                 <div className="text-sm font-bold text-cyan-300">
                   {maReport.monteCarlo.probabilityOfProfitPct}%
@@ -1272,7 +1272,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
 
       {/* 08. 6-STAGE EXECUTION COST WATERFALL */}
       {activeSection === 'COST_WATERFALL' && (
-        <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-4">
+        <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
           <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
             <Scale className="w-4 h-4 text-cyan-400" />
             <span>6-Stage Sequential Execution Cost Attribution Waterfall</span>
@@ -1281,7 +1281,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             <div className="space-y-4">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs font-mono tabular-nums">
-                  <thead className="text-slate-500 border-b border-slate-800 text-left">
+                  <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
                     <tr>
                       <th className="py-2 pr-4">Stage</th>
                       <th className="py-2 pr-4">Description</th>
@@ -1289,7 +1289,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                       <th className="py-2 text-right">Cumulative PnL (USD)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60">
+                  <tbody className="divide-y divide-cyan-500/10">
                     {[
                       ['Stage 1', 'Gross Strategy PnL (Before Costs)', '$0.00', maReport.costWaterfall.stage1GrossPnlUsd],
                       ['Stage 2', 'After Broker Commissions', `-$${maReport.costWaterfall.totalCommissionsUsd}`, maReport.costWaterfall.stage2AfterCommissionsUsd],
@@ -1298,7 +1298,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                       ['Stage 5', 'After Overnight Swap (Incl. Wed 3x)', `-$${maReport.costWaterfall.totalSwapCarryUsd}`, maReport.costWaterfall.stage5AfterSwapCarryUsd],
                       ['Stage 6', 'Net Realizable After All Costs', `-$${maReport.costWaterfall.totalCostDragUsd}`, maReport.costWaterfall.stage6NetAllCostsUsd],
                     ].map(([st, desc, cost, cum]) => (
-                      <tr key={String(st)}>
+                      <tr key={String(st)} className="hover:bg-cyan-500/5 transition-colors">
                         <td className="py-2 pr-4 font-semibold text-slate-200">{st}</td>
                         <td className="py-2 pr-4 text-slate-400">{desc}</td>
                         <td className="py-2 pr-4 text-right text-amber-300">{cost}</td>
@@ -1314,7 +1314,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   </tbody>
                 </table>
               </div>
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded text-xs font-mono text-slate-400 space-y-1">
+              <div className="p-3.5 atlas-recessed-surface rounded-lg text-xs font-mono text-slate-400 space-y-1">
                 <div>
                   UGX Equivalent Net: UGX {maReport.costWaterfall.stage6NetAllCostsUgx.toLocaleString()} ·
                   Total Friction Drag: UGX {maReport.costWaterfall.totalCostDragUgx.toLocaleString()}
@@ -1330,8 +1330,8 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
 
       {/* 09. RISK RESEARCH & 3-GATE + DRT + FRICTION INSPECTOR */}
       {activeSection === 'RISK_RESEARCH' && (
-        <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div className="atlas-glass-panel rounded-xl p-5 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/12 pb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4 text-cyan-400" />
@@ -1345,7 +1345,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               type="button"
               onClick={() => void evaluatePreTradeGates()}
               disabled={runningTask === 'PRETRADE'}
-              className="px-4 py-2 text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white rounded"
+              className="atlas-btn-primary px-4 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
             >
               {runningTask === 'PRETRADE' ? 'Auditing...' : 'Evaluate 3-Gate Audit'}
             </button>
@@ -1357,7 +1357,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               <select
                 value={gateSide}
                 onChange={(e) => setGateSide(e.target.value as 'BUY' | 'SELL')}
-                className="w-full px-2.5 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100"
+                className="atlas-input w-full px-2.5 py-2 rounded-lg text-slate-100"
               >
                 <option value="BUY">BUY</option>
                 <option value="SELL">SELL</option>
@@ -1369,7 +1369,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 type="number"
                 value={gateEntry}
                 onChange={(e) => setGateEntry(Number(e.target.value))}
-                className="w-full px-2.5 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 tabular-nums"
+                className="atlas-input w-full px-2.5 py-2 rounded-lg text-slate-100 tabular-nums"
               />
             </div>
             <div>
@@ -1378,7 +1378,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 type="number"
                 value={gateStop}
                 onChange={(e) => setGateStop(Number(e.target.value))}
-                className="w-full px-2.5 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 tabular-nums"
+                className="atlas-input w-full px-2.5 py-2 rounded-lg text-slate-100 tabular-nums"
               />
             </div>
             <div>
@@ -1387,7 +1387,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 type="number"
                 value={gateTarget}
                 onChange={(e) => setGateTarget(Number(e.target.value))}
-                className="w-full px-2.5 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 tabular-nums"
+                className="atlas-input w-full px-2.5 py-2 rounded-lg text-slate-100 tabular-nums"
               />
             </div>
             <div>
@@ -1397,7 +1397,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 onChange={(e) =>
                   setGateEntryType(e.target.value as 'CONFIRMATION_LTF' | 'BLIND_ZONE_TOUCH_LIMIT')
                 }
-                className="w-full px-2.5 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100"
+                className="atlas-input w-full px-2.5 py-2 rounded-lg text-slate-100"
               >
                 <option value="CONFIRMATION_LTF">LTF Confirmation Shift</option>
                 <option value="BLIND_ZONE_TOUCH_LIMIT">Blind Zone Touch Limit</option>
@@ -1410,7 +1410,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 min={0}
                 value={gateHoldNights}
                 onChange={(e) => setGateHoldNights(Number(e.target.value))}
-                className="w-full px-2.5 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 tabular-nums"
+                className="atlas-input w-full px-2.5 py-2 rounded-lg text-slate-100 tabular-nums"
               />
             </div>
             <label className="flex items-center gap-2 pt-5 text-slate-300 cursor-pointer">
@@ -1418,6 +1418,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 type="checkbox"
                 checked={gateLtfConfirmed}
                 onChange={(e) => setGateLtfConfirmed(e.target.checked)}
+                className="accent-cyan-400"
               />
               <span>LTF Body Confirm</span>
             </label>
@@ -1429,6 +1430,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   setGateWedRollover(e.target.checked);
                   setGateWidenStop(false);
                 }}
+                className="accent-cyan-400"
               />
               <span>Wed 3x Swap Rollover</span>
             </label>
@@ -1436,7 +1438,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
 
           {preTradeAudit && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono tabular-nums">
-              <div className="p-4 bg-slate-950 border border-slate-800 rounded space-y-2">
+              <div className="p-4 atlas-recessed-surface rounded-lg space-y-2">
                 <div className="font-bold text-slate-100">
                   Decision: {preTradeAudit.gates.executionDecision}
                 </div>
@@ -1451,7 +1453,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 </div>
               </div>
 
-              <div className="p-4 bg-slate-950 border border-slate-800 rounded space-y-1.5">
+              <div className="p-4 atlas-recessed-surface rounded-lg space-y-1.5">
                 <div className="font-bold text-slate-100">Friction & DRT Calibration</div>
                 <div className="text-slate-300">
                   c_R Share: {preTradeAudit.friction.riskUnitFrictionShareCr} (Limit &lt;= 0.10)
@@ -1467,7 +1469,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 </div>
               </div>
 
-              <div className="p-4 bg-slate-950 border border-slate-800 rounded space-y-1.5">
+              <div className="p-4 atlas-recessed-surface rounded-lg space-y-1.5">
                 <div className="font-bold text-slate-100">
                   Outcome-Independent Process Grade: {preTradeAudit.processGrade.letterGrade} (
                   {preTradeAudit.processGrade.totalScore}/100)
@@ -1490,7 +1492,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
       {/* 10. STRATEGY COMPARISON & NY 08:20 BREAKOUT */}
       {activeSection === 'STRATEGY_COMPARE' && (
         <div className="space-y-5">
-          <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="atlas-glass-panel rounded-xl p-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-slate-100">
                 Test Spec 2: XAUUSD 08:20 NY Breakout (±{bracketOffsetPct}% · Exit 13:30 NY)
@@ -1505,13 +1507,13 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 step="0.05"
                 value={bracketOffsetPct}
                 onChange={(e) => setBracketOffsetPct(Number(e.target.value))}
-                className="w-20 px-2 py-1.5 text-xs font-mono bg-slate-950 border border-slate-800 rounded text-slate-100 tabular-nums"
+                className="atlas-input w-20 px-2.5 py-1.5 text-xs font-mono rounded-lg text-slate-100 tabular-nums"
               />
               <button
                 type="button"
                 onClick={() => void runNyBreakout()}
                 disabled={runningTask !== null}
-                className="px-3 py-1.5 text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white rounded"
+                className="atlas-btn-primary px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
               >
                 Run NY Breakout Cohort Study
               </button>
@@ -1519,10 +1521,10 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
           </div>
 
           {nyReport ? (
-            <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-4">
+            <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs font-mono tabular-nums">
-                  <thead className="text-slate-500 border-b border-slate-800 text-left">
+                  <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
                     <tr>
                       <th className="py-2 pr-4">Cohort</th>
                       <th className="py-2 pr-4 text-right">Trades</th>
@@ -1533,9 +1535,9 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                       <th className="py-2 text-right">Net UGX</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60">
+                  <tbody className="divide-y divide-cyan-500/10">
                     {Object.values(nyReport.cohorts).map((c) => (
-                      <tr key={c.cohortName}>
+                      <tr key={c.cohortName} className="hover:bg-cyan-500/5 transition-colors">
                         <td className="py-2 pr-4 text-slate-100 font-semibold">{c.cohortName}</td>
                         <td className="py-2 pr-4 text-right text-slate-300">{c.triggeredTrades}</td>
                         <td className="py-2 pr-4 text-right text-slate-300">{c.winRatePct}%</td>
@@ -1561,7 +1563,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 </table>
               </div>
 
-              <div className="text-xs font-mono text-slate-400 space-y-1 pt-2 border-t border-slate-800">
+              <div className="text-xs font-mono text-slate-400 space-y-1 pt-2 border-t border-cyan-500/12">
                 <div className="font-semibold text-slate-200">
                   DST-Aware Timezone Verification (America/New_York → UTC → Africa/Kampala EAT)
                 </div>
@@ -1573,7 +1575,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
             </div>
           ) : (
-            <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-6 text-xs text-slate-400">
+            <div className="atlas-glass-panel rounded-xl p-6 text-xs text-slate-400">
               Click Run NY Breakout Cohort Study to generate News vs Non-News and Spread Stress metrics.
             </div>
           )}
@@ -1582,8 +1584,8 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
 
       {/* 11. EXPERIMENT REGISTRY (9-STATE LIFECYCLE) */}
       {activeSection === 'EXPERIMENT_REGISTRY' && (
-        <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                 <GitBranch className="w-4 h-4 text-cyan-400" />
@@ -1601,7 +1603,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               {experiments.map((exp) => (
                 <div
                   key={exp.experimentId}
-                  className="p-4 bg-slate-950 border border-slate-800 rounded flex flex-col md:flex-row md:items-center md:justify-between gap-3 text-xs font-mono"
+                  className="p-4 atlas-recessed-surface rounded-lg flex flex-col md:flex-row md:items-center md:justify-between gap-3 text-xs font-mono"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -1621,7 +1623,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                       <button
                         type="button"
                         onClick={() => void handleTransitionExperiment(exp.experimentId, 'VALIDATING')}
-                        className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded border border-slate-700"
+                        className="atlas-glass-subnode px-2.5 py-1 text-cyan-300 hover:border-cyan-400/50 rounded-md whitespace-nowrap shrink-0"
                       >
                         Validate
                       </button>
@@ -1632,7 +1634,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                         onClick={() =>
                           void handleTransitionExperiment(exp.experimentId, 'OUT_OF_SAMPLE_TESTED')
                         }
-                        className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded border border-slate-700"
+                        className="atlas-glass-subnode px-2.5 py-1 text-cyan-300 hover:border-cyan-400/50 rounded-md whitespace-nowrap shrink-0"
                       >
                         Mark OOS Tested
                       </button>
@@ -1643,7 +1645,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                         onClick={() =>
                           void handleTransitionExperiment(exp.experimentId, 'FORWARD_TESTING')
                         }
-                        className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-emerald-300 rounded border border-slate-700"
+                        className="atlas-glass-subnode px-2.5 py-1 text-emerald-300 hover:border-emerald-400/50 rounded-md whitespace-nowrap shrink-0"
                       >
                         Forward Sim
                       </button>
@@ -1654,7 +1656,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                         onClick={() =>
                           void handleTransitionExperiment(exp.experimentId, 'APPROVED_FOR_SIMULATION')
                         }
-                        className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-600 text-white rounded"
+                        className="px-2.5 py-1 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-200 rounded-md whitespace-nowrap shrink-0"
                       >
                         Approve Simulation
                       </button>
@@ -1663,7 +1665,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                       <button
                         type="button"
                         onClick={() => void handleTransitionExperiment(exp.experimentId, 'REJECTED')}
-                        className="px-2.5 py-1 bg-slate-900 hover:bg-rose-950 text-rose-400 rounded border border-slate-800"
+                        className="atlas-glass-subnode px-2.5 py-1 hover:bg-rose-950/60 hover:border-rose-500/40 text-rose-400 rounded-md whitespace-nowrap shrink-0"
                       >
                         Reject
                       </button>
@@ -1678,8 +1680,8 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
 
       {/* 12. RESEARCH REPORTS */}
       {activeSection === 'RESEARCH_REPORTS' && (
-        <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/12 pb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                 <FlaskConical className="w-4 h-4 text-cyan-400" />
@@ -1692,7 +1694,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             <button
               type="button"
               onClick={handleDownloadJsonReport}
-              className="px-3 py-1.5 text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white rounded flex items-center gap-1.5"
+              className="atlas-btn-primary px-3 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export QRL Report JSON</span>
@@ -1700,7 +1702,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
-            <div className="p-4 bg-slate-950 border border-slate-800 rounded space-y-1.5">
+            <div className="p-4 atlas-recessed-surface rounded-lg space-y-1.5">
               <div className="text-slate-200 font-bold flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span>MA44/MA332 Manifest</span>
@@ -1712,7 +1714,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 SHA-256: {maReport?.manifestSha256 ?? '—'}
               </div>
             </div>
-            <div className="p-4 bg-slate-950 border border-slate-800 rounded space-y-1.5">
+            <div className="p-4 atlas-recessed-surface rounded-lg space-y-1.5">
               <div className="text-slate-200 font-bold flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span>NY 08:20 Breakout Manifest</span>
@@ -1724,7 +1726,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 SHA-256: {nyReport?.manifestSha256 ?? '—'}
               </div>
             </div>
-            <div className="p-4 bg-slate-950 border border-slate-800 rounded space-y-1.5">
+            <div className="p-4 atlas-recessed-surface rounded-lg space-y-1.5">
               <div className="text-slate-200 font-bold flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span>2006–Date Event Forecast Manifest</span>
@@ -1743,7 +1745,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
       {/* 13. 2006–DATE MULTI-YEAR HISTORICAL STUDY & MATHEMATICAL EVENT PREDICTION */}
       {activeSection === 'HISTORICAL_FORECAST' && (
         <div className="space-y-5">
-          <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="atlas-glass-panel rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
               <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                 <GitBranch className="w-4 h-4 text-emerald-400" />
@@ -1761,7 +1763,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 type="button"
                 disabled={runningTask !== null}
                 onClick={() => void runHistoricalEventForecast(false)}
-                className="px-3 py-1.5 text-xs font-semibold bg-emerald-700 hover:bg-emerald-600 text-white rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="px-3.5 py-1.5 text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/35 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>
@@ -1772,7 +1774,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 type="button"
                 disabled={runningTask !== null}
                 onClick={() => void runHistoricalEventForecast(true)}
-                className="px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="atlas-glass-subnode px-3.5 py-1.5 text-xs font-semibold text-cyan-300 hover:border-cyan-400/45 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Sync Exchange Feed &amp; Re-Study</span>
@@ -1781,7 +1783,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
           </div>
 
           {!historicalForecast ? (
-            <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-6 text-xs text-slate-400 space-y-2">
+            <div className="atlas-glass-panel rounded-xl p-6 text-xs text-slate-400 space-y-2">
               <div className="font-semibold text-slate-200">
                 No 2006–Present Historical Study Run Yet
               </div>
@@ -1796,7 +1798,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             <>
               {/* Summary Telemetry Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
-                <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-1">
+                <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
                   <span className="text-xs text-slate-400">Span &amp; Closed Bars Studied</span>
                   <div className="text-xl font-bold font-mono text-slate-100">
                     {historicalForecast.yearsStudiedCount} yrs ·{' '}
@@ -1808,7 +1810,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   </div>
                 </div>
 
-                <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-1">
+                <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
                   <span className="text-xs text-slate-400">21D Upward Event Probability</span>
                   <div
                     className={`text-xl font-bold font-mono ${
@@ -1827,7 +1829,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   </div>
                 </div>
 
-                <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-1">
+                <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
                   <span className="text-xs text-slate-400">21D &ge;5% Tail Drawdown Risk</span>
                   <div
                     className={`text-xl font-bold font-mono ${
@@ -1844,7 +1846,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   </div>
                 </div>
 
-                <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-1">
+                <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
                   <span className="text-xs text-slate-400">Walk-Forward OOS Calibration</span>
                   <div className="text-xl font-bold font-mono text-cyan-300">
                     {historicalForecast.walkForwardValidation.brierScoreDirection21d !== null
@@ -1862,8 +1864,8 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
 
               {/* Epistemic Provenance + Synthesis Statement + Current Signature + Markov Next-State Row */}
-              <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3 text-xs font-mono">
+              <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/12 pb-3 text-xs font-mono">
                   <div className="text-slate-200 font-semibold">
                     {historicalForecast.symbol} · Outlook:{' '}
                     <span className="text-cyan-300">
@@ -1894,38 +1896,38 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 </p>
 
                 <div className="grid grid-cols-2 md:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-500">Current State</div>
                     <div className="font-bold text-cyan-300 mt-0.5">
                       {historicalForecast.currentSignature.currentState}
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-500">20D Z-Score / RSI14</div>
                     <div className="font-bold text-slate-100 mt-0.5">
                       {historicalForecast.currentSignature.zScore20}σ ·{' '}
                       {historicalForecast.currentSignature.rsi14}
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-500">Vol Ratio (21/252D)</div>
                     <div className="font-bold text-slate-100 mt-0.5">
                       {historicalForecast.currentSignature.volRegimeRatio}x
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-500">Kaufman ER (20D)</div>
                     <div className="font-bold text-slate-100 mt-0.5">
                       {historicalForecast.currentSignature.kaufmanEr20}
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-500">60D Momentum</div>
                     <div className="font-bold text-slate-100 mt-0.5">
                       {historicalForecast.currentSignature.momentum60dPct}%
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-500">252D High DD</div>
                     <div className="font-bold text-slate-100 mt-0.5">
                       {historicalForecast.currentSignature.drawdownFrom252dHighPct}%
@@ -1941,7 +1943,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs font-mono tabular-nums">
                     {historicalForecast.markovTransition.states.map((st) => (
-                      <div key={st} className="p-2.5 bg-slate-950 border border-slate-800 rounded">
+                      <div key={st} className="p-2.5 atlas-recessed-surface rounded-lg">
                         <div className="text-slate-500">{st}</div>
                         <div className="text-sm font-bold text-slate-100 mt-0.5">
                           {historicalForecast.markovTransition.currentStateRowPct[st]}%
@@ -1953,13 +1955,13 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
 
               {/* Multi-Horizon Kernel Event Forecast Table */}
-              <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-3">
+              <div className="atlas-glass-panel rounded-xl p-5 space-y-3">
                 <h4 className="text-sm font-bold text-slate-100">
                   Multi-Horizon Mathematical Event Probabilities &amp; Quantile Envelope
                 </h4>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs font-mono tabular-nums">
-                    <thead className="text-slate-500 border-b border-slate-800 text-left">
+                    <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
                       <tr>
                         <th className="py-2 pr-4">Horizon</th>
                         <th className="py-2 pr-4 text-right">Analogs</th>
@@ -1973,9 +1975,9 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                         <th className="py-2 text-right">Vol Exp Prob</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60">
+                    <tbody className="divide-y divide-cyan-500/10">
                       {historicalForecast.horizonForecasts.map((hf) => (
-                        <tr key={hf.horizonDays} className="hover:bg-slate-950/60">
+                        <tr key={hf.horizonDays} className="hover:bg-cyan-500/5 transition-colors">
                           <td className="py-2 pr-4 text-slate-100 font-semibold">
                             {hf.horizonLabel}
                           </td>
@@ -2016,13 +2018,13 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
 
               {/* Top Declustered Historical Analogs (2006–Date) */}
-              <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-3">
+              <div className="atlas-glass-panel rounded-xl p-5 space-y-3">
                 <h4 className="text-sm font-bold text-slate-100">
                   Top Declustered Historical Analogs (2006–Present · &ge;21-Bar Separation)
                 </h4>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs font-mono tabular-nums">
-                    <thead className="text-slate-500 border-b border-slate-800 text-left">
+                    <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
                       <tr>
                         <th className="py-2 pr-3">#</th>
                         <th className="py-2 pr-4">Match Date</th>
@@ -2035,9 +2037,9 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                         <th className="py-2 text-right">21D Max DD</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60">
+                    <tbody className="divide-y divide-cyan-500/10">
                       {historicalForecast.topHistoricalAnalogs.map((an) => (
-                        <tr key={an.analogIndex} className="hover:bg-slate-950/60">
+                        <tr key={an.analogIndex} className="hover:bg-cyan-500/5 transition-colors">
                           <td className="py-2 pr-3 text-slate-500">{an.analogIndex}</td>
                           <td className="py-2 pr-4 text-slate-100 font-semibold">{an.dateUtc}</td>
                           <td className="py-2 pr-4 text-slate-400">{an.macroEpochLabel}</td>
@@ -2088,14 +2090,14 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
 
               {/* Year-by-Year Structural Study Ledger + Monthly Seasonality */}
               <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-                <div className="xl:col-span-2 bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-3">
+                <div className="xl:col-span-2 atlas-glass-panel rounded-xl p-5 space-y-3">
                   <h4 className="text-sm font-bold text-slate-100">
                     Annual Macro Study Ledger ({historicalForecast.studiedYears[0]}–
                     {historicalForecast.studiedYears[historicalForecast.studiedYears.length - 1]})
                   </h4>
                   <div className="overflow-x-auto max-h-96 overflow-y-auto">
                     <table className="w-full text-xs font-mono tabular-nums">
-                      <thead className="text-slate-500 border-b border-slate-800 text-left sticky top-0 bg-slate-900">
+                      <thead className="text-slate-500 border-b border-cyan-500/12 text-left sticky top-0 bg-[#0b1220]">
                         <tr>
                           <th className="py-2 pr-3">Year</th>
                           <th className="py-2 pr-4">Macro Epoch</th>
@@ -2108,9 +2110,9 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                           <th className="py-2">Dominant State</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/60">
+                      <tbody className="divide-y divide-cyan-500/10">
                         {historicalForecast.annualStudyLedger.map((yr) => (
-                          <tr key={yr.year} className="hover:bg-slate-950/60">
+                          <tr key={yr.year} className="hover:bg-cyan-500/5 transition-colors">
                             <td className="py-1.5 pr-3 text-slate-100 font-semibold">{yr.year}</td>
                             <td className="py-1.5 pr-4 text-slate-400">{yr.macroEpochLabel}</td>
                             <td className="py-1.5 pr-3 text-right text-slate-300">
@@ -2143,13 +2145,13 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   </div>
                 </div>
 
-                <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-5 space-y-3">
+                <div className="atlas-glass-panel rounded-xl p-5 space-y-3">
                   <h4 className="text-sm font-bold text-slate-100">
                     Monthly Seasonality (2006–Date)
                   </h4>
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs font-mono tabular-nums">
-                      <thead className="text-slate-500 border-b border-slate-800 text-left">
+                      <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
                         <tr>
                           <th className="py-2 pr-3">Month</th>
                           <th className="py-2 pr-3 text-right">Yrs</th>
@@ -2158,9 +2160,9 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                           <th className="py-2 text-right">Mean Vol</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/60">
+                      <tbody className="divide-y divide-cyan-500/10">
                         {historicalForecast.monthlySeasonality.map((ms) => (
-                          <tr key={ms.monthIndex} className="hover:bg-slate-950/60">
+                          <tr key={ms.monthIndex} className="hover:bg-cyan-500/5 transition-colors">
                             <td className="py-1.5 pr-3 text-slate-100 font-semibold">
                               {ms.monthLabel}
                             </td>

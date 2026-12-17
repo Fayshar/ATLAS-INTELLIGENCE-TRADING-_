@@ -225,7 +225,7 @@ export const SagaSequenceSimulator: React.FC<SagaSequenceSimulatorProps> = () =>
   return (
     <div className="space-y-6">
       {/* Header bar */}
-      <div className="flex items-center justify-between flex-wrap gap-4 p-4 bg-slate-900/60 border border-slate-800 rounded-lg">
+      <div className="flex items-center justify-between flex-wrap gap-4 p-4 atlas-glass-panel-glow rounded-xl">
         <div>
           <div className="flex items-center gap-2">
             <Layers className="w-5 h-5 text-cyan-400 shrink-0" />
@@ -239,7 +239,7 @@ export const SagaSequenceSimulator: React.FC<SagaSequenceSimulatorProps> = () =>
         </div>
 
         {/* Scenario Selector */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-950 rounded border border-slate-800 text-xs font-mono">
+        <div className="flex items-center gap-1 p-1 atlas-segmented-group rounded-lg text-xs font-mono overflow-x-auto">
           {[
             { id: 'NOMINAL', label: '1. Nominal 2-Stage Fill' },
             { id: 'RISK_REJECT', label: '2. Alt: Risk REJECT' },
@@ -254,9 +254,9 @@ export const SagaSequenceSimulator: React.FC<SagaSequenceSimulatorProps> = () =>
                 setCurrentStepIndex(0);
                 setIsPlaying(false);
               }}
-              className={`px-3 py-1.5 rounded transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 scenario === sc.id
-                  ? 'bg-cyan-950 text-cyan-300 font-bold border border-cyan-800/80'
+                  ? 'atlas-nav-active text-cyan-300 font-semibold'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -267,7 +267,7 @@ export const SagaSequenceSimulator: React.FC<SagaSequenceSimulatorProps> = () =>
       </div>
 
       {/* Playback Controls & Progress Bar */}
-      <div className="p-4 bg-slate-900/80 border border-slate-800 rounded-lg space-y-3">
+      <div className="p-4 atlas-glass-panel rounded-xl space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-2">
             <button
@@ -276,7 +276,7 @@ export const SagaSequenceSimulator: React.FC<SagaSequenceSimulatorProps> = () =>
                 setCurrentStepIndex(0);
                 setIsPlaying(false);
               }}
-              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded transition-colors"
+              className="p-1.5 atlas-glass-subnode text-slate-300 rounded-md"
               title="Reset to Step 1"
             >
               <RotateCcw className="w-4 h-4" />
@@ -285,7 +285,7 @@ export const SagaSequenceSimulator: React.FC<SagaSequenceSimulatorProps> = () =>
               type="button"
               onClick={() => setCurrentStepIndex((prev) => Math.max(0, prev - 1))}
               disabled={currentStepIndex === 0}
-              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded transition-colors disabled:opacity-40"
+              className="p-1.5 atlas-glass-subnode text-slate-300 rounded-md disabled:opacity-40"
               title="Previous Step"
             >
               <SkipBack className="w-4 h-4" />
@@ -293,7 +293,7 @@ export const SagaSequenceSimulator: React.FC<SagaSequenceSimulatorProps> = () =>
             <button
               type="button"
               onClick={() => setIsPlaying(!isPlaying)}
-              className="px-4 py-1.5 bg-cyan-400 hover:bg-cyan-300 text-slate-900 font-bold text-xs rounded transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="px-4 py-1.5 atlas-btn-primary font-semibold text-xs rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               {isPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
               <span>{isPlaying ? 'Pause' : 'Play Sequence'}</span>
@@ -302,7 +302,7 @@ export const SagaSequenceSimulator: React.FC<SagaSequenceSimulatorProps> = () =>
               type="button"
               onClick={() => setCurrentStepIndex((prev) => Math.min(steps.length - 1, prev + 1))}
               disabled={currentStepIndex === steps.length - 1}
-              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded transition-colors disabled:opacity-40"
+              className="p-1.5 atlas-glass-subnode text-slate-300 rounded-md disabled:opacity-40"
               title="Next Step"
             >
               <SkipForward className="w-4 h-4" />
@@ -313,15 +313,15 @@ export const SagaSequenceSimulator: React.FC<SagaSequenceSimulatorProps> = () =>
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
-            <span>Speed:</span>
+          <div className="flex items-center gap-1 p-1 atlas-segmented-group rounded-lg text-xs font-mono text-slate-400">
+            <span className="px-2 text-slate-400">Speed:</span>
             {[800, 1400, 2200].map((spd) => (
               <button
                 key={spd}
                 type="button"
                 onClick={() => setPlaySpeedMs(spd)}
-                className={`px-2 py-0.5 rounded ${
-                  playSpeedMs === spd ? 'bg-slate-800 text-cyan-300 font-bold' : 'text-slate-500 hover:text-slate-300'
+                className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 ${
+                  playSpeedMs === spd ? 'atlas-nav-active text-cyan-300 font-semibold' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {spd === 800 ? 'Fast' : spd === 1400 ? 'Normal' : 'Slow'}
@@ -330,7 +330,7 @@ export const SagaSequenceSimulator: React.FC<SagaSequenceSimulatorProps> = () =>
           </div>
         </div>
 
-        <div className="w-full bg-slate-950 h-2 rounded overflow-hidden flex">
+        <div className="w-full bg-[#040a16] border border-cyan-500/15 h-2 rounded overflow-hidden flex">
           {steps.map((st, idx) => (
             <div
               key={idx}
@@ -340,7 +340,7 @@ export const SagaSequenceSimulator: React.FC<SagaSequenceSimulatorProps> = () =>
                   ? 'bg-cyan-400'
                   : idx < currentStepIndex
                   ? 'bg-emerald-500/70'
-                  : 'bg-slate-800/60 hover:bg-slate-700'
+                  : 'bg-[#0b162c] hover:bg-cyan-500/20'
               }`}
               title={`Step ${idx + 1}: ${st.action}`}
             />
@@ -349,8 +349,8 @@ export const SagaSequenceSimulator: React.FC<SagaSequenceSimulatorProps> = () =>
       </div>
 
       {/* Active Step Showcase */}
-      <div className="p-5 bg-slate-900/70 border border-slate-800 rounded-lg space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-2 text-xs font-mono tabular-nums">
+      <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
+        <div className="flex items-center justify-between border-b border-cyan-500/15 pb-3 flex-wrap gap-2 text-xs font-mono tabular-nums">
           <div className="flex items-center gap-2">
             <span className="font-bold text-cyan-400">
               STEP {currentStep.stepNumber.toString().padStart(2, '0')}
@@ -378,35 +378,35 @@ export const SagaSequenceSimulator: React.FC<SagaSequenceSimulatorProps> = () =>
 
         {/* Sender -> Receiver */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center text-center">
-          <div className="p-3 bg-slate-950 border border-slate-800 rounded">
-            <span className="text-[10px] font-mono text-slate-500 block uppercase">Sender Entity</span>
-            <span className="text-sm font-bold text-slate-200 font-mono">{currentStep.from}</span>
+          <div className="p-3 atlas-recessed-surface rounded-lg">
+            <span className="text-[10px] font-mono text-slate-400 block uppercase">Sender Entity</span>
+            <span className="text-sm font-bold text-slate-100 font-mono mt-0.5 block">{currentStep.from}</span>
           </div>
 
           <div className="p-2 flex flex-col items-center justify-center">
-            <div className="text-xs font-mono font-bold text-cyan-400 flex items-center gap-1.5 mb-1.5">
+            <div className="text-xs font-mono font-bold text-cyan-300 flex items-center gap-1.5 mb-1.5">
               <span>{currentStep.action}</span>
               <ArrowRight className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
             </div>
             <div className="w-full bg-cyan-500/35 h-0.5" />
           </div>
 
-          <div className="p-3 bg-slate-950 border border-slate-800 rounded">
-            <span className="text-[10px] font-mono text-slate-500 block uppercase">Recipient Entity</span>
-            <span className="text-sm font-bold text-slate-200 font-mono">{currentStep.to}</span>
+          <div className="p-3 atlas-recessed-surface rounded-lg">
+            <span className="text-[10px] font-mono text-slate-400 block uppercase">Recipient Entity</span>
+            <span className="text-sm font-bold text-slate-100 font-mono mt-0.5 block">{currentStep.to}</span>
           </div>
         </div>
 
-        <div className="p-3.5 bg-slate-950/80 border border-slate-800 rounded text-xs text-slate-300 leading-relaxed font-sans">
+        <div className="p-3.5 atlas-recessed-surface rounded-lg text-xs text-slate-300 leading-relaxed font-sans">
           <span className="font-semibold text-slate-100 mr-1.5">Operational Protocol:</span>
           {currentStep.description}
         </div>
 
         {currentStep.payload && (
-          <div className="p-3.5 bg-slate-950 border border-slate-800 rounded space-y-1.5 text-xs font-mono">
-            <div className="flex items-center justify-between text-slate-500 border-b border-slate-800/80 pb-1">
+          <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-2 text-xs font-mono">
+            <div className="flex items-center justify-between text-slate-400 border-b border-cyan-500/15 pb-1.5">
               <span className="flex items-center gap-1.5">
-                <FileCode className="w-3.5 h-3.5 text-cyan-400" />
+                <FileCode className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                 <span>Wire Message Payload &amp; Headers (Simulated)</span>
               </span>
               <span className="text-[10px]">JSON Contract</span>
@@ -419,41 +419,41 @@ export const SagaSequenceSimulator: React.FC<SagaSequenceSimulatorProps> = () =>
       </div>
 
       {/* Full Sequence Timeline Table */}
-      <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+      <div className="atlas-glass-panel rounded-xl overflow-hidden">
+        <div className="flex items-center justify-between border-b border-cyan-500/15 px-4 py-3">
           <span className="text-xs font-bold font-mono text-slate-200">
             SEQUENCE STEP LEDGER ({steps.length} TRANSITIONS)
           </span>
-          <span className="text-xs font-mono text-slate-500">Click any row to inspect</span>
+          <span className="text-xs font-mono text-slate-400">Click any row to inspect</span>
         </div>
 
         <div className="overflow-x-auto max-h-64">
           <table className="w-full text-left text-xs font-mono tabular-nums">
             <thead>
-              <tr className="text-slate-500 border-b border-slate-800 pb-1">
-                <th className="py-1.5 px-2">#</th>
-                <th className="py-1.5 px-2">From</th>
-                <th className="py-1.5 px-2">To</th>
-                <th className="py-1.5 px-2">Action</th>
-                <th className="py-1.5 px-2">Branch</th>
+              <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase font-sans">
+                <th className="py-2 px-3">#</th>
+                <th className="py-2 px-3">From</th>
+                <th className="py-2 px-3">To</th>
+                <th className="py-2 px-3">Action</th>
+                <th className="py-2 px-3">Branch</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-cyan-500/10">
               {steps.map((st, i) => (
                 <tr
                   key={i}
                   onClick={() => setCurrentStepIndex(i)}
                   className={`cursor-pointer transition-colors ${
                     i === currentStepIndex
-                      ? 'bg-cyan-950/60 text-cyan-300 font-bold'
-                      : 'hover:bg-slate-800/40 text-slate-300'
+                      ? 'bg-cyan-500/12 text-cyan-200 font-bold'
+                      : 'hover:bg-cyan-500/5 text-slate-300'
                   }`}
                 >
-                  <td className="py-1.5 px-2 text-slate-500 text-[11px]">{st.stepNumber}</td>
-                  <td className="py-1.5 px-2 truncate max-w-[140px]">{st.from}</td>
-                  <td className="py-1.5 px-2 truncate max-w-[140px]">{st.to}</td>
-                  <td className="py-1.5 px-2 truncate max-w-[280px]">{st.action}</td>
-                  <td className="py-1.5 px-2 text-[10px] text-slate-500">{st.branch}</td>
+                  <td className="py-2 px-3 text-slate-400 text-[11px]">{st.stepNumber}</td>
+                  <td className="py-2 px-3 truncate max-w-[140px]">{st.from}</td>
+                  <td className="py-2 px-3 truncate max-w-[140px]">{st.to}</td>
+                  <td className="py-2 px-3 truncate max-w-[280px]">{st.action}</td>
+                  <td className="py-2 px-3 text-[10px] text-slate-400">{st.branch}</td>
                 </tr>
               ))}
             </tbody>

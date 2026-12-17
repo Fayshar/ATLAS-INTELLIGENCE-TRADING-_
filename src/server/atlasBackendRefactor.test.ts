@@ -42,9 +42,9 @@ describe('ATLAS Backend Refactor, Consolidation & Hardening', () => {
     }
   });
 
-  it('computes all 4 intermarket signals when given INITIAL_ASSETS (including GOLD)', () => {
+  it('computes all 6 intermarket signals when given INITIAL_ASSETS (including GOLD, CRUDE-WTI & SOL/ETH)', () => {
     const summary = computeIntermarketSignals(INITIAL_ASSETS);
-    expect(summary.pairs.length).toBe(4);
+    expect(summary.pairs.length).toBe(6);
     const fxGold = summary.pairs.find((s) => s.pairId === 'FX_DOLLAR_GOLD');
     expect(fxGold).toBeDefined();
     expect(fxGold?.lagSymbol).toBe('GOLD');

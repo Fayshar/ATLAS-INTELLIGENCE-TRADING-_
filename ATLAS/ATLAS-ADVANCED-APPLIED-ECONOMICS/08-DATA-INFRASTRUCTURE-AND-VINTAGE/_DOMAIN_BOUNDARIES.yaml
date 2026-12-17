@@ -1,0 +1,8 @@
+schema_version: "1.0.0"
+domain_id: "08-DATA-INFRASTRUCTURE-AND-VINTAGE"
+upstream_domains:
+  - "05-FINANCIAL-MARKETS-MICROSTRUCTURE"
+downstream_domains:
+  - "09-MODELING-AND-REPRODUCIBILITY"
+  - "12-COMPUTE-CLOUD-AND-TENANCY"
+cross_tenant_access_allowed: false

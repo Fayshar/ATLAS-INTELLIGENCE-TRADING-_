@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0.0",
+  "bundleId": "EF-01-01-ONTOLOGY-OF-ECONOMIC-ENTITIES",
+  "m1CharterAndSchemaPassed": true,
+  "m2XrefAndPitCausalityPassed": true,
+  "m3FeatureParityAndReproPassed": true,
+  "reproducibilityEnvelope": {
+    "envelopeId": "REPRO-EF-01-01-V1",
+    "moduleCode": "09-MR-06",
+    "specVersion": "1.2.0",
+    "codeCommitOrDigest": "sha256:atlas_applied_econ_ef01_01_v1_2_0",
+    "datasetVintageDigest": "sha256:pit_vintage_2026_12_01_baseline",
+    "schemaDigest": "sha256:bfo4d_schema_registry_v1_2_0",
+    "prngSeed": 20261212,
+    "deterministicRuntimeLock": true,
+    "artifacts": [
+      "01_CHARTER.yaml",
+      "02_ONTOLOGY.yaml",
+      "03_FORMAL_MODEL.md",
+      "04_DATA_AND_VINTAGE_CONTRACT.yaml",
+      "05_VALIDATION_AND_TESTS.yaml",
+      "06_OPERATIONAL_RUNBOOK.md"
+    ],
+    "createdAtIso": "2026-12-01T09:00:00Z"
+  },
+  "externalSignOff": {
+    "signedOff": true,
+    "authorId": "atlas-economics-arch",
+    "reviewerId": "ext-audit-k.nakamura",
+    "reviewerOrganization": "Independent Quantitative Standards Board",
+    "signedAtIso": "2026-12-05T14:30:00Z",
+    "artifactDigest": "sha256:ef0101_m4_external_attestation_20261205"
+  }
+}

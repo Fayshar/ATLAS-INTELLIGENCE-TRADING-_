@@ -1,0 +1,8 @@
+schema_version: "1.0.0"
+domain_id: "01-MACROECONOMIC-SYSTEMS"
+upstream_domains:
+  - "00-ECONOMIC-FOUNDATIONS"
+downstream_domains:
+  - "02-MONETARY-AND-CENTRAL-BANKING"
+  - "03-FISCAL-AND-SOVEREIGN-DEBT"
+cross_tenant_access_allowed: false

@@ -6,8 +6,12 @@ import { describe, it, expect } from 'vitest';
 import { INITIAL_ASSETS } from '../data/mockMarketData';
 import type { Order, OrderBookEntry } from '../types/atlas';
 import {
+  activateGeminiQuotaCooldown,
   getAiVerificationTelemetry,
+  parseQuotaRetryDelayMs,
   probeGeminiProvider,
+  resetGeminiQuotaCooldownForTest,
+  runGeminiCopilotAnalysis,
   runVerifiedGeminiSynthesis,
 } from './aiProviderService';
 import { checkIpAuthRateLimit } from './serverAuth';
@@ -112,6 +116,54 @@ describe('Phase 5: AI Provider Provenance, Auth Rate Limit & Readiness Gates', (
       before.liveCallCount + before.fallbackCallCount + 2
     );
     expect(after.lastSourceSnapshotId).toBe('snap-phase5-probe');
+  });
+
+  it('parses RetryInfo delay on 429 RESOURCE_EXHAUSTED and enforces cooldown fallback telemetry', async () => {
+    resetGeminiQuotaCooldownForTest();
+    try {
+      expect(
+        parseQuotaRetryDelayMs('{"error":{"code":429,"details":[{"retryDelay":"84103s"}]}}')
+      ).toBe(84_103_000);
+      expect(
+        parseQuotaRetryDelayMs('Please retry in 23h21m43.323s.')
+      ).toBe(Math.ceil((23 * 3600 + 21 * 60 + 43.323) * 1000));
+
+      const nowMs = Date.now();
+      const cooldown = activateGeminiQuotaCooldown(
+        new Error('429 RESOURCE_EXHAUSTED retryDelay: "120s"'),
+        nowMs
+      );
+      expect(cooldown.reason).toBe('GEMINI_QUOTA_EXHAUSTED');
+      expect(cooldown.retryAfterSec).toBe(120);
+
+      const telemetry = getAiVerificationTelemetry();
+      expect(telemetry.quotaCooldownActive).toBe(true);
+      expect(telemetry.quotaCooldownUntilIso).toBe(cooldown.cooldownUntilIso);
+
+      const synth = await runVerifiedGeminiSynthesis({
+        systemInstruction: 'Test',
+        userPrompt: 'Test',
+        sourceSnapshotId: 'snap-quota-1',
+        fallbackText: 'Deterministic fallback active',
+      });
+      expect(synth.isFallback).toBe(true);
+      expect(synth.fallbackReason).toBe('GEMINI_QUOTA_EXHAUSTED');
+      expect(synth.quotaCooldownUntilIso).toBe(cooldown.cooldownUntilIso);
+
+      const copilot = await runGeminiCopilotAnalysis({
+        mode: 'SYSTEM_BRIEF',
+        symbol: 'BTC/USD',
+        sourceSnapshotId: 'snap-quota-2',
+        contextDigest: 'BTC/USD nominal',
+        telemetryFacts: ['Nominal'],
+        telemetryHeadline: 'Nominal',
+      });
+      expect(copilot.aiAvailable).toBe(false);
+      expect(copilot.unavailableReason).toBe('GEMINI_QUOTA_EXHAUSTED');
+      expect(copilot.quotaCooldownUntilIso).toBe(cooldown.cooldownUntilIso);
+    } finally {
+      resetGeminiQuotaCooldownForTest();
+    }
   });
 
   it('enforces per-IP sliding-window rate limits with retryAfterSec', () => {

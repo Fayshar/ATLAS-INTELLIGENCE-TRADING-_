@@ -9,6 +9,7 @@ import {
   INITIAL_ASSETS,
   INITIAL_AUDIT_LOGS,
   INITIAL_INCIDENTS,
+  generateHistoricalCandles,
   generateInitialHourlyPnL,
 } from '../data/mockMarketData';
 import type { PaperRiskLimits, PortfolioRiskSnapshot } from '../domain/paperTradingEngine';
@@ -70,6 +71,9 @@ describe('Rebuilt Command & Control Panel & Migrated Workspaces', () => {
           onOpenCopilot={vi.fn()}
           onOpenInvestigation={vi.fn()}
           onNavigateTab={vi.fn()}
+          candles={generateHistoricalCandles(INITIAL_ASSETS[0].price, 24)}
+          hourlyPnLSeries={generateInitialHourlyPnL(12400)}
+          auditLogs={INITIAL_AUDIT_LOGS}
         />
       </AuthProvider>
     );
@@ -80,6 +84,15 @@ describe('Rebuilt Command & Control Panel & Migrated Workspaces', () => {
     expect(html).toContain('Issue Intent');
     expect(html).toContain('Net Consolidated Equity');
     expect(html).toContain('Risk Guardian Authority');
+    expect(html).toContain('ATLAS Intelligence Domains');
+    expect(html).toContain('ATLAS Core Modules');
+    expect(html).toContain('Live Market Overview');
+    expect(html).toContain('Portfolio Performance');
+    expect(html).toContain('Account Allocation');
+    expect(html).toContain('System Health Dashboard');
+    expect(html).toContain('ATLAS Activity Feed');
+    expect(html).toContain('Active Workspaces');
+    expect(html).toContain('Quick Actions');
     expect(html).toContain('Fast Paper / Shadow Order Ticket');
     expect(html).toContain('Executive Decision');
     expect(html).toContain('Subordinate App Divisions Reporting to Command Centre');

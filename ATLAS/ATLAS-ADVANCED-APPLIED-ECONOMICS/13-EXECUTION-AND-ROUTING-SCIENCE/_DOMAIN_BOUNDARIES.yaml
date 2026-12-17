@@ -1,0 +1,8 @@
+schema_version: "1.0.0"
+domain_id: "13-EXECUTION-AND-ROUTING-SCIENCE"
+upstream_domains:
+  - "10-RISK-AND-CAPITAL-THEORY"
+  - "11-PORTFOLIO-AND-ASSET-ALLOCATION"
+downstream_domains:
+  - "14-SECURITY-GOVERNANCE-AND-COMPLIANCE"
+cross_tenant_access_allowed: false

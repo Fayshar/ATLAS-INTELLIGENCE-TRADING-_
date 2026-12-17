@@ -1,0 +1,11 @@
+schema_version: "1.0.0"
+leaf_id: "{{LEAF_ID}}"
+module_id: "{{MODULE_ID}}"
+domain_id: "{{DOMAIN_ID}}"
+title: "{{TITLE}}"
+owner_role: "{{OWNER_ROLE}}"
+glossary_terms:
+  - BFO_4D_ENTITY
+  - PIT_BITEMPORAL_VINTAGE
+  - RISK_GUARDIAN_AUTHORITY
+scope: "{{SCOPE}}"

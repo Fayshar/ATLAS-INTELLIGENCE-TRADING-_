@@ -179,10 +179,10 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
   return (
     <section
       aria-label="RG-04 Economic Event Calendar and RG-08 Decision Taxonomy"
-      className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4"
+      className="p-5 atlas-glass-panel rounded-xl space-y-4"
     >
       {/* Header & Horizon Switcher */}
-      <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-800 pb-3">
+      <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/15 pb-3.5">
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <Calendar className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -194,7 +194,7 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
               label={`${projection.categoriesCount} CATEGORIES`}
             />
           </div>
-          <p className="text-xs text-slate-400 font-mono">
+          <p className="text-xs text-slate-400 font-mono tabular-nums">
             As Of: {projection.asOfEat.slice(0, 16).replace('T', ' ')} EAT ({projection.asOfUtc.slice(11, 16)} UTC)
             {' · '}Active Blackouts:{' '}
             <span className={projection.activeBlackoutsCount > 0 ? 'text-amber-300 font-bold' : 'text-emerald-400'}>
@@ -204,32 +204,34 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          {(
-            [
-              { id: 'DAILY', label: 'Daily' },
-              { id: 'WEEKLY', label: 'Weekly' },
-              { id: 'MONTHLY', label: 'Monthly' },
-              { id: 'HORIZON_7_90D', label: '7–90d' },
-            ] as const
-          ).map((h) => (
-            <button
-              key={h.id}
-              type="button"
-              onClick={() => setHorizon(h.id)}
-              className={`px-2.5 py-1 text-xs font-mono rounded border transition-colors ${
-                horizon === h.id
-                  ? 'bg-cyan-950/70 border-cyan-500 text-cyan-200 font-semibold'
-                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              {h.label}
-            </button>
-          ))}
+          <div className="flex items-center gap-1 p-1 atlas-segmented-group rounded-lg">
+            {(
+              [
+                { id: 'DAILY', label: 'Daily' },
+                { id: 'WEEKLY', label: 'Weekly' },
+                { id: 'MONTHLY', label: 'Monthly' },
+                { id: 'HORIZON_7_90D', label: '7–90d' },
+              ] as const
+            ).map((h) => (
+              <button
+                key={h.id}
+                type="button"
+                onClick={() => setHorizon(h.id)}
+                className={`px-2.5 py-1 text-xs font-mono rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                  horizon === h.id
+                    ? 'atlas-nav-active text-cyan-200 font-semibold'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {h.label}
+              </button>
+            ))}
+          </div>
 
           <button
             type="button"
             onClick={() => setShowAddForm((v) => !v)}
-            className="px-2.5 py-1 text-xs font-mono rounded border border-slate-700 bg-slate-950 hover:border-cyan-500 text-slate-200 flex items-center gap-1"
+            className="atlas-glass-subnode px-2.5 py-1.5 text-xs font-mono rounded-lg text-slate-200 flex items-center gap-1 whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5 text-cyan-400" />
             <span>Schedule Event</span>
@@ -240,7 +242,7 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
             onClick={() => void loadMacroEvents()}
             disabled={loading}
             aria-label="Refresh Economic Calendar"
-            className="p-1.5 rounded border border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-200"
+            className="atlas-glass-subnode p-1.5 rounded-lg text-slate-300 hover:text-cyan-300 shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -248,12 +250,12 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
       </div>
 
       {/* RG-08 8-Decision Risk Taxonomy Live Posture */}
-      <div className="p-3 rounded border border-slate-800 bg-slate-950/70 space-y-2">
+      <div className="p-3.5 rounded-xl atlas-recessed-surface space-y-2.5">
         <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono">
           <span className="font-bold text-slate-200 flex items-center gap-1.5">
             <ShieldAlert className="w-3.5 h-3.5 text-cyan-400" />
             RG-08 8-Decision Risk Taxonomy Posture:
-            <span className={`px-2 py-0.5 rounded border font-bold ${OUTCOME_LABELS[rg8Preview.outcome].tone}`}>
+            <span className={`font-bold ${OUTCOME_LABELS[rg8Preview.outcome].tone.split(' ')[0]}`}>
               {rg8Preview.outcome}
             </span>
           </span>
@@ -263,10 +265,10 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
           {(Object.keys(OUTCOME_LABELS) as RgDecisionOutcome8[]).map((out) => (
             <div
               key={out}
-              className={`px-2 py-1 rounded border ${
+              className={`px-2 py-1.5 rounded-lg border transition-colors ${
                 rg8Preview.outcome === out
                   ? OUTCOME_LABELS[out].tone
-                  : 'border-slate-800/70 bg-slate-900/50 text-slate-500'
+                  : 'border-cyan-500/10 bg-[#050d1e]/60 text-slate-500'
               }`}
             >
               <div className="font-bold truncate">{out}</div>
@@ -277,12 +279,12 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
       </div>
 
       {feedback && (
-        <div className="p-2.5 rounded border border-slate-700 bg-slate-950 text-xs font-mono text-cyan-300 flex items-center justify-between">
+        <div className="p-3 rounded-lg atlas-recessed-surface text-xs font-mono text-cyan-300 flex items-center justify-between">
           <span>{feedback}</span>
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="text-slate-400 hover:text-white underline"
+            className="text-slate-400 hover:text-white underline whitespace-nowrap shrink-0"
           >
             Dismiss
           </button>
@@ -292,7 +294,7 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
       {showAddForm && (
         <form
           onSubmit={handleScheduleEvent}
-          className="p-3 rounded border border-cyan-800/60 bg-slate-950/90 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs font-mono items-end"
+          className="p-3.5 rounded-xl border border-cyan-500/30 atlas-recessed-surface grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs font-mono items-end"
         >
           <div className="lg:col-span-2">
             <label className="text-slate-400 block mb-1">Event Title (e.g. US CPI YoY, BoU CBR)</label>
@@ -301,7 +303,7 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
               value={titleInput}
               onChange={(e) => setTitleInput(e.target.value)}
               placeholder="FOMC Rate Decision"
-              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-slate-100"
+              className="atlas-input w-full px-2.5 py-1.5 rounded-lg"
               required
             />
           </div>
@@ -311,7 +313,7 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
               type="text"
               value={currencyInput}
               onChange={(e) => setCurrencyInput(e.target.value)}
-              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded text-slate-100 uppercase"
+              className="atlas-input w-full px-2.5 py-1.5 rounded-lg uppercase"
               maxLength={6}
             />
           </div>
@@ -321,14 +323,14 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
               type="datetime-local"
               value={scheduledUtcInput}
               onChange={(e) => setScheduledUtcInput(e.target.value)}
-              className="w-full px-2 py-1.5 bg-slate-900 border border-slate-700 rounded text-slate-100"
+              className="atlas-input w-full px-2 py-1.5 rounded-lg"
             />
           </div>
           <div className="flex items-center gap-2">
             <select
               value={impactInput}
               onChange={(e) => setImpactInput(e.target.value as 'HIGH' | 'MEDIUM' | 'LOW')}
-              className="px-2 py-1.5 bg-slate-900 border border-slate-700 rounded text-slate-100"
+              className="atlas-input px-2 py-1.5 rounded-lg"
             >
               <option value="HIGH">HIGH</option>
               <option value="MEDIUM">MEDIUM</option>
@@ -336,7 +338,7 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
             </select>
             <button
               type="submit"
-              className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white font-semibold rounded whitespace-nowrap"
+              className="atlas-btn-primary px-3 py-1.5 font-semibold rounded-lg whitespace-nowrap shrink-0"
             >
               Add Blackout
             </button>
@@ -349,10 +351,10 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
         <button
           type="button"
           onClick={() => setCategoryFilter('ALL')}
-          className={`px-2 py-1 rounded border ${
+          className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
             categoryFilter === 'ALL'
-              ? 'bg-slate-800 border-cyan-500 text-cyan-200 font-semibold'
-              : 'bg-slate-950 border-slate-800 text-slate-400'
+              ? 'atlas-nav-active text-cyan-200 font-semibold'
+              : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
           }`}
         >
           All 11 Categories ({projection.totalConfiguredCount})
@@ -362,10 +364,10 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
             key={cat.id}
             type="button"
             onClick={() => setCategoryFilter(cat.id)}
-            className={`px-2 py-1 rounded border ${
+            className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
               categoryFilter === cat.id
-                ? 'bg-slate-800 border-cyan-500 text-cyan-200 font-semibold'
-                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'atlas-nav-active text-cyan-200 font-semibold'
+                : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
             }`}
             title={cat.label}
           >
@@ -376,34 +378,34 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
 
       {/* Scheduled Events Table */}
       {projection.visibleEvents.length === 0 ? (
-        <div className="p-4 rounded border border-slate-800 bg-slate-950/60 text-xs font-mono text-slate-400">
+        <div className="p-4 rounded-xl atlas-recessed-surface text-xs font-mono text-slate-400">
           No operator-scheduled macro events inside the {horizon} window. Use <strong className="text-slate-200">Schedule Event</strong> to register FOMC, CPI, NFP, or Bank of Uganda CBR blackout windows.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded border border-slate-800 bg-slate-950/70">
+        <div className="overflow-x-auto rounded-xl atlas-recessed-surface">
           <table className="w-full text-left text-xs font-mono tabular-nums">
             <thead>
-              <tr className="text-slate-500 border-b border-slate-800">
-                <th className="py-2 px-3">Event</th>
-                <th className="py-2 px-3">Category</th>
-                <th className="py-2 px-3">CCY</th>
-                <th className="py-2 px-3">Kampala (EAT UTC+3)</th>
-                <th className="py-2 px-3">UTC Storage</th>
-                <th className="py-2 px-3 text-right">Blackout Status</th>
+              <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase">
+                <th className="py-2.5 px-3">Event</th>
+                <th className="py-2.5 px-3">Category</th>
+                <th className="py-2.5 px-3">CCY</th>
+                <th className="py-2.5 px-3">Kampala (EAT UTC+3)</th>
+                <th className="py-2.5 px-3">UTC Storage</th>
+                <th className="py-2.5 px-3 text-right">Blackout Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-cyan-500/10">
               {projection.visibleEvents.map((ev) => (
-                <tr key={ev.eventId}>
-                  <td className="py-2 px-3 font-semibold text-slate-200">{ev.title}</td>
-                  <td className="py-2 px-3 text-slate-400">{ev.category}</td>
-                  <td className="py-2 px-3 text-cyan-300 font-bold">{ev.currency}</td>
-                  <td className="py-2 px-3 text-slate-200 flex items-center gap-1.5">
+                <tr key={ev.eventId} className="hover:bg-cyan-500/5 transition-colors">
+                  <td className="py-2.5 px-3 font-semibold text-slate-200">{ev.title}</td>
+                  <td className="py-2.5 px-3 text-slate-400">{ev.category}</td>
+                  <td className="py-2.5 px-3 text-cyan-300 font-bold">{ev.currency}</td>
+                  <td className="py-2.5 px-3 text-slate-200 flex items-center gap-1.5">
                     <Clock className="w-3 h-3 text-slate-500 shrink-0" />
                     <span>{ev.eatTimeDisplay}</span>
                   </td>
-                  <td className="py-2 px-3 text-slate-400">{ev.utcDisplay}</td>
-                  <td className="py-2 px-3 text-right">
+                  <td className="py-2.5 px-3 text-slate-400">{ev.utcDisplay}</td>
+                  <td className="py-2.5 px-3 text-right">
                     <span
                       className={`font-bold ${
                         ev.inBlackoutWindow ? 'text-amber-300' : 'text-emerald-400'
@@ -423,7 +425,7 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
 
       {/* FAD-001 Fundamental Source Registry & Redistribution Policy */}
       {fundamentalSources.length > 0 && (
-        <div className="p-3 rounded border border-slate-800 bg-slate-950/70 space-y-2">
+        <div className="p-3.5 rounded-xl atlas-recessed-surface space-y-2.5">
           <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono">
             <span className="font-bold text-slate-200">
               FAD-001 Registered Fundamental Data Origins ({fundamentalSources.filter((s) => s.enabled).length}/
@@ -437,7 +439,7 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
             {fundamentalSources.map((src) => (
               <div
                 key={src.sourceId}
-                className="p-2 rounded border border-slate-800 bg-slate-900/50 flex items-center justify-between gap-2"
+                className="p-2.5 rounded-lg atlas-kpi-card flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
                   <div className="text-slate-200 font-semibold truncate">{src.sourceId}</div>

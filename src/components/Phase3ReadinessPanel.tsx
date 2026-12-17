@@ -524,16 +524,16 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
 
   if (!user) {
     return (
-      <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg text-xs font-mono text-slate-400">
+      <div className="p-4 atlas-glass-panel rounded-xl text-xs font-mono text-slate-400">
         Sign in to inspect Phase 3 Release Gates A-F, KMS red-team verification, EAT load benchmarks, and Uganda URA sign-off controls.
       </div>
     );
   }
 
   return (
-    <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-5">
+    <div className="p-5 atlas-glass-panel-glow rounded-xl space-y-5">
       {/* Header & Action Strip */}
-      <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-800 pb-3">
+      <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/15 pb-3.5">
         <div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -555,7 +555,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
             type="button"
             disabled={busyAction !== null}
             onClick={() => void handleRunLiveUnlockPreflight()}
-            className="px-3 py-1.5 text-xs font-mono font-bold rounded bg-cyan-600 hover:bg-cyan-500 text-slate-950 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="atlas-btn-primary px-3 py-1.5 text-xs font-mono font-bold rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>{busyAction === 'preflight' ? 'Running Preflight...' : 'Run Live-Unlock Preflight'}</span>
@@ -571,7 +571,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                 'KMS Red-Team, ECDSA P-256 scope isolation & offline shard checks completed.'
               )
             }
-            className="px-3 py-1.5 text-xs font-mono font-medium rounded bg-slate-950 hover:bg-slate-800 border border-slate-700 text-cyan-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono font-medium rounded-lg text-cyan-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <KeyRound className="w-3.5 h-3.5" />
             <span>{busyAction === 'kms-drill' ? 'Running KMS...' : 'Run KMS Red-Team'}</span>
@@ -587,7 +587,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                 'AES-256-GCM encrypted backup seal, tamper rejection & restore verified.'
               )
             }
-            className="px-3 py-1.5 text-xs font-mono font-medium rounded bg-slate-950 hover:bg-slate-800 border border-slate-700 text-emerald-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono font-medium rounded-lg text-emerald-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <Database className="w-3.5 h-3.5" />
             <span>{busyAction === 'backup-drill' ? 'Drilling DR...' : 'Backup DR Drill'}</span>
@@ -603,7 +603,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                 'EAT 15:00-20:00 sustained load benchmark completed.'
               )
             }
-            className="px-3 py-1.5 text-xs font-mono font-medium rounded bg-slate-950 hover:bg-slate-800 border border-slate-700 text-amber-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono font-medium rounded-lg text-amber-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <Gauge className="w-3.5 h-3.5" />
             <span>{busyAction === 'load-test' ? 'Benchmarking...' : 'EAT 15:00-20:00 Load Test'}</span>
@@ -613,7 +613,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
             type="button"
             disabled={loading || busyAction !== null}
             onClick={() => void fetchOverview()}
-            className="px-3 py-1.5 text-xs font-mono rounded bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono rounded-lg text-slate-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -623,12 +623,12 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
 
       {feedback && (
         <div
-          className={`p-2.5 rounded border text-xs font-mono ${
+          className={`p-3 rounded-lg border text-xs font-mono ${
             feedback.tone === 'error'
-              ? 'bg-rose-950/30 border-rose-800 text-rose-300'
+              ? 'bg-rose-950/30 border-rose-500/35 text-rose-300'
               : feedback.tone === 'ok'
-              ? 'bg-emerald-950/30 border-emerald-800 text-emerald-300'
-              : 'bg-slate-950 border-slate-700 text-cyan-300'
+              ? 'bg-emerald-950/30 border-emerald-500/35 text-emerald-300'
+              : 'atlas-recessed-surface text-cyan-300'
           }`}
         >
           {feedback.text}
@@ -636,8 +636,8 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
       )}
 
       {preflightReport && (
-        <div className="p-3.5 rounded border border-cyan-800/70 bg-slate-950 space-y-3 text-xs font-mono">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+        <div className="p-4 rounded-xl border border-cyan-500/30 atlas-recessed-surface space-y-3 text-xs font-mono">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/15 pb-2">
             <span className="font-bold text-cyan-300">
               Live-Unlock Automated Preflight Scorecard ({preflightReport.automatedChecksPassedCount}/{preflightReport.automatedChecksTotalCount} Suites · {preflightReport.verifiedRunbooksCount}/{preflightReport.totalRunbooksCount} Runbooks)
             </span>
@@ -647,7 +647,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {preflightReport.steps.map((st) => (
-              <div key={st.stepId} className="p-2 rounded border border-slate-800 bg-slate-900/60 space-y-0.5">
+              <div key={st.stepId} className="p-2.5 rounded-lg atlas-kpi-card space-y-0.5">
                 <div className="flex items-center justify-between gap-1">
                   <span className="font-semibold text-slate-100 truncate">{st.label}</span>
                   <span className={st.passed ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
@@ -659,7 +659,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
             ))}
           </div>
           {preflightReport.remainingHumanPrerequisites.length > 0 && (
-            <div className="pt-2 border-t border-slate-800 space-y-1">
+            <div className="pt-2 border-t border-cyan-500/15 space-y-1">
               <div className="text-[11px] font-bold text-amber-300">
                 Remaining External / Human Sign-Offs Required Before Live Capital Routing:
               </div>
@@ -674,7 +674,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
       )}
 
       {!overview ? (
-        <div className="py-6 text-center text-xs font-mono text-slate-500">
+        <div className="py-8 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-lg">
           {loading ? 'Loading Release Gates A-F telemetry...' : 'Awaiting Phase 3 overview...'}
         </div>
       ) : (
@@ -701,9 +701,9 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
               {overview.releaseGates.map((gate) => (
                 <div
                   key={gate.gateId}
-                  className="p-3 bg-slate-950 border border-slate-800 rounded space-y-2"
+                  className="p-3.5 atlas-recessed-surface rounded-xl space-y-2"
                 >
-                  <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
+                  <div className="flex items-center justify-between gap-2 border-b border-cyan-500/15 pb-2">
                     <span className="font-bold text-slate-100 truncate">{gate.title}</span>
                     <span
                       className={`font-bold shrink-0 ${
@@ -718,7 +718,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-400 leading-snug">{gate.summary}</p>
-                  <div className="divide-y divide-slate-800/60">
+                  <div className="divide-y divide-cyan-500/10">
                     {gate.criteria.map((c) => (
                       <div key={c.label} className="py-1.5 flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -744,7 +744,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
 
           {/* Drill Telemetry Strip */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono tabular-nums">
-            <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+            <div className="p-3.5 atlas-kpi-card rounded-xl space-y-1">
               <div className="text-slate-400 text-[11px]">KMS &amp; ECDSA Red-Team Suite</div>
               <div className="text-slate-100 font-bold">
                 {overview.latestKmsDrill
@@ -757,7 +757,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
               </div>
             </div>
 
-            <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+            <div className="p-3.5 atlas-kpi-card rounded-xl space-y-1">
               <div className="text-slate-400 text-[11px]">Encrypted State DR Drill</div>
               <div className="text-slate-100 font-bold">
                 {overview.latestBackupDrill
@@ -769,7 +769,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
               </div>
             </div>
 
-            <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+            <div className="p-3.5 atlas-kpi-card rounded-xl space-y-1">
               <div className="text-slate-400 text-[11px]">EAT 15:00-20:00 Sustained Load</div>
               <div className="text-slate-100 font-bold">
                 {overview.latestLoadBenchmark
@@ -798,30 +798,30 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
               </span>
             </div>
 
-            <div className="overflow-x-auto border border-slate-800 rounded bg-slate-950">
+            <div className="overflow-x-auto atlas-recessed-surface rounded-xl">
               <table className="w-full text-left text-xs font-mono">
                 <thead>
-                  <tr className="text-slate-500 border-b border-slate-800">
-                    <th className="py-2 px-3">Runbook</th>
-                    <th className="py-2 px-3">Role</th>
-                    <th className="py-2 px-3">RTO</th>
-                    <th className="py-2 px-3">Status / Verified EAT</th>
-                    <th className="py-2 px-3 text-right">Action</th>
+                  <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase">
+                    <th className="py-2.5 px-3">Runbook</th>
+                    <th className="py-2.5 px-3">Role</th>
+                    <th className="py-2.5 px-3">RTO</th>
+                    <th className="py-2.5 px-3">Status / Verified EAT</th>
+                    <th className="py-2.5 px-3 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 tabular-nums">
+                <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                   {overview.runbookCatalog.map((rb) => {
                     const rec = overview.verifiedRunbooks[rb.runbookId];
                     const actionKey = `rb-${rb.runbookId}`;
                     return (
-                      <tr key={rb.runbookId} className="hover:bg-slate-900/50">
-                        <td className="py-2 px-3">
+                      <tr key={rb.runbookId} className="hover:bg-cyan-500/5 transition-colors">
+                        <td className="py-2.5 px-3">
                           <div className="text-slate-100 font-semibold">{rb.title}</div>
                           <div className="text-[10px] text-slate-500">{rb.triggerCondition}</div>
                         </td>
-                        <td className="py-2 px-3 text-cyan-300">{rb.requiredRole}</td>
-                        <td className="py-2 px-3 text-slate-300">&le; {rb.rtoTargetMinutes}m</td>
-                        <td className="py-2 px-3">
+                        <td className="py-2.5 px-3 text-cyan-300">{rb.requiredRole}</td>
+                        <td className="py-2.5 px-3 text-slate-300">&le; {rb.rtoTargetMinutes}m</td>
+                        <td className="py-2.5 px-3">
                           {rec?.passed ? (
                             <span className="text-emerald-400">
                               VERIFIED · {rec.verifiedAtEatIso.slice(0, 19)} EAT
@@ -830,7 +830,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                             <span className="text-amber-300">UNVERIFIED</span>
                           )}
                         </td>
-                        <td className="py-2 px-3 text-right">
+                        <td className="py-2.5 px-3 text-right">
                           <button
                             type="button"
                             disabled={busyAction !== null}
@@ -841,7 +841,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                                 `Verified ${rb.runbookId} within <= ${rb.rtoTargetMinutes}m RTO.`
                               )
                             }
-                            className="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-cyan-300 text-[11px] font-semibold whitespace-nowrap shrink-0 disabled:opacity-50"
+                            className="atlas-glass-subnode px-2.5 py-1 rounded-md text-cyan-300 text-[11px] font-semibold whitespace-nowrap shrink-0 disabled:opacity-50"
                           >
                             {busyAction === actionKey ? 'Verifying...' : rec?.passed ? 'Re-Verify' : 'Verify'}
                           </button>
@@ -858,8 +858,8 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs font-mono">
             {/* Uganda Compliance & URA Sign-Off */}
             {complianceDraft && (
-              <div className="p-3.5 bg-slate-950 border border-slate-800 rounded space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+              <div className="p-4 atlas-recessed-surface rounded-xl space-y-3">
+                <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2">
                   <span className="font-bold text-slate-100">
                     Uganda Legal Checklist &amp; URA Accountant Sign-Off
                   </span>
@@ -918,34 +918,34 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                   </label>
                 </div>
 
-                <div className="pt-2 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="pt-2 border-t border-cyan-500/15 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input
                     type="text"
                     value={accountantName}
                     onChange={(e) => setAccountantName(e.target.value)}
                     placeholder="Accountant / Auditor Full Name"
-                    className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px]"
+                    className="atlas-input px-2.5 py-1.5 rounded-lg text-[11px]"
                   />
                   <input
                     type="text"
                     value={licenseRef}
                     onChange={(e) => setLicenseRef(e.target.value)}
                     placeholder="ICPAU / URA License Ref"
-                    className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px]"
+                    className="atlas-input px-2.5 py-1.5 rounded-lg text-[11px]"
                   />
                   <input
                     type="number"
                     value={usdUgxRate}
                     onChange={(e) => setUsdUgxRate(e.target.value)}
                     placeholder="Closing USD/UGX Rate"
-                    className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px] tabular-nums"
+                    className="atlas-input px-2.5 py-1.5 rounded-lg text-[11px] tabular-nums"
                   />
                   <input
                     type="text"
                     value={complianceTotp}
                     onChange={(e) => setComplianceTotp(e.target.value)}
                     placeholder="Step-Up 6-digit TOTP (if enrolled)"
-                    className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px] tabular-nums"
+                    className="atlas-input px-2.5 py-1.5 rounded-lg text-[11px] tabular-nums"
                   />
                 </div>
 
@@ -960,7 +960,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                     type="button"
                     disabled={busyAction !== null}
                     onClick={() => void handleSaveCompliance(false)}
-                    className="px-3 py-1.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 whitespace-nowrap shrink-0 disabled:opacity-50"
+                    className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-slate-200 whitespace-nowrap shrink-0 disabled:opacity-50"
                   >
                     Save Attestations
                   </button>
@@ -968,7 +968,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                     type="button"
                     disabled={busyAction !== null || accountantName.trim().length < 3 || licenseRef.trim().length < 3}
                     onClick={() => void handleSaveCompliance(true)}
-                    className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold whitespace-nowrap shrink-0 disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors"
                   >
                     {busyAction === 'ura-signoff' ? 'Signing Off...' : 'Record URA Sign-Off'}
                   </button>
@@ -977,8 +977,8 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
             )}
 
             {/* Earned Autonomy Promotion & ADR Emitter */}
-            <div className="p-3.5 bg-slate-950 border border-slate-800 rounded space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+            <div className="p-4 atlas-recessed-surface rounded-xl space-y-3">
+              <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2">
                 <div className="flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-cyan-400" />
                   <span className="font-bold text-slate-100">
@@ -988,7 +988,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                 <span className="text-cyan-300 font-bold">{overview.currentAutonomyLevel}</span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] tabular-nums border-b border-slate-800/80 pb-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] tabular-nums border-b border-cyan-500/15 pb-2.5">
                 <div>
                   <span className="text-slate-500 block">DSR (&ge; 0.95)</span>
                   <span className={overview.quantEvidence.bestDsr >= 0.95 ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}>
@@ -1020,7 +1020,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                   aria-label="Target Autonomy Level"
                   value={targetLevel}
                   onChange={(e) => setTargetLevel(e.target.value as AutonomyLevel)}
-                  className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px]"
+                  className="atlas-input px-2.5 py-1.5 rounded-lg text-[11px]"
                 >
                   {AUTONOMY_LEVEL_ORDER.map((lvl) => (
                     <option key={lvl} value={lvl}>
@@ -1033,14 +1033,14 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                   value={requesterEmailDraft}
                   onChange={(e) => setRequesterEmailDraft(e.target.value)}
                   placeholder="Co-Proposer Email (SoD dual-control)"
-                  className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px]"
+                  className="atlas-input px-2.5 py-1.5 rounded-lg text-[11px]"
                 />
                 <input
                   type="text"
                   value={promoteTotp}
                   onChange={(e) => setPromoteTotp(e.target.value)}
                   placeholder="Step-Up 6-digit TOTP (if enrolled)"
-                  className="px-2.5 py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-100 text-[11px] tabular-nums"
+                  className="atlas-input px-2.5 py-1.5 rounded-lg text-[11px] tabular-nums"
                 />
                 <label className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
                   <input
@@ -1072,7 +1072,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                       type="button"
                       disabled={busyAction !== null}
                       onClick={() => void handleCompleteL0AndProgressL1()}
-                      className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors"
                     >
                       <ShieldCheck className="w-3.5 h-3.5" />
                       <span>
@@ -1087,7 +1087,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                       type="button"
                       disabled={busyAction !== null}
                       onClick={() => void handleCompleteL1AndProgressL2()}
-                      className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors"
                     >
                       <ShieldCheck className="w-3.5 h-3.5" />
                       <span>
@@ -1101,7 +1101,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                     type="button"
                     disabled={busyAction !== null}
                     onClick={() => void handleEvaluatePromotion()}
-                    className="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                    className="atlas-btn-primary px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
                   >
                     <Play className="w-3.5 h-3.5" />
                     <span>{busyAction === 'promote' ? 'Evaluating...' : 'Evaluate & Emit ADR'}</span>
@@ -1117,30 +1117,30 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
               Architectural Decision Records (ADR) Promotion Ledger ({overview.adrPromotionRecords.length})
             </div>
             {overview.adrPromotionRecords.length === 0 ? (
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded text-slate-500">
+              <div className="p-3.5 atlas-recessed-surface rounded-xl text-slate-400">
                 No autonomy promotion ADRs recorded yet. Click &quot;Evaluate &amp; Emit ADR&quot; above to create a cryptographically checksummed promotion evaluation record.
               </div>
             ) : (
-              <div className="overflow-x-auto border border-slate-800 rounded bg-slate-950">
+              <div className="overflow-x-auto atlas-recessed-surface rounded-xl">
                 <table className="w-full text-left text-xs font-mono">
                   <thead>
-                    <tr className="text-slate-500 border-b border-slate-800">
-                      <th className="py-2 px-3">ADR ID</th>
-                      <th className="py-2 px-3">Transition</th>
-                      <th className="py-2 px-3">Verdict</th>
-                      <th className="py-2 px-3">Evidence (DSR / ECE / cR)</th>
-                      <th className="py-2 px-3">Notes / Blockers</th>
-                      <th className="py-2 px-3">Checksum</th>
+                    <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase">
+                      <th className="py-2.5 px-3">ADR ID</th>
+                      <th className="py-2.5 px-3">Transition</th>
+                      <th className="py-2.5 px-3">Verdict</th>
+                      <th className="py-2.5 px-3">Evidence (DSR / ECE / cR)</th>
+                      <th className="py-2.5 px-3">Notes / Blockers</th>
+                      <th className="py-2.5 px-3">Checksum</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60 tabular-nums">
+                  <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                     {overview.adrPromotionRecords.slice(0, 8).map((adr) => (
-                      <tr key={adr.adrId} className="hover:bg-slate-900/50">
-                        <td className="py-2 px-3 text-cyan-300 font-semibold">{adr.adrId}</td>
-                        <td className="py-2 px-3 text-slate-200">
+                      <tr key={adr.adrId} className="hover:bg-cyan-500/5 transition-colors">
+                        <td className="py-2.5 px-3 text-cyan-300 font-semibold">{adr.adrId}</td>
+                        <td className="py-2.5 px-3 text-slate-200">
                           {adr.fromLevel} &rarr; {adr.toLevel}
                         </td>
-                        <td className="py-2 px-3">
+                        <td className="py-2.5 px-3">
                           <span
                             className={`font-bold inline-flex items-center gap-1 ${
                               adr.decision === 'APPROVED' ? 'text-emerald-400' : 'text-rose-400'
@@ -1154,16 +1154,16 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                             <span>{adr.decision}</span>
                           </span>
                         </td>
-                        <td className="py-2 px-3 text-slate-300">
+                        <td className="py-2.5 px-3 text-slate-300">
                           {adr.evidenceSnapshot.dsr.toFixed(2)} / {adr.evidenceSnapshot.ece.toFixed(3)} /{' '}
                           {(adr.evidenceSnapshot.costRatio * 100).toFixed(1)}%
                         </td>
-                        <td className="py-2 px-3 text-slate-400 max-w-xs truncate">
+                        <td className="py-2.5 px-3 text-slate-400 max-w-xs truncate">
                           {adr.blockers.length > 0
                             ? adr.blockers.join(' · ')
                             : `Approved (${adr.approverEmail})`}
                         </td>
-                        <td className="py-2 px-3 text-slate-500 text-[10px]">
+                        <td className="py-2.5 px-3 text-slate-500 text-[10px]">
                           {adr.checksumSha256.slice(0, 14)}
                         </td>
                       </tr>

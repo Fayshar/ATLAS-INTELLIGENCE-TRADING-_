@@ -1,0 +1,8 @@
+schema_version: "1.0.0"
+domain_id: "05-FINANCIAL-MARKETS-MICROSTRUCTURE"
+upstream_domains:
+  - "00-ECONOMIC-FOUNDATIONS"
+  - "04-INTERNATIONAL-TRADE-AND-FX"
+downstream_domains:
+  - "08-DATA-INFRASTRUCTURE-AND-VINTAGE"
+cross_tenant_access_allowed: false

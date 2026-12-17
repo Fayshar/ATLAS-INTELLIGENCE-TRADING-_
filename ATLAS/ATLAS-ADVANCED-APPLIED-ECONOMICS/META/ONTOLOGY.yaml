@@ -1,0 +1,59 @@
+schema_version: "1.0.0"
+ontology_standard: "BFO-2020 / 4D-SPATIOTEMPORAL"
+description: "Canonical applied economics entity ontology enforcing bitemporal causality, epistemic tagging, counterfactual grounding, and institutional context."
+required_fields:
+  - existence_mode
+  - epistemic_status
+  - timestamps
+  - counterfactual_grounding
+  - institution_interpretation
+existence_modes:
+  - ENDURANT
+  - PERDURANT
+  - DISPOSITION
+  - ROLE
+  - QUALITY
+  - INFORMATION_ARTIFACT
+epistemic_statuses:
+  - OBSERVED_FACT
+  - MEASURED_VINTAGE
+  - ESTIMATED_POSTERIOR
+  - COUNTERFACTUAL_SYNTHETIC
+  - POLICY_NORMATIVE
+quad_temporal_coordinate:
+  required_keys:
+    - decision_t
+    - observation_t
+    - publication_t
+    - effective_t
+  causal_invariants:
+    - "observation_t <= publication_t"
+    - "publication_t <= decision_t"
+    - "effective_t is valid ISO-8601 UTC"
+counterfactual_grounding:
+  required_keys:
+    - scmGraphId
+    - interventionTarget
+    - baselinePolicy
+    - counterfactualPolicy
+    - identificationAssumption
+    - falsificationCriteria
+  allowed_identification_assumptions:
+    - UNCONFOUNDEDNESS
+    - INSTRUMENTAL_VARIABLE
+    - DIFF_IN_DIFF
+    - RDD
+    - SYNTHETIC_CONTROL
+institution_interpretation:
+  required_keys:
+    - jurisdiction
+    - accountingStandard
+    - reportingCurrency
+    - governanceAuthority
+    - interpretiveNotes
+  allowed_accounting_standards:
+    - IFRS
+    - US_GAAP
+    - SNA_2008
+    - BPM6
+    - BASEL_III

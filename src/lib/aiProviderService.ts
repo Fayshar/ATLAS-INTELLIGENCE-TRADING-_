@@ -26,6 +26,8 @@ export interface AiVerificationTelemetry {
   lastTokenUsage: AiTokenUsage | null;
   lastVerifiedAtIso: string | null;
   cumulativeTotalTokens: number;
+  quotaCooldownActive: boolean;
+  quotaCooldownUntilIso: string | null;
 }
 
 export interface VerifiedAiSynthesisResult {
@@ -36,6 +38,7 @@ export interface VerifiedAiSynthesisResult {
   executionStatus: 'LIVE_GEMINI_VERIFIED' | 'DETERMINISTIC_FALLBACK';
   isFallback: boolean;
   fallbackReason: string | null;
+  quotaCooldownUntilIso?: string | null;
   sourceSnapshotId: string;
   latencyMs: number;
   tokenUsage: AiTokenUsage | null;
@@ -66,6 +69,122 @@ if (process.env.GEMINI_API_KEY) {
   }
 }
 
+const MIN_QUOTA_COOLDOWN_MS = 30_000;
+const MAX_QUOTA_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+let quotaCooldownUntilMs = 0;
+let quotaCooldownReason: string | null = null;
+let quotaCooldownLoggedUntilMs = 0;
+
+export function parseQuotaRetryDelayMs(errMessage: string): number {
+  const jsonDelayMatch = errMessage.match(/"?retryDelay"?\s*:\s*"?(\d+(?:\.\d+)?)s"?/i);
+  if (jsonDelayMatch) {
+    const ms = Math.ceil(Number(jsonDelayMatch[1]) * 1000);
+    if (Number.isFinite(ms) && ms > 0) {
+      return Math.min(MAX_QUOTA_COOLDOWN_MS, Math.max(MIN_QUOTA_COOLDOWN_MS, ms));
+    }
+  }
+
+  const proseDelayMatch = errMessage.match(
+    /Please retry in\s+(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?/i
+  );
+  if (proseDelayMatch && (proseDelayMatch[1] || proseDelayMatch[2] || proseDelayMatch[3])) {
+    const hours = Number(proseDelayMatch[1] ?? 0);
+    const mins = Number(proseDelayMatch[2] ?? 0);
+    const secs = Number(proseDelayMatch[3] ?? 0);
+    const ms = Math.ceil((hours * 3600 + mins * 60 + secs) * 1000);
+    if (Number.isFinite(ms) && ms > 0) {
+      return Math.min(MAX_QUOTA_COOLDOWN_MS, Math.max(MIN_QUOTA_COOLDOWN_MS, ms));
+    }
+  }
+
+  if (/PerDay|FreeTier|daily/i.test(errMessage)) {
+    return 60 * 60 * 1000;
+  }
+  return 2 * 60 * 1000;
+}
+
+export function getGeminiQuotaCooldownStatus(nowMs: number = Date.now()): {
+  active: boolean;
+  retryAfterSec: number;
+  untilIso: string | null;
+  reason: string | null;
+} {
+  if (nowMs < quotaCooldownUntilMs) {
+    return {
+      active: true,
+      retryAfterSec: Math.max(1, Math.ceil((quotaCooldownUntilMs - nowMs) / 1000)),
+      untilIso: new Date(quotaCooldownUntilMs).toISOString(),
+      reason: quotaCooldownReason ?? 'GEMINI_QUOTA_EXHAUSTED',
+    };
+  }
+  return {
+    active: false,
+    retryAfterSec: 0,
+    untilIso: null,
+    reason: null,
+  };
+}
+
+export function activateGeminiQuotaCooldown(
+  err: unknown,
+  nowMs: number = Date.now()
+): {
+  reason: string;
+  cooldownUntilMs: number;
+  cooldownUntilIso: string;
+  retryAfterSec: number;
+  rawMessage: string;
+} {
+  const rawMessage = err instanceof Error ? err.message : String(err);
+  const retryDelayMs = parseQuotaRetryDelayMs(rawMessage);
+  quotaCooldownUntilMs = Math.max(quotaCooldownUntilMs, nowMs + retryDelayMs);
+  quotaCooldownReason = 'GEMINI_QUOTA_EXHAUSTED';
+  const cooldownUntilIso = new Date(quotaCooldownUntilMs).toISOString();
+  const retryAfterSec = Math.max(1, Math.ceil((quotaCooldownUntilMs - nowMs) / 1000));
+
+  if (quotaCooldownLoggedUntilMs < quotaCooldownUntilMs) {
+    quotaCooldownLoggedUntilMs = quotaCooldownUntilMs;
+    console.warn(
+      `Gemini quota exhausted (GEMINI_QUOTA_EXHAUSTED); suppressing upstream retries until ${cooldownUntilIso} (${retryAfterSec}s). Deterministic ATLAS fallback remains active.`
+    );
+  }
+
+  return {
+    reason: quotaCooldownReason,
+    cooldownUntilMs: quotaCooldownUntilMs,
+    cooldownUntilIso,
+    retryAfterSec,
+    rawMessage,
+  };
+}
+
+export function resetGeminiQuotaCooldownForTest(): void {
+  quotaCooldownUntilMs = 0;
+  quotaCooldownReason = null;
+  quotaCooldownLoggedUntilMs = 0;
+  telemetry.quotaCooldownActive = false;
+  telemetry.quotaCooldownUntilIso = null;
+}
+
+function handleGeminiCallError(err: unknown, contextLabel: string): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (/403|PERMISSION_DENIED/i.test(msg)) {
+    console.warn(`Gemini ${contextLabel} fell back (GEMINI_PERMISSION_DENIED): ${msg.slice(0, 200)}`);
+    return 'GEMINI_PERMISSION_DENIED';
+  }
+  if (/429|RESOURCE_EXHAUSTED/i.test(msg)) {
+    activateGeminiQuotaCooldown(err);
+    return 'GEMINI_QUOTA_EXHAUSTED';
+  }
+  if (/404|NOT_FOUND/i.test(msg)) {
+    console.warn(`Gemini ${contextLabel} fell back (GEMINI_MODEL_NOT_FOUND): ${msg.slice(0, 200)}`);
+    return 'GEMINI_MODEL_NOT_FOUND';
+  }
+  console.warn(`Gemini ${contextLabel} fell back (GEMINI_API_REQUEST_FAILED): ${msg.slice(0, 200)}`);
+  return 'GEMINI_API_REQUEST_FAILED';
+}
+
 const telemetry: AiVerificationTelemetry = {
   configured: Boolean(aiClient && process.env.GEMINI_API_KEY),
   model: DEFAULT_MODEL,
@@ -81,6 +200,8 @@ const telemetry: AiVerificationTelemetry = {
   lastTokenUsage: null,
   lastVerifiedAtIso: null,
   cumulativeTotalTokens: 0,
+  quotaCooldownActive: false,
+  quotaCooldownUntilIso: null,
 };
 
 export function isGeminiConfigured(): boolean {
@@ -88,9 +209,12 @@ export function isGeminiConfigured(): boolean {
 }
 
 export function getAiVerificationTelemetry(): AiVerificationTelemetry {
+  const cooldown = getGeminiQuotaCooldownStatus();
   return {
     ...telemetry,
     configured: isGeminiConfigured(),
+    quotaCooldownActive: cooldown.active,
+    quotaCooldownUntilIso: cooldown.untilIso,
     lastTokenUsage: telemetry.lastTokenUsage ? { ...telemetry.lastTokenUsage } : null,
   };
 }
@@ -124,11 +248,19 @@ export async function runVerifiedGeminiSynthesis(params: {
 }): Promise<VerifiedAiSynthesisResult> {
   const startedMs = performance.now();
   const fallbackModel = params.fallbackModelName || 'quant-deterministic-engine';
-  let fallbackReason: string = shouldSkipLiveNetworkInUnitTest()
+  const activeCooldown = getGeminiQuotaCooldownStatus();
+  let fallbackReason: string = activeCooldown.active
+    ? activeCooldown.reason ?? 'GEMINI_QUOTA_EXHAUSTED'
+    : shouldSkipLiveNetworkInUnitTest()
     ? 'VITEST_OFFLINE_ISOLATION'
     : 'GEMINI_API_KEY_UNCONFIGURED';
 
-  if (aiClient && process.env.GEMINI_API_KEY && !shouldSkipLiveNetworkInUnitTest()) {
+  if (
+    !activeCooldown.active &&
+    aiClient &&
+    process.env.GEMINI_API_KEY &&
+    !shouldSkipLiveNetworkInUnitTest()
+  ) {
     try {
       const response = await aiClient.models.generateContent({
         model: DEFAULT_MODEL,
@@ -158,6 +290,7 @@ export async function runVerifiedGeminiSynthesis(params: {
           executionStatus: 'LIVE_GEMINI_VERIFIED',
           isFallback: false,
           fallbackReason: null,
+          quotaCooldownUntilIso: null,
           sourceSnapshotId: params.sourceSnapshotId,
           latencyMs,
           tokenUsage,
@@ -170,21 +303,12 @@ export async function runVerifiedGeminiSynthesis(params: {
       }
       fallbackReason = 'GEMINI_EMPTY_RESPONSE';
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (/403|PERMISSION_DENIED/i.test(msg)) {
-        fallbackReason = 'GEMINI_PERMISSION_DENIED';
-      } else if (/429|RESOURCE_EXHAUSTED/i.test(msg)) {
-        fallbackReason = 'GEMINI_QUOTA_EXHAUSTED';
-      } else if (/404|NOT_FOUND/i.test(msg)) {
-        fallbackReason = 'GEMINI_MODEL_NOT_FOUND';
-      } else {
-        fallbackReason = 'GEMINI_API_REQUEST_FAILED';
-      }
-      console.error(`Gemini call fell back (${fallbackReason}):`, msg);
+      fallbackReason = handleGeminiCallError(err, 'synthesis');
     }
   }
 
   const latencyMs = Number((performance.now() - startedMs).toFixed(1));
+  const cooldownAfter = getGeminiQuotaCooldownStatus();
   const fallbackResult: VerifiedAiSynthesisResult = {
     text: params.fallbackText,
     provider: 'atlas-deterministic-fallback',
@@ -193,6 +317,7 @@ export async function runVerifiedGeminiSynthesis(params: {
     executionStatus: 'DETERMINISTIC_FALLBACK',
     isFallback: true,
     fallbackReason,
+    quotaCooldownUntilIso: cooldownAfter.untilIso,
     sourceSnapshotId: params.sourceSnapshotId,
     latencyMs,
     tokenUsage: null,
@@ -288,13 +413,16 @@ export async function extractStructuredFundamentalEvidence(params: {
     ? params.inputEvidenceIds
     : [];
 
+  const activeCooldown = getGeminiQuotaCooldownStatus();
   let rawJsonText = '';
   let provider: 'google-genai' | 'atlas-deterministic-fallback' = 'atlas-deterministic-fallback';
   let modelUsed = 'atlas-deterministic-extractor';
   let executionStatus: 'LIVE_GEMINI_VERIFIED' | 'DETERMINISTIC_FALLBACK' =
     'DETERMINISTIC_FALLBACK';
   let isFallback = true;
-  let fallbackReason: string | null = shouldSkipLiveNetworkInUnitTest()
+  let fallbackReason: string | null = activeCooldown.active
+    ? activeCooldown.reason ?? 'GEMINI_QUOTA_EXHAUSTED'
+    : shouldSkipLiveNetworkInUnitTest()
     ? 'VITEST_OFFLINE_ISOLATION'
     : 'GEMINI_API_KEY_UNCONFIGURED';
   let tokenUsage: AiTokenUsage | null = null;
@@ -303,7 +431,12 @@ export async function extractStructuredFundamentalEvidence(params: {
     rawJsonText = params.injectedRawResponse;
     modelUsed = `${DEFAULT_MODEL}-injected`;
     fallbackReason = 'INJECTED_TEST_RESPONSE';
-  } else if (aiClient && process.env.GEMINI_API_KEY && !shouldSkipLiveNetworkInUnitTest()) {
+  } else if (
+    !activeCooldown.active &&
+    aiClient &&
+    process.env.GEMINI_API_KEY &&
+    !shouldSkipLiveNetworkInUnitTest()
+  ) {
     try {
       const response = await aiClient.models.generateContent({
         model: DEFAULT_MODEL,
@@ -364,14 +497,7 @@ export async function extractStructuredFundamentalEvidence(params: {
         fallbackReason = 'GEMINI_EMPTY_RESPONSE';
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      fallbackReason = /403|PERMISSION_DENIED/i.test(msg)
-        ? 'GEMINI_PERMISSION_DENIED'
-        : /429|RESOURCE_EXHAUSTED/i.test(msg)
-        ? 'GEMINI_QUOTA_EXHAUSTED'
-        : /404|NOT_FOUND/i.test(msg)
-        ? 'GEMINI_MODEL_NOT_FOUND'
-        : 'GEMINI_API_REQUEST_FAILED';
+      fallbackReason = handleGeminiCallError(err, 'fundamental-extractor');
     }
   }
 
@@ -431,6 +557,7 @@ export interface GeminiCopilotResult {
   provider: 'google-genai' | 'none';
   modelUsed: string | null;
   unavailableReason: string | null;
+  quotaCooldownUntilIso?: string | null;
   aiAnalysis: GeminiCopilotStructuredOutput | null;
   telemetrySummary: {
     headline: string;
@@ -454,13 +581,21 @@ export async function runGeminiCopilotAnalysis(params: {
   telemetryHeadline: string;
 }): Promise<GeminiCopilotResult> {
   const startedMs = performance.now();
-  let unavailableReason: string | null = shouldSkipLiveNetworkInUnitTest()
+  const activeCooldown = getGeminiQuotaCooldownStatus();
+  let unavailableReason: string | null = activeCooldown.active
+    ? activeCooldown.reason ?? 'GEMINI_QUOTA_EXHAUSTED'
+    : shouldSkipLiveNetworkInUnitTest()
     ? 'VITEST_OFFLINE_ISOLATION'
     : 'GEMINI_API_KEY_UNCONFIGURED';
   let aiAnalysis: GeminiCopilotStructuredOutput | null = null;
   let tokenUsage: AiTokenUsage | null = null;
 
-  if (aiClient && process.env.GEMINI_API_KEY && !shouldSkipLiveNetworkInUnitTest()) {
+  if (
+    !activeCooldown.active &&
+    aiClient &&
+    process.env.GEMINI_API_KEY &&
+    !shouldSkipLiveNetworkInUnitTest()
+  ) {
     try {
       const modeGoal =
         params.mode === 'INCIDENT_TRIAGE'
@@ -539,20 +674,13 @@ export async function runGeminiCopilotAnalysis(params: {
         unavailableReason = 'GEMINI_EMPTY_RESPONSE';
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      unavailableReason = /403|PERMISSION_DENIED/i.test(msg)
-        ? 'GEMINI_PERMISSION_DENIED'
-        : /429|RESOURCE_EXHAUSTED/i.test(msg)
-        ? 'GEMINI_QUOTA_EXHAUSTED'
-        : /404|NOT_FOUND/i.test(msg)
-        ? 'GEMINI_MODEL_NOT_FOUND'
-        : 'GEMINI_API_REQUEST_FAILED';
-      console.error(`Gemini Copilot error (${unavailableReason}):`, msg);
+      unavailableReason = handleGeminiCallError(err, 'copilot');
     }
   }
 
   const latencyMs = Number((performance.now() - startedMs).toFixed(1));
   const aiAvailable = Boolean(aiAnalysis);
+  const cooldownAfter = getGeminiQuotaCooldownStatus();
   telemetry.lastSourceSnapshotId = params.sourceSnapshotId;
   telemetry.lastLatencyMs = latencyMs;
   telemetry.lastVerifiedAtIso = new Date().toISOString();
@@ -578,6 +706,7 @@ export async function runGeminiCopilotAnalysis(params: {
     provider: aiAvailable ? 'google-genai' : 'none',
     modelUsed: aiAvailable ? DEFAULT_MODEL : null,
     unavailableReason,
+    quotaCooldownUntilIso: aiAvailable ? null : cooldownAfter.untilIso,
     aiAnalysis,
     telemetrySummary: {
       headline: params.telemetryHeadline,

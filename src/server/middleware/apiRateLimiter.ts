@@ -1,36 +1,21 @@
 import type express from 'express';
+import { atlasMetrics } from '../../observability/metrics.ts';
+import { OriginValidator } from '../../security/firewall/api/OriginValidator.ts';
 import type { AtlasRuntime } from '../state/atlasRuntime.ts';
 
-function isAllowedOrigin(origin: string): boolean {
-  try {
-    const url = new URL(origin);
-    if (url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '::1') {
-      return true;
-    }
-    const configuredAppUrl = process.env.APP_URL?.trim();
-    if (configuredAppUrl && configuredAppUrl !== 'MY_APP_URL') {
-      try {
-        if (new URL(configuredAppUrl).origin === url.origin) return true;
-      } catch {
-        // Ignore malformed APP_URL
-      }
-    }
-    const extraOrigins = (process.env.ALLOWED_ORIGIN ?? '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (extraOrigins.includes(url.origin)) return true;
-    if (
-      url.hostname === 'aistudio.google.com' ||
-      url.hostname.endsWith('.aistudio.google.com') ||
-      url.hostname.endsWith('.run.app')
-    ) {
-      return true;
-    }
-    return false;
-  } catch {
-    return false;
-  }
+const RATE_LIMIT_EXEMPT_API_PATHS = new Set([
+  '/health',
+  '/ready',
+  '/metrics',
+  '/fastapi/health',
+  '/fastapi/ready',
+  '/cloud/autonomy/heartbeat',
+]);
+
+const originValidator = new OriginValidator();
+
+function isAllowedOrigin(origin: string, host?: string): boolean {
+  return originValidator.isAllowedOrigin(origin, host).allowed;
 }
 
 export function applySecurityHeaders(app: express.Express) {
@@ -48,7 +33,7 @@ export function applySecurityHeaders(app: express.Express) {
       'Content-Security-Policy',
       [
         "default-src 'self'",
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://www.gstatic.com",
+        "script-src 'self' 'unsafe-inline' https://apis.google.com https://www.gstatic.com",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com data:",
         "img-src 'self' data: https:",
@@ -88,7 +73,7 @@ export function applySecurityHeaders(app: express.Express) {
           sameHost = false;
         }
       }
-      if (!sameHost && !isAllowedOrigin(origin)) {
+      if (!sameHost && !isAllowedOrigin(origin, requestHost)) {
         if (req.path.startsWith('/api')) {
           return res.status(403).json({
             success: false,
@@ -123,12 +108,15 @@ export function applyApiRateLimiterAndMetrics(app: express.Express, runtime: Atl
       if (runtime.apiLatencySamplesMs.length > 120) {
         runtime.apiLatencySamplesMs.shift();
       }
-      if (res.statusCode >= 500) {
+      if (res.statusCode >= 500 && !res.locals.__atlas5xxCounted) {
+        res.locals.__atlas5xxCounted = true;
         runtime.metrics.http5xxCount += 1;
+        atlasMetrics.inc('http5xxTotal');
       }
     });
 
-    if (req.path === '/health') {
+    const normalizedPath = req.path.replace(/^\/v1(?=\/|$)/, '') || '/';
+    if (RATE_LIMIT_EXEMPT_API_PATHS.has(normalizedPath)) {
       return next();
     }
 

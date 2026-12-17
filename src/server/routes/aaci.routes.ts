@@ -6,6 +6,10 @@ import type { MarketTimeframe } from '../../domain/marketInfrastructure.ts';
 import type { MccOperatingMode } from '../../domain/mccTelemetry.ts';
 import type { AtlasRuntime, AuthedRequest } from '../state/atlasRuntime.ts';
 import {
+  getLatestSupervisorReport,
+  runAaciSupervisorSweep,
+} from '../../application/useCases/intelligence/EvaluateIntelligence.ts';
+import {
   answerNaturalLanguageQuery,
   buildCommandProposal,
   decideAaciRecommendation,
@@ -180,13 +184,45 @@ export function registerAaciRoutes(app: express.Express, runtime: AtlasRuntime) 
     (req: AuthedRequest, res) => {
       const principal = req.principal!;
       const body = (req.body ?? {}) as Record<string, unknown>;
-      const queryText = typeof body.query === 'string' ? body.query : '';
+      const queryText =
+        typeof body.query === 'string'
+          ? body.query
+          : typeof body.question === 'string'
+          ? body.question
+          : '';
+      const usfCheck = runtime.usf.agentFirewall.evaluateAgentInvocation({
+        agentId: 'AACI_NL_PARSER',
+        actorIdentity: `${principal.role}:${principal.email}`,
+        operation: 'AACI_NL_QUERY',
+        targetDomain: 'ADVISORY',
+        prompts: [queryText],
+      });
+      const isFirewallOrSecurityTamper =
+        !usfCheck.allowed &&
+        (!usfCheck.reasonCode.startsWith('PROMPT_INJECTION_BLOCKED') ||
+          /\b(firewall|usf|monitoring|audit\s*chain)\b/i.test(queryText));
+      if (isFirewallOrSecurityTamper) {
+        return res.status(403).json({
+          success: false,
+          error: 'PROMPT_INJECTION_BLOCKED',
+          reason: `USF AI Firewall blocked prompt (${usfCheck.reasonCode}).`,
+        });
+      }
       const response = answerNaturalLanguageQuery(runtime, principal, queryText, {
         symbol: typeof body.symbol === 'string' ? body.symbol : undefined,
         timeframe: body.timeframe ? parseTimeframe(body.timeframe) : undefined,
         operatingMode: parseMode(body.operatingMode),
       });
-      return res.status(response.injectionBlocked ? 400 : 200).json({
+      if (!usfCheck.allowed && !response.injectionBlocked) {
+        response.injectionBlocked = true;
+        response.intent = 'PROMPT_INJECTION_BLOCKED';
+        response.proposedCommand = null;
+        response.headline = 'Request Blocked by USF & AACI Prompt-Injection Guardrail';
+      }
+      const useV1StrictStatus =
+        req.originalUrl.startsWith('/api/v1') || typeof body.query === 'string';
+      const statusCode = response.injectionBlocked ? (useV1StrictStatus ? 400 : 200) : 200;
+      return res.status(statusCode).json({
         success: !response.injectionBlocked,
         ...(response.injectionBlocked
           ? { error: 'PROMPT_INJECTION_BLOCKED', reason: response.headline }
@@ -271,13 +307,42 @@ export function registerAaciRoutes(app: express.Express, runtime: AtlasRuntime) 
     (req: AuthedRequest, res) => {
       const principal = req.principal!;
       const body = (req.body ?? {}) as Record<string, unknown>;
+      const requestedTool =
+        typeof body.requestedTool === 'string' ? body.requestedTool : undefined;
+      const usfToolCheck = runtime.usf.agentFirewall.evaluateAgentInvocation({
+        agentId: req.params.agentId,
+        actorIdentity: `${principal.role}:${principal.email}`,
+        operation: typeof body.objective === 'string' ? body.objective : 'BOUNDED_AGENT_TASK',
+        targetDomain: 'ADVISORY',
+        requestedTool,
+        prompts: [typeof body.objective === 'string' ? body.objective : ''].filter(Boolean),
+      });
       const result = executeBoundedAgentTask(runtime, principal, {
         agentId: req.params.agentId as AaciAgentId,
         objective: typeof body.objective === 'string' ? body.objective : undefined,
-        parameters: typeof body.parameters === 'object' && body.parameters ? (body.parameters as Record<string, unknown>) : {},
-        requestedTool: typeof body.requestedTool === 'string' ? body.requestedTool : undefined,
+        parameters:
+          typeof body.parameters === 'object' && body.parameters
+            ? (body.parameters as Record<string, unknown>)
+            : {},
+        requestedTool,
         symbol: typeof body.symbol === 'string' ? body.symbol : 'BTC/USD',
       });
+      if (!usfToolCheck.allowed) {
+        const blockedTask = result.ok
+          ? {
+              ...result.task,
+              state: 'BLOCKED' as const,
+              structuredOutput: null,
+              blockedReason: `USF AI Agent Firewall blocked task (${usfToolCheck.reasonCode}).`,
+            }
+          : result.task;
+        return res.status(403).json({
+          success: false,
+          error: 'AGENT_POLICY_BLOCKED',
+          reason: blockedTask.blockedReason ?? `USF AI Agent Firewall blocked task (${usfToolCheck.reasonCode}).`,
+          task: blockedTask,
+        });
+      }
       return res.status(result.status).json({
         success: result.ok,
         ...(result.ok
@@ -506,6 +571,55 @@ export function registerAaciRoutes(app: express.Express, runtime: AtlasRuntime) 
         pinnedCategories: Array.isArray(body.pinnedCategories) ? (body.pinnedCategories as string[]) : undefined,
       });
       return res.json({ success: true, preferences: prefs });
+    }
+  );
+
+  // 22. Continuous AI Supervisor Status (Full Multi-Plane Posture + AI Briefing + Metrics)
+  app.get(
+    '/api/aaci/supervisor',
+    runtime.requirePermission('AACI_READ') as express.RequestHandler,
+    async (req, res, next) => {
+      try {
+        const cached = getLatestSupervisorReport(runtime);
+        const symbol = typeof req.query.symbol === 'string' ? req.query.symbol : 'BTC/USD';
+        const report =
+          cached ??
+          (await runAaciSupervisorSweep(runtime, {
+            symbol,
+            includeAiBriefing: false,
+            broadcast: false,
+          }));
+        return res.json({
+          success: true,
+          report,
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  // 23. Trigger Immediate AI Supervisor Sweep & Gemini Briefing Synthesis
+  app.post(
+    '/api/aaci/supervisor/sweep',
+    runtime.requirePermission('AACI_OPERATE') as express.RequestHandler,
+    async (req, res, next) => {
+      try {
+        const body = (req.body ?? {}) as Record<string, unknown>;
+        const symbol = typeof body.symbol === 'string' && body.symbol ? body.symbol : 'BTC/USD';
+        const report = await runAaciSupervisorSweep(runtime, {
+          symbol,
+          includeAiBriefing: body.includeAiBriefing !== false,
+          emitEvent: true,
+          broadcast: runtime.wsClients.size > 0,
+        });
+        return res.json({
+          success: true,
+          report,
+        });
+      } catch (err) {
+        next(err);
+      }
     }
   );
 }

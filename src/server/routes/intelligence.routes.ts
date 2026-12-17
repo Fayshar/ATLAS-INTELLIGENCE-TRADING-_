@@ -4,6 +4,7 @@ import {
   computeIntermarketSignals,
   evaluateAdaptiveArbitration,
   evaluateConceptRegistry,
+  evaluateMultiAssetMtfIntelligence,
 } from '../../domain/adaptiveIntelligence.ts';
 import { hasPermission } from '../../domain/authSecurity.ts';
 import { resolveAdapterIdForSymbol } from '../../domain/brokerIntegration.ts';
@@ -643,6 +644,33 @@ export function registerIntelligenceRoutes(app: express.Express, runtime: AtlasR
       proposals: runtime.shadowPromotionProposals,
     });
 
+    const focusSymRaw =
+      typeof req.query.symbol === 'string' && req.query.symbol.trim()
+        ? req.query.symbol.trim()
+        : 'BTC/USD';
+    const focusAsset =
+      runtime.marketInfraState.assets.find((a) => a.symbol === focusSymRaw) ??
+      runtime.marketInfraState.assets[0];
+    const focusArate = computeLiveArateSnapshot(runtime, focusAsset.symbol, '15M');
+    const focusMacro = evaluateMacroCalendarAndShockGuard({
+      configuredEvents: runtime.configuredMacroEvents,
+      selectedAsset: focusAsset,
+      garchAnnualizedVolPct: focusArate.garchAnnualizedVolPct,
+      nowMs: Date.now(),
+    });
+    const multiAssetMtfIntelligence = evaluateMultiAssetMtfIntelligence({
+      assets: runtime.marketInfraState.assets,
+      focusSymbol: focusAsset.symbol,
+      marketState: focusArate,
+      candlesByTimeframe: {
+        '5M': getOrBuildCandles(runtime, focusAsset.symbol, '5M'),
+        '15M': getOrBuildCandles(runtime, focusAsset.symbol, '15M'),
+        '1H': getOrBuildCandles(runtime, focusAsset.symbol, '1H'),
+        '1D': getOrBuildCandles(runtime, focusAsset.symbol, '1D'),
+      },
+      macroEventPhase: focusMacro.calendarStatus,
+    });
+
     return res.json({
       success: true,
       assetClasses: ALL_TRADING_ASSET_CLASSES,
@@ -654,9 +682,45 @@ export function registerIntelligenceRoutes(app: express.Express, runtime: AtlasR
       riskAllocation,
       assetClassCapsUsd: runtime.assetClassCapsUsd,
       researchLedger,
+      multiAssetMtfIntelligence,
       validationReports: runtime.validationReports.slice(0, 20),
       proposals: runtime.shadowPromotionProposals.slice(0, 30),
       liveOrderSubmissionEnabled: process.env.ATLAS_LIVE_TRADING_ENABLED === 'true',
+      serverTime: new Date().toISOString(),
+    });
+  });
+
+  app.get('/api/intelligence/multi-asset', (req, res) => {
+    const focusSymRaw =
+      typeof req.query.symbol === 'string' && req.query.symbol.trim()
+        ? req.query.symbol.trim()
+        : 'BTC/USD';
+    const focusAsset =
+      runtime.marketInfraState.assets.find(
+        (a) => a.symbol.toUpperCase() === focusSymRaw.toUpperCase()
+      ) ?? runtime.marketInfraState.assets[0];
+    const focusArate = computeLiveArateSnapshot(runtime, focusAsset.symbol, '15M');
+    const focusMacro = evaluateMacroCalendarAndShockGuard({
+      configuredEvents: runtime.configuredMacroEvents,
+      selectedAsset: focusAsset,
+      garchAnnualizedVolPct: focusArate.garchAnnualizedVolPct,
+      nowMs: Date.now(),
+    });
+    const report = evaluateMultiAssetMtfIntelligence({
+      assets: runtime.marketInfraState.assets,
+      focusSymbol: focusAsset.symbol,
+      marketState: focusArate,
+      candlesByTimeframe: {
+        '5M': getOrBuildCandles(runtime, focusAsset.symbol, '5M'),
+        '15M': getOrBuildCandles(runtime, focusAsset.symbol, '15M'),
+        '1H': getOrBuildCandles(runtime, focusAsset.symbol, '1H'),
+        '1D': getOrBuildCandles(runtime, focusAsset.symbol, '1D'),
+      },
+      macroEventPhase: focusMacro.calendarStatus,
+    });
+    return res.json({
+      success: true,
+      report,
       serverTime: new Date().toISOString(),
     });
   });
@@ -1089,6 +1153,22 @@ export function registerIntelligenceRoutes(app: express.Express, runtime: AtlasR
     (req: AuthedRequest, res) => {
       const principal = req.principal!;
       const body = (req.body ?? {}) as Record<string, unknown>;
+      const origin = typeof body.requestOrigin === 'string' ? body.requestOrigin.trim().toUpperCase() : '';
+      if (
+        principal.uid.toLowerCase().startsWith('sys:') ||
+        principal.email.toLowerCase().startsWith('sys:') ||
+        principal.uid.toLowerCase().includes('@atlas.autonomous') ||
+        principal.email.toLowerCase().includes('@atlas.autonomous') ||
+        req.headers['x-atlas-autonomous-actor'] !== undefined ||
+        origin === 'AUTONOMOUS_AGENT' ||
+        origin === 'AI_ADVISOR'
+      ) {
+        return res.status(403).json({
+          success: false,
+          error: 'AUTONOMOUS_RISK_MUTATION_FORBIDDEN',
+          reason: 'Autonomous agents and AI advisors cannot modify Risk Guardian asset-class budgets.',
+        });
+      }
       const rawCaps =
         typeof body.caps === 'object' && body.caps !== null
           ? (body.caps as Record<string, unknown>)

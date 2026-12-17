@@ -126,16 +126,16 @@ export const NotificationCenterDrawer: React.FC<NotificationCenterDrawerProps> =
         </div>
 
         {/* Delivery Controls (OS Desktop Alerts, Audio, Category Subscriptions) */}
-        <div className="px-4 py-3 border-b border-slate-800/80 space-y-2.5 text-xs font-mono">
+        <div className="px-4 py-3 border-b border-cyan-500/15 space-y-2.5 text-xs font-mono">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <button
               type="button"
               onClick={() => void handleToggleBrowserPush()}
               disabled={browserPermission === 'denied' || browserPermission === 'unsupported'}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border transition-colors whitespace-nowrap ${
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                 browserPermission === 'granted' && preferences.browserPushEnabled
                   ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-300'
-                  : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-cyan-500/50'
+                  : 'atlas-glass-subnode text-slate-300'
               } disabled:opacity-50`}
             >
               {browserPermission === 'granted' && preferences.browserPushEnabled ? (
@@ -163,10 +163,10 @@ export const NotificationCenterDrawer: React.FC<NotificationCenterDrawerProps> =
                   updatePreferences({ audioChimeEnabled: !preferences.audioChimeEnabled })
                 }
                 title="Toggle subtle audio chime for alerts and fills"
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md border transition-colors whitespace-nowrap ${
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                   preferences.audioChimeEnabled
-                    ? 'border-cyan-500/40 bg-cyan-950/30 text-cyan-200'
-                    : 'border-slate-700 bg-slate-900/70 text-slate-400'
+                    ? 'border-cyan-400/45 bg-cyan-500/15 text-cyan-200'
+                    : 'atlas-glass-subnode text-slate-400'
                 }`}
               >
                 {preferences.audioChimeEnabled ? (
@@ -180,10 +180,10 @@ export const NotificationCenterDrawer: React.FC<NotificationCenterDrawerProps> =
               <button
                 type="button"
                 onClick={() => updatePreferences({ toastEnabled: !preferences.toastEnabled })}
-                className={`px-2.5 py-1.5 rounded-md border transition-colors whitespace-nowrap ${
+                className={`px-2.5 py-1.5 rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                   preferences.toastEnabled
-                    ? 'border-cyan-500/40 bg-cyan-950/30 text-cyan-200'
-                    : 'border-slate-700 bg-slate-900/70 text-slate-400'
+                    ? 'border-cyan-400/45 bg-cyan-500/15 text-cyan-200'
+                    : 'atlas-glass-subnode text-slate-400'
                 }`}
               >
                 Toasts {preferences.toastEnabled ? 'On' : 'Off'}
@@ -234,7 +234,7 @@ export const NotificationCenterDrawer: React.FC<NotificationCenterDrawerProps> =
         </div>
 
         {/* Feed Body */}
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-800/70">
+        <div className="flex-1 overflow-y-auto divide-y divide-cyan-500/10">
           {visible.length === 0 ? (
             <div className="p-8 text-center space-y-2">
               <p className="text-sm font-semibold text-slate-300">No notifications recorded</p>
@@ -260,7 +260,7 @@ export const NotificationCenterDrawer: React.FC<NotificationCenterDrawerProps> =
                     if (!item.read) markRead(item.id);
                   }}
                   className={`p-3.5 transition-colors space-y-1.5 cursor-pointer ${
-                    item.read ? 'opacity-75 hover:bg-slate-900/40' : 'bg-cyan-950/15 hover:bg-cyan-950/25'
+                    item.read ? 'opacity-75 hover:bg-cyan-500/5' : 'bg-cyan-500/8 hover:bg-cyan-500/12'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">

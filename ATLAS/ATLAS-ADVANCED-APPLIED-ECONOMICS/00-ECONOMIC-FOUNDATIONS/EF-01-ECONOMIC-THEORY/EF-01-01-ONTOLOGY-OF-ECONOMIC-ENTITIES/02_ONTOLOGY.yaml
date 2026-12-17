@@ -1,0 +1,24 @@
+schema_version: "1.0.0"
+ontology_class: "BFO_4D_ENTITY"
+existence_mode: "INFORMATION_ARTIFACT"
+epistemic_status: "OBSERVED_FACT"
+timestamps:
+  observation_t: "2026-12-01T00:00:00Z"
+  publication_t: "2026-12-01T08:30:00Z"
+  decision_t: "2026-12-01T09:00:00Z"
+  effective_t: "2026-12-01T09:00:00Z"
+counterfactual_grounding:
+  scmGraphId: "SCM-ATLAS-EF01-V1"
+  interventionTarget: "policy_rate_shock_bps"
+  baselinePolicy: "TAYLOR_RULE_BASELINE"
+  counterfactualPolicy: "TAYLOR_RULE_PLUS_50BPS"
+  identificationAssumption: "INSTRUMENTAL_VARIABLE"
+  falsificationCriteria:
+    - "Pre-announcement event window placebo slope statistically indistinguishable from zero"
+    - "Weak-instrument first-stage F-statistic >= 23.1"
+institution_interpretation:
+  jurisdiction: "GLOBAL_G10_AND_EAC"
+  accountingStandard: "SNA_2008"
+  reportingCurrency: "USD"
+  governanceAuthority: "ATLAS_RISK_GUARDIAN"
+  interpretiveNotes: "Separates legally binding institutional balance-sheet claims from latent econometric states and counterfactual synthetic trajectories."

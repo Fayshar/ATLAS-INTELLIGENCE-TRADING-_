@@ -1,0 +1,17 @@
+schema_version: "1.0.0"
+pit_vintage_contract: "08-DI-04"
+schema_registry_contract: "08-DI-07"
+schema_semver: "1.0.0"
+feature_store_contract: "08-DI-11"
+offline_transform_digest: "{{TRANSFORM_DIGEST}}"
+online_transform_digest: "{{TRANSFORM_DIGEST}}"
+lookback_window_bars: 100
+offline_lookback_window_bars: 100
+max_allowed_skew_abs: 0.000001
+observed_max_skew_abs: 0.0
+pit_safe: true
+multi_tenancy_contract: "12-CC-05 / 14-SG-03"
+tenant_isolation:
+  namespace_prefix: "tenant/{{TENANT_ID}}"
+  allow_cross_tenant_reads: false
+  allow_cross_tenant_writes: false

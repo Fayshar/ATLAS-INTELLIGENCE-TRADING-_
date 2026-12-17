@@ -5,14 +5,12 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createAtlasApp } from './src/server/app.ts';
+import { bootstrapAtlasBackend } from './src/bootstrap/bootstrap.ts';
 import {
   autoConnectConfiguredBrokers,
   redactSecretsFromText,
 } from './src/lib/brokerConfigUtility.ts';
 import { attachMarketWebSocketServer } from './src/server/websocket/marketStreamServer.ts';
-import { startMarketLoopWorker } from './src/server/workers/marketLoopWorker.ts';
-import { startFundamentalPollWorker } from './src/server/workers/fundamentalPollWorker.ts';
 
 dotenv.config();
 
@@ -141,16 +139,17 @@ function applyOneShotCleanBootFlagIfPresent(rootDir: string): void {
 async function startServer() {
   applyOneShotCleanBootFlagIfPresent(__dirname);
   const fastApiChild = await startFastApiSidecarIfNeeded(__dirname);
-  const { app, runtime } = createAtlasApp({ rootDir: __dirname });
+  const bootstrapped = bootstrapAtlasBackend({
+    rootDir: __dirname,
+    startBackgroundWorkers: true,
+    startMarketWorkers: true,
+  });
+  const { app, runtime } = bootstrapped.container;
   const server = http.createServer(app);
 
   const wss = attachMarketWebSocketServer(server, runtime);
-  const marketLoopTimer = startMarketLoopWorker(runtime);
-  const fundamentalLoopTimer = startFundamentalPollWorker(runtime);
 
   const shutdown = (signal: string) => {
-    clearInterval(marketLoopTimer);
-    if (fundamentalLoopTimer) clearInterval(fundamentalLoopTimer);
     if (fastApiChild && !fastApiChild.killed) {
       try {
         fastApiChild.kill('SIGTERM');
@@ -159,7 +158,7 @@ async function startServer() {
       }
     }
     try {
-      runtime.persistServerState();
+      bootstrapped.shutdown();
     } catch {
       // Ignore flush errors on exit
     }
@@ -189,10 +188,19 @@ async function startServer() {
           enforce: 'post',
           transform(code: string, id: string) {
             if (id.includes('vite/dist/client/client.mjs')) {
-              return code.replace(
-                'transport.connect(createHMRHandler(handleMessage));',
-                '/* HMR WebSocket disabled in middlewareMode */'
-              );
+              return code
+                .replace(
+                  'transport.connect(createHMRHandler(handleMessage));',
+                  '/* HMR WebSocket disabled in middlewareMode */'
+                )
+                .replace(
+                  'else throw new SendBeforeConnectError("send was called before connect");',
+                  'else return;'
+                )
+                .replace(
+                  'else throw new SendBeforeConnectError("invoke was called before connect");',
+                  'else return undefined;'
+                );
             }
           },
         },

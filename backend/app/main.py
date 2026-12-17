@@ -1,7 +1,7 @@
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-import re
 import time
-from typing import List
+from typing import AsyncIterator, List
 from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException, Request
@@ -11,12 +11,18 @@ from fastapi.responses import JSONResponse
 
 from .auth_routes import router as auth_router
 from .config import get_settings
+from .control_plane_routes import (
+    bootstrap_control_plane_components,
+    router as control_plane_router,
+)
 from .data_plane_routes import router as data_plane_router
 from .db import check_postgres_health
+from .event_bus import get_event_bus
 from .gateway_routes import router as gateway_router
 from .identity_access import get_identity_store
 from .intelligence_routes import router as intelligence_router
 from .redis_client import check_redis_health
+from .saga_orchestrator import get_saga_orchestrator
 
 STARTED_AT = time.monotonic()
 
@@ -42,14 +48,23 @@ def _build_allowed_cors_origins() -> List[str]:
     return list(dict.fromkeys(origins))
 
 
+@asynccontextmanager
+async def _control_plane_lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    bootstrap_control_plane_components()
+    yield
+    get_event_bus().persist_snapshot()
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
+    bootstrap_control_plane_components()
 
     app = FastAPI(
         title="ATLAS Control Plane Gateway & Quant Sidecar API",
-        version="0.3.0",
+        version="0.4.0",
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
+        lifespan=_control_plane_lifespan,
     )
 
     allowed_origins = _build_allowed_cors_origins()
@@ -106,6 +121,7 @@ def create_app() -> FastAPI:
 
     app.include_router(auth_router)
     app.include_router(gateway_router)
+    app.include_router(control_plane_router)
     app.include_router(intelligence_router)
     app.include_router(data_plane_router)
 
@@ -159,6 +175,8 @@ def create_app() -> FastAPI:
                 "service": "atlas-fastapi",
                 "runtimeEngine": "python-fastapi",
                 "gatewayActive": True,
+                "eventBusActive": bool(get_event_bus().get_status()["active"]),
+                "sagaOrchestratorActive": bool(get_saga_orchestrator().get_status()["active"]),
                 "liveOrderSubmissionEnabled": cfg.live_trading_enabled,
                 "uptimeSec": int(round(time.monotonic() - STARTED_AT)),
                 "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -178,6 +196,8 @@ def create_app() -> FastAPI:
             "alembicAtHead": bool(pg["alembicAtHead"]),
             "liveOrderSubmissionDisabled": not cfg.live_trading_enabled,
             "identityGatewayReady": True,
+            "eventBusActive": bool(get_event_bus().get_status()["active"]),
+            "sagaOrchestratorActive": bool(get_saga_orchestrator().get_status()["active"]),
         }
         is_ready = (
             checks["postgresConnected"]

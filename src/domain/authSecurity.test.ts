@@ -26,6 +26,7 @@ describe('RBAC Permissions, Input Validation & RFC 6238 TOTP', () => {
 
     expect(hasPermission('TRADER', 'ORDER_EXECUTE')).toBe(true);
     expect(hasPermission('TRADER', 'RISK_KILL_SWITCH_TRIGGER')).toBe(true);
+    expect(hasPermission('TRADER', 'RISK_LIMITS_WRITE')).toBe(false);
     expect(hasPermission('TRADER', 'RISK_KILL_SWITCH_RESET')).toBe(false);
     expect(hasPermission('TRADER', 'BROKER_LIVE_PROMOTE')).toBe(false);
     expect(hasPermission('TRADER', 'ADMIN_USER_MANAGEMENT')).toBe(false);

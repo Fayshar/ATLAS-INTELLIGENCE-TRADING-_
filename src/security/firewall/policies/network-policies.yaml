@@ -1,0 +1,46 @@
+# ATLAS Unified Security Firewall (USF) - Network & Egress Policy
+version: "2026.12.16-v1"
+policyId: "USF-NETWORK-PERIMETER"
+defaultDecision: "DENY"
+blockPrivateIpv4Cidr: true
+blockLoopbackEgressByDefault: true
+blockLinkLocalMetadata: true
+blockIpv6LoopbackAndUla: true
+blockUserInfoInUrl: true
+requireTlsForExternalConnections: true
+allowedExternalSchemes:
+  - "https:"
+  - "wss:"
+authorizedLoopbackSidecars:
+  - "127.0.0.1:8000"
+  - "localhost:8000"
+allowedBrokerDomains:
+  - "paper-api.alpaca.markets"
+  - "api.alpaca.markets"
+  - "data.alpaca.markets"
+  - "api-fxpractice.oanda.com"
+  - "api-fxtrade.oanda.com"
+  - "api.binance.com"
+  - "testnet.binance.vision"
+  - "api.exchange.coinbase.com"
+  - "api.kraken.com"
+  - "api.exness.com"
+  - "query1.finance.yahoo.com"
+  - "api.frankfurter.app"
+allowedOriginPatterns:
+  - "localhost"
+  - "127.0.0.1"
+  - "::1"
+  - "aistudio.google.com"
+  - ".aistudio.google.com"
+  - ".google.com"
+  - ".run.app"
+  - ".googleusercontent.com"
+  - ".usercontent.goog"
+ddosProtection:
+  perIpWindowMs: 60000
+  maxRequestsPerIpPerWindow: 300
+  authRequestsPerIpPerWindow: 40
+  aiRequestsPerIpPerWindow: 45
+  burstBlockThresholdPer5s: 90
+  autoQuarantineDurationMs: 300000

@@ -172,7 +172,7 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
         onClick={onClose}
         aria-hidden="true"
       />
-      <aside className="relative z-10 w-full max-w-lg bg-[#050d1e]/95 border-l border-cyan-500/25 flex flex-col h-full shadow-2xl">
+      <aside className="relative z-10 w-full max-w-lg atlas-glass-panel-glow border-l border-cyan-500/25 flex flex-col h-full shadow-2xl">
         {/* Header */}
         <div className="px-5 py-4 border-b border-cyan-500/15 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -189,15 +189,15 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
             type="button"
             onClick={onClose}
             aria-label="Close Copilot"
-            className="p-1.5 text-slate-400 hover:text-slate-100 rounded hover:bg-white/[0.04]"
+            className="p-1.5 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-white/[0.06]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Mode Selector & Prompt Input */}
-        <div className="p-4 border-b border-slate-800/80 space-y-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto text-xs font-mono">
+        <div className="p-4 border-b border-cyan-500/12 space-y-3">
+          <div className="atlas-segmented-group overflow-x-auto text-xs font-mono">
             {(
               [
                 { id: 'SYSTEM_BRIEF', label: 'System Brief' },
@@ -210,10 +210,10 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
                 key={item.id}
                 type="button"
                 onClick={() => setMode(item.id)}
-                className={`px-2.5 py-1.5 rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   mode === item.id
-                    ? 'atlas-nav-active text-cyan-200 font-semibold'
-                    : 'atlas-glass-subnode text-slate-400 hover:text-slate-100'
+                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                    : 'text-slate-400 hover:text-slate-100 border border-transparent'
                 }`}
               >
                 {item.label}
@@ -222,7 +222,7 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
           </div>
 
           {incidentSummary && (
-            <div className="p-2.5 rounded-md bg-rose-950/30 border border-rose-500/35 text-xs font-mono text-rose-200">
+            <div className="p-2.5 rounded-lg bg-rose-950/30 border border-rose-500/35 text-xs font-mono text-rose-200">
               <div className="text-[10px] text-rose-400 uppercase mb-0.5">Incident Target</div>
               <div>{incidentSummary}</div>
             </div>
@@ -246,13 +246,13 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
                   ? 'Describe symptom or click Analyze...'
                   : `Ask about ${symbol} regime, VaR, feeds, or risk...`
               }
-              className="flex-1 px-3 py-2 bg-slate-950 border border-slate-800 focus:border-cyan-500 focus:outline-none rounded-md text-xs text-slate-100 placeholder:text-slate-500"
+              className="atlas-input flex-1 px-3 py-2 text-xs"
             />
             <button
               type="button"
               onClick={() => void runAnalysis()}
               disabled={busy}
-              className="px-3.5 py-2 rounded-md bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors"
+              className="atlas-btn-primary px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors"
             >
               {busy ? (
                 <Activity className="w-3.5 h-3.5 animate-spin" />
@@ -303,7 +303,7 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
           {result && (
             <div className="space-y-4">
               {/* Verification Provenance Strip */}
-              <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono text-slate-400 pb-2 border-b border-slate-800/80 tabular-nums">
+              <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono text-slate-400 pb-2 border-b border-cyan-500/15 tabular-nums">
                 <span className="flex items-center gap-1.5">
                   {result.aiAvailable ? (
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
@@ -324,7 +324,7 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
 
               {/* AI Synthesis Card (only rendered if genuine Gemini call succeeded) */}
               {result.aiAnalysis && (
-                <div className="p-4 rounded-lg bg-slate-900/70 border border-cyan-500/25 space-y-3">
+                <div className="p-4 rounded-xl atlas-glass-panel space-y-3">
                   <div className="flex items-center justify-between gap-2 text-xs font-mono">
                     <span
                       className={`font-bold ${
@@ -360,14 +360,14 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
                     </div>
                   )}
 
-                  <div className="pt-2 border-t border-slate-800 text-[11px] font-mono text-amber-200">
+                  <div className="pt-2 border-t border-cyan-500/15 text-[11px] font-mono text-amber-200">
                     Risk Check: {result.aiAnalysis.riskCheck}
                   </div>
                 </div>
               )}
 
               {/* Grounded Server Telemetry Facts */}
-              <div className="p-4 rounded-lg bg-slate-950/80 border border-slate-800 space-y-2">
+              <div className="p-4 rounded-xl atlas-recessed-surface space-y-2">
                 <div className="text-[11px] font-mono text-cyan-300 font-semibold">
                   Grounded Server Snapshot · {result.telemetrySummary.headline}
                 </div>

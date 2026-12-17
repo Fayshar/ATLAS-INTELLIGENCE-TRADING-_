@@ -1,0 +1,9 @@
+schema_version: "1.0.0"
+domain_id: "09-MODELING-AND-REPRODUCIBILITY"
+upstream_domains:
+  - "07-ECONOMETRICS-AND-CAUSAL-INFERENCE"
+  - "08-DATA-INFRASTRUCTURE-AND-VINTAGE"
+downstream_domains:
+  - "10-RISK-AND-CAPITAL-THEORY"
+  - "11-PORTFOLIO-AND-ASSET-ALLOCATION"
+cross_tenant_access_allowed: false

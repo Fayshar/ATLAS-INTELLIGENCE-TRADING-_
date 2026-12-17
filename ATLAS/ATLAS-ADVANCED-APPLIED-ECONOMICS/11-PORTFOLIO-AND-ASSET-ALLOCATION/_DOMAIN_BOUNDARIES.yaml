@@ -1,0 +1,8 @@
+schema_version: "1.0.0"
+domain_id: "11-PORTFOLIO-AND-ASSET-ALLOCATION"
+upstream_domains:
+  - "09-MODELING-AND-REPRODUCIBILITY"
+  - "10-RISK-AND-CAPITAL-THEORY"
+downstream_domains:
+  - "13-EXECUTION-AND-ROUTING-SCIENCE"
+cross_tenant_access_allowed: false

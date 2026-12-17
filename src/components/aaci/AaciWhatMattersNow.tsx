@@ -46,9 +46,9 @@ export const AaciWhatMattersNow: React.FC<AaciWhatMattersNowProps> = ({
   return (
     <section
       aria-label="What Matters Now Supervisory Panel"
-      className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-4"
+      className="atlas-glass-panel rounded-xl p-4 sm:p-5 space-y-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/12 pb-2.5">
         <div>
           <h2 className="text-sm font-bold text-slate-100 uppercase tracking-wider">
             Region 3 · What Matters Now (Situations, Predictive Alerts &amp; Ranked Actions)
@@ -67,12 +67,12 @@ export const AaciWhatMattersNow: React.FC<AaciWhatMattersNowProps> = ({
       </div>
 
       {!isAuthenticated ? (
-        <div className="p-3 rounded bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-300">
+        <div className="p-3 rounded-lg atlas-recessed-surface flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-300">
           <span>Sign in to inspect personalized AACI situation assessments, predictive warnings, and action approvals.</span>
           <button
             type="button"
             onClick={onOpenAuth}
-            className="px-3 py-1 rounded bg-cyan-950/60 border border-cyan-500 text-cyan-300 hover:bg-cyan-900/50"
+            className="px-3 py-1 rounded-lg atlas-btn-primary font-semibold whitespace-nowrap shrink-0"
           >
             Sign In
           </button>
@@ -83,7 +83,7 @@ export const AaciWhatMattersNow: React.FC<AaciWhatMattersNowProps> = ({
           <div className="xl:col-span-7 space-y-3">
             {/* Always-Visible Critical Alerts Banner even in COMPACT */}
             {criticalAlerts.length > 0 && (
-              <div className="p-3 rounded bg-rose-950/30 border border-rose-800 space-y-1.5">
+              <div className="p-3 rounded-lg bg-rose-950/30 border border-rose-800 space-y-1.5">
                 <div className="flex items-center gap-1.5 text-rose-300 font-bold">
                   <ShieldAlert className="w-4 h-4 shrink-0" />
                   <span>CRITICAL ALERTS &amp; SAFEGUARD WARNINGS (ALWAYS VISIBLE)</span>
@@ -100,7 +100,7 @@ export const AaciWhatMattersNow: React.FC<AaciWhatMattersNowProps> = ({
             )}
 
             {/* Situation Assessments */}
-            <div className="bg-slate-950 border border-slate-800 rounded divide-y divide-slate-800/80">
+            <div className="atlas-recessed-surface rounded-lg divide-y divide-cyan-500/10">
               <div className="px-3 py-2 text-slate-300 font-semibold flex items-center justify-between">
                 <span>Situation Assessments (AACI-002)</span>
                 <span className="text-[11px] text-slate-500 tabular-nums">{situations.length} evaluated</span>
@@ -143,7 +143,7 @@ export const AaciWhatMattersNow: React.FC<AaciWhatMattersNowProps> = ({
 
             {/* Predictive Alerts (Hidden only non-critical in COMPACT; forecasts distinguished from incidents) */}
             {density !== 'COMPACT' && (
-              <div className="bg-slate-950 border border-slate-800 rounded divide-y divide-slate-800/80">
+              <div className="atlas-recessed-surface rounded-lg divide-y divide-cyan-500/10">
                 <div className="px-3 py-2 text-slate-300 font-semibold flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <Radio className="w-3.5 h-3.5 text-amber-400" />
@@ -206,7 +206,7 @@ export const AaciWhatMattersNow: React.FC<AaciWhatMattersNowProps> = ({
           </div>
 
           {/* Right 5 cols: Safety-Ranked Recommendations (AACI-004) */}
-          <div className="xl:col-span-5 bg-slate-950 border border-slate-800 rounded divide-y divide-slate-800/80">
+          <div className="xl:col-span-5 atlas-recessed-surface rounded-lg divide-y divide-cyan-500/10">
             <div className="px-3 py-2 text-slate-300 font-semibold flex items-center justify-between">
               <span>Safety-Ranked Recommendations (AACI-004)</span>
               <span className="text-[11px] text-slate-500 tabular-nums">{pendingRecs.length} pending</span>
@@ -235,14 +235,14 @@ export const AaciWhatMattersNow: React.FC<AaciWhatMattersNowProps> = ({
                     <button
                       type="button"
                       onClick={() => void onRecommendationDecision(rec.recommendationId, 'ACCEPTED')}
-                      className="px-2.5 py-1 rounded bg-emerald-950/60 border border-emerald-700 hover:border-emerald-400 text-emerald-200 text-[11px]"
+                      className="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/50 hover:border-emerald-400 text-emerald-200 text-[11px] whitespace-nowrap"
                     >
                       Stage Proposal
                     </button>
                     <button
                       type="button"
                       onClick={() => void onRecommendationDecision(rec.recommendationId, 'REJECTED')}
-                      className="px-2.5 py-1 rounded bg-slate-900 border border-slate-700 hover:border-rose-500 text-slate-300 text-[11px]"
+                      className="px-2.5 py-1 rounded-lg atlas-glass-subnode hover:border-rose-500/60 text-slate-300 text-[11px] whitespace-nowrap"
                     >
                       Dismiss
                     </button>

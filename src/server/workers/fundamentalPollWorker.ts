@@ -4,6 +4,7 @@ import {
   type Tier1PollResult,
 } from '../../lib/fundamentalConnectors.ts';
 import type { AtlasRuntime } from '../state/atlasRuntime.ts';
+import type { ManagedWorkerHandle } from '../../workers/workerRuntime.ts';
 
 export interface FundamentalSyncSummary {
   fetchedAtIso: string;
@@ -162,4 +163,65 @@ export function startFundamentalPollWorker(runtime: AtlasRuntime): NodeJS.Timeou
   }, 15 * 60_000);
   interval.unref?.();
   return interval;
+}
+
+export function startManagedFundamentalPollWorker(
+  runtime: AtlasRuntime
+): ManagedWorkerHandle | null {
+  if (process.env.ATLAS_DISABLE_EXTERNAL_MARKET_POLL === 'true') {
+    return null;
+  }
+
+  let running = false;
+  let stopped = false;
+  let runs = 0;
+  let errors = 0;
+  let lastRunAtUtc: string | null = null;
+  let lastDurationMs = 0;
+  let fastTickCount = 0;
+
+  const execute = async (cadence: 'ALL' | 'FAST_MACRO') => {
+    if (stopped || running) return;
+    running = true;
+    const started = performance.now();
+    try {
+      await syncFundamentalDataOnce(runtime, { cadence });
+      runs += 1;
+      lastRunAtUtc = new Date().toISOString();
+    } catch {
+      errors += 1;
+    } finally {
+      lastDurationMs = Number((performance.now() - started).toFixed(2));
+      running = false;
+    }
+  };
+
+  const bootTimer = setTimeout(() => {
+    void execute('ALL');
+  }, 2_500);
+  bootTimer.unref?.();
+
+  const intervalMs = 15 * 60_000;
+  const interval = setInterval(() => {
+    fastTickCount += 1;
+    const cadence = fastTickCount % 24 === 0 ? 'ALL' : 'FAST_MACRO';
+    void execute(cadence);
+  }, intervalMs);
+  interval.unref?.();
+
+  return {
+    workerId: 'fundamental-poll',
+    intervalMs,
+    stop: () => {
+      stopped = true;
+      clearTimeout(bootTimer);
+      clearInterval(interval);
+    },
+    getStats: () => ({
+      runs,
+      errors,
+      lastRunAtUtc,
+      lastDurationMs,
+    }),
+  };
 }

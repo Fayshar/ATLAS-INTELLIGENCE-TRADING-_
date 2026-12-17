@@ -1,4 +1,7 @@
 import express from 'express';
+import { registerDefaultReadinessProbes } from '../bootstrap/readinessChecks.ts';
+import { correlationIdMiddleware } from '../observability/correlation.ts';
+import { atlasMetrics } from '../observability/metrics.ts';
 import { redactSecretsFromText } from '../lib/brokerConfigUtility.ts';
 import { registerAuthRoutes } from '../lib/serverAuth.ts';
 import { applyApiRateLimiterAndMetrics, applySecurityHeaders } from './middleware/apiRateLimiter.ts';
@@ -24,6 +27,7 @@ import { registerFinancialLedgerRoutes } from './routes/financialLedger.routes.t
 import { registerFundamentalRoutes } from './routes/fundamental.routes.ts';
 import { registerArchitectureAuditRoutes } from './routes/architectureAudit.routes.ts';
 import { registerSharedCollabRoutes } from './routes/sharedCollab.routes.ts';
+import { registerSecurityRoutes } from './routes/security.routes.ts';
 import {
   AtlasRuntime,
   AtlasRuntimeOptions,
@@ -35,10 +39,16 @@ export function createAtlasApp(options: AtlasRuntimeOptions): {
   runtime: AtlasRuntime;
 } {
   const runtime = createAtlasRuntime(options);
+  registerDefaultReadinessProbes(runtime);
   const app = express();
   app.set('trust proxy', 1);
 
   applySecurityHeaders(app);
+  app.use(correlationIdMiddleware);
+  app.use((_req, _res, next) => {
+    atlasMetrics.inc('httpRequestsTotal');
+    next();
+  });
   app.use(express.json({ limit: '1mb' }));
   applyApiRateLimiterAndMetrics(app, runtime);
 
@@ -53,6 +63,8 @@ export function createAtlasApp(options: AtlasRuntimeOptions): {
     }
     next();
   });
+
+  app.use('/api', runtime.usf.apiGatewayMiddleware);
 
   registerAuthRoutes({
     app,
@@ -81,6 +93,7 @@ export function createAtlasApp(options: AtlasRuntimeOptions): {
   registerFundamentalRoutes(app, runtime);
   registerArchitectureAuditRoutes(app, runtime);
   registerSharedCollabRoutes(app, runtime);
+  registerSecurityRoutes(app, runtime);
 
   app.use('/api', (req, res) => {
     return res.status(404).json({
@@ -125,7 +138,11 @@ export function createAtlasApp(options: AtlasRuntimeOptions): {
           ? errObj.statusCode
           : 500;
       if (status >= 500) {
-        runtime.metrics.http5xxCount += 1;
+        if (!res.locals.__atlas5xxCounted) {
+          res.locals.__atlas5xxCounted = true;
+          runtime.metrics.http5xxCount += 1;
+          atlasMetrics.inc('http5xxTotal');
+        }
         console.error(
           `[ATLAS API ERROR] ${req.method} ${req.path}:`,
           redactSecretsFromText(err)

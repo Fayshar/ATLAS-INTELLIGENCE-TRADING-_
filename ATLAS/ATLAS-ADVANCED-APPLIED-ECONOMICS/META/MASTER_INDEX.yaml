@@ -1,0 +1,69 @@
+schema_version: "1.0.0"
+specification_id: "ATLAS-ADVANCED-APPLIED-ECONOMICS"
+total_l1_domains: 16
+total_l2_modules: 207
+domains:
+  - id: "00-ECONOMIC-FOUNDATIONS"
+    code: "EF"
+    title: "Economic Foundations & Formal Ontology"
+    l2_count: 13
+  - id: "01-MACROECONOMIC-SYSTEMS"
+    code: "MS"
+    title: "Macroeconomic Systems & Business Cycles"
+    l2_count: 13
+  - id: "02-MONETARY-AND-CENTRAL-BANKING"
+    code: "MC"
+    title: "Monetary Policy & Central Banking Architecture"
+    l2_count: 13
+  - id: "03-FISCAL-AND-SOVEREIGN-DEBT"
+    code: "FS"
+    title: "Fiscal Policy & Sovereign Debt Sustainability"
+    l2_count: 13
+  - id: "04-INTERNATIONAL-TRADE-AND-FX"
+    code: "IF"
+    title: "International Finance, Trade & FX Markets"
+    l2_count: 13
+  - id: "05-FINANCIAL-MARKETS-MICROSTRUCTURE"
+    code: "FM"
+    title: "Financial Markets, Microstructure & Liquidity"
+    l2_count: 13
+  - id: "06-BEHAVIORAL-AND-INSTITUTIONAL-ECONOMICS"
+    code: "BI"
+    title: "Behavioral Finance & Institutional Micro-Incentives"
+    l2_count: 13
+  - id: "07-ECONOMETRICS-AND-CAUSAL-INFERENCE"
+    code: "EC"
+    title: "Econometrics, Causal Inference & Validation"
+    l2_count: 13
+  - id: "08-DATA-INFRASTRUCTURE-AND-VINTAGE"
+    code: "DI"
+    title: "Data Infrastructure, PIT Vintage & Feature Store"
+    l2_count: 13
+  - id: "09-MODELING-AND-REPRODUCIBILITY"
+    code: "MR"
+    title: "Quantitative Modeling & Reproducibility Engineering"
+    l2_count: 13
+  - id: "10-RISK-AND-CAPITAL-THEORY"
+    code: "RC"
+    title: "Risk Theory, Capital Survival & Guardian Sovereignty"
+    l2_count: 13
+  - id: "11-PORTFOLIO-AND-ASSET-ALLOCATION"
+    code: "PA"
+    title: "Portfolio Construction & Multi-Asset Allocation"
+    l2_count: 13
+  - id: "12-COMPUTE-CLOUD-AND-TENANCY"
+    code: "CC"
+    title: "Compute Infrastructure, Cloud & Multi-Tenancy"
+    l2_count: 13
+  - id: "13-EXECUTION-AND-ROUTING-SCIENCE"
+    code: "ER"
+    title: "Execution Engineering, OMS & Broker Routing"
+    l2_count: 13
+  - id: "14-SECURITY-GOVERNANCE-AND-COMPLIANCE"
+    code: "SG"
+    title: "Security, Cryptography, Governance & Compliance"
+    l2_count: 13
+  - id: "15-DEPLOYMENT-MONITORING"
+    code: "DM"
+    title: "Deployment, Observability & Production Telemetry"
+    l2_count: 12

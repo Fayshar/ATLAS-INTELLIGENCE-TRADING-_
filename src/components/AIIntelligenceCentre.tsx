@@ -640,13 +640,13 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
     if (val >= 0.25) return 'bg-emerald-950/40 text-emerald-400';
     if (val <= -0.5) return 'bg-rose-950/80 text-rose-300';
     if (val <= -0.2) return 'bg-rose-950/40 text-rose-400';
-    return 'bg-slate-900/80 text-slate-400';
+    return 'bg-[#071124]/80 text-slate-400';
   };
 
   return (
     <div className="space-y-6">
       {/* Header & Controls Strip */}
-      <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
+      <div className="p-4 sm:p-5 atlas-glass-panel-glow rounded-xl space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -668,7 +668,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                 if (found) onSelectAsset(found);
               }}
               aria-label="Select Asset for Quantitative Analysis"
-              className="px-3 py-1.5 text-xs font-mono bg-slate-950 border border-slate-700 rounded text-slate-100 focus:outline-none focus:border-cyan-500"
+              className="atlas-input px-3 py-1.5 text-xs font-mono rounded-lg text-slate-100"
             >
               {assets.map((a) => (
                 <option key={a.symbol} value={a.symbol}>
@@ -677,7 +677,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
               ))}
             </select>
 
-            <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded">
+            <div className="atlas-segmented-group flex items-center gap-1 p-1 rounded-lg">
               {(['1M', '5M', '15M', '1H', '1D'] as const).map((tf) => (
                 <button
                   key={tf}
@@ -685,8 +685,8 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                   onClick={() => setTimeframe(tf)}
                   className={`px-2 py-1 text-xs font-mono rounded transition-colors whitespace-nowrap shrink-0 ${
                     timeframe === tf
-                      ? 'bg-slate-800 text-cyan-300 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                      : 'text-slate-400 hover:text-slate-200 border border-transparent'
                   }`}
                 >
                   {tf}
@@ -697,8 +697,8 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
         </div>
 
         {/* Sub-Navigation */}
-        <div className="flex items-center justify-between flex-wrap gap-3 pt-3 border-t border-slate-800/80">
-          <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-md overflow-x-auto">
+        <div className="flex items-center justify-between flex-wrap gap-3 pt-3 border-t border-cyan-500/12">
+          <div className="atlas-segmented-group flex items-center gap-1 p-1 rounded-lg overflow-x-auto">
             {(
               [
                 { id: 'DOCTRINE_DOSSIER', label: 'Doctrine Dossier' },
@@ -719,10 +719,10 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                 key={t.id}
                 type="button"
                 onClick={() => setSubTab(t.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   subTab === t.id
-                    ? 'bg-slate-800 text-cyan-300'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
                 {t.label}
@@ -743,12 +743,12 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
       </div>
 
       {quantError && (
-        <div className="p-3 bg-rose-950/40 border border-rose-800 rounded-lg text-xs font-mono text-rose-300 flex items-center justify-between">
+        <div className="p-3 bg-rose-950/35 border border-rose-500/30 rounded-xl text-xs font-mono text-rose-300 flex items-center justify-between">
           <span>Quantitative engine sync error: {quantError}</span>
           <button
             type="button"
             onClick={() => void loadQuantOverview(false)}
-            className="px-3 py-1 bg-slate-900 border border-rose-700 rounded text-rose-200 hover:bg-rose-900/40 whitespace-nowrap shrink-0"
+            className="atlas-glass-subnode px-3 py-1 rounded-lg border-rose-500/35 text-rose-200 hover:bg-rose-900/40 whitespace-nowrap shrink-0"
           >
             Retry
           </button>
@@ -778,19 +778,19 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
       {subTab === 'DOCTRINE_DOSSIER' && (
         <div className="space-y-6">
           {/* Horizon Controls, Abstention Simulator & Execution Shortcut */}
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg flex items-center justify-between flex-wrap gap-3">
+          <div className="p-4 atlas-glass-panel rounded-xl flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-mono text-slate-400">Horizon:</span>
-              <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded">
+              <div className="atlas-segmented-group flex items-center gap-1 p-1 rounded-lg">
                 {(['INTRADAY', 'SWING', 'POSITION', 'STRUCTURAL'] as TradingHorizon[]).map((h) => (
                   <button
                     key={h}
                     type="button"
                     onClick={() => setHorizon(h)}
-                    className={`px-2.5 py-1 text-xs font-mono rounded transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-2.5 py-1 text-xs font-mono rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       horizon === h
-                        ? 'bg-slate-800 text-cyan-300 font-semibold'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                        : 'text-slate-400 hover:text-slate-200 border border-transparent'
                     }`}
                   >
                     {h}
@@ -803,10 +803,10 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
               <button
                 type="button"
                 onClick={() => setSimulateMissingEvidence((prev) => !prev)}
-                className={`px-3 py-1.5 text-xs font-mono rounded border transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1.5 text-xs font-mono rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                   simulateMissingEvidence
-                    ? 'bg-rose-950/70 border-rose-700 text-rose-300 font-semibold'
-                    : 'bg-slate-950 border-slate-700 text-slate-300 hover:border-amber-500'
+                    ? 'bg-rose-500/18 border-rose-400/40 text-rose-300 font-semibold'
+                    : 'atlas-glass-subnode text-slate-300 hover:border-amber-400/45'
                 }`}
               >
                 {simulateMissingEvidence ? 'Blackout Test Active (Restore)' : 'Test Evidence Blackout'}
@@ -818,7 +818,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                   void loadDoctrineDossier(false);
                   void loadProvenanceRegistry();
                 }}
-                className="px-3 py-1.5 text-xs font-mono rounded border border-slate-700 bg-slate-950 text-slate-300 hover:border-cyan-500 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono rounded-lg text-slate-200 hover:border-cyan-400/45 flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Refresh Dossier</span>
@@ -828,7 +828,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                 <button
                   type="button"
                   onClick={onNavigateToExecution}
-                  className="px-3 py-1.5 text-xs font-mono rounded border border-slate-700 bg-slate-950 text-cyan-300 hover:border-cyan-500 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono rounded-lg text-cyan-300 hover:border-cyan-400/45 flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 >
                   <span>Execution Desk</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -838,7 +838,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
           </div>
 
           {loadingDossier && !dossier ? (
-            <div className="p-8 bg-slate-900/60 border border-slate-800 rounded-lg text-center text-xs font-mono text-slate-400">
+            <div className="p-8 atlas-glass-panel rounded-xl text-center text-xs font-mono text-slate-400">
               Compiling 12-domain Trade Intelligence Dossier for {selectedAsset.symbol}...
             </div>
           ) : dossier ? (
@@ -846,12 +846,12 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
               {/* Doctrine Decision & Risk Authority Banner */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div
-                  className={`lg:col-span-7 p-4 rounded-lg border space-y-2.5 ${
+                  className={`lg:col-span-7 p-4 rounded-xl border space-y-2.5 backdrop-blur-md ${
                     dossier.recommendation === 'ACTIONABLE'
-                      ? 'bg-emerald-950/20 border-emerald-800/80'
+                      ? 'bg-emerald-950/25 border-emerald-500/30'
                       : dossier.recommendation === 'CAUTION_REDUCED'
-                      ? 'bg-amber-950/20 border-amber-800/80'
-                      : 'bg-rose-950/30 border-rose-800/80'
+                      ? 'bg-amber-950/25 border-amber-500/30'
+                      : 'bg-rose-950/30 border-rose-500/30'
                   }`}
                 >
                   <div className="flex items-center justify-between flex-wrap gap-2">
@@ -885,7 +885,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                   <p className="text-xs text-slate-300 leading-relaxed">{dossier.riskAuthorityNote}</p>
 
                   {dossier.abstentionReasons.length > 0 && (
-                    <div className="p-2.5 bg-slate-950/80 border border-rose-900/70 rounded text-xs font-mono text-rose-300 space-y-1">
+                    <div className="p-3 atlas-recessed-surface border-rose-500/30 rounded-lg text-xs font-mono text-rose-300 space-y-1">
                       <div className="font-semibold text-rose-200">
                         Explicit Abstention Triggers (AUTO Execution Blocked):
                       </div>
@@ -897,7 +897,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                 </div>
 
                 <div className="lg:col-span-5 grid grid-cols-2 gap-3 text-xs font-mono tabular-nums">
-                  <div className="p-3.5 bg-slate-900/60 border border-slate-800 rounded-lg">
+                  <div className="p-3.5 atlas-kpi-card rounded-xl">
                     <div className="text-slate-400">Verified Coverage</div>
                     <div
                       className={`text-lg font-bold mt-1 ${
@@ -911,7 +911,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-3.5 bg-slate-900/60 border border-slate-800 rounded-lg">
+                  <div className="p-3.5 atlas-kpi-card rounded-xl">
                     <div className="text-slate-400">Freshness SLA</div>
                     <div className="text-lg font-bold text-slate-100 mt-1">
                       {dossier.freshnessScorePct}%
@@ -921,7 +921,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-3.5 bg-slate-900/60 border border-slate-800 rounded-lg">
+                  <div className="p-3.5 atlas-kpi-card rounded-xl">
                     <div className="text-slate-400">Net Directional Edge</div>
                     <div
                       className={`text-lg font-bold mt-1 ${
@@ -936,7 +936,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-3.5 bg-slate-900/60 border border-slate-800 rounded-lg">
+                  <div className="p-3.5 atlas-kpi-card rounded-xl">
                     <div className="text-slate-400">Reproducibility Hash</div>
                     <div className="text-sm font-bold text-cyan-300 mt-1.5">
                       {dossier.provenance.reproducibilityHash}
@@ -949,8 +949,8 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
               </div>
 
               {/* Multi-Level Explanation Engine (Foundational / Professional / Quantitative) */}
-              <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
-                <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-800 pb-3">
+              <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
+                <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/12 pb-3">
                   <div className="flex items-center gap-2">
                     <BookOpen className="w-4 h-4 text-cyan-400" />
                     <h3 className="text-sm font-semibold text-slate-100">
@@ -958,7 +958,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     </h3>
                   </div>
 
-                  <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded">
+                  <div className="atlas-segmented-group flex items-center gap-1 p-1 rounded-lg">
                     {(
                       [
                         { id: 'FOUNDATIONAL', label: 'Level 1 · Foundational' },
@@ -970,10 +970,10 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                         key={lvl.id}
                         type="button"
                         onClick={() => setExplanationLevel(lvl.id)}
-                        className={`px-3 py-1 text-xs font-mono rounded transition-colors whitespace-nowrap shrink-0 ${
+                        className={`px-3 py-1 text-xs font-mono rounded-md transition-colors whitespace-nowrap shrink-0 ${
                           explanationLevel === lvl.id
-                            ? 'bg-slate-800 text-cyan-300 font-semibold'
-                            : 'text-slate-400 hover:text-slate-200'
+                            ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                            : 'text-slate-400 hover:text-slate-200 border border-transparent'
                         }`}
                       >
                         {lvl.label}
@@ -994,31 +994,31 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">1. What the Asset Is</div>
                         <p className="text-slate-300 leading-relaxed">
                           {dossier.explanations.foundational.sections.whatAssetIs}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">2. What Makes Its Price Move</div>
                         <p className="text-slate-300 leading-relaxed">
                           {dossier.explanations.foundational.sections.whatMovesPrice}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">3. What Current Market Condition Means</div>
                         <p className="text-slate-300 leading-relaxed">
                           {dossier.explanations.foundational.sections.currentConditionMeaning}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">4. What the Important Indicators Show</div>
                         <p className="text-slate-300 leading-relaxed">
                           {dossier.explanations.foundational.sections.importantIndicatorsShow}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1.5">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1.5">
                         <div className="font-mono font-semibold text-cyan-300">5. What Could Make the Trade Succeed or Fail</div>
                         <div className="text-emerald-300 leading-relaxed">
                           <strong className="font-mono">Succeed:</strong>{' '}
@@ -1029,7 +1029,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                           {dossier.explanations.foundational.sections.whatCouldSucceedOrFail.failCase}
                         </div>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-rose-900/60 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface border-rose-500/30 rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-rose-300">6. What the Potential Loss Is</div>
                         <p className="text-slate-300 leading-relaxed">
                           {dossier.explanations.foundational.sections.potentialLoss}
@@ -1041,48 +1041,48 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
 
                 {explanationLevel === 'PROFESSIONAL' && (
                   <div className="space-y-3 text-xs">
-                    <div className="p-3 bg-slate-950 border border-slate-800 rounded font-mono text-slate-200 leading-relaxed">
+                    <div className="p-3.5 atlas-recessed-surface rounded-lg font-mono text-slate-200 leading-relaxed">
                       {dossier.explanations.professional.executiveMemo}
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">1. Multi-Timeframe Market Structure</div>
                         <p className="text-slate-300 leading-relaxed">
                           {dossier.explanations.professional.sections.multiTimeframeStructure}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">2. Fundamental Catalysts</div>
                         <p className="text-slate-300 leading-relaxed">
                           {dossier.explanations.professional.sections.fundamentalCatalysts}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">3. Technical Confluence</div>
                         <p className="text-slate-300 leading-relaxed">
                           {dossier.explanations.professional.sections.technicalConfluence}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">4. Volatility &amp; Liquidity</div>
                         <p className="text-slate-300 leading-relaxed">
                           {dossier.explanations.professional.sections.volatilityAndLiquidity}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">5. Risk/Reward &amp; Position Sizing</div>
                         <p className="text-slate-300 leading-relaxed">
                           {dossier.explanations.professional.sections.riskRewardAndSizing}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">6. Correlation &amp; Portfolio Impact</div>
                         <p className="text-slate-300 leading-relaxed">
                           {dossier.explanations.professional.sections.correlationAndPortfolioImpact}
                         </p>
                       </div>
-                      <div className="md:col-span-2 lg:col-span-3 p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="md:col-span-2 lg:col-span-3 p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">7. Strategy Performance Under Different Regimes</div>
                         <p className="text-slate-300 leading-relaxed">
                           {dossier.explanations.professional.sections.regimeStrategyPerformance}
@@ -1091,7 +1091,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-slate-200">
                           Desk Counter-Thesis &amp; Drivers
                         </div>
@@ -1101,7 +1101,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                           </div>
                         ))}
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-slate-200">
                           Invalidation &amp; Execution Posture
                         </div>
@@ -1120,7 +1120,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
 
                 {explanationLevel === 'QUANTITATIVE' && (
                   <div className="space-y-3 text-xs">
-                    <div className="p-3 bg-slate-950 border border-slate-800 rounded font-mono text-cyan-300 flex items-center justify-between flex-wrap gap-2">
+                    <div className="p-3.5 atlas-recessed-surface rounded-lg font-mono text-cyan-300 flex items-center justify-between flex-wrap gap-2">
                       <span>{dossier.explanations.quantitative.statisticalProfile}</span>
                       <span className="text-slate-400">
                         {dossier.explanations.quantitative.reproducibilityNote}
@@ -1128,55 +1128,55 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">1. Stochastic Processes &amp; Inference</div>
                         <p className="font-mono text-slate-300 leading-relaxed">
                           {dossier.explanations.quantitative.sections.stochasticStatisticalInference}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">2. Options Surfaces &amp; Vol Risk Premium</div>
                         <p className="font-mono text-slate-300 leading-relaxed">
                           {dossier.explanations.quantitative.sections.optionsSurfaceAndVrp}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">3. Microstructure &amp; Order-Flow Toxicity</div>
                         <p className="font-mono text-slate-300 leading-relaxed">
                           {dossier.explanations.quantitative.sections.microstructureOrderFlowToxicity}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">4. Factor Models &amp; Cross-Asset Transmission</div>
                         <p className="font-mono text-slate-300 leading-relaxed">
                           {dossier.explanations.quantitative.sections.factorCrossAssetTransmission}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">5. Regime-Dependent Predictive Models</div>
                         <p className="font-mono text-slate-300 leading-relaxed">
                           {dossier.explanations.quantitative.sections.regimePredictiveModels}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">6. Bayesian Uncertainty &amp; Probabilistic Forecasts</div>
                         <p className="font-mono text-slate-300 leading-relaxed">
                           {dossier.explanations.quantitative.sections.bayesianProbabilisticForecast}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">7. Execution Optimization &amp; Market Impact</div>
                         <p className="font-mono text-slate-300 leading-relaxed">
                           {dossier.explanations.quantitative.sections.executionOptimizationImpact}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">8. Portfolio Optimization &amp; Tail-Risk</div>
                         <p className="font-mono text-slate-300 leading-relaxed">
                           {dossier.explanations.quantitative.sections.portfolioOptimizationTailRisk}
                         </p>
                       </div>
-                      <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                      <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                         <div className="font-mono font-semibold text-cyan-300">9. Model Drift, Overfitting &amp; OOS Validation</div>
                         <p className="font-mono text-slate-300 leading-relaxed">
                           {dossier.explanations.quantitative.sections.driftOverfittingOosValidation}
@@ -1188,8 +1188,8 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
               </div>
 
               {/* FAD-001 Fundamental Provenance, Origin Independence & Bitemporal PIT Inspector */}
-              <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-                <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-800 pb-3">
+              <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/12 pb-3">
                   <div className="flex items-center gap-2 flex-wrap">
                     <Database className="w-4 h-4 text-cyan-400" />
                     <h3 className="text-sm font-semibold text-slate-100">
@@ -1210,7 +1210,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                       label={dossier.fundamentalSection?.completenessStatus ?? 'UNAVAILABLE'}
                     />
                     <span className="text-xs font-mono text-slate-400">
-                      RG-04:{' '}
+                      · RG-04:{' '}
                       <strong
                         className={
                           fundamentalOverview?.eventEvaluation?.phase === 'ACTIVE_WINDOW'
@@ -1233,12 +1233,12 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                       onChange={(e) => setFundamentalAsOfUtc(e.target.value)}
                       placeholder="PIT asOfUtc ISO (optional)"
                       aria-label="Fundamental Point in Time UTC ISO filter"
-                      className="px-2 py-1 bg-slate-950 border border-slate-700 rounded text-slate-200 w-52"
+                      className="atlas-input px-2.5 py-1 rounded-lg text-slate-200 w-52"
                     />
                     <button
                       type="button"
                       onClick={() => void loadFundamentalOverview()}
-                      className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded text-slate-200"
+                      className="atlas-glass-subnode px-2.5 py-1 rounded-lg text-slate-200 hover:border-cyan-400/45 whitespace-nowrap shrink-0"
                     >
                       Query PIT
                     </button>
@@ -1246,7 +1246,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                       type="button"
                       onClick={() => void handleSyncFundamentals()}
                       disabled={syncingFundamentals}
-                      className="px-2.5 py-1 bg-cyan-950/70 hover:bg-cyan-900/70 border border-cyan-600/70 rounded text-cyan-200 flex items-center gap-1"
+                      className="atlas-btn-primary px-3 py-1 rounded-lg flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
                     >
                       <RefreshCw className={`w-3 h-3 ${syncingFundamentals ? 'animate-spin' : ''}`} />
                       <span>{syncingFundamentals ? 'Syncing...' : 'Sync Tier-1 Sources'}</span>
@@ -1259,7 +1259,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono">
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3.5 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-400">Independent Upstream Origins</div>
                     <div className="text-lg font-bold text-slate-100 mt-0.5 tabular-nums">
                       {fundamentalOverview?.fundamentalSection?.independentOriginCount ?? 0}
@@ -1269,7 +1269,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                         'No active Tier-1 print recorded yet'}
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3.5 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-400">Bitemporal Vintage Prints</div>
                     <div className="text-lg font-bold text-slate-100 mt-0.5 tabular-nums">
                       {fundamentalOverview?.observations.length ?? 0}
@@ -1280,7 +1280,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                         : 'Live active NDJSON ledger'}
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3.5 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-400">Licensed Sources Registered</div>
                     <div className="text-lg font-bold text-slate-100 mt-0.5 tabular-nums">
                       {(fundamentalOverview?.sources ?? []).filter((s) => s.enabled).length} /{' '}
@@ -1293,27 +1293,27 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                 </div>
 
                 {(fundamentalOverview?.observations.length ?? 0) > 0 && (
-                  <div className="overflow-x-auto rounded border border-slate-800 bg-slate-950/70">
+                  <div className="overflow-x-auto rounded-lg atlas-recessed-surface">
                     <table className="w-full text-xs font-mono tabular-nums">
                       <thead>
-                        <tr className="border-b border-slate-800 text-slate-400 text-left">
-                          <th className="py-1.5 px-2.5">Series</th>
-                          <th className="py-1.5 px-2.5">Origin</th>
-                          <th className="py-1.5 px-2.5">Value</th>
-                          <th className="py-1.5 px-2.5">Epistemic</th>
-                          <th className="py-1.5 px-2.5 text-right">Published (UTC)</th>
+                        <tr className="border-b border-cyan-500/12 text-slate-400 text-left">
+                          <th className="py-2 px-3">Series</th>
+                          <th className="py-2 px-3">Origin</th>
+                          <th className="py-2 px-3">Value</th>
+                          <th className="py-2 px-3">Epistemic</th>
+                          <th className="py-2 px-3 text-right">Published (UTC)</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/60">
+                      <tbody className="divide-y divide-cyan-500/10">
                         {fundamentalOverview!.observations.slice(0, 6).map((obs) => (
-                          <tr key={obs.observationId}>
-                            <td className="py-1.5 px-2.5 text-slate-200 font-semibold">{obs.seriesId}</td>
-                            <td className="py-1.5 px-2.5 text-cyan-300">{obs.upstreamOriginId}</td>
-                            <td className="py-1.5 px-2.5 text-slate-100">
+                          <tr key={obs.observationId} className="hover:bg-cyan-500/5 transition-colors">
+                            <td className="py-2 px-3 text-slate-200 font-semibold">{obs.seriesId}</td>
+                            <td className="py-2 px-3 text-cyan-300">{obs.upstreamOriginId}</td>
+                            <td className="py-2 px-3 text-slate-100">
                               {String(obs.normalizedValue)} {obs.normalizedUnit}
                             </td>
-                            <td className="py-1.5 px-2.5 text-slate-400">{obs.epistemicStatus}</td>
-                            <td className="py-1.5 px-2.5 text-right text-slate-400">
+                            <td className="py-2 px-3 text-slate-400">{obs.epistemicStatus}</td>
+                            <td className="py-2 px-3 text-right text-slate-400">
                               {obs.publishedAtIso.slice(0, 19).replace('T', ' ')}
                             </td>
                           </tr>
@@ -1325,7 +1325,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
               </div>
 
               {/* 12-Domain Evidence Quality & Freshness Matrix (Principle 4 & 5: Explicit Uncertainty & No Silent Omissions) */}
-              <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
+              <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <h3 className="text-sm font-semibold text-slate-100">
                     12-Domain Evidence Quality, Epistemic Status &amp; Provenance Matrix
@@ -1338,7 +1338,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs font-mono">
                     <thead>
-                      <tr className="border-b border-slate-800 text-slate-400 text-left">
+                      <tr className="border-b border-cyan-500/12 text-slate-400 text-left">
                         <th className="py-2 pr-4">Domain</th>
                         <th className="py-2 pr-4">Quality State</th>
                         <th className="py-2 pr-4">Epistemic Tag</th>
@@ -1346,9 +1346,9 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                         <th className="py-2 text-right">Source &amp; SLA</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60 tabular-nums">
+                    <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                       {dossier.evidenceMatrix.map((row) => (
-                        <tr key={row.domainId} className="hover:bg-slate-800/20">
+                        <tr key={row.domainId} className="hover:bg-cyan-500/5 transition-colors">
                           <td className="py-2.5 pr-4 font-semibold text-slate-200 whitespace-nowrap">
                             {row.label}
                           </td>
@@ -1389,8 +1389,8 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
               {/* Asset-Class Fundamentals + Macro/Geopolitical/Behavioural + Contradictions/Gaps */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Asset-Specific Fundamentals & Applicability */}
-                <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
+                  <div className="flex items-center justify-between border-b border-cyan-500/12 pb-2.5">
                     <div className="flex items-center gap-2">
                       <Compass className="w-4 h-4 text-cyan-400" />
                       <h3 className="text-sm font-semibold text-slate-100">
@@ -1411,7 +1411,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     {dossier.fundamentals.applicableMetrics.map((m, i) => (
                       <div
                         key={i}
-                        className="p-2.5 bg-slate-950 border border-slate-800 rounded flex items-center justify-between gap-3"
+                        className="p-3 atlas-recessed-surface rounded-lg flex items-center justify-between gap-3"
                       >
                         <div>
                           <div className="text-slate-200 font-semibold">{m.label}</div>
@@ -1426,7 +1426,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                   </div>
 
                   {dossier.fundamentals.notApplicableMetrics.length > 0 && (
-                    <div className="p-2.5 bg-slate-950 border border-slate-800 rounded text-xs space-y-1">
+                    <div className="p-3 atlas-recessed-surface rounded-lg text-xs space-y-1">
                       <div className="font-mono font-semibold text-slate-400">
                         Explicitly Not Applicable to {dossier.category}:
                       </div>
@@ -1447,8 +1447,8 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                 </div>
 
                 {/* Macro, Geopolitical, Derivatives & Behavioural Read */}
-                <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
+                  <div className="flex items-center justify-between border-b border-cyan-500/12 pb-2.5">
                     <h3 className="text-sm font-semibold text-slate-100">
                       Macro, Geopolitical, Derivatives &amp; Behavioural Flow
                     </h3>
@@ -1461,7 +1461,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     {dossier.macroGeopolitical.map((mg) => (
                       <div
                         key={mg.id}
-                        className="p-2.5 bg-slate-950 border border-slate-800 rounded flex items-start justify-between gap-3"
+                        className="p-3 atlas-recessed-surface rounded-lg flex items-start justify-between gap-3"
                       >
                         <div>
                           <div className="font-semibold text-slate-200">{mg.factor}</div>
@@ -1486,7 +1486,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     ))}
                   </div>
 
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded text-xs space-y-1">
+                  <div className="p-3 atlas-recessed-surface rounded-lg text-xs space-y-1">
                     <div className="flex justify-between font-mono text-slate-200">
                       <span>Behavioural Proxy: {dossier.behaviouralSentiment.fearGreedProxyScore}/100</span>
                       <span>
@@ -1501,7 +1501,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded text-xs font-mono space-y-1">
+                  <div className="p-3 atlas-recessed-surface rounded-lg text-xs font-mono space-y-1">
                     <div className="text-slate-300 font-semibold">
                       Derivatives &amp; Vol Term Structure ({dossier.derivativesSnapshot.tenorLabel})
                     </div>
@@ -1517,12 +1517,12 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
 
               {/* Contradiction & Information Gap Detector */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
+                <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
                   <h3 className="text-sm font-semibold text-slate-100">
                     Contradiction &amp; Counter-Thesis Detector ({dossier.contradictions.length})
                   </h3>
                   {dossier.contradictions.length === 0 ? (
-                    <div className="p-4 bg-slate-950 border border-slate-800 rounded text-xs font-mono text-emerald-400">
+                    <div className="p-4 atlas-recessed-surface rounded-lg text-xs font-mono text-emerald-400">
                       No material counter-evidence contradicting current directional posture.
                     </div>
                   ) : (
@@ -1530,7 +1530,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                       {dossier.contradictions.map((c) => (
                         <div
                           key={c.id}
-                          className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1"
+                          className="p-3 atlas-recessed-surface rounded-lg space-y-1"
                         >
                           <div className="flex justify-between font-mono">
                             <span className="font-semibold text-slate-200">{c.sourceDomain}</span>
@@ -1552,12 +1552,12 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                   )}
                 </div>
 
-                <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
+                <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
                   <h3 className="text-sm font-semibold text-slate-100">
                     Information Gap &amp; Blind-Spot Detector ({dossier.informationGaps.length})
                   </h3>
                   {dossier.informationGaps.length === 0 ? (
-                    <div className="p-4 bg-slate-950 border border-slate-800 rounded text-xs font-mono text-emerald-400">
+                    <div className="p-4 atlas-recessed-surface rounded-lg text-xs font-mono text-emerald-400">
                       Zero missing, stale, or unavailable intelligence gaps across applicable domains.
                     </div>
                   ) : (
@@ -1565,7 +1565,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                       {dossier.informationGaps.map((g) => (
                         <div
                           key={g.gapId}
-                          className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1"
+                          className="p-3 atlas-recessed-surface rounded-lg space-y-1"
                         >
                           <div className="flex justify-between font-mono">
                             <span className="font-semibold text-slate-200">
@@ -1597,7 +1597,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
       {subTab === 'PROVENANCE_REGISTRY' && (
         <div className="space-y-6">
           {/* Strategy Dependency Registry */}
-          <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2">
                 <Database className="w-4 h-4 text-cyan-400" />
@@ -1608,7 +1608,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
               <button
                 type="button"
                 onClick={() => void loadProvenanceRegistry()}
-                className="px-3 py-1 text-xs font-mono rounded border border-slate-700 bg-slate-950 text-slate-300 hover:border-cyan-500 whitespace-nowrap shrink-0"
+                className="atlas-glass-subnode px-3 py-1 text-xs font-mono rounded-lg text-slate-200 hover:border-cyan-400/45 whitespace-nowrap shrink-0"
               >
                 Re-Evaluate Dependencies
               </button>
@@ -1617,7 +1617,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-xs font-mono">
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 text-left">
+                  <tr className="border-b border-cyan-500/12 text-slate-400 text-left">
                     <th className="py-2 pr-4">Strategy</th>
                     <th className="py-2 pr-4">Target Asset</th>
                     <th className="py-2 pr-4">Required Domains</th>
@@ -1626,9 +1626,9 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     <th className="py-2 text-right">Doctrine Gate</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 tabular-nums">
+                <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                   {(provenanceData?.strategyDependencies ?? []).map((dep) => (
-                    <tr key={dep.strategyId} className="hover:bg-slate-800/20">
+                    <tr key={dep.strategyId} className="hover:bg-cyan-500/5 transition-colors">
                       <td className="py-2.5 pr-4">
                         <div className="font-semibold text-slate-100">{dep.strategyName}</div>
                         <div className="text-slate-500">
@@ -1664,7 +1664,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
           </div>
 
           {/* Intelligence Provenance Ledger */}
-          <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <h3 className="text-sm font-semibold text-slate-100">
                 Intelligence Provenance Ledger (Reproducible Dossier Digests)
@@ -1677,7 +1677,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-xs font-mono">
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 text-left">
+                  <tr className="border-b border-cyan-500/12 text-slate-400 text-left">
                     <th className="py-2 pr-4">Dossier</th>
                     <th className="py-2 pr-4">Symbol / Horizon</th>
                     <th className="py-2 pr-4 text-right">Sources</th>
@@ -1687,9 +1687,9 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     <th className="py-2 text-right">Reproducibility Hash</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 tabular-nums">
+                <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                   {(provenanceData?.provenanceLedger ?? []).slice(0, 15).map((rec) => (
-                    <tr key={`${rec.recordId}-${rec.generatedAtIso}`} className="hover:bg-slate-800/20">
+                    <tr key={`${rec.recordId}-${rec.generatedAtIso}`} className="hover:bg-cyan-500/5 transition-colors">
                       <td className="py-2 pr-4 text-slate-200">{rec.dossierId}</td>
                       <td className="py-2 pr-4 text-slate-300">
                         {rec.symbol} · {rec.horizon}
@@ -1719,14 +1719,14 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
           </div>
 
           {/* 12-Domain Canonical Taxonomy Reference */}
-          <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
             <h3 className="text-sm font-semibold text-slate-100">
               Total Market Intelligence Taxonomy Contract (12 Domains)
             </h3>
             <div className="overflow-x-auto">
               <table className="w-full text-xs font-mono">
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 text-left">
+                  <tr className="border-b border-cyan-500/12 text-slate-400 text-left">
                     <th className="py-2 pr-4">Domain</th>
                     <th className="py-2 pr-4">Applicable Asset Classes</th>
                     <th className="py-2 pr-4 text-right">SLA</th>
@@ -1734,9 +1734,9 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     <th className="py-2">Documented Failure Behaviour</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody className="divide-y divide-cyan-500/10">
                   {(provenanceData?.taxonomy ?? []).map((dom) => (
-                    <tr key={dom.domainId} className="hover:bg-slate-800/20">
+                    <tr key={dom.domainId} className="hover:bg-cyan-500/5 transition-colors">
                       <td className="py-2 pr-4 font-semibold text-slate-200 whitespace-nowrap">
                         {dom.label}
                       </td>
@@ -1767,21 +1767,21 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
           {loadingQuant && !quantData ? (
             <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-20 bg-slate-900/60 border border-slate-800 rounded-lg animate-pulse" />
+                <div key={i} className="h-20 atlas-kpi-card rounded-xl opacity-70" />
               ))}
             </div>
           ) : signal && micro && quantData ? (
             <>
               {/* 6-Metric Quantitative Strip */}
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-                <div className="p-3.5 bg-slate-900/60 border border-slate-800 rounded-lg">
+                <div className="p-3.5 atlas-kpi-card rounded-xl">
                   <div className="text-xs text-slate-400">Market Regime</div>
                   <div className="text-sm font-bold font-mono text-cyan-300 mt-1">{signal.regime}</div>
                   <div className="text-xs font-mono text-slate-500 mt-0.5 tabular-nums">
                     Conf {signal.regimeConfidencePct}% · H={signal.hurstExponent}
                   </div>
                 </div>
-                <div className="p-3.5 bg-slate-900/60 border border-slate-800 rounded-lg">
+                <div className="p-3.5 atlas-kpi-card rounded-xl">
                   <div className="text-xs text-slate-400">Rolling Z-Score</div>
                   <div
                     className={`text-lg font-bold font-mono mt-0.5 tabular-nums ${
@@ -1795,7 +1795,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     OU Half-Life {signal.ouHalfLifeBars} bars
                   </div>
                 </div>
-                <div className="p-3.5 bg-slate-900/60 border border-slate-800 rounded-lg">
+                <div className="p-3.5 atlas-kpi-card rounded-xl">
                   <div className="text-xs text-slate-400">RSI (14)</div>
                   <div
                     className={`text-lg font-bold font-mono mt-0.5 tabular-nums ${
@@ -1812,7 +1812,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     {signal.rsi14 >= 70 ? 'Overbought' : signal.rsi14 <= 30 ? 'Oversold' : 'Balanced'}
                   </div>
                 </div>
-                <div className="p-3.5 bg-slate-900/60 border border-slate-800 rounded-lg">
+                <div className="p-3.5 atlas-kpi-card rounded-xl">
                   <div className="text-xs text-slate-400">Annualized RV</div>
                   <div className="text-lg font-bold font-mono text-slate-100 mt-0.5 tabular-nums">
                     {signal.realizedVolPct.toFixed(1)}%
@@ -1821,7 +1821,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     30D VRP +{quantData.volSurface[2]?.vrpBps ?? 0} bps
                   </div>
                 </div>
-                <div className="p-3.5 bg-slate-900/60 border border-slate-800 rounded-lg">
+                <div className="p-3.5 atlas-kpi-card rounded-xl">
                   <div className="text-xs text-slate-400">VPIN Toxicity</div>
                   <div
                     className={`text-lg font-bold font-mono mt-0.5 tabular-nums ${
@@ -1836,7 +1836,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                   </div>
                   <div className="text-xs font-mono text-slate-500">{micro.toxicityRegime}</div>
                 </div>
-                <div className="p-3.5 bg-slate-900/60 border border-slate-800 rounded-lg">
+                <div className="p-3.5 atlas-kpi-card rounded-xl">
                   <div className="text-xs text-slate-400">Expected Edge</div>
                   <div
                     className={`text-lg font-bold font-mono mt-0.5 tabular-nums ${
@@ -1864,7 +1864,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                   <div className="h-64 w-full min-w-0">
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart data={quantData.indicatorSeries}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
                         <XAxis
                           dataKey="time"
                           tick={{ fill: '#64748b', fontSize: 10 }}
@@ -1885,13 +1885,14 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                         />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: '#020617',
-                            borderColor: '#334155',
+                            backgroundColor: '#0b1220',
+                            borderColor: 'rgba(34, 211, 238, 0.28)',
+                            borderRadius: '8px',
                             fontSize: '11px',
                             fontFamily: 'monospace',
                           }}
                         />
-                        <ReferenceLine yAxisId="z" y={0} stroke="#334155" strokeDasharray="2 2" />
+                        <ReferenceLine yAxisId="z" y={0} stroke="rgba(148,163,184,0.22)" strokeDasharray="2 2" />
                         <Bar
                           yAxisId="z"
                           dataKey="zScore"
@@ -1943,7 +1944,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                   <div className="h-64 w-full min-w-0">
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart data={quantData.volSurface}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
                         <XAxis dataKey="tenor" tick={{ fill: '#94a3b8', fontSize: 11 }} />
                         <YAxis
                           yAxisId="vol"
@@ -1958,8 +1959,9 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                         />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: '#020617',
-                            borderColor: '#334155',
+                            backgroundColor: '#0b1220',
+                            borderColor: 'rgba(34, 211, 238, 0.28)',
+                            borderRadius: '8px',
                             fontSize: '11px',
                             fontFamily: 'monospace',
                           }}
@@ -1996,7 +1998,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
               </div>
 
               {/* Cross-Asset Quantitative Alpha Scanner */}
-              <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
+              <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <h3 className="text-sm font-semibold text-slate-100">
                     Multi-Asset Quantitative Signal Scanner
@@ -2009,7 +2011,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs font-mono">
                     <thead>
-                      <tr className="border-b border-slate-800 text-slate-400 text-left">
+                      <tr className="border-b border-cyan-500/12 text-slate-400 text-left">
                         <th className="py-2 pr-4">Instrument</th>
                         <th className="py-2 pr-4 text-right">Last Px</th>
                         <th className="py-2 pr-4">Regime</th>
@@ -2021,7 +2023,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                         <th className="py-2 text-right">Bias</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60 tabular-nums">
+                    <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                       {quantData.alphaScanner.map((row) => {
                         const isSel = row.symbol === selectedAsset.symbol;
                         return (
@@ -2032,7 +2034,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                               if (found) onSelectAsset(found);
                             }}
                             className={`cursor-pointer transition-colors ${
-                              isSel ? 'bg-cyan-950/30' : 'hover:bg-slate-800/40'
+                              isSel ? 'bg-cyan-500/12' : 'hover:bg-cyan-500/5'
                             }`}
                           >
                             <td className="py-2.5 pr-4 font-semibold text-slate-100">
@@ -2107,8 +2109,8 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
           {quantData && micro && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* L2 Microstructure & Detected Patterns */}
-              <div className="lg:col-span-6 p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="lg:col-span-6 p-5 atlas-glass-panel rounded-xl space-y-4">
+                <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3">
                   <div className="flex items-center gap-2">
                     <Layers className="w-4 h-4 text-cyan-400" />
                     <h3 className="text-sm font-semibold text-slate-100">
@@ -2121,7 +2123,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono tabular-nums">
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-400">L2 OFI</div>
                     <div
                       className={`text-sm font-bold mt-1 ${
@@ -2132,19 +2134,19 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                       {micro.orderFlowImbalancePct}%
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-400">VPIN Score</div>
                     <div className="text-sm font-bold text-slate-100 mt-1">
                       {micro.vpinToxicity.toFixed(3)}
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-400">Bid Depth</div>
                     <div className="text-sm font-bold text-emerald-400 mt-1">
                       {micro.bidDepthTotal.toFixed(2)}
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-400">Ask Depth</div>
                     <div className="text-sm font-bold text-rose-400 mt-1">
                       {micro.askDepthTotal.toFixed(2)}
@@ -2157,7 +2159,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                   {micro.detectedPatterns.map((pat) => (
                     <div
                       key={pat.id}
-                      className="p-3 bg-slate-950 border border-slate-800 rounded flex items-start justify-between gap-4"
+                      className="p-3 atlas-recessed-surface rounded-lg flex items-start justify-between gap-4"
                     >
                       <div className="space-y-1">
                         <div className="text-xs font-semibold text-slate-100">
@@ -2186,8 +2188,8 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
               </div>
 
               {/* Live Rolling Return Correlation Heatmap */}
-              <div className="lg:col-span-6 p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="lg:col-span-6 p-5 atlas-glass-panel rounded-xl space-y-4">
+                <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3">
                   <h3 className="text-sm font-semibold text-slate-100">
                     Live Cross-Asset Log-Return Correlation Matrix
                   </h3>
@@ -2222,7 +2224,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                                 key={`${rIdx}-${cIdx}`}
                                 onMouseEnter={() => setHoveredCorr({ row: rIdx, col: cIdx })}
                                 onMouseLeave={() => setHoveredCorr(null)}
-                                className={`p-2 text-center border border-slate-950 transition-colors ${corrBgClass(
+                                className={`p-2 text-center border border-[#0b1220] transition-colors ${corrBgClass(
                                   val,
                                   rIdx === cIdx
                                 )} ${isHovered ? 'ring-1 ring-cyan-400' : ''}`}
@@ -2252,7 +2254,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
       {subTab === 'MULTI_AGENT' && (
         <div className="space-y-6">
           {/* 4-Agent Consensus Synthesis */}
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-slate-100">
@@ -2267,7 +2269,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     type="button"
                     onClick={() => void handleProbeGeminiProvider()}
                     disabled={isProbingAi}
-                    className="px-3 py-2 text-xs font-mono text-slate-200 bg-slate-950 hover:bg-slate-800 border border-slate-700 rounded transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                    className="atlas-glass-subnode px-3 py-2 text-xs font-mono text-slate-200 hover:border-cyan-400/45 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
                     <span>{isProbingAi ? 'Verifying...' : 'Verify Gemini Provider'}</span>
@@ -2276,7 +2278,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     type="button"
                     onClick={() => void handleRunConsensus()}
                     disabled={isRunningConsensus}
-                    className="px-4 py-2 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 disabled:opacity-50"
+                    className="atlas-btn-primary px-4 py-2 text-xs font-semibold rounded-lg flex items-center gap-2 whitespace-nowrap shrink-0 disabled:opacity-50"
                   >
                     {isRunningConsensus ? (
                       <>
@@ -2294,7 +2296,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
             </div>
 
             {aiVerifyStatus && (
-              <div className="px-3 py-2 bg-slate-950 border border-slate-800 rounded flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono text-slate-400 tabular-nums">
+              <div className="px-3.5 py-2.5 atlas-recessed-surface rounded-lg flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono text-slate-400 tabular-nums">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span>API Key: <strong className={aiVerifyStatus.configured ? 'text-emerald-400' : 'text-amber-300'}>{aiVerifyStatus.configured ? 'CONFIGURED' : 'UNCONFIGURED'}</strong></span>
                   <span>·</span>
@@ -2314,8 +2316,8 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
             )}
 
             {consensusReport && (
-              <div className="p-4 bg-slate-950 border border-slate-800 rounded space-y-2">
-                <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono border-b border-slate-800 pb-2 tabular-nums">
+              <div className="p-4 atlas-recessed-surface rounded-lg space-y-2">
+                <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono border-b border-cyan-500/12 pb-2 tabular-nums">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-cyan-300">{consensusReport.symbol}</span>
                     <span>·</span>
@@ -2384,10 +2386,10 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                 <div
                   key={agent.id}
                   onClick={() => setActiveAgentRole(agent.id)}
-                  className={`p-4 rounded-lg border cursor-pointer transition-colors ${
+                  className={`p-4 rounded-xl cursor-pointer transition-all ${
                     isSelected
-                      ? 'bg-slate-900 border-cyan-500/80'
-                      : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
+                      ? 'atlas-glass-panel-glow'
+                      : 'atlas-kpi-card hover:border-cyan-400/30'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5 text-xs font-mono">
@@ -2395,10 +2397,10 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     <span className="text-emerald-400 font-semibold">{agent.status}</span>
                   </div>
                   <div className="text-xs text-slate-400 mb-2">{agent.title}</div>
-                  <div className="p-2.5 bg-slate-950 border border-slate-800 rounded text-xs text-slate-300 leading-relaxed mb-3 min-h-[70px]">
+                  <div className="p-2.5 atlas-recessed-surface rounded-lg text-xs text-slate-300 leading-relaxed mb-3 min-h-[70px]">
                     {agent.latestRationale}
                   </div>
-                  <div className="flex items-center justify-between text-xs font-mono text-slate-400 pt-2 border-t border-slate-800/80 tabular-nums">
+                  <div className="flex items-center justify-between text-xs font-mono text-slate-400 pt-2 border-t border-cyan-500/12 tabular-nums">
                     <span>Confidence: <strong className="text-slate-200">{agent.confidence}%</strong></span>
                     <button
                       type="button"
@@ -2422,24 +2424,24 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
           </div>
 
           {/* Interactive Gemini Reasoning Console */}
-          <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-2">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3 flex-wrap gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
                 <span>Live Agent Reasoning Console</span>
                 <span className="text-xs font-mono text-slate-400">· {selectedAsset.symbol} · Gemini 4 Hydrogen</span>
               </div>
 
-              <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded">
+              <div className="atlas-segmented-group flex items-center gap-1 p-1 rounded-lg">
                 {(['MARKET_INTEL', 'QUANT_ENGINE', 'PATTERN_RECOG', 'RISK_GUARDIAN'] as AgentRole[]).map(
                   (role) => (
                     <button
                       key={role}
                       type="button"
                       onClick={() => setActiveAgentRole(role)}
-                      className={`px-2.5 py-1 text-xs font-mono rounded transition-colors whitespace-nowrap shrink-0 ${
+                      className={`px-2.5 py-1 text-xs font-mono rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         activeAgentRole === role
-                          ? 'bg-slate-800 text-cyan-300 font-semibold'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                          : 'text-slate-400 hover:text-slate-200 border border-transparent'
                       }`}
                     >
                       {role.replace('_', ' ')}
@@ -2459,7 +2461,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     setCustomPrompt(qp.prompt);
                     void handleRunSynthesis(qp.role, qp.prompt);
                   }}
-                  className="px-2.5 py-1.5 text-xs bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 rounded transition-colors whitespace-nowrap shrink-0"
+                  className="atlas-glass-subnode px-3 py-1.5 text-xs text-slate-300 hover:border-cyan-400/45 hover:text-cyan-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
                   {qp.label}
                 </button>
@@ -2473,13 +2475,13 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                 onChange={(e) => setCustomPrompt(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && void handleRunSynthesis()}
                 placeholder={`Ask ${activeAgentRole} to evaluate ${selectedAsset.symbol} alpha, microstructure, or risk...`}
-                className="flex-1 px-3.5 py-2 text-xs bg-slate-950 border border-slate-800 rounded text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+                className="atlas-input flex-1 px-3.5 py-2 text-xs rounded-lg text-slate-100 placeholder:text-slate-500"
               />
               <button
                 type="button"
                 onClick={() => void handleRunSynthesis()}
                 disabled={isGenerating}
-                className="px-4 py-2 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="atlas-btn-primary px-4 py-2 text-xs font-semibold rounded-lg flex items-center gap-2 whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 {isGenerating ? (
                   <>
@@ -2496,8 +2498,8 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
             </div>
 
             {synthesisOutput && (
-              <div className="p-4 bg-slate-950 border border-slate-800 rounded-lg space-y-2">
-                <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono border-b border-slate-800 pb-2">
+              <div className="p-4 atlas-recessed-surface rounded-lg space-y-2">
+                <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono border-b border-cyan-500/12 pb-2">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-cyan-300 font-semibold">{synthesisOutput.role}</span>
                     <span className="text-slate-600">·</span>
@@ -2563,7 +2565,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
       {subTab === 'MLOPS_REGISTRY' && quantData && (
         <div className="space-y-6">
           {/* Model Registry Governance Table */}
-          <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-cyan-400" />
@@ -2579,7 +2581,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full text-xs font-mono">
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 text-left">
+                  <tr className="border-b border-cyan-500/12 text-slate-400 text-left">
                     <th className="py-2 pr-4">Model</th>
                     <th className="py-2 pr-4">Architecture</th>
                     <th className="py-2 pr-4">Stage</th>
@@ -2590,9 +2592,9 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                     <th className="py-2 text-right">Governance Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 tabular-nums">
+                <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                   {quantData.models.map((m) => (
-                    <tr key={m.modelId} className="hover:bg-slate-800/30">
+                    <tr key={m.modelId} className="hover:bg-cyan-500/5 transition-colors">
                       <td className="py-2.5 pr-4">
                         <div className="font-semibold text-slate-100">{m.name}</div>
                         <div className="text-slate-500">{m.modelId} · {m.version}</div>
@@ -2630,7 +2632,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                               type="button"
                               disabled={registryBusyId === m.modelId}
                               onClick={() => void handleModelAction(m.modelId, 'PROMOTE_CHAMPION')}
-                              className="px-2.5 py-1 bg-slate-950 border border-slate-700 hover:border-emerald-500 text-emerald-300 rounded whitespace-nowrap shrink-0"
+                              className="atlas-glass-subnode px-2.5 py-1 hover:border-emerald-400/50 text-emerald-300 rounded-md whitespace-nowrap shrink-0"
                             >
                               Promote
                             </button>
@@ -2639,7 +2641,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                               type="button"
                               disabled={registryBusyId === m.modelId}
                               onClick={() => void handleModelAction(m.modelId, 'DEMOTE_SHADOW')}
-                              className="px-2.5 py-1 bg-slate-950 border border-slate-700 hover:border-amber-500 text-amber-300 rounded whitespace-nowrap shrink-0"
+                              className="atlas-glass-subnode px-2.5 py-1 hover:border-amber-400/50 text-amber-300 rounded-md whitespace-nowrap shrink-0"
                             >
                               Demote
                             </button>
@@ -2648,7 +2650,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                             type="button"
                             disabled={registryBusyId === m.modelId}
                             onClick={() => void handleModelAction(m.modelId, 'RECALIBRATE')}
-                            className="px-2.5 py-1 bg-slate-950 border border-slate-700 hover:border-cyan-500 text-cyan-300 rounded whitespace-nowrap shrink-0"
+                            className="atlas-glass-subnode px-2.5 py-1 hover:border-cyan-400/50 text-cyan-300 rounded-md whitespace-nowrap shrink-0"
                           >
                             Recalibrate
                           </button>
@@ -2656,7 +2658,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                             type="button"
                             disabled={registryBusyId === m.modelId}
                             onClick={() => void handleModelAction(m.modelId, 'SIMULATE_DRIFT_SPIKE')}
-                            className="px-2.5 py-1 bg-slate-950 border border-slate-700 hover:border-rose-500 text-rose-300 rounded whitespace-nowrap shrink-0"
+                            className="atlas-glass-subnode px-2.5 py-1 hover:border-rose-400/50 text-rose-300 rounded-md whitespace-nowrap shrink-0"
                           >
                             Test Drift
                           </button>
@@ -2671,8 +2673,8 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Ensemble Alpha Weight Allocator */}
-            <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
+              <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3">
                 <div className="flex items-center gap-2">
                   <Sliders className="w-4 h-4 text-cyan-400" />
                   <h3 className="text-sm font-semibold text-slate-100">
@@ -2717,7 +2719,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleApplyWeights()}
-                  className="px-4 py-2 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded transition-colors whitespace-nowrap shrink-0"
+                  className="atlas-btn-primary px-4 py-2 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0"
                 >
                   Apply Ensemble Weights
                 </button>
@@ -2728,8 +2730,8 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
             </div>
 
             {/* Feature Store PSI Drift Monitor */}
-            <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
+              <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
                   <h3 className="text-sm font-semibold text-slate-100">
@@ -2743,7 +2745,7 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
                 {quantData.featureDrift.map((f) => (
                   <div
                     key={f.featureName}
-                    className="p-3 bg-slate-950 border border-slate-800 rounded flex items-center justify-between gap-3"
+                    className="p-3 atlas-recessed-surface rounded-lg flex items-center justify-between gap-3"
                   >
                     <div>
                       <div className="text-slate-200 font-semibold">{f.featureName}</div>

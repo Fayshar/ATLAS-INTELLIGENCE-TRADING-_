@@ -56,6 +56,7 @@ interface InstrumentMasterStudioProps {
     stages?: unknown;
   }>;
   onUpdateQualityConfig?: (collarBps: number) => Promise<void>;
+  subViewTrigger?: { key?: string; ts: number } | null;
 }
 
 const NORMALIZATION_PRESETS = [
@@ -132,6 +133,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
   onFeedAction,
   onIngestRawTick,
   onUpdateQualityConfig,
+  subViewTrigger = null,
 }) => {
   const [selectedAssetClass, setSelectedAssetClass] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -141,6 +143,16 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
   const [activeSubTab, setActiveSubTab] = useState<
     'MASTER' | 'FEEDS_QUALITY' | 'NORMALIZATION' | 'HISTORICAL_STORE'
   >('MASTER');
+
+  useEffect(() => {
+    const key = subViewTrigger?.key;
+    if (!key) return;
+    if (key === 'FEEDS' || key === 'QUALITY_COLLAR' || key === 'FEEDS_QUALITY') {
+      setActiveSubTab('FEEDS_QUALITY');
+    } else if (key === 'MASTER' || key === 'NORMALIZATION' || key === 'HISTORICAL_STORE') {
+      setActiveSubTab(key);
+    }
+  }, [subViewTrigger]);
 
   // Staged Normalization Tester State (backed by server POST /api/normalization/simulate)
   const [rawPayloadInput, setRawPayloadInput] = useState<string>(
@@ -362,7 +374,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
   return (
     <div className="space-y-6">
       {/* Header bar */}
-      <div className="flex items-center justify-between flex-wrap gap-4 p-4 bg-slate-900/60 border border-slate-800 rounded-lg">
+      <div className="flex items-center justify-between flex-wrap gap-4 p-5 atlas-glass-panel-glow rounded-xl">
         <div>
           <div className="flex items-center gap-2">
             <Database className="w-5 h-5 text-emerald-400" />
@@ -376,13 +388,13 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
         </div>
 
         {/* Sub-tab Switcher */}
-        <div className="flex items-center gap-1 p-1 bg-slate-950 rounded border border-slate-800 text-xs font-mono overflow-x-auto">
+        <div className="atlas-segmented-group flex items-center gap-1 p-1 rounded-lg text-xs font-mono overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveSubTab('MASTER')}
-            className={`px-3 py-1 rounded transition-colors whitespace-nowrap shrink-0 ${
+            className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
               activeSubTab === 'MASTER'
-                ? 'bg-slate-800 text-cyan-300 font-bold'
+                ? 'atlas-nav-active text-cyan-300 font-semibold'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -391,9 +403,9 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
           <button
             type="button"
             onClick={() => setActiveSubTab('FEEDS_QUALITY')}
-            className={`px-3 py-1 rounded transition-colors whitespace-nowrap shrink-0 ${
+            className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
               activeSubTab === 'FEEDS_QUALITY'
-                ? 'bg-slate-800 text-cyan-300 font-bold'
+                ? 'atlas-nav-active text-cyan-300 font-semibold'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -402,9 +414,9 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
           <button
             type="button"
             onClick={() => setActiveSubTab('NORMALIZATION')}
-            className={`px-3 py-1 rounded transition-colors whitespace-nowrap shrink-0 ${
+            className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
               activeSubTab === 'NORMALIZATION'
-                ? 'bg-slate-800 text-cyan-300 font-bold'
+                ? 'atlas-nav-active text-cyan-300 font-semibold'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -413,9 +425,9 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
           <button
             type="button"
             onClick={() => setActiveSubTab('HISTORICAL_STORE')}
-            className={`px-3 py-1 rounded transition-colors whitespace-nowrap shrink-0 ${
+            className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
               activeSubTab === 'HISTORICAL_STORE'
-                ? 'bg-slate-800 text-cyan-300 font-bold'
+                ? 'atlas-nav-active text-cyan-300 font-semibold'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -428,15 +440,15 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
       {activeSubTab === 'MASTER' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="flex items-center gap-1 p-1 bg-slate-900/80 border border-slate-800 rounded-lg overflow-x-auto">
+            <div className="atlas-segmented-group flex items-center gap-1 p-1 rounded-lg overflow-x-auto">
               {assetClasses.map((ac) => (
                 <button
                   key={ac}
                   type="button"
                   onClick={() => setSelectedAssetClass(ac)}
-                  className={`px-3 py-1.5 text-xs font-mono font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-3 py-1.5 text-xs font-mono font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     selectedAssetClass === ac
-                      ? 'bg-slate-800 text-slate-100 font-bold shadow-sm'
+                      ? 'atlas-nav-active text-cyan-300 font-semibold'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -452,14 +464,14 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                 placeholder="Search canonical symbol or name..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 pr-3 py-1.5 text-xs bg-slate-900 border border-slate-800 rounded text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500 font-mono w-64"
+                className="atlas-input pl-9 pr-3 py-1.5 text-xs rounded-lg font-mono w-64"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-5 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+            <div className="lg:col-span-5 p-4 atlas-glass-panel rounded-xl space-y-3">
+              <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
                 <span className="text-xs font-bold font-mono text-slate-200">
                   Canonical Instruments ({filteredInstruments.length})
                 </span>
@@ -473,10 +485,10 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                     <div
                       key={inst.instrument_id}
                       onClick={() => setSelectedInstrument(inst)}
-                      className={`p-3 rounded border cursor-pointer transition-all ${
+                      className={`p-3 rounded-lg border cursor-pointer transition-all ${
                         isSelected
-                          ? 'bg-cyan-950/40 border-cyan-500 text-slate-100 ring-1 ring-cyan-500/30'
-                          : 'bg-slate-950/70 border-slate-800 hover:border-slate-700 text-slate-300'
+                          ? 'bg-cyan-500/12 border-cyan-400/50 text-slate-100'
+                          : 'atlas-glass-subnode text-slate-300'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
@@ -488,7 +500,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                         </span>
                       </div>
                       <div className="text-xs font-medium truncate">{inst.display_name}</div>
-                      <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 mt-2">
+                      <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 mt-2 tabular-nums">
                         <span>Listings: {inst.listings.length} venues</span>
                         <span>Aliases: {inst.aliases.length} mapped</span>
                       </div>
@@ -498,8 +510,8 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-7 p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-2">
+            <div className="lg:col-span-7 p-5 atlas-glass-panel rounded-xl space-y-4">
+              <div className="flex items-center justify-between border-b border-cyan-500/15 pb-3 flex-wrap gap-2">
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-base font-bold text-slate-100 font-mono">
@@ -514,7 +526,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                   </div>
                 </div>
 
-                <div className="text-xs font-mono text-slate-500 text-right">
+                <div className="text-xs font-mono text-slate-500 text-right tabular-nums">
                   <div>UUID: {selectedInstrument.instrument_id.slice(0, 13)}...</div>
                   <div>Settlement: {selectedInstrument.settlement_currency}</div>
                 </div>
@@ -524,23 +536,23 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                 <span className="text-xs font-bold font-mono text-slate-300 block">
                   Symbology Crosswalk &amp; Aliases (instrument_alias)
                 </span>
-                <div className="overflow-x-auto bg-slate-950 rounded border border-slate-800">
+                <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
                   <table className="w-full text-left text-xs font-mono">
                     <thead>
-                      <tr className="text-slate-500 border-b border-slate-800">
-                        <th className="py-1.5 px-3">Type</th>
-                        <th className="py-1.5 px-3">Identifier Value</th>
-                        <th className="py-1.5 px-3">Issuing Source</th>
-                        <th className="py-1.5 px-3">Status</th>
+                      <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase">
+                        <th className="py-2 px-3">Type</th>
+                        <th className="py-2 px-3">Identifier Value</th>
+                        <th className="py-2 px-3">Issuing Source</th>
+                        <th className="py-2 px-3">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60">
+                    <tbody className="divide-y divide-cyan-500/10">
                       {selectedInstrument.aliases.map((a) => (
-                        <tr key={a.alias_id} className="hover:bg-slate-800/30">
-                          <td className="py-1.5 px-3 text-cyan-400 font-bold">{a.id_type}</td>
-                          <td className="py-1.5 px-3 text-slate-200">{a.id_value}</td>
-                          <td className="py-1.5 px-3 text-slate-400">{a.source}</td>
-                          <td className="py-1.5 px-3 text-emerald-400 text-[10px]">CURRENT</td>
+                        <tr key={a.alias_id} className="hover:bg-cyan-500/5 transition-colors">
+                          <td className="py-2 px-3 text-cyan-400 font-bold">{a.id_type}</td>
+                          <td className="py-2 px-3 text-slate-200">{a.id_value}</td>
+                          <td className="py-2 px-3 text-slate-400">{a.source}</td>
+                          <td className="py-2 px-3 text-emerald-400 text-[10px]">CURRENT</td>
                         </tr>
                       ))}
                     </tbody>
@@ -558,9 +570,9 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                     {selectedInstrument.listings.map((l) => (
                       <div
                         key={l.listing_id}
-                        className="p-3 bg-slate-950 border border-slate-800 rounded space-y-2"
+                        className="p-3.5 atlas-recessed-surface rounded-lg space-y-2"
                       >
-                        <div className="flex items-center justify-between text-xs font-mono border-b border-slate-800/60 pb-1.5">
+                        <div className="flex items-center justify-between text-xs font-mono border-b border-cyan-500/15 pb-1.5">
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-slate-200">{l.venue_name}</span>
                             <span className="text-slate-500">({l.venue_symbol})</span>
@@ -625,7 +637,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
               )}
 
               {selectedInstrument.prediction_terms && (
-                <div className="p-3 bg-purple-950/20 border border-purple-800/60 rounded space-y-2 text-xs font-mono">
+                <div className="p-3.5 bg-purple-950/20 border border-purple-500/25 rounded-lg space-y-2 text-xs font-mono">
                   <span className="font-bold text-purple-300 block">
                     Prediction Terms (prediction_terms)
                   </span>
@@ -638,7 +650,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                       <span className="text-slate-500">Resolution Criteria:</span>{' '}
                       {selectedInstrument.prediction_terms.resolution_criteria}
                     </div>
-                    <div>
+                    <div className="tabular-nums">
                       <span className="text-slate-500">Payout:</span> $
                       {selectedInstrument.prediction_terms.payout_amount.toFixed(2)}{' '}
                       {selectedInstrument.prediction_terms.payout_currency}
@@ -660,30 +672,30 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
         <div className="space-y-6">
           {/* Aggregate Market Ingestion KPI Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-mono">
-            <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-1">
+            <div className="p-4 atlas-kpi-card rounded-xl space-y-1">
               <span className="text-slate-400">Connected Feeds</span>
               <div className="text-xl font-bold text-slate-100 tabular-nums">
                 {streamStats.connectedVenues} / {streamStats.totalVenues}
               </div>
               <div className="text-[11px] text-emerald-400">Multi-Venue Active</div>
             </div>
-            <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-1">
+            <div className="p-4 atlas-kpi-card rounded-xl space-y-1">
               <span className="text-slate-400">Aggregate Ingestion Rate</span>
               <div className="text-xl font-bold text-cyan-400 tabular-nums">
                 {streamStats.ingestionRateMsgSec.toLocaleString()} msg/s
               </div>
               <div className="text-[11px] text-slate-500">WS Binary + FIX/FAST</div>
             </div>
-            <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-1">
+            <div className="p-4 atlas-kpi-card rounded-xl space-y-1">
               <span className="text-slate-400">Data Quality Score</span>
               <div className="text-xl font-bold text-emerald-400 tabular-nums">
                 {streamStats.dataQualityScore.toFixed(2)}%
               </div>
-              <div className="text-[11px] text-slate-500">
+              <div className="text-[11px] text-slate-500 tabular-nums">
                 Collar ±{(collarBps / 100).toFixed(2)}% · {totalTicksQuarantined} quarantined
               </div>
             </div>
-            <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-1">
+            <div className="p-4 atlas-kpi-card rounded-xl space-y-1">
               <span className="text-slate-400">Normalized Ticks Stored</span>
               <div className="text-xl font-bold text-slate-100 tabular-nums">
                 {totalTicksNormalized.toLocaleString()}
@@ -693,7 +705,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
           </div>
 
           {/* Python FastAPI & Redis Streams Sidecar Integration Bar */}
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-2.5 text-xs font-mono">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-2.5 text-xs font-mono">
             <div className="flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-2.5 flex-wrap">
                 <Server
@@ -722,7 +734,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                   type="button"
                   disabled={sidecarLoading}
                   onClick={() => void loadDataPlaneStatus()}
-                  className="px-2.5 py-1 rounded bg-slate-950 border border-slate-700 hover:border-cyan-500 text-slate-200 text-[11px] flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg atlas-glass-subnode text-slate-200 text-[11px] flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3 h-3 ${sidecarLoading ? 'animate-spin' : ''}`} />
                   <span>Probe Sidecar</span>
@@ -731,7 +743,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                   type="button"
                   disabled={sidecarPolling}
                   onClick={() => void handlePollSidecarExternal()}
-                  className="px-2.5 py-1 rounded bg-cyan-950/60 border border-cyan-700 hover:bg-cyan-900/50 text-cyan-200 text-[11px] whitespace-nowrap shrink-0 disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/35 hover:bg-cyan-500/25 text-cyan-200 text-[11px] whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors"
                 >
                   {sidecarPolling ? 'Polling...' : 'Poll External Feeds'}
                 </button>
@@ -759,15 +771,15 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
             </div>
 
             {sidecarFeedback && (
-              <div className="text-[11px] text-cyan-300 bg-slate-950 border border-slate-800 rounded px-3 py-1.5">
+              <div className="text-[11px] text-cyan-300 atlas-recessed-surface rounded-lg px-3 py-2">
                 {sidecarFeedback}
               </div>
             )}
           </div>
 
           {/* Venue Connectors Table */}
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2 flex-wrap gap-2">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
+            <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 flex-wrap gap-2">
               <div className="flex items-center gap-2">
                 <Radio className="w-4 h-4 text-emerald-400" />
                 <h3 className="text-sm font-bold text-slate-100">
@@ -779,31 +791,31 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
               </span>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
               <table className="w-full text-left text-xs font-mono">
                 <thead>
-                  <tr className="text-slate-500 border-b border-slate-800">
-                    <th className="py-2 px-2">Venue</th>
-                    <th className="py-2 px-2">Protocol</th>
-                    <th className="py-2 px-2">Status</th>
-                    <th className="py-2 px-2 text-right">Latency</th>
-                    <th className="py-2 px-2 text-right">Throughput</th>
-                    <th className="py-2 px-2 text-right">Sequence</th>
-                    <th className="py-2 px-2 text-right">Quality</th>
-                    <th className="py-2 px-2 text-right">Controls</th>
+                  <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase">
+                    <th className="py-2.5 px-3">Venue</th>
+                    <th className="py-2.5 px-3">Protocol</th>
+                    <th className="py-2.5 px-3">Status</th>
+                    <th className="py-2.5 px-3 text-right">Latency</th>
+                    <th className="py-2.5 px-3 text-right">Throughput</th>
+                    <th className="py-2.5 px-3 text-right">Sequence</th>
+                    <th className="py-2.5 px-3 text-right">Quality</th>
+                    <th className="py-2.5 px-3 text-right">Controls</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 tabular-nums">
+                <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                   {feeds.map((feed) => (
-                    <tr key={feed.feedId} className="hover:bg-slate-800/30">
-                      <td className="py-2.5 px-2">
+                    <tr key={feed.feedId} className="hover:bg-cyan-500/5 transition-colors">
+                      <td className="py-2.5 px-3">
                         <div className="font-semibold text-slate-200">{feed.venueName}</div>
                         <div className="text-[10px] text-slate-500">
                           {feed.feedId} · {(feed.assetClasses ?? []).join(', ')}
                         </div>
                       </td>
-                      <td className="py-2.5 px-2 text-slate-300">{feed.protocol}</td>
-                      <td className="py-2.5 px-2">
+                      <td className="py-2.5 px-3 text-slate-300">{feed.protocol}</td>
+                      <td className="py-2.5 px-3">
                         <span
                           className={`font-semibold ${
                             feed.status === 'CONNECTED'
@@ -816,19 +828,19 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                           {feed.status}
                         </span>
                       </td>
-                      <td className="py-2.5 px-2 text-right text-slate-300">
+                      <td className="py-2.5 px-3 text-right text-slate-300">
                         {feed.latencyMs.toFixed(1)} ms
                       </td>
-                      <td className="py-2.5 px-2 text-right text-slate-300">
+                      <td className="py-2.5 px-3 text-right text-slate-300">
                         {feed.msgPerSec.toLocaleString()} /s
                       </td>
-                      <td className="py-2.5 px-2 text-right text-slate-400">
+                      <td className="py-2.5 px-3 text-right text-slate-400">
                         #{feed.lastSeq.toLocaleString()}
                       </td>
-                      <td className="py-2.5 px-2 text-right text-emerald-400">
+                      <td className="py-2.5 px-3 text-right text-emerald-400">
                         {feed.qualityScorePct.toFixed(2)}%
                       </td>
-                      <td className="py-2.5 px-2 text-right">
+                      <td className="py-2.5 px-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
                           {feed.enabled && feed.status !== 'DISCONNECTED' ? (
                             <>
@@ -838,7 +850,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                                 onClick={() =>
                                   void handleTriggerFeedAction(feed.feedId, 'INJECT_STALE')
                                 }
-                                className="px-2 py-1 rounded bg-slate-950 border border-amber-800/70 text-amber-300 hover:bg-amber-950/40 text-[11px] whitespace-nowrap"
+                                className="px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 text-[11px] whitespace-nowrap shrink-0 transition-colors"
                               >
                                 Inject Stale
                               </button>
@@ -848,7 +860,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                                 onClick={() =>
                                   void handleTriggerFeedAction(feed.feedId, 'DISABLE')
                                 }
-                                className="px-2 py-1 rounded bg-slate-950 border border-rose-800/70 text-rose-300 hover:bg-rose-950/40 text-[11px] flex items-center gap-1 whitespace-nowrap"
+                                className="px-2.5 py-1 rounded-md bg-rose-500/10 border border-rose-500/30 text-rose-300 hover:bg-rose-500/20 text-[11px] flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
                               >
                                 <Power className="w-3 h-3" />
                                 <span>Disconnect</span>
@@ -861,7 +873,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                               onClick={() =>
                                 void handleTriggerFeedAction(feed.feedId, 'RECONNECT')
                               }
-                              className="px-2 py-1 rounded bg-emerald-950/60 border border-emerald-700 text-emerald-300 hover:bg-emerald-900/50 text-[11px] flex items-center gap-1 whitespace-nowrap"
+                              className="px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/25 text-[11px] flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
                             >
                               <RefreshCw className="w-3 h-3" />
                               <span>Reconnect</span>
@@ -878,8 +890,8 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
 
           {/* Data Quality Gate & Dirty-Tick Quarantine Simulator */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-5 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+            <div className="lg:col-span-5 p-5 atlas-glass-panel rounded-xl space-y-4">
+              <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
                 <div className="flex items-center gap-2">
                   <ShieldAlert className="w-4 h-4 text-amber-400" />
                   <h3 className="text-sm font-bold text-slate-100">
@@ -899,10 +911,10 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                       key={bps}
                       type="button"
                       onClick={() => void onUpdateQualityConfig?.(bps)}
-                      className={`py-1.5 rounded border text-xs tabular-nums transition-colors ${
+                      className={`py-1.5 rounded-md border text-xs tabular-nums transition-colors whitespace-nowrap ${
                         collarBps === bps
-                          ? 'bg-cyan-950/50 border-cyan-500 text-cyan-300 font-bold'
-                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                          ? 'bg-cyan-500/15 border-cyan-400/50 text-cyan-300 font-semibold'
+                          : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
                       }`}
                     >
                       ±{bps} bps
@@ -911,7 +923,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                 </div>
               </div>
 
-              <div className="space-y-2 text-xs font-mono pt-2 border-t border-slate-800">
+              <div className="space-y-2 text-xs font-mono pt-2 border-t border-cyan-500/15">
                 <span className="text-slate-400 block">
                   Dispatch Test Tick Through Server S4 Quality Gate
                 </span>
@@ -919,28 +931,28 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleInjectQualityProbe('CLEAN')}
-                    className="py-2 px-3 rounded bg-emerald-950/50 border border-emerald-800 text-emerald-300 hover:bg-emerald-900/50 text-left"
+                    className="py-2 px-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20 text-left transition-colors"
                   >
                     Clean BTCUSDT Tick
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleInjectQualityProbe('COLLAR_BREACH')}
-                    className="py-2 px-3 rounded bg-rose-950/50 border border-rose-800 text-rose-300 hover:bg-rose-900/50 text-left"
+                    className="py-2 px-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 hover:bg-rose-500/20 text-left transition-colors"
                   >
                     Price Collar Breach (+9%)
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleInjectQualityProbe('SEQUENCE_GAP')}
-                    className="py-2 px-3 rounded bg-amber-950/50 border border-amber-800 text-amber-300 hover:bg-amber-900/50 text-left"
+                    className="py-2 px-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 text-left transition-colors"
                   >
                     Out-of-Order Seq Gap
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleInjectQualityProbe('STALE_LATENCY')}
-                    className="py-2 px-3 rounded bg-amber-950/50 border border-amber-800 text-amber-300 hover:bg-amber-900/50 text-left"
+                    className="py-2 px-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 text-left transition-colors"
                   >
                     Stale Tick (1,420ms)
                   </button>
@@ -948,10 +960,10 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
 
                 {ingestFeedback && (
                   <div
-                    className={`p-2.5 rounded border text-[11px] leading-relaxed ${
+                    className={`p-2.5 rounded-lg border text-[11px] leading-relaxed ${
                       ingestFeedback.startsWith('ACCEPTED')
-                        ? 'bg-emerald-950/40 border-emerald-800 text-emerald-300'
-                        : 'bg-rose-950/40 border-rose-800 text-rose-300'
+                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                        : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
                     }`}
                   >
                     {ingestFeedback}
@@ -960,8 +972,8 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-7 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+            <div className="lg:col-span-7 p-5 atlas-glass-panel rounded-xl space-y-3">
+              <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-rose-400" />
                   <h3 className="text-sm font-bold text-slate-100">
@@ -972,7 +984,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
               </div>
 
               {qualityEvents.length === 0 ? (
-                <div className="p-6 text-center text-xs font-mono text-slate-500">
+                <div className="p-6 text-center text-xs font-mono text-slate-500 atlas-recessed-surface rounded-lg">
                   No data quality violations quarantined in current session.
                 </div>
               ) : (
@@ -980,7 +992,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                   {qualityEvents.map((ev) => (
                     <div
                       key={ev.id}
-                      className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1"
+                      className="p-3 atlas-recessed-surface rounded-lg space-y-1"
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-rose-400">
@@ -1003,7 +1015,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
       {/* Sub-Tab 3: S1-S5 Normalization Tester (Server-Backed) */}
       {activeSubTab === 'NORMALIZATION' && (
         <div className="space-y-6">
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
             <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
               <Layers className="w-4 h-4 text-cyan-400" />
               <span>Staged Normalization Pipeline Tester (S1 → S2 → S3 → S4 → S5)</span>
@@ -1012,24 +1024,24 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
               Every incoming tick from external exchanges passes through the server&apos;s 5-stage staged pipeline before consumption by the Quantitative Engine, Portfolio Engine, and Risk Guardian.
             </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-2 text-xs font-mono pt-2">
-              <div className="p-2.5 bg-slate-950 border border-slate-800 rounded">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5 text-xs font-mono pt-2">
+              <div className="p-3 atlas-recessed-surface rounded-lg">
                 <span className="text-cyan-400 font-bold block">S1 Symbology</span>
                 <span className="text-slate-400 text-[11px]">Venue ticker → Canonical UUID</span>
               </div>
-              <div className="p-2.5 bg-slate-950 border border-slate-800 rounded">
+              <div className="p-3 atlas-recessed-surface rounded-lg">
                 <span className="text-indigo-400 font-bold block">S2 Scale &amp; Tick</span>
                 <span className="text-slate-400 text-[11px]">Tick rounding, multiplier, precision</span>
               </div>
-              <div className="p-2.5 bg-slate-950 border border-slate-800 rounded">
+              <div className="p-3 atlas-recessed-surface rounded-lg">
                 <span className="text-purple-400 font-bold block">S3 UTC Time</span>
                 <span className="text-slate-400 text-[11px]">Session check &amp; microsecond UTC</span>
               </div>
-              <div className="p-2.5 bg-slate-950 border border-slate-800 rounded">
+              <div className="p-3 atlas-recessed-surface rounded-lg">
                 <span className="text-amber-400 font-bold block">S4 Quality Gate</span>
                 <span className="text-slate-400 text-[11px]">Price collars, monotonicity, stale</span>
               </div>
-              <div className="p-2.5 bg-slate-950 border border-slate-800 rounded">
+              <div className="p-3 atlas-recessed-surface rounded-lg">
                 <span className="text-emerald-400 font-bold block">S5 Numeraire</span>
                 <span className="text-slate-400 text-[11px]">FX conversion to USD Base</span>
               </div>
@@ -1037,8 +1049,8 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-5 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+            <div className="lg:col-span-5 p-5 atlas-glass-panel rounded-xl space-y-3">
+              <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
                 <span className="text-xs font-bold font-mono text-slate-200">
                   Raw Native Venue Ingestion Payload
                 </span>
@@ -1054,7 +1066,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                       setRawPayloadInput(JSON.stringify(preset.payload, null, 2));
                       setNormalizationError(null);
                     }}
-                    className="px-2 py-1 bg-slate-950 border border-slate-800 hover:border-cyan-500/60 rounded text-slate-300 whitespace-nowrap"
+                    className="px-2.5 py-1 atlas-glass-subnode rounded-md text-slate-300 whitespace-nowrap"
                   >
                     {preset.label}
                   </button>
@@ -1065,14 +1077,14 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                 value={rawPayloadInput}
                 onChange={(e) => setRawPayloadInput(e.target.value)}
                 rows={11}
-                className="w-full p-3 bg-slate-950 border border-slate-800 rounded text-xs font-mono text-slate-200 focus:outline-none focus:border-cyan-500 leading-relaxed"
+                className="atlas-input w-full p-3 rounded-lg text-xs font-mono text-slate-200 leading-relaxed"
               />
 
               <button
                 type="button"
                 onClick={() => void handleRunNormalization()}
                 disabled={isNormalizing}
-                className="w-full py-2.5 px-4 text-xs font-bold bg-cyan-400 hover:bg-cyan-300 text-slate-900 rounded transition-colors flex items-center justify-center gap-2"
+                className="atlas-btn-primary w-full py-2.5 px-4 text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>
@@ -1083,14 +1095,14 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
               </button>
 
               {normalizationError && (
-                <div className="p-2.5 rounded border border-rose-800 bg-rose-950/40 text-xs font-mono text-rose-300">
+                <div className="p-2.5 rounded-lg border border-rose-500/35 bg-rose-500/10 text-xs font-mono text-rose-300">
                   {normalizationError}
                 </div>
               )}
             </div>
 
-            <div className="lg:col-span-7 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+            <div className="lg:col-span-7 p-5 atlas-glass-panel rounded-xl space-y-3">
+              <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
                 <span className="text-xs font-bold font-mono text-slate-200">
                   Point-in-Time Normalized Pipeline Output
                 </span>
@@ -1111,7 +1123,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
 
               {normalizationResult ? (
                 <div className="space-y-3 text-xs font-mono tabular-nums">
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                  <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                     <span className="text-cyan-400 font-bold block">
                       STAGE 1: Symbology Resolution
                     </span>
@@ -1126,7 +1138,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                  <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                     <span className="text-indigo-400 font-bold block">
                       STAGE 2: Scale, Tick and Multiplier
                     </span>
@@ -1138,7 +1150,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                  <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                     <span className="text-purple-400 font-bold block">
                       STAGE 3: Time Alignment to UTC and Session
                     </span>
@@ -1148,7 +1160,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                  <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
                     <span className="text-amber-400 font-bold block">
                       STAGE 4: Quality Gate Invariants
                     </span>
@@ -1165,7 +1177,7 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-3 bg-emerald-950/30 border border-emerald-800/80 rounded space-y-1">
+                  <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-lg space-y-1">
                     <span className="text-emerald-400 font-bold block">
                       STAGE 5: Base Numeraire (USD) Point-in-Time Store
                     </span>
@@ -1177,14 +1189,14 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
                       · Total USD Notional: $
                       {normalizationResult.s5.final_notional_usd.toLocaleString()}
                     </div>
-                    <div className="text-[10px] text-slate-400 pt-1 border-t border-emerald-900/40">
+                    <div className="text-[10px] text-slate-400 pt-1 border-t border-emerald-500/20">
                       Stored: {String(normalizationResult.s5.point_in_time_stored)} · Table:{' '}
                       {normalizationResult.s5.point_in_time_table}
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="p-8 text-center text-xs text-slate-500 font-mono space-y-2">
+                <div className="p-8 text-center text-xs text-slate-500 font-mono space-y-2 atlas-recessed-surface rounded-lg">
                   <Layers className="w-8 h-8 text-slate-700 mx-auto" />
                   <div>
                     Select a venue preset and click &quot;Run 5-Stage Normalization Pipeline&quot; to test the live server pipeline.
@@ -1200,8 +1212,8 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
       {activeSubTab === 'HISTORICAL_STORE' && (
         <div className="space-y-6">
           {/* TimescaleDB Partitions */}
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
+            <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 flex-wrap gap-2">
               <div className="flex items-center gap-2">
                 <HardDrive className="w-4 h-4 text-cyan-400" />
                 <h3 className="text-sm font-bold text-slate-100">
@@ -1211,31 +1223,31 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
               <span className="text-xs font-mono text-emerald-400">PostgreSQL 16 + TimescaleDB 2.15</span>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
               <table className="w-full text-left text-xs font-mono tabular-nums">
                 <thead>
-                  <tr className="text-slate-500 border-b border-slate-800">
-                    <th className="py-2 px-2">Chunk Partition</th>
-                    <th className="py-2 px-2">Hypertable</th>
-                    <th className="py-2 px-2">Time Range</th>
-                    <th className="py-2 px-2 text-right">Rows</th>
-                    <th className="py-2 px-2 text-right">Size (Comp / Raw)</th>
-                    <th className="py-2 px-2 text-right">Compression</th>
+                  <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase">
+                    <th className="py-2.5 px-3">Chunk Partition</th>
+                    <th className="py-2.5 px-3">Hypertable</th>
+                    <th className="py-2.5 px-3">Time Range</th>
+                    <th className="py-2.5 px-3 text-right">Rows</th>
+                    <th className="py-2.5 px-3 text-right">Size (Comp / Raw)</th>
+                    <th className="py-2.5 px-3 text-right">Compression</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody className="divide-y divide-cyan-500/10">
                   {TIMESCALE_PARTITIONS.map((part) => (
-                    <tr key={part.partitionName} className="hover:bg-slate-800/30">
-                      <td className="py-2 px-2 text-cyan-400">{part.partitionName}</td>
-                      <td className="py-2 px-2 text-slate-300">{part.hypertable}</td>
-                      <td className="py-2 px-2 text-slate-400">{part.chunkRange}</td>
-                      <td className="py-2 px-2 text-right text-slate-200">
+                    <tr key={part.partitionName} className="hover:bg-cyan-500/5 transition-colors">
+                      <td className="py-2.5 px-3 text-cyan-400">{part.partitionName}</td>
+                      <td className="py-2.5 px-3 text-slate-300">{part.hypertable}</td>
+                      <td className="py-2.5 px-3 text-slate-400">{part.chunkRange}</td>
+                      <td className="py-2.5 px-3 text-right text-slate-200">
                         {part.rowCount.toLocaleString()}
                       </td>
-                      <td className="py-2 px-2 text-right text-slate-300">
+                      <td className="py-2.5 px-3 text-right text-slate-300">
                         {part.compressedMb.toLocaleString()} MB / {part.uncompressedMb.toLocaleString()} MB
                       </td>
-                      <td className="py-2 px-2 text-right text-emerald-400">
+                      <td className="py-2.5 px-3 text-right text-emerald-400">
                         {part.compressionRatio}
                       </td>
                     </tr>
@@ -1246,49 +1258,49 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
           </div>
 
           {/* Live Point-in-Time USD Tick Buffer */}
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
+            <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
               <span className="text-xs font-bold font-mono text-slate-200">
                 Recent Point-in-Time Normalized Ticks (market_data.point_in_time_ticks)
               </span>
-              <span className="text-xs font-mono text-slate-400">
+              <span className="text-xs font-mono text-slate-400 tabular-nums">
                 Latest {recentTicks.length} records
               </span>
             </div>
 
-            <div className="overflow-x-auto max-h-[260px]">
+            <div className="overflow-x-auto max-h-[260px] atlas-recessed-surface rounded-lg">
               <table className="w-full text-left text-xs font-mono tabular-nums">
                 <thead>
-                  <tr className="text-slate-500 border-b border-slate-800">
-                    <th className="py-1.5 px-2">Seq</th>
-                    <th className="py-1.5 px-2">UTC Timestamp</th>
-                    <th className="py-1.5 px-2">Canonical</th>
-                    <th className="py-1.5 px-2">Venue</th>
-                    <th className="py-1.5 px-2 text-right">USD Price</th>
-                    <th className="py-1.5 px-2 text-right">Qty</th>
-                    <th className="py-1.5 px-2 text-right">USD Notional</th>
-                    <th className="py-1.5 px-2 text-right">Quality</th>
+                  <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase sticky top-0">
+                    <th className="py-2 px-3">Seq</th>
+                    <th className="py-2 px-3">UTC Timestamp</th>
+                    <th className="py-2 px-3">Canonical</th>
+                    <th className="py-2 px-3">Venue</th>
+                    <th className="py-2 px-3 text-right">USD Price</th>
+                    <th className="py-2 px-3 text-right">Qty</th>
+                    <th className="py-2 px-3 text-right">USD Notional</th>
+                    <th className="py-2 px-3 text-right">Quality</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60">
+                <tbody className="divide-y divide-cyan-500/10">
                   {recentTicks.slice(0, 15).map((tick, idx) => (
-                    <tr key={`${tick.seq}-${idx}`} className="hover:bg-slate-800/30">
-                      <td className="py-1.5 px-2 text-slate-400">#{tick.seq}</td>
-                      <td className="py-1.5 px-2 text-slate-500 text-[11px]">
+                    <tr key={`${tick.seq}-${idx}`} className="hover:bg-cyan-500/5 transition-colors">
+                      <td className="py-2 px-3 text-slate-400">#{tick.seq}</td>
+                      <td className="py-2 px-3 text-slate-500 text-[11px]">
                         {new Date(tick.tsUtc).toLocaleTimeString()}
                       </td>
-                      <td className="py-1.5 px-2 text-cyan-400 font-semibold">
+                      <td className="py-2 px-3 text-cyan-400 font-semibold">
                         {tick.canonicalSymbol}
                       </td>
-                      <td className="py-1.5 px-2 text-slate-300">{tick.venueId}</td>
-                      <td className="py-1.5 px-2 text-right text-slate-100">
+                      <td className="py-2 px-3 text-slate-300">{tick.venueId}</td>
+                      <td className="py-2 px-3 text-right text-slate-100">
                         ${tick.priceUsd.toLocaleString()}
                       </td>
-                      <td className="py-1.5 px-2 text-right text-slate-300">{tick.quantity}</td>
-                      <td className="py-1.5 px-2 text-right text-slate-300">
+                      <td className="py-2 px-3 text-right text-slate-300">{tick.quantity}</td>
+                      <td className="py-2 px-3 text-right text-slate-300">
                         ${tick.notionalUsd.toLocaleString()}
                       </td>
-                      <td className="py-1.5 px-2 text-right text-emerald-400">
+                      <td className="py-2 px-3 text-right text-emerald-400">
                         {tick.qualityScore.toFixed(1)}
                       </td>
                     </tr>
@@ -1299,15 +1311,15 @@ export const InstrumentMasterStudio: React.FC<InstrumentMasterStudioProps> = ({
           </div>
 
           {/* Canonical DDL Schema */}
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
+            <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
               <span className="text-xs font-bold font-mono text-slate-200">
                 Canonical PostgreSQL / TimescaleDB Schema (contracts/db/schema.sql)
               </span>
               <span className="text-xs font-mono text-emerald-400">DDL Validated</span>
             </div>
 
-            <pre className="p-4 bg-slate-950 border border-slate-800 rounded text-xs font-mono text-slate-300 overflow-x-auto leading-relaxed max-h-[380px]">
+            <pre className="p-4 atlas-recessed-surface rounded-lg text-xs font-mono text-slate-300 overflow-x-auto leading-relaxed max-h-[380px]">
 {`CREATE TABLE instrument (
   instrument_id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   canonical_symbol         TEXT UNIQUE NOT NULL,

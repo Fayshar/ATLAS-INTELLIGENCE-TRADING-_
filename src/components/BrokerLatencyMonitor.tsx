@@ -120,8 +120,8 @@ function getSeverityVisual(severity: LatencyBottleneckSeverity) {
         shortLabel: 'Unmeasured',
         fill: '#64748b',
         textClass: 'text-slate-400',
-        borderClass: 'border-slate-800',
-        bgClass: 'bg-slate-950/40',
+        borderClass: 'border-cyan-500/15',
+        bgClass: 'bg-[#040a16]/70',
         Icon: Activity,
       };
   }
@@ -153,8 +153,8 @@ const LatencyBarTooltip: React.FC<LatencyBarTooltipProps> = ({ active, payload }
   const visual = getSeverityVisual(item.severity);
 
   return (
-    <div className="p-3 bg-slate-950 border border-slate-700 rounded-md shadow-xl text-xs font-mono space-y-1.5 min-w-[230px]">
-      <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-1">
+    <div className="p-3 bg-[#0b1220]/95 border border-cyan-500/25 rounded-lg shadow-2xl backdrop-blur-md text-xs font-mono space-y-1.5 min-w-[230px]">
+      <div className="flex items-center justify-between gap-3 border-b border-cyan-500/15 pb-1">
         <span className="font-bold text-slate-100">{item.providerId}</span>
         <span className={`text-[11px] font-semibold ${visual.textClass}`}>
           {visual.label}
@@ -210,8 +210,8 @@ const LatencyHistoryTooltip: React.FC<HistoryTooltipProps> = ({ active, payload 
   const visual = getSeverityVisual(severity);
 
   return (
-    <div className="p-2.5 bg-slate-950 border border-slate-700 rounded-md shadow-xl text-xs font-mono space-y-1">
-      <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-1">
+    <div className="p-2.5 bg-[#0b1220]/95 border border-cyan-500/25 rounded-lg shadow-2xl backdrop-blur-md text-xs font-mono space-y-1">
+      <div className="flex items-center justify-between gap-3 border-b border-cyan-500/15 pb-1">
         <span className="font-bold text-slate-200">{pt.probeLabel}</span>
         <span className="text-slate-400">{pt.timeLabel}</span>
       </div>
@@ -389,10 +389,10 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
   return (
     <section
       aria-label="Broker Latency Monitor"
-      className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4"
+      className="p-5 atlas-glass-panel rounded-xl space-y-4"
     >
       {/* Monitor Header */}
-      <div className="flex items-start justify-between flex-wrap gap-3 border-b border-slate-800 pb-3">
+      <div className="flex items-start justify-between flex-wrap gap-3 border-b border-cyan-500/15 pb-3.5">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <Gauge className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -407,14 +407,14 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center p-0.5 bg-slate-950 border border-slate-800 rounded text-xs font-mono">
+          <div className="atlas-segmented-group rounded-lg text-xs font-mono">
             <button
               type="button"
               onClick={() => setScope('ENABLED')}
-              className={`px-2.5 py-1 rounded transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 scope === 'ENABLED'
-                  ? 'bg-slate-800 text-cyan-300 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
               Enabled Brokers ({safeEnabled.length})
@@ -422,10 +422,10 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
             <button
               type="button"
               onClick={() => setScope('PROBED')}
-              className={`px-2.5 py-1 rounded transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 scope === 'PROBED'
-                  ? 'bg-slate-800 text-cyan-300 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
               All Probed ({probedAll.length})
@@ -436,7 +436,7 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
             type="button"
             disabled={verifying}
             onClick={() => onMeasureLatency(scope)}
-            className="px-3 py-1.5 text-xs font-mono font-semibold rounded bg-slate-950 hover:border-cyan-500 border border-slate-700 text-cyan-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors"
+            className="atlas-glass-subnode rounded-lg px-3 py-1.5 text-xs font-mono font-semibold hover:border-cyan-400/50 text-cyan-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${verifying ? 'animate-spin' : ''}`} />
             <span>{verifying ? 'Sampling RTT...' : 'Sample RTT'}</span>
@@ -446,7 +446,7 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
 
       {/* Summary Telemetry Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono tabular-nums">
-        <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-md space-y-1">
+        <div className="p-3.5 atlas-kpi-card rounded-xl space-y-1">
           <span className="text-[11px] text-slate-400 block">Fastest Venue</span>
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-sm font-bold text-slate-100">
@@ -461,7 +461,7 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
           </span>
         </div>
 
-        <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-md space-y-1">
+        <div className="p-3.5 atlas-kpi-card rounded-xl space-y-1">
           <span className="text-[11px] text-slate-400 block">Peak / Slowest Venue</span>
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-sm font-bold text-slate-100">
@@ -484,7 +484,7 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
           </span>
         </div>
 
-        <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-md space-y-1">
+        <div className="p-3.5 atlas-kpi-card rounded-xl space-y-1">
           <span className="text-[11px] text-slate-400 block">Mean Round-Trip</span>
           <div className="text-base font-bold text-cyan-300">
             {summaryStats.meanMs !== null ? `${summaryStats.meanMs.toFixed(1)} ms` : '—'}
@@ -494,7 +494,7 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
           </span>
         </div>
 
-        <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-md space-y-1">
+        <div className="p-3.5 atlas-kpi-card rounded-xl space-y-1">
           <span className="text-[11px] text-slate-400 block">Bottleneck Posture</span>
           <div className="flex items-center gap-1.5">
             {summaryStats.bottleneckCount > 0 ? (
@@ -532,7 +532,7 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
 
       {/* Bottleneck Diagnostic Callout */}
       {summaryStats.bottlenecks.length > 0 && (
-        <div className="p-3 rounded-md border border-rose-800/80 bg-rose-950/30 text-xs font-mono text-rose-200 flex items-start justify-between flex-wrap gap-3">
+        <div className="p-3 rounded-lg border border-rose-500/35 bg-rose-950/30 text-xs font-mono text-rose-200 flex items-start justify-between flex-wrap gap-3">
           <div className="flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
             <div>
@@ -550,7 +550,7 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
 
       {/* Main Chart Body OR Clean Empty States */}
       {measuredChartData.length === 0 ? (
-        <div className="p-6 bg-slate-950/70 border border-slate-800 rounded-md text-center space-y-3">
+        <div className="p-6 atlas-recessed-surface rounded-lg text-center space-y-3">
           <Zap className="w-6 h-6 text-cyan-400 mx-auto" />
           <div className="text-sm font-bold text-slate-100">
             {scope === 'ENABLED' && safeEnabled.length === 0
@@ -567,7 +567,7 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
               <button
                 type="button"
                 onClick={() => setScope('PROBED')}
-                className="px-3 py-1.5 text-xs font-mono font-semibold rounded bg-slate-900 border border-slate-700 hover:border-cyan-500 text-cyan-300 transition-colors"
+                className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono font-semibold rounded-lg hover:border-cyan-400/50 text-cyan-300 transition-colors whitespace-nowrap shrink-0"
               >
                 View {probedAll.length} Probed Venues
               </button>
@@ -576,7 +576,7 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
               type="button"
               disabled={verifying}
               onClick={() => onMeasureLatency(scope === 'ENABLED' && safeEnabled.length === 0 ? 'PROBED' : scope)}
-              className="px-3 py-1.5 text-xs font-mono font-semibold rounded bg-cyan-950/70 border border-cyan-700/80 hover:bg-cyan-900/70 text-cyan-200 transition-colors disabled:opacity-50"
+              className="atlas-btn-primary px-3.5 py-1.5 text-xs font-mono rounded-lg whitespace-nowrap shrink-0 disabled:opacity-50"
             >
               {verifying ? 'Sampling...' : 'Probe Venue Latency Now'}
             </button>
@@ -585,7 +585,7 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
           {/* Bar Chart Comparison */}
-          <div className="xl:col-span-7 p-3 bg-slate-950/70 border border-slate-800 rounded-md space-y-3">
+          <div className="xl:col-span-7 p-3.5 atlas-recessed-surface rounded-lg space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="text-xs font-mono font-bold text-slate-200">
                 Round-Trip Response Time by Broker (ms)
@@ -603,17 +603,17 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
                   data={measuredChartData}
                   margin={{ top: 14, right: 16, left: 0, bottom: 8 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.12)" vertical={false} />
                   <XAxis
                     dataKey="providerId"
                     tick={{ fill: '#cbd5e1', fontSize: 11, fontFamily: 'monospace' }}
-                    axisLine={{ stroke: '#334155' }}
+                    axisLine={{ stroke: 'rgba(56, 189, 248, 0.22)' }}
                     tickLine={false}
                   />
                   <YAxis
                     domain={[0, chartDomainMax]}
                     tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'monospace' }}
-                    axisLine={{ stroke: '#334155' }}
+                    axisLine={{ stroke: 'rgba(56, 189, 248, 0.22)' }}
                     tickLine={false}
                     tickFormatter={(val: number) => `${val}ms`}
                   />
@@ -675,7 +675,7 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
           </div>
 
           {/* Selected Broker RTT Sample Trend */}
-          <div className="xl:col-span-5 p-3 bg-slate-950/70 border border-slate-800 rounded-md space-y-3 flex flex-col justify-between">
+          <div className="xl:col-span-5 p-3.5 atlas-recessed-surface rounded-lg space-y-3 flex flex-col justify-between">
             <div className="space-y-2">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="text-xs font-mono font-bold text-slate-200">
@@ -707,7 +707,7 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
               </div>
 
               {/* Venue Selector Strip */}
-              <div className="flex items-center gap-1 flex-wrap font-mono">
+              <div className="flex items-center gap-1.5 flex-wrap font-mono">
                 {measuredChartData.map((item) => {
                   const active = item.providerId === selectedProviderId;
                   return (
@@ -715,10 +715,10 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
                       key={item.providerId}
                       type="button"
                       onClick={() => setSelectedProviderId(item.providerId)}
-                      className={`px-2 py-1 text-[11px] rounded border transition-colors whitespace-nowrap shrink-0 ${
+                      className={`px-2.5 py-1 text-[11px] rounded-lg atlas-glass-subnode transition-colors whitespace-nowrap shrink-0 ${
                         active
-                          ? 'bg-slate-800 border-cyan-600 text-cyan-300 font-semibold'
-                          : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                          ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200 font-semibold'
+                          : 'text-slate-400 hover:text-slate-200'
                       }`}
                     >
                       {item.providerId} ({item.latencyMs.toFixed(0)}ms)
@@ -734,17 +734,17 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
                   data={selectedHistorySeries}
                   margin={{ top: 10, right: 12, left: 0, bottom: 4 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.12)" vertical={false} />
                   <XAxis
                     dataKey="probeLabel"
                     tick={{ fill: '#94a3b8', fontSize: 10, fontFamily: 'monospace' }}
-                    axisLine={{ stroke: '#334155' }}
+                    axisLine={{ stroke: 'rgba(56, 189, 248, 0.22)' }}
                     tickLine={false}
                   />
                   <YAxis
                     domain={[0, 'auto']}
                     tick={{ fill: '#94a3b8', fontSize: 10, fontFamily: 'monospace' }}
-                    axisLine={{ stroke: '#334155' }}
+                    axisLine={{ stroke: 'rgba(56, 189, 248, 0.22)' }}
                     tickLine={false}
                     tickFormatter={(v: number) => `${v}ms`}
                   />
@@ -766,7 +766,7 @@ export const BrokerLatencyMonitor: React.FC<BrokerLatencyMonitorProps> = ({
             </div>
 
             {selectedProvider && (
-              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-[11px] font-mono tabular-nums">
+              <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-cyan-500/12 text-[11px] font-mono tabular-nums">
                 <div>
                   <span className="text-slate-500 block">Rolling Avg</span>
                   <span className="text-slate-200 font-semibold">

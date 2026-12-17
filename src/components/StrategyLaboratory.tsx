@@ -60,6 +60,7 @@ interface StrategyLaboratoryProps {
   onToggleStrategyStatus: (id: string) => void;
   onCreateStrategyHypothesis?: (strat: Strategy) => void;
   onRecordResearchAudit?: (action: string, details: string) => void;
+  subViewTrigger?: { key?: string; ts: number } | null;
 }
 
 export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
@@ -69,6 +70,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
   onToggleStrategyStatus,
   onCreateStrategyHypothesis,
   onRecordResearchAudit,
+  subViewTrigger = null,
 }) => {
   const { sessionVersion, isAuthenticated } = useAuth();
   const [selectedStrategyId, setSelectedStrategyId] = useState<string>(strategies[0]?.id ?? 'STRAT-1');
@@ -79,6 +81,25 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
     strategies.find((s) => s.id === selectedStrategyId) ?? strategies[0];
 
   const [subTab, setSubTab] = useState<LabSubTab>('BACKTEST_EQUITY');
+
+  useEffect(() => {
+    const key = subViewTrigger?.key;
+    if (!key) return;
+    if (key === 'DUAL_LANE' || key === 'DUAL_LANE_ENGINES') {
+      setSubTab('DUAL_LANE_ENGINES');
+    } else if (
+      key === 'BACKTEST_EQUITY' ||
+      key === 'CANDIDATE_QUEUE' ||
+      key === 'PORTFOLIOS_VALIDATION' ||
+      key === 'FORENSIC_AUDIT' ||
+      key === 'MONTE_CARLO' ||
+      key === 'SENSITIVITY_GRID' ||
+      key === 'EXPERIMENT_LEDGER' ||
+      key === 'ATTRIBUTION'
+    ) {
+      setSubTab(key);
+    }
+  }, [subViewTrigger]);
   const mcc = useMccTelemetry({
     symbol: selectedStrategy?.targetAsset ?? 'BTC/USD',
     timeframe: '15M',
@@ -372,18 +393,18 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
   const sharpeHeatClass = (sharpe: number) => {
     if (sharpe >= 2.2) return 'bg-emerald-950/90 text-emerald-300 border-emerald-700/60';
     if (sharpe >= 1.4) return 'bg-emerald-950/45 text-emerald-400 border-emerald-900/50';
-    if (sharpe >= 0.7) return 'bg-slate-900 text-slate-200 border-slate-800';
+    if (sharpe >= 0.7) return 'bg-[#071124] text-slate-200 border-cyan-500/15';
     return 'bg-rose-950/60 text-rose-300 border-rose-900/50';
   };
 
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
-      <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
+      <div className="p-4 atlas-glass-panel-glow rounded-xl space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <FlaskConical className="w-5 h-5 text-cyan-400" />
+              <FlaskConical className="w-5 h-5 text-cyan-400 shrink-0" />
               <h2 className="text-base font-bold text-slate-100">
                 Strategy Research &amp; Backtesting Laboratory
               </h2>
@@ -393,7 +414,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-3 text-xs font-mono text-slate-400 tabular-nums flex-wrap">
+          <div className="flex items-center gap-2.5 text-xs font-mono text-slate-400 tabular-nums flex-wrap">
             <span>Models: <strong className="text-slate-100">{strategies.length}</strong></span>
             <span>·</span>
             <span>OHLCV Datasets: <strong className="text-cyan-300">{datasets.length}</strong></span>
@@ -404,10 +425,10 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
             <button
               type="button"
               onClick={() => setShowProjectedOverlay((v) => !v)}
-              className={`px-3 py-1.5 border rounded font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+              className={`px-3 py-1.5 rounded-lg font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors border ${
                 showProjectedOverlay
-                  ? 'bg-cyan-950/70 border-cyan-500/80 text-cyan-300'
-                  : 'bg-slate-950 border-slate-700 text-slate-300 hover:border-slate-500'
+                  ? 'bg-cyan-500/18 border-cyan-400/35 text-cyan-200'
+                  : 'atlas-glass-subnode text-slate-300 hover:text-slate-100'
               }`}
             >
               <span>Projected PnL Overlay: {showProjectedOverlay ? 'ON' : 'OFF'}</span>
@@ -416,7 +437,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
               type="button"
               onClick={() => void handleSyncDatasets()}
               disabled={isSyncingDatasets}
-              className="px-3 py-1.5 bg-slate-950 border border-slate-700 hover:border-emerald-500 text-emerald-300 rounded font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+              className="px-3 py-1.5 atlas-glass-subnode hover:border-emerald-400/40 text-emerald-300 rounded-lg font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncingDatasets ? 'animate-spin' : ''}`} />
               <span>{isSyncingDatasets ? 'Syncing Candles...' : 'Sync Historical Candles'}</span>
@@ -425,7 +446,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
               <button
                 type="button"
                 onClick={() => setShowNewModal(true)}
-                className="px-3 py-1.5 bg-slate-950 border border-slate-700 hover:border-cyan-500 text-cyan-300 rounded font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 atlas-btn-primary rounded-lg font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>New Hypothesis</span>
@@ -435,8 +456,8 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
         </div>
 
         {/* Sub-tab bar */}
-        <div className="flex items-center justify-between flex-wrap gap-3 pt-3 border-t border-slate-800/80">
-          <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-md overflow-x-auto">
+        <div className="flex items-center justify-between flex-wrap gap-3 pt-3 border-t border-cyan-500/12">
+          <div className="atlas-segmented-group rounded-lg overflow-x-auto max-w-full">
             {(
               [
                 { id: 'BACKTEST_EQUITY', label: 'Backtest & Equity Lab' },
@@ -454,10 +475,10 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setSubTab(tab.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   subTab === tab.id
-                    ? 'bg-slate-800 text-cyan-300'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
                 {tab.label}
@@ -468,16 +489,17 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
           {experiment && (
             <div className="flex items-center gap-2 text-xs font-mono text-slate-400 tabular-nums flex-wrap">
               <span
-                className={`px-2 py-0.5 rounded border text-[11px] font-semibold ${
+                className={`text-[11px] font-semibold ${
                   experiment.provenance?.dataSource === 'PERSISTED_HISTORICAL_OHLCV'
-                    ? 'bg-emerald-950/60 border-emerald-800 text-emerald-300'
-                    : 'bg-amber-950/60 border-amber-800 text-amber-300'
+                    ? 'text-emerald-300'
+                    : 'text-amber-300'
                 }`}
               >
                 {experiment.provenance?.dataSource === 'PERSISTED_HISTORICAL_OHLCV'
                   ? `HISTORICAL OHLCV (${experiment.provenance.barCount}d)`
                   : 'SYNTHETIC PRNG'}
               </span>
+              <span>·</span>
               <span>Run: <strong className="text-slate-200">{experiment.experimentId}</strong></span>
               <span>·</span>
               <span>OOS Sharpe: <strong className={experiment.walkForward.outOfSampleSharpe >= 0.85 ? 'text-emerald-400' : 'text-amber-300'}>{experiment.walkForward.outOfSampleSharpe.toFixed(2)}</strong></span>
@@ -510,10 +532,10 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
             <div
               key={strat.id}
               onClick={() => handleSelectStrategy(strat)}
-              className={`relative overflow-hidden rounded-lg border cursor-pointer transition-colors group flex flex-col justify-between ${
+              className={`relative overflow-hidden rounded-xl cursor-pointer transition-all group flex flex-col justify-between ${
                 isSelected
-                  ? 'bg-slate-900 border-cyan-500/80'
-                  : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
+                  ? 'atlas-glass-panel-glow border-cyan-400/50'
+                  : 'atlas-kpi-card hover:border-cyan-500/35'
               }`}
             >
               <div className="p-3.5">
@@ -535,15 +557,15 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                 <div className="text-xs font-mono text-slate-400 truncate mb-2">
                   {strat.targetAsset} · {strat.type}
                 </div>
-                <div className="flex items-center justify-between text-xs font-mono pt-2 border-t border-slate-800/80 tabular-nums">
-                  <span className="text-slate-500">Sharpe {strat.sharpe.toFixed(2)}</span>
-                  <span className="text-slate-300 font-semibold">Win {strat.winRate}%</span>
+                <div className="flex items-center justify-between text-xs font-mono pt-2 border-t border-cyan-500/10 tabular-nums">
+                  <span className="text-slate-400">Sharpe {strat.sharpe.toFixed(2)}</span>
+                  <span className="text-slate-200 font-semibold">Win {strat.winRate}%</span>
                 </div>
               </div>
 
               {/* Projected PnL Dynamic Overlay */}
               {showProjectedOverlay && (
-                <div className="px-3.5 py-2.5 bg-slate-950/92 backdrop-blur-sm border-t border-cyan-500/35 text-xs font-mono tabular-nums space-y-1 transition-colors group-hover:bg-slate-950">
+                <div className="px-3.5 py-2.5 atlas-recessed-surface border-x-0 border-b-0 rounded-none border-t border-cyan-500/20 text-xs font-mono tabular-nums space-y-1 transition-colors">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="text-slate-400">Projected 30d PnL</span>
                     <span className="text-cyan-300">
@@ -561,7 +583,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                     </span>
                     <span className="text-[11px] text-slate-400">R:R {pnlEst.payoffRatio}x</span>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <div className="flex items-center justify-between text-[11px] text-slate-400">
                     <span>±1σ Band</span>
                     <span>
                       {formatCompactUsd(pnlEst.lowBandUsd)} .. {formatCompactUsd(pnlEst.highBandUsd)}
@@ -575,7 +597,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
       </div>
 
       {backtestError && (
-        <div className="p-3 bg-rose-950/40 border border-rose-800 rounded-lg text-xs font-mono text-rose-300">
+        <div className="p-3 bg-rose-950/40 border border-rose-500/35 rounded-xl text-xs font-mono text-rose-300">
           Backtest error: {backtestError}
         </div>
       )}
@@ -597,8 +619,8 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
       {subTab === 'BACKTEST_EQUITY' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column (4 cols): Parameter & Cost Calibration */}
-          <div className="lg:col-span-4 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 gap-2">
+          <div className="lg:col-span-4 p-4 atlas-glass-panel rounded-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3 gap-2">
               <div className="min-w-0">
                 <div className="text-xs font-mono text-slate-400">Calibrating Hypothesis</div>
                 <h3 className="text-sm font-semibold text-slate-100 truncate">
@@ -608,10 +630,10 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
               <button
                 type="button"
                 onClick={() => onToggleStrategyStatus(selectedStrategy.id)}
-                className={`px-2.5 py-1 text-xs font-mono font-semibold rounded border transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 text-xs font-mono font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                   selectedStrategy.status === 'ACTIVE'
-                    ? 'bg-emerald-950/70 text-emerald-300 border-emerald-700'
-                    : 'bg-slate-950 text-slate-400 border-slate-700'
+                    ? 'bg-emerald-500/18 text-emerald-300 border-emerald-400/40'
+                    : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {selectedStrategy.status}
@@ -709,7 +731,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                     step={0.5}
                     value={feeBps}
                     onChange={(e) => setFeeBps(Number(e.target.value))}
-                    className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded text-slate-100"
+                    className="w-full px-2.5 py-1.5 atlas-input rounded-lg text-slate-100"
                   />
                 </div>
                 <div>
@@ -721,14 +743,14 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                     step={0.5}
                     value={slippageBps}
                     onChange={(e) => setSlippageBps(Number(e.target.value))}
-                    className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-800 rounded text-slate-100"
+                    className="w-full px-2.5 py-1.5 atlas-input rounded-lg text-slate-100"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-800 space-y-3">
-              <div className="p-2.5 bg-slate-950 border border-slate-800 rounded space-y-1.5 text-[11px] font-mono">
+            <div className="pt-2.5 border-t border-cyan-500/12 space-y-3">
+              <div className="p-3 atlas-recessed-surface rounded-lg space-y-1.5 text-[11px] font-mono">
                 <div className="flex items-center justify-between text-slate-400">
                   <span className="flex items-center gap-1">
                     <Database className="w-3 h-3 text-cyan-400" />
@@ -737,16 +759,16 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                   <button
                     type="button"
                     onClick={() => setForceSynthetic((v) => !v)}
-                    className={`px-2 py-0.5 rounded border font-semibold ${
+                    className={`px-2 py-0.5 rounded-md border font-semibold transition-colors ${
                       forceSynthetic
-                        ? 'bg-amber-950/60 border-amber-800 text-amber-300'
-                        : 'bg-emerald-950/60 border-emerald-800 text-emerald-300'
+                        ? 'bg-amber-500/15 border-amber-400/40 text-amber-300'
+                        : 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
                     }`}
                   >
                     {forceSynthetic ? 'FORCE SYNTHETIC PRNG' : 'AUTO HISTORICAL OHLCV'}
                   </button>
                 </div>
-                <div className="text-slate-500">
+                <div className="text-slate-400">
                   {datasets.find((d) => d.symbol === selectedStrategy.targetAsset)
                     ? `Synced: ${datasets.find((d) => d.symbol === selectedStrategy.targetAsset)!.barCount}d (${datasets.find((d) => d.symbol === selectedStrategy.targetAsset)!.source})`
                     : `No synced OHLCV yet for ${selectedStrategy.targetAsset} — click Sync Historical Candles`}
@@ -760,7 +782,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                 });
                 if (!pineKind) return null;
                 return (
-                  <div className="p-2.5 bg-cyan-950/20 border border-cyan-800/50 rounded space-y-1 text-[11px] font-mono">
+                  <div className="p-3 atlas-recessed-surface border-cyan-500/25 rounded-lg space-y-1 text-[11px] font-mono">
                     <div className="flex items-center justify-between text-cyan-300 font-semibold">
                       <span>Pine v6 Engine Active</span>
                       <span>{pineKind === 'ROLLING_POC' ? 'SWEEP + POC' : 'ATR(100)x0.2 POC'}</span>
@@ -786,7 +808,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                 type="button"
                 onClick={() => void handleRunBacktest()}
                 disabled={isRunningBacktest}
-                className="w-full py-2.5 px-4 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="w-full py-2.5 px-4 text-xs font-semibold atlas-btn-primary rounded-lg flex items-center justify-center gap-2 whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 <Play className={`w-3.5 h-3.5 fill-current ${isRunningBacktest ? 'animate-spin' : ''}`} />
                 <span>
@@ -797,7 +819,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
               </button>
 
               {/* Lifecycle Stage Control */}
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-2 text-xs font-mono">
+              <div className="p-3 atlas-recessed-surface rounded-lg space-y-2 text-xs font-mono">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-400">Lifecycle Stage:</span>
                   <span className="font-semibold text-slate-100">{selectedStrategy.stage}</span>
@@ -809,7 +831,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                       onClick={() =>
                         setPromotionDialog({ strategy: selectedStrategy, targetStage: 'PAPER' })
                       }
-                      className="px-3 py-1 bg-slate-900 border border-amber-700/80 text-amber-300 hover:bg-amber-950/60 rounded whitespace-nowrap shrink-0"
+                      className="px-3 py-1 bg-amber-500/15 border border-amber-400/40 text-amber-200 hover:bg-amber-500/25 rounded-lg whitespace-nowrap shrink-0 transition-colors"
                     >
                       Promote to Paper
                     </button>
@@ -819,7 +841,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                       type="button"
                       disabled
                       title="Live routing is hard-locked under Phase 2 (ATLAS_LIVE_TRADING_ENABLED=false)"
-                      className="px-3 py-1 bg-slate-900 border border-slate-700 text-slate-500 rounded whitespace-nowrap shrink-0 cursor-not-allowed"
+                      className="px-3 py-1 atlas-glass-subnode text-slate-500 rounded-lg whitespace-nowrap shrink-0 cursor-not-allowed"
                     >
                       Promote to Live (L0 Locked)
                     </button>
@@ -835,8 +857,8 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
           </div>
 
           {/* Right Column (8 cols): Recharts Equity & Drawdown + Tear Sheet */}
-          <div className="lg:col-span-8 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4 min-w-0">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-2">
+          <div className="lg:col-span-8 p-4 atlas-glass-panel rounded-xl space-y-4 min-w-0">
+            <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3 flex-wrap gap-2">
               <div className="flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-emerald-400" />
                 <h3 className="text-sm font-semibold text-slate-100">
@@ -854,7 +876,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
               <div className="space-y-4">
                 {/* 8-Metric Tear Sheet */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono tabular-nums">
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-400">Net Return</div>
                     <div
                       className={`text-sm font-bold mt-0.5 ${
@@ -865,19 +887,19 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                       {experiment.metrics.totalReturnPct}%
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-400">Sharpe / Sortino</div>
                     <div className="text-sm font-bold text-slate-100 mt-0.5">
                       {experiment.metrics.sharpeRatio.toFixed(2)} / {experiment.metrics.sortinoRatio.toFixed(2)}
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-400">Max Drawdown</div>
                     <div className="text-sm font-bold text-rose-400 mt-0.5">
                       -{experiment.metrics.maxDrawdownPct.toFixed(2)}%
                     </div>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <div className="text-slate-400">Profit Factor</div>
                     <div className="text-sm font-bold text-cyan-300 mt-0.5">
                       {experiment.metrics.profitFactor.toFixed(2)} ({experiment.metrics.winRatePct}%)
@@ -886,7 +908,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                 </div>
 
                 {/* Recharts Equity vs Benchmark Chart */}
-                <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-2 min-w-0">
+                <div className="p-3.5 atlas-recessed-surface rounded-xl space-y-2 min-w-0">
                   <div className="flex items-center justify-between text-xs font-mono text-slate-400 tabular-nums">
                     <span>Strategy Equity vs Benchmark (70% IS / 30% OOS Split)</span>
                     <span className="text-emerald-400 font-semibold">
@@ -896,7 +918,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                   <div className="h-56 w-full min-w-0">
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart data={experiment.equityCurve}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
                         <XAxis dataKey="date" tick={{ fill: '#64748b', fontSize: 10 }} minTickGap={24} />
                         <YAxis
                           domain={['auto', 'auto']}
@@ -906,8 +928,9 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                         />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: '#020617',
-                            borderColor: '#334155',
+                            backgroundColor: '#0b1220',
+                            borderColor: 'rgba(34, 211, 238, 0.28)',
+                            borderRadius: '8px',
                             fontSize: '11px',
                             fontFamily: 'monospace',
                           }}
@@ -943,7 +966,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                 </div>
 
                 {/* Underwater Drawdown Chart */}
-                <div className="p-3 bg-slate-950 border border-slate-800 rounded space-y-2 min-w-0">
+                <div className="p-3.5 atlas-recessed-surface rounded-xl space-y-2 min-w-0">
                   <div className="flex items-center justify-between text-xs font-mono text-slate-400 tabular-nums">
                     <span>Underwater Drawdown Profile (%)</span>
                     <span>
@@ -953,7 +976,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                   <div className="h-32 w-full min-w-0">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={experiment.equityCurve}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
                         <XAxis dataKey="date" hide />
                         <YAxis
                           tick={{ fill: '#fb7185', fontSize: 10 }}
@@ -962,8 +985,9 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                         />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: '#020617',
-                            borderColor: '#334155',
+                            backgroundColor: '#0b1220',
+                            borderColor: 'rgba(34, 211, 238, 0.28)',
+                            borderRadius: '8px',
                             fontSize: '11px',
                             fontFamily: 'monospace',
                           }}
@@ -982,21 +1006,21 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                 </div>
 
                 {/* Walk-Forward Summary Strip */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono tabular-nums p-3 bg-slate-950 border border-slate-800 rounded">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono tabular-nums p-3.5 atlas-recessed-surface rounded-lg">
                   <div>
-                    <span className="text-slate-500 block">In-Sample Sharpe</span>
+                    <span className="text-slate-400 block">In-Sample Sharpe</span>
                     <span className="text-slate-200 font-semibold">{experiment.walkForward.inSampleSharpe.toFixed(2)}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Out-of-Sample Sharpe</span>
+                    <span className="text-slate-400 block">Out-of-Sample Sharpe</span>
                     <span className="text-cyan-300 font-semibold">{experiment.walkForward.outOfSampleSharpe.toFixed(2)}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">OOS Retention Ratio</span>
+                    <span className="text-slate-400 block">OOS Retention Ratio</span>
                     <span className="text-slate-200 font-semibold">{experiment.walkForward.oosRetentionRatio.toFixed(2)}x</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Expectancy / Trade</span>
+                    <span className="text-slate-400 block">Expectancy / Trade</span>
                     <span className="text-emerald-400 font-semibold">
                       {experiment.metrics.expectancyBps >= 0 ? '+' : ''}
                       {experiment.metrics.expectancyBps.toFixed(2)} bps
@@ -1005,8 +1029,8 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="p-10 text-center bg-slate-950/40 rounded border border-dashed border-slate-800 text-xs text-slate-400 space-y-3">
-                <FlaskConical className="w-8 h-8 text-slate-500 mx-auto" />
+              <div className="p-10 text-center atlas-recessed-surface rounded-xl border-dashed border-cyan-500/20 text-xs text-slate-400 space-y-3">
+                <FlaskConical className="w-8 h-8 text-cyan-400/70 mx-auto" />
                 <div>
                   Configure hypothesis parameters and fee/slippage assumptions, then click{' '}
                   <strong className="text-cyan-300">Run Walk-Forward Backtest</strong> to generate the full IS/OOS tear sheet.
@@ -1019,8 +1043,8 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
 
       {/* SUBTAB 2: Monte Carlo Distribution */}
       {subTab === 'MONTE_CARLO' && (
-        <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-5">
-          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-3">
+        <div className="p-5 atlas-glass-panel rounded-xl space-y-5">
+          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/12 pb-3">
             <div className="flex items-center gap-2">
               <Layers className="w-4 h-4 text-cyan-400" />
               <h3 className="text-sm font-semibold text-slate-100">
@@ -1031,7 +1055,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
               <button
                 type="button"
                 onClick={() => void handleRunBacktest()}
-                className="px-3 py-1.5 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 text-xs font-semibold atlas-btn-primary rounded-lg whitespace-nowrap shrink-0"
               >
                 Run Backtest First
               </button>
@@ -1040,20 +1064,21 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
 
           {experiment ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-8 p-4 bg-slate-950 border border-slate-800 rounded min-w-0 space-y-2">
+              <div className="lg:col-span-8 p-4 atlas-recessed-surface rounded-xl min-w-0 space-y-2">
                 <div className="text-xs font-mono text-slate-400">
                   Simulated Terminal Return Frequency ({experiment.monteCarlo.iterations} Bootstrap Paths)
                 </div>
                 <div className="h-64 w-full min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={experiment.monteCarlo.histogram}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
                       <XAxis dataKey="bucket" tick={{ fill: '#94a3b8', fontSize: 10 }} />
                       <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} width={40} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#020617',
-                          borderColor: '#334155',
+                          backgroundColor: '#0b1220',
+                          borderColor: 'rgba(34, 211, 238, 0.28)',
+                          borderRadius: '8px',
                           fontSize: '11px',
                           fontFamily: 'monospace',
                         }}
@@ -1084,7 +1109,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                 ].map((row) => (
                   <div
                     key={row.label}
-                    className="p-3 bg-slate-950 border border-slate-800 rounded flex justify-between"
+                    className="p-3 atlas-recessed-surface rounded-lg flex justify-between"
                   >
                     <span className="text-slate-400">{row.label}</span>
                     <span className={`font-bold ${row.cls}`}>{row.val}</span>
@@ -1093,7 +1118,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
               </div>
             </div>
           ) : (
-            <div className="p-8 text-center text-xs text-slate-400 font-mono">
+            <div className="p-8 text-center text-xs text-slate-400 font-mono atlas-recessed-surface rounded-xl">
               Execute a walk-forward backtest run to populate the 1,000-path Monte Carlo fan distribution.
             </div>
           )}
@@ -1102,8 +1127,8 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
 
       {/* SUBTAB 3: Parameter Sensitivity Grid */}
       {subTab === 'SENSITIVITY_GRID' && (
-        <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-3">
+        <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/12 pb-3">
             <div className="flex items-center gap-2">
               <Grid3X3 className="w-4 h-4 text-cyan-400" />
               <h3 className="text-sm font-semibold text-slate-100">
@@ -1120,13 +1145,13 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
               <table className="w-full border-collapse text-xs font-mono tabular-nums">
                 <thead>
                   <tr>
-                    <th className="p-2 text-left text-slate-400 border border-slate-800 bg-slate-950">
+                    <th className="p-2 text-left text-slate-400 border border-cyan-500/15 bg-[#050d1e]">
                       SL \ TP (bps)
                     </th>
                     {experiment.sensitivityGrid.takeProfits.map((tp) => (
                       <th
                         key={tp}
-                        className="p-2 text-center text-slate-300 border border-slate-800 bg-slate-950"
+                        className="p-2 text-center text-slate-300 border border-cyan-500/15 bg-[#050d1e]"
                       >
                         TP {tp}
                       </th>
@@ -1136,7 +1161,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                 <tbody>
                   {experiment.sensitivityGrid.stopLosses.map((sl) => (
                     <tr key={sl}>
-                      <td className="p-2 font-semibold text-slate-300 border border-slate-800 bg-slate-950 whitespace-nowrap">
+                      <td className="p-2 font-semibold text-slate-300 border border-cyan-500/15 bg-[#050d1e] whitespace-nowrap">
                         SL {sl} bps
                       </td>
                       {experiment.sensitivityGrid.takeProfits.map((tp) => {
@@ -1146,7 +1171,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                         if (!cell) return null;
                         const isCenter = sl === stopLossBps && tp === takeProfitBps;
                         return (
-                          <td key={`${sl}-${tp}`} className="p-1 border border-slate-900">
+                          <td key={`${sl}-${tp}`} className="p-1 border border-cyan-500/10">
                             <button
                               type="button"
                               onClick={() => {
@@ -1155,7 +1180,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                                 setSubTab('BACKTEST_EQUITY');
                                 void handleRunBacktest(sl, tp);
                               }}
-                              className={`w-full p-2 rounded border text-center transition-colors ${sharpeHeatClass(
+                              className={`w-full p-2 rounded-lg border text-center transition-colors ${sharpeHeatClass(
                                 cell.sharpeRatio
                               )} ${isCenter ? 'ring-1 ring-cyan-400' : 'hover:border-cyan-500/70'}`}
                             >
@@ -1174,7 +1199,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
               </table>
             </div>
           ) : (
-            <div className="p-8 text-center text-xs text-slate-400 font-mono">
+            <div className="p-8 text-center text-xs text-slate-400 font-mono atlas-recessed-surface rounded-xl">
               Execute a backtest run first to compute the 25-point Stop-Loss / Take-Profit Sharpe plateau.
             </div>
           )}
@@ -1185,7 +1210,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
       {subTab === 'EXPERIMENT_LEDGER' && (
         <div className="space-y-6">
           {experiment && (
-            <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
+            <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <h3 className="text-sm font-semibold text-slate-100">
                   Institutional Promotion Readiness Gate ({selectedStrategy.name})
@@ -1205,7 +1230,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                 {experiment.promotionReadiness.checks.map((chk) => (
                   <div
                     key={chk.rule}
-                    className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1"
+                    className="p-3 atlas-recessed-surface rounded-lg space-y-1"
                   >
                     <div className="flex items-center justify-between">
                       {chk.passed ? (
@@ -1225,7 +1250,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
             </div>
           )}
 
-          <div className="p-5 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <History className="w-4 h-4 text-cyan-400" />
@@ -1239,7 +1264,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full text-xs font-mono">
                   <thead>
-                    <tr className="border-b border-slate-800 text-slate-400 text-left">
+                    <tr className="border-b border-cyan-500/12 text-slate-400 text-left">
                       <th className="py-2 pr-4">Experiment ID</th>
                       <th className="py-2 pr-4">Strategy · Asset</th>
                       <th className="py-2 pr-4">Dataset Provenance</th>
@@ -1250,19 +1275,19 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                       <th className="py-2 text-right">Gate</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60 tabular-nums">
+                  <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                     {experimentHistory.map((row) => (
-                      <tr key={row.experimentId} className="hover:bg-slate-800/30">
+                      <tr key={row.experimentId} className="hover:bg-cyan-500/5 transition-colors">
                         <td className="py-2.5 pr-4 text-cyan-300 font-semibold">{row.experimentId}</td>
                         <td className="py-2.5 pr-4 text-slate-200">
                           {row.strategyName} · <span className="text-slate-400">{row.asset}</span>
                         </td>
                         <td className="py-2.5 pr-4 text-[11px]">
                           <span
-                            className={`px-1.5 py-0.5 rounded border font-semibold ${
+                            className={`font-semibold ${
                               row.provenance?.dataSource === 'PERSISTED_HISTORICAL_OHLCV'
-                                ? 'bg-emerald-950/60 border-emerald-800 text-emerald-300'
-                                : 'bg-amber-950/60 border-amber-800 text-amber-300'
+                                ? 'text-emerald-300'
+                                : 'text-amber-300'
                             }`}
                           >
                             {row.provenance?.dataSource === 'PERSISTED_HISTORICAL_OHLCV'
@@ -1300,7 +1325,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                 </table>
               </div>
             ) : (
-              <div className="p-6 text-center text-xs font-mono text-slate-400">
+              <div className="p-6 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-xl">
                 No experiments recorded yet in this server session. Run a backtest to log provenance.
               </div>
             )}
@@ -1311,8 +1336,8 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
       {/* SUBTAB 5: Performance Attribution (OMS -> ATTR -> Model Validation) */}
       {subTab === 'ATTRIBUTION' && (
         <div className="space-y-6">
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
-            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-3">
+          <div className="p-4 atlas-glass-panel rounded-xl space-y-4">
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/12 pb-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-100">
                   Performance Attribution &amp; Model Validation Feedback (OMS → ATTR → ML)
@@ -1325,7 +1350,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                 type="button"
                 onClick={() => void fetchAttribution()}
                 disabled={loadingAttribution}
-                className="px-3 py-1.5 text-xs font-mono rounded border border-slate-700 bg-slate-950 hover:border-cyan-500 text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="px-3 py-1.5 text-xs font-mono rounded-lg atlas-glass-subnode text-slate-200 hover:text-cyan-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loadingAttribution ? 'animate-spin' : ''}`} />
                 <span>Refresh Attribution</span>
@@ -1335,27 +1360,27 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
             {attribution ? (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs font-mono tabular-nums">
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <span className="text-slate-400 block">Realized P&amp;L</span>
                     <span className={`text-sm font-bold ${attribution.totalRealizedPnlUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                       ${attribution.totalRealizedPnlUsd.toLocaleString()}
                     </span>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <span className="text-slate-400 block">Unrealized P&amp;L</span>
                     <span className={`text-sm font-bold ${attribution.totalUnrealizedPnlUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                       ${attribution.totalUnrealizedPnlUsd.toLocaleString()}
                     </span>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <span className="text-slate-400 block">Commissions</span>
                     <span className="text-sm font-bold text-amber-400">-${attribution.totalFeesUsd.toLocaleString()}</span>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <span className="text-slate-400 block">Slippage Cost</span>
                     <span className="text-sm font-bold text-amber-300">-${attribution.estimatedSlippageCostUsd.toLocaleString()}</span>
                   </div>
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded">
+                  <div className="p-3 atlas-recessed-surface rounded-lg">
                     <span className="text-slate-400 block">Net Attributed</span>
                     <span className={`text-sm font-bold ${attribution.netAttributedPnlUsd >= 0 ? 'text-cyan-300' : 'text-rose-400'}`}>
                       ${attribution.netAttributedPnlUsd.toLocaleString()}
@@ -1363,7 +1388,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                   </div>
                 </div>
 
-                <div className="p-3 bg-slate-950 border border-cyan-900/60 rounded text-xs font-mono text-cyan-200">
+                <div className="p-3 atlas-recessed-surface border-cyan-500/25 rounded-lg text-xs font-mono text-cyan-200">
                   Model Validation Feedback: {attribution.feedbackToModelValidation}
                 </div>
 
@@ -1372,23 +1397,23 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                     { title: 'Attribution by Strategy', rows: attribution.byStrategy },
                     { title: 'Attribution by ARATE Regime', rows: attribution.byRegime },
                   ].map((tbl) => (
-                    <div key={tbl.title} className="p-3 bg-slate-950 border border-slate-800 rounded space-y-2">
+                    <div key={tbl.title} className="p-3.5 atlas-recessed-surface rounded-xl space-y-2">
                       <div className="text-xs font-bold font-mono text-slate-200">{tbl.title}</div>
                       {tbl.rows.length === 0 ? (
-                        <div className="text-xs font-mono text-slate-500 py-3">No fills or open lots attributed yet.</div>
+                        <div className="text-xs font-mono text-slate-400 py-3">No fills or open lots attributed yet.</div>
                       ) : (
                         <table className="w-full text-xs font-mono tabular-nums">
                           <thead>
-                            <tr className="border-b border-slate-800 text-slate-400 text-left">
+                            <tr className="border-b border-cyan-500/12 text-slate-400 text-left">
                               <th className="py-1.5 pr-2">Bucket</th>
                               <th className="py-1.5 pr-2 text-right">Trades</th>
                               <th className="py-1.5 pr-2 text-right">Net P&amp;L</th>
                               <th className="py-1.5 text-right">Health</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-800/60">
+                          <tbody className="divide-y divide-cyan-500/10">
                             {tbl.rows.map((r) => (
-                              <tr key={r.key}>
+                              <tr key={r.key} className="hover:bg-cyan-500/5 transition-colors">
                                 <td className="py-1.5 pr-2 text-slate-200">{r.key}</td>
                                 <td className="py-1.5 pr-2 text-right text-slate-400">{r.tradesCount}</td>
                                 <td className={`py-1.5 pr-2 text-right font-semibold ${r.netPnlUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
@@ -1405,7 +1430,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="p-6 text-center text-xs font-mono text-slate-400 bg-slate-950 border border-slate-800 rounded">
+              <div className="p-6 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-xl">
                 Sign in with an Analyst, Trader, or Owner account to load server-side Performance Attribution.
               </div>
             )}
@@ -1423,8 +1448,8 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
 
       {/* Promotion Confirmation Modal */}
       {promotionDialog && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="max-w-md w-full atlas-glass-panel-glow rounded-xl p-5 space-y-4">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-amber-400" />
               <h4 className="text-sm font-bold text-slate-100">
@@ -1437,7 +1462,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
               <strong className="text-amber-300">{promotionDialog.targetStage}</strong> enforces Risk Guardian exposure limits and hard stop caps.
             </p>
 
-            <div className="p-3 bg-slate-950 border border-slate-800 rounded text-xs font-mono space-y-1.5 tabular-nums">
+            <div className="p-3.5 atlas-recessed-surface rounded-lg text-xs font-mono space-y-1.5 tabular-nums">
               <div className="flex justify-between text-slate-400">
                 <span>Allocated Capital:</span>
                 <span className="text-slate-100">
@@ -1470,7 +1495,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
               <button
                 type="button"
                 onClick={() => setPromotionDialog(null)}
-                className="px-3 py-1.5 text-xs text-slate-400 hover:text-slate-200 whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 text-xs atlas-glass-subnode rounded-lg text-slate-300 hover:text-slate-100 whitespace-nowrap shrink-0 transition-colors"
               >
                 Cancel
               </button>
@@ -1480,7 +1505,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                   onUpdateStrategyStage(promotionDialog.strategy.id, promotionDialog.targetStage);
                   setPromotionDialog(null);
                 }}
-                className="px-4 py-1.5 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded whitespace-nowrap shrink-0"
+                className="px-4 py-1.5 text-xs font-semibold atlas-btn-primary rounded-lg whitespace-nowrap shrink-0"
               >
                 Authorize Promotion
               </button>
@@ -1491,8 +1516,8 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
 
       {/* New Research Hypothesis Modal */}
       {showNewModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="max-w-md w-full atlas-glass-panel-glow rounded-xl p-5 space-y-4">
             <h4 className="text-sm font-bold text-slate-100">Register New Strategy Hypothesis</h4>
 
             <div className="space-y-3 text-xs font-mono">
@@ -1503,7 +1528,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="e.g. BTC/ETH Cross-Exchange Basis"
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 atlas-input rounded-lg text-slate-100"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -1512,7 +1537,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                   <select
                     value={newType}
                     onChange={(e) => setNewType(e.target.value as Strategy['type'])}
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100"
+                    className="w-full px-3 py-2 atlas-input rounded-lg text-slate-100"
                   >
                     <option value="STAT_ARB">STAT_ARB</option>
                     <option value="MARKET_MAKING">MARKET_MAKING</option>
@@ -1526,7 +1551,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                   <select
                     value={newAsset}
                     onChange={(e) => setNewAsset(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100"
+                    className="w-full px-3 py-2 atlas-input rounded-lg text-slate-100"
                   >
                     <option value="BTC/USD">BTC/USD</option>
                     <option value="ETH/USD">ETH/USD</option>
@@ -1544,7 +1569,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
               <button
                 type="button"
                 onClick={() => setShowNewModal(false)}
-                className="px-3 py-1.5 text-xs text-slate-400 hover:text-slate-200"
+                className="px-3 py-1.5 text-xs atlas-glass-subnode rounded-lg text-slate-300 hover:text-slate-100 transition-colors"
               >
                 Cancel
               </button>
@@ -1552,7 +1577,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
                 type="button"
                 onClick={handleCreateHypothesis}
                 disabled={!newName.trim()}
-                className="px-4 py-1.5 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded disabled:opacity-50"
+                className="px-4 py-1.5 text-xs font-semibold atlas-btn-primary rounded-lg disabled:opacity-50"
               >
                 Create in Backtest
               </button>

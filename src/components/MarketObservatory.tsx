@@ -30,6 +30,7 @@ interface MarketObservatoryProps {
   dataQualityScore?: number;
   activeFeedsCount?: number;
   totalFeedsCount?: number;
+  subViewTrigger?: { key?: string; ts: number } | null;
 }
 
 export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
@@ -48,6 +49,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
   dataQualityScore = 99.98,
   activeFeedsCount = 6,
   totalFeedsCount = 6,
+  subViewTrigger = null,
 }) => {
   const [localTimeframe, setLocalTimeframe] = useState<MarketTimeframe>('15M');
   const timeframe = controlledTimeframe ?? localTimeframe;
@@ -57,6 +59,20 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
     'CANDLESTICKS' | 'FOOTPRINT' | 'DEPTH_WALK' | 'TICK_SPREAD' | 'STRUCTURE_SOI'
   >('CANDLESTICKS');
   const [bookViewMode, setBookViewMode] = useState<'L2_BOOK' | 'DOM_LADDER'>('L2_BOOK');
+
+  React.useEffect(() => {
+    const key = subViewTrigger?.key;
+    if (!key) return;
+    if (key === 'ORDERBOOK') {
+      setBookViewMode('L2_BOOK');
+    }
+    if (typeof document !== 'undefined') {
+      window.setTimeout(() => {
+        const id = key === 'TAPE' ? 'observatory-tape' : key === 'ORDERBOOK' ? 'observatory-orderbook' : null;
+        if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+  }, [subViewTrigger]);
   const [isSyncingExternal, setIsSyncingExternal] = useState<boolean>(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const mcc = useMccTelemetry({
@@ -150,7 +166,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
     <div className="space-y-6">
       {/* Category Filter Tabs & Real-Time WS Stream Telemetry */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-1 p-1 bg-slate-900/80 border border-slate-800 rounded-lg overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 atlas-segmented-group rounded-lg overflow-x-auto">
           {categories.map((cat) => (
             <button
               key={cat}
@@ -158,8 +174,8 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
               onClick={() => setActiveCategory(cat)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 activeCategory === cat
-                  ? 'bg-slate-800 text-slate-100 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
               {cat}
@@ -167,7 +183,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
           ))}
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-400 font-mono whitespace-nowrap">
+        <div className="flex items-center gap-2 text-xs text-slate-400 font-mono whitespace-nowrap flex-wrap">
           <Radio
             className={`w-3.5 h-3.5 ${
               streamStatus === 'CONNECTED'
@@ -203,7 +219,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
             type="button"
             onClick={() => void handleSyncExternal()}
             disabled={isSyncingExternal}
-            className="ml-2 px-2.5 py-1 bg-slate-900 border border-slate-700 hover:border-cyan-500 text-cyan-300 rounded text-[11px] font-mono font-semibold flex items-center gap-1 disabled:opacity-50"
+            className="ml-2 px-2.5 py-1.5 atlas-glass-subnode text-cyan-300 rounded-md text-[11px] font-mono font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <RefreshCw className={`w-3 h-3 ${isSyncingExternal ? 'animate-spin' : ''}`} />
             <span>{isSyncingExternal ? 'Syncing...' : 'Sync Live Venues'}</span>
@@ -224,27 +240,25 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
               type="button"
               onClick={() => onSelectAsset(asset)}
               title={isLive ? `Live public feed: ${asset.externalVenue ?? 'External REST'}` : 'Simulated random walk'}
-              className={`p-3 text-left rounded-lg border transition-all ${
+              className={`p-3 text-left rounded-xl transition-all ${
                 isSelected
-                  ? 'bg-cyan-950/40 border-cyan-500/80 shadow-sm ring-1 ring-cyan-500/30'
-                  : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
+                  ? 'atlas-glass-panel-glow ring-1 ring-cyan-400/40'
+                  : 'atlas-kpi-card'
               }`}
             >
               <div className="flex items-center justify-between mb-1 gap-1">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-xs font-bold font-mono text-slate-200 truncate">{asset.symbol}</span>
+                  <span className="text-xs font-bold font-mono text-slate-100 truncate">{asset.symbol}</span>
                   <span
-                    className={`px-1 py-0.5 text-[9px] font-mono font-semibold rounded border ${
-                      isLive
-                        ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800'
-                        : 'bg-slate-950 text-slate-400 border-slate-800'
+                    className={`text-[10px] font-mono font-semibold shrink-0 ${
+                      isLive ? 'text-emerald-400' : 'text-slate-500'
                     }`}
                   >
-                    {isLive ? 'LIVE' : 'SIM'}
+                    · {isLive ? 'LIVE' : 'SIM'}
                   </span>
                 </div>
                 <span
-                  className={`text-[11px] font-mono tabular-nums font-medium ${
+                  className={`text-[11px] font-mono tabular-nums font-semibold ${
                     isPositive ? 'text-emerald-400' : 'text-rose-400'
                   }`}
                 >
@@ -252,7 +266,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                   {asset.change24h.toFixed(2)}%
                 </span>
               </div>
-              <div className="text-base font-bold font-mono text-slate-100 tabular-nums">
+              <div className="text-base font-bold font-mono text-slate-50 tabular-nums">
                 $
                 {asset.price.toLocaleString(undefined, {
                   minimumFractionDigits: asset.decimals,
@@ -271,17 +285,18 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
       {/* Main Workspace: Chart + L2 Orderbook + Trade Stream */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left (8 cols): Interactive Candlestick Chart */}
-        <div className="lg:col-span-8 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-4 border-b border-slate-800 pb-3">
+        <div className="lg:col-span-8 p-5 atlas-glass-panel rounded-xl space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-4 border-b border-cyan-500/12 pb-3">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base font-bold text-slate-100">{selectedAsset.name}</h3>
+                <h3 className="text-base font-bold text-slate-50">{selectedAsset.name}</h3>
                 <span className="text-xs font-mono text-cyan-400">{selectedAsset.symbol}</span>
+                <span aria-hidden="true" className="text-slate-600">·</span>
                 <span
-                  className={`px-1.5 py-0.5 text-[10px] font-mono font-semibold rounded border ${
+                  className={`text-[11px] font-mono font-semibold ${
                     selectedAsset.feedSource === 'LIVE_PUBLIC_API'
-                      ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800'
-                      : 'bg-slate-950 text-slate-400 border-slate-800'
+                      ? 'text-emerald-400'
+                      : 'text-slate-400'
                   }`}
                 >
                   {selectedAsset.feedSource === 'LIVE_PUBLIC_API'
@@ -297,16 +312,16 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
 
             {/* Timeframe Selector & Quick Execution Buttons */}
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1 p-0.5 bg-slate-950 rounded border border-slate-800">
+              <div className="flex items-center gap-1 p-0.5 atlas-segmented-group rounded-lg">
                 {(['1M', '5M', '15M', '1H', '1D'] as const).map((tf) => (
                   <button
                     key={tf}
                     type="button"
                     onClick={() => handleTimeframeClick(tf)}
-                    className={`px-2 py-0.5 text-xs font-mono font-medium rounded whitespace-nowrap ${
+                    className={`px-2 py-1 text-xs font-mono font-medium rounded-md whitespace-nowrap ${
                       timeframe === tf
-                        ? 'bg-slate-800 text-cyan-300'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                        : 'text-slate-400 hover:text-slate-200 border border-transparent'
                     }`}
                   >
                     {tf}
@@ -318,14 +333,14 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                 <button
                   type="button"
                   onClick={() => onQuickOrder(selectedAsset, 'BUY')}
-                  className="px-2.5 py-1 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded transition-colors whitespace-nowrap"
+                  className="px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
                   Buy
                 </button>
                 <button
                   type="button"
                   onClick={() => onQuickOrder(selectedAsset, 'SELL')}
-                  className="px-2.5 py-1 text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white rounded transition-colors whitespace-nowrap"
+                  className="px-3 py-1.5 text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
                   Sell
                 </button>
@@ -335,7 +350,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
 
           {/* Primary Chart Workspace Mode Switcher */}
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-md overflow-x-auto">
+            <div className="flex items-center gap-1 p-1 atlas-segmented-group rounded-lg overflow-x-auto">
               {(
                 [
                   { id: 'CANDLESTICKS', label: 'Candlesticks' },
@@ -349,10 +364,10 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                   key={mode.id}
                   type="button"
                   onClick={() => setChartMode(mode.id)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     chartMode === mode.id
-                      ? 'bg-slate-800 text-cyan-300'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                      : 'text-slate-400 hover:text-slate-200 border border-transparent'
                   }`}
                 >
                   {mode.label}
@@ -417,7 +432,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
               </div>
 
               {/* SVG Candlestick Canvas */}
-              <div className="relative overflow-x-auto bg-slate-950/70 rounded border border-slate-800/80 p-2">
+              <div className="relative overflow-x-auto atlas-recessed-surface rounded-xl p-3">
                 <svg
                   viewBox={`0 0 ${chartWidth} ${chartHeight}`}
                   className="w-full h-[280px] overflow-visible select-none"
@@ -531,21 +546,21 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
 
         {/* Right (4 cols): L2 Orderbook Depth & Recent Trades */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-2">
+          <div id="observatory-orderbook" className="p-4 atlas-glass-panel rounded-xl space-y-3">
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/12 pb-2.5">
               <div className="flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-cyan-400" />
                 <span className="text-xs font-bold font-mono text-slate-200">L2 Orderbook Depth</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1 p-0.5 bg-slate-950 rounded border border-slate-800">
+                <div className="flex items-center gap-1 p-0.5 atlas-segmented-group rounded-lg">
                   <button
                     type="button"
                     onClick={() => setBookViewMode('L2_BOOK')}
-                    className={`px-2 py-0.5 text-[10px] font-mono rounded whitespace-nowrap ${
+                    className={`px-2 py-0.5 text-[10px] font-mono rounded-md whitespace-nowrap ${
                       bookViewMode === 'L2_BOOK'
-                        ? 'bg-slate-800 text-cyan-300 font-semibold'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                        : 'text-slate-400 hover:text-slate-200 border border-transparent'
                     }`}
                   >
                     L2 Book
@@ -553,10 +568,10 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                   <button
                     type="button"
                     onClick={() => setBookViewMode('DOM_LADDER')}
-                    className={`px-2 py-0.5 text-[10px] font-mono rounded whitespace-nowrap ${
+                    className={`px-2 py-0.5 text-[10px] font-mono rounded-md whitespace-nowrap ${
                       bookViewMode === 'DOM_LADDER'
-                        ? 'bg-slate-800 text-cyan-300 font-semibold'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                        : 'text-slate-400 hover:text-slate-200 border border-transparent'
                     }`}
                   >
                     DOM Ladder
@@ -604,7 +619,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                     })}
                 </div>
 
-                <div className="py-1 px-2 my-1 bg-slate-950 border-y border-slate-800 flex items-center justify-between text-slate-300 font-bold text-[11px] tabular-nums">
+                <div className="py-1.5 px-2 my-1 atlas-recessed-surface rounded-md flex items-center justify-between text-slate-300 font-bold text-[11px] tabular-nums">
                   <span className="text-slate-400">Mid Price</span>
                   <span className="text-slate-100">
                     ${selectedAsset.price.toFixed(selectedAsset.decimals)}
@@ -620,7 +635,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                     return (
                       <div
                         key={`bid-${idx}`}
-                        className="relative flex items-center justify-between px-2 py-0.5 rounded text-emerald-400 hover:bg-slate-800/60"
+                        className="relative flex items-center justify-between px-2 py-0.5 rounded text-emerald-400 hover:bg-white/[0.03]"
                       >
                         <div
                           className="absolute right-0 top-0 bottom-0 bg-emerald-950/40 rounded-r"
@@ -643,10 +658,10 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
             )}
           </div>
 
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-2">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div id="observatory-tape" className="p-4 atlas-glass-panel rounded-xl space-y-2.5">
+            <div className="flex items-center justify-between border-b border-cyan-500/12 pb-2">
               <div className="flex items-center gap-1.5">
-                <Activity className="w-3.5 h-3.5 text-indigo-400" />
+                <Activity className="w-3.5 h-3.5 text-cyan-400" />
                 <span className="text-xs font-bold font-mono text-slate-200">Live Matched Tape</span>
               </div>
               <span className="text-[10px] text-slate-500 font-mono">L1 Stream</span>

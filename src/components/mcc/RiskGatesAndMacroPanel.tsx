@@ -61,7 +61,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
 
   return (
     <section className="atlas-glass-panel rounded-xl p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/12 pb-3">
         <div>
           <h3 className="text-sm font-bold text-slate-100">
             Automated Risk Guardian Gates (G1–G5), Macro Shock Guard &amp; Replay Engine
@@ -83,13 +83,13 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs font-mono">
         {/* G1-G5 Gates */}
-        <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-2.5">
+        <div className="p-3 rounded-lg atlas-recessed-surface space-y-2.5">
           <div className="text-slate-200 font-semibold">Automated Risk Gates (G1–G5) &amp; Kelly Sizing</div>
           {(risk?.gates ?? []).length === 0 ? (
             <div className="text-[11px] text-slate-500">Sign in to inspect per-gate Risk Guardian live verification metrics.</div>
           ) : (
             (risk?.gates ?? []).map((g: { gateId: string; label: string; passed: boolean; metric: string }) => (
-              <div key={g.gateId} className="flex items-start justify-between gap-2 border-b border-slate-900 pb-1.5">
+              <div key={g.gateId} className="flex items-start justify-between gap-2 border-b border-cyan-500/10 pb-1.5">
                 <div>
                   <div className="text-slate-200">{g.gateId}</div>
                   <div className="text-[10px] text-slate-500">{g.metric}</div>
@@ -115,7 +115,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
         </div>
 
         {/* Dynamic Macro Calendar & Shock Guard */}
-        <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-2.5">
+        <div className="p-3 rounded-lg atlas-recessed-surface space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-slate-200 font-semibold">Auto Macro Calendar &amp; Shock Guard</span>
             <span className={macro?.volatilityShockGuardActive || macro?.calendarStatus === 'ACTIVE_EVENT_BLACKOUT' ? 'text-rose-300 font-semibold text-[11px]' : 'text-slate-400 text-[11px]'}>
@@ -136,7 +136,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
             Shock Guard: {macro?.volatilityShockGuardActive ? macro.shockGuardTriggerReason : `Nominal (Spread <= ${macro?.spreadShockThresholdBps ?? 35} bps, Vol <= ${macro?.volatilityShockMultiplier ?? 2.2}x)`}
           </div>
 
-          <div className="pt-2 border-t border-slate-800 space-y-2">
+          <div className="pt-2 border-t border-cyan-500/12 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-slate-300 text-[11px] font-semibold">Quick Blackout Guard</span>
               <button
@@ -157,7 +157,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
                     ],
                   });
                 }}
-                className="px-2 py-1 rounded bg-slate-900 border border-slate-700 hover:border-amber-500 text-amber-300 text-[11px] whitespace-nowrap"
+                className="px-2 py-1 rounded-lg atlas-glass-subnode hover:border-amber-400/50 text-amber-300 text-[11px] whitespace-nowrap shrink-0"
               >
                 Arm 15m Guard
               </button>
@@ -168,17 +168,17 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
                 value={macroTitle}
                 onChange={(e) => setMacroTitle(e.target.value)}
                 placeholder="Event (e.g. US CPI)"
-                className="flex-1 min-w-0 px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-200 text-[11px]"
+                className="flex-1 min-w-0 px-2 py-1 rounded-lg atlas-input text-[11px]"
               />
               <input
                 type="datetime-local"
                 value={macroDateUtc}
                 onChange={(e) => setMacroDateUtc(e.target.value)}
-                className="px-2 py-1 rounded bg-slate-900 border border-slate-700 text-slate-200 text-[11px]"
+                className="px-2 py-1 rounded-lg atlas-input text-[11px]"
               />
               <button
                 type="submit"
-                className="px-2.5 py-1 rounded bg-slate-900 border border-slate-700 hover:border-cyan-500 text-cyan-300 text-[11px]"
+                className="px-2.5 py-1 rounded-lg atlas-glass-subnode text-cyan-300 text-[11px] whitespace-nowrap shrink-0"
               >
                 Add
               </button>
@@ -187,7 +187,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
         </div>
 
         {/* Isolated Replay & Autopilot Diagnostics */}
-        <div className="p-3 rounded bg-slate-950 border border-slate-800 space-y-2.5">
+        <div className="p-3 rounded-lg atlas-recessed-surface space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-slate-200 font-semibold flex items-center gap-1.5">
               <Bot className="w-3.5 h-3.5 text-cyan-400" />
@@ -199,7 +199,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
             Cursor {replay?.cursorIndex ?? 0}/{replay?.totalBars ?? 0} · Equity:{' '}
             <span className="text-emerald-300">{formatUsd(replay?.isolatedEquityUsd ?? 1000000)}</span>
           </div>
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-0.5 p-0.5 atlas-segmented-group rounded-lg w-fit">
             {REPLAY_SPEEDS.map((spd) => (
               <button
                 key={spd}
@@ -208,10 +208,10 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
                   setReplaySpeed(spd);
                   void onDispatchCommand('SetReplaySpeed', { speedMultiplier: spd });
                 }}
-                className={`px-2 py-0.5 rounded border text-[11px] ${
+                className={`px-2 py-0.5 rounded-md text-[11px] transition-colors whitespace-nowrap shrink-0 ${
                   (replay?.speedMultiplier ?? replaySpeed) === spd
-                    ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300'
-                    : 'bg-slate-900 border-slate-800 text-slate-400'
+                    ? 'bg-cyan-500/18 border border-cyan-400/35 text-cyan-200 font-semibold'
+                    : 'border border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {spd}x
@@ -222,7 +222,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
             <button
               type="button"
               onClick={() => void onDispatchCommand('StartReplay', { symbol: selectedSymbol, timeframe, speedMultiplier: replaySpeed })}
-              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded bg-emerald-950/50 border border-emerald-700/70 hover:border-emerald-400 text-emerald-300"
+              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-emerald-500/15 border border-emerald-500/40 hover:border-emerald-400 text-emerald-300 whitespace-nowrap"
             >
               <Play className="w-3 h-3" />
               <span>Start</span>
@@ -230,7 +230,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
             <button
               type="button"
               onClick={() => void onDispatchCommand('StepReplay', { steps: 5 })}
-              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded bg-slate-900 border border-slate-700 hover:border-cyan-500 text-slate-200"
+              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg atlas-glass-subnode text-slate-200 whitespace-nowrap"
             >
               <Activity className="w-3 h-3" />
               <span>Step +5</span>
@@ -238,7 +238,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
             <button
               type="button"
               onClick={() => void onDispatchCommand('PauseReplay')}
-              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded bg-slate-900 border border-slate-700 hover:border-amber-500 text-amber-300"
+              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg atlas-glass-subnode hover:border-amber-400/50 text-amber-300 whitespace-nowrap"
             >
               <Pause className="w-3 h-3" />
               <span>Pause</span>
@@ -246,7 +246,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
             <button
               type="button"
               onClick={() => void onDispatchCommand('ResetReplay', { symbol: selectedSymbol, timeframe })}
-              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded bg-slate-900 border border-slate-700 hover:border-slate-500 text-slate-300"
+              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg atlas-glass-subnode text-slate-300 whitespace-nowrap"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Reset</span>
@@ -256,7 +256,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
             <button
               type="button"
               onClick={() => void onDispatchCommand('RunValidationExperiment', { symbol: selectedSymbol })}
-              className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded bg-slate-900 border border-slate-700 hover:border-cyan-500 text-slate-200"
+              className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg atlas-glass-subnode text-slate-200 whitespace-nowrap"
             >
               <Terminal className="w-3.5 h-3.5 text-cyan-400" />
               <span>Validate Gates</span>
@@ -264,7 +264,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
             <button
               type="button"
               onClick={() => void onDispatchCommand('RequestOrderReconciliation')}
-              className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded bg-slate-900 border border-slate-700 hover:border-emerald-500 text-emerald-300"
+              className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg atlas-glass-subnode hover:border-emerald-400/50 text-emerald-300 whitespace-nowrap"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Reconcile</span>

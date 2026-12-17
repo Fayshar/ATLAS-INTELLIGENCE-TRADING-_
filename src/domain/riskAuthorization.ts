@@ -1025,6 +1025,10 @@ export function verifyAndConsumeAuthorizationToken(params: {
   symbol: string;
   side: 'BUY' | 'SELL';
   quantity: number;
+  actorId?: string;
+  price?: number;
+  maxPriceDriftPct?: number;
+  killSwitchActive?: boolean;
   nowMs?: number;
   verifier?: (fields: RiskGrantCanonicalPayload, signatureB64: string) => boolean;
   requireAsymmetricSig?: boolean;
@@ -1035,6 +1039,12 @@ export function verifyAndConsumeAuthorizationToken(params: {
   const nowMs = params.nowMs ?? Date.now();
   const nowIso = new Date(nowMs).toISOString();
 
+  if (params.killSwitchActive && !token.isRiskReducingClose) {
+    return {
+      valid: false,
+      reason: `KILL_SWITCH_ACTIVE: Execution blocked for ${token.authorizationId}`,
+    };
+  }
   if (token.grantState === 'REVOKED') {
     return { valid: false, reason: `Authorization ${token.authorizationId} was REVOKED (${token.revocationReason ?? 'kill-switch/admin'})` };
   }
@@ -1051,6 +1061,12 @@ export function verifyAndConsumeAuthorizationToken(params: {
   if (params.isNonceUsed && params.isNonceUsed(token.nonce)) {
     return { valid: false, reason: `Authorization nonce replay detected on ${token.authorizationId}` };
   }
+  if (params.actorId && token.actorId && params.actorId !== token.actorId) {
+    return {
+      valid: false,
+      reason: `Actor mismatch (${params.actorId}) against authorization ${token.authorizationId} (${token.actorId})`,
+    };
+  }
   if (
     !Number.isFinite(quantity) ||
     quantity <= 0 ||
@@ -1062,6 +1078,22 @@ export function verifyAndConsumeAuthorizationToken(params: {
       valid: false,
       reason: `Order parameters (${side} ${quantity} ${symbol}) mismatch authorization ${token.authorizationId}`,
     };
+  }
+  if (
+    params.price !== undefined &&
+    Number.isFinite(params.price) &&
+    params.price > 0 &&
+    Number.isFinite(token.price) &&
+    token.price > 0
+  ) {
+    const maxDriftPct = params.maxPriceDriftPct ?? 2.0;
+    const driftPct = (Math.abs(params.price - token.price) / token.price) * 100;
+    if (driftPct > maxDriftPct) {
+      return {
+        valid: false,
+        reason: `Order price ${params.price} drifted ${driftPct.toFixed(2)}% > ${maxDriftPct}% from authorized price ${token.price} on ${token.authorizationId}`,
+      };
+    }
   }
 
   if (params.requireAsymmetricSig && token.signatureAlg !== 'ECDSA-P256-SHA256') {

@@ -235,6 +235,33 @@ GATEWAY_ROUTE_POLICIES: Dict[str, GatewayRoutePolicy] = {
         requires_step_up_mfa=False,
         description="Poll external crypto/FX/equity feeds into data plane",
     ),
+    "control-plane/status": GatewayRoutePolicy(
+        route_key="control-plane/status",
+        upstream="FASTAPI_LOCAL",
+        upstream_path="/api/control-plane/status",
+        allowed_methods=("GET",),
+        required_permission="PORTFOLIO_READ",
+        requires_step_up_mfa=False,
+        description="Read Control Plane Saga Orchestrator and Internal Event Bus status",
+    ),
+    "control-plane/sagas/execute": GatewayRoutePolicy(
+        route_key="control-plane/sagas/execute",
+        upstream="FASTAPI_LOCAL",
+        upstream_path="/api/control-plane/sagas/execute",
+        allowed_methods=("POST",),
+        required_permission="AACI_OPERATE",
+        requires_step_up_mfa=False,
+        description="Execute registered Control Plane Saga workflow with rollback support",
+    ),
+    "control-plane/events": GatewayRoutePolicy(
+        route_key="control-plane/events",
+        upstream="FASTAPI_LOCAL",
+        upstream_path="/api/control-plane/events",
+        allowed_methods=("GET",),
+        required_permission="PORTFOLIO_READ",
+        requires_step_up_mfa=False,
+        description="Inspect hash-chained Internal Event Bus envelopes",
+    ),
 }
 
 _METRICS_LOCK = Lock()

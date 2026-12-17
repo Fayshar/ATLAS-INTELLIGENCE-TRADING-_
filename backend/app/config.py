@@ -54,10 +54,20 @@ class Settings(BaseSettings):
     atlas_gateway_shared_secret: Optional[str] = None
     atlas_bootstrap_owner_email: Optional[str] = None
     atlas_identity_store_path: Optional[str] = None
+    atlas_control_plane_state_path: Optional[str] = None
     control_plane_base_url: str = "http://127.0.0.1:3000"
     app_url: Optional[str] = None
     allowed_origin: Optional[str] = None
     gateway_rate_limit_rpm: int = 120
+
+    # Internal Event Bus & Workflow Orchestrator (Saga) configuration
+    event_bus_max_history: int = 1000
+    event_bus_max_retries: int = 3
+    event_bus_retry_backoff_ms: int = 150
+    event_bus_dedupe_ttl_sec: int = 300
+    saga_default_timeout_sec: float = 15.0
+    saga_max_history: int = 500
+    saga_compensate_on_timeout: bool = True
 
     def resolved_database_url(self) -> str:
         if self.database_url and self.database_url.strip():
@@ -95,6 +105,11 @@ class Settings(BaseSettings):
         if self.atlas_identity_store_path and self.atlas_identity_store_path.strip():
             return Path(self.atlas_identity_store_path.strip())
         return REPO_ROOT / "backend" / ".runtime" / "identity_store.json"
+
+    def resolved_control_plane_state_path(self) -> Path:
+        if self.atlas_control_plane_state_path and self.atlas_control_plane_state_path.strip():
+            return Path(self.atlas_control_plane_state_path.strip())
+        return REPO_ROOT / "backend" / ".runtime" / "control_plane_state.json"
 
     @property
     def live_trading_enabled(self) -> bool:

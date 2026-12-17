@@ -76,6 +76,39 @@ function sanitizePaperRiskLimits(
   };
 }
 
+function isAutonomousRiskCaller(
+  req: AuthedRequest,
+  principal: NonNullable<AuthedRequest['principal']>,
+  body: Record<string, unknown>
+): boolean {
+  const origin = typeof body.requestOrigin === 'string' ? body.requestOrigin.trim().toUpperCase() : '';
+  return (
+    principal.uid.toLowerCase().startsWith('sys:') ||
+    principal.email.toLowerCase().startsWith('sys:') ||
+    principal.uid.toLowerCase().includes('@atlas.autonomous') ||
+    principal.email.toLowerCase().includes('@atlas.autonomous') ||
+    req.headers['x-atlas-autonomous-actor'] !== undefined ||
+    origin === 'AUTONOMOUS_AGENT' ||
+    origin === 'AI_ADVISOR'
+  );
+}
+
+function tryPersistOrFailClosed(runtime: AtlasRuntime, res: express.Response, context: string): boolean {
+  try {
+    runtime.persistServerState();
+    return true;
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    res.status(503).json({
+      success: false,
+      code: 'PERSISTENCE_UNAVAILABLE_FAIL_CLOSED',
+      reason: `Fail-closed during ${context}: durable state persistence failed (${msg}).`,
+      safetyGatePassed: false,
+    });
+    return false;
+  }
+}
+
 export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasRuntime) {
   app.post(
     '/api/risk/kill-switch',
@@ -257,6 +290,32 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
   async function handlePaperOrderSubmission(req: AuthedRequest, res: express.Response) {
     const principal = req.principal!;
     const reqBodyRaw = (req.body ?? {}) as Record<string, unknown>;
+    const boundaryCheck = runtime.usf.riskGuardianBoundary.verifyExecutionBoundary({
+      hasRiskGuardianCheck: true,
+      requestedExecutionMode:
+        typeof reqBodyRaw.executionMode === 'string' ? reqBodyRaw.executionMode : 'PAPER',
+      requestedLiveTrading: reqBodyRaw.liveTrading === true,
+      callerIsExecutionIntelligence:
+        req.headers['x-atlas-autonomous-actor'] !== undefined,
+      attemptedRiskLimitOverride: reqBodyRaw.bypassRiskGuardian === true,
+    });
+    if (!boundaryCheck.allowed) {
+      runtime.usf.threatDetection.ingestEvent({
+        category: 'PRIVILEGE_ESCALATION',
+        severity: 'HIGH',
+        actorIdentity: `${principal.role}:${principal.email}`,
+        targetResource: '/api/orders/submit',
+        reasonCode: boundaryCheck.reasonCode,
+        summary: `Trading boundary violation rejected (${boundaryCheck.reasonCode})`,
+        verifiedSignal: true,
+      });
+      return res.status(403).json({
+        success: false,
+        code: boundaryCheck.reasonCode,
+        reason: `USF Trading Security Boundary rejected order: ${boundaryCheck.reasonCode}`,
+        safetyGatePassed: false,
+      });
+    }
     const rawRequestedProvider =
       typeof reqBodyRaw.brokerProviderId === 'string'
         ? reqBodyRaw.brokerProviderId.trim()
@@ -308,6 +367,7 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
           executionMode: order.executionMode,
           brokerProviderId: rawRequestedProvider.toUpperCase() || 'PAPER_SIM',
           postOnly: Boolean(reqBodyRaw.postOnly),
+          stopPrice: reqBodyRaw.stopPrice ?? null,
           authorizationId: typeof reqBodyRaw.authorizationId === 'string' ? reqBodyRaw.authorizationId : null,
         })
       )
@@ -574,6 +634,14 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
         : undefined;
     let authorizationToken: ShortLivedAuthorizationToken | undefined;
 
+    let expectedRiskScope: 'PAPER_RESEARCH' | 'LIVE_PRODUCTION' = 'PAPER_RESEARCH';
+    if (targetProviderId) {
+      const targetCredsScope = brokerConfigManager.resolveCredentials(targetProviderId);
+      if (!targetCredsScope.isSandboxOrPaper) {
+        expectedRiskScope = 'LIVE_PRODUCTION';
+      }
+    }
+
     if (providedAuthId) {
       const existingToken = runtime.issuedAuthorizationsMap.get(providedAuthId);
       if (!existingToken) {
@@ -584,11 +652,47 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
           safetyGatePassed: false,
         });
       }
+      const arateSnapCheck = runtime.arateSnapshotsBySymbol[asset.symbol];
+      if (
+        arateSnapCheck &&
+        (!arateSnapCheck.validAndFresh || arateSnapCheck.noNewEntry) &&
+        !existingToken.isRiskReducingClose
+      ) {
+        return res.status(422).json({
+          success: false,
+          code: 'MARKET_STATE_QUARANTINED',
+          reason: `ARATE quarantine blocks entry (${arateSnapCheck.quarantineReason ?? 'STALE_OR_OOS'}) even with pre-issued authorizationId.`,
+          safetyGatePassed: false,
+        });
+      }
+      const usfProvenance = runtime.usf.orderAuthorizationGuard.validateOrderGrantProvenance({
+        grant: existingToken,
+        orderSymbol: asset.symbol,
+        orderSide: order.side,
+        orderQuantity: order.quantity,
+        verifier: runtime.executionVerifier,
+        expectedScope: expectedRiskScope,
+        consumeNonce: false,
+      });
+      if (!usfProvenance.allowed) {
+        runtime.usf.threatDetection.ingestEvent({
+          category: 'SUSPICIOUS_FINANCIAL_OP',
+          severity: 'HIGH',
+          actorIdentity: `${principal.role}:${principal.email}`,
+          targetResource: '/api/orders/submit',
+          reasonCode: usfProvenance.reasonCode,
+          summary: `USF rejected Risk Grant provenance for ${asset.symbol}: ${usfProvenance.reasonCode}`,
+          verifiedSignal: true,
+        });
+      }
       const verifyRes = runtime.verifyAndConsumeRiskToken({
         token: existingToken,
         symbol: asset.symbol,
         side: order.side,
         quantity: order.quantity,
+        actorId: principal.uid,
+        price: order.type === 'LIMIT' ? order.price : asset.price,
+        expectedScope: expectedRiskScope,
       });
       if (!verifyRes.valid) {
         return res.status(403).json({
@@ -600,7 +704,7 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
       }
       authorizationToken = existingToken;
       correlationId = correlationId ?? existingToken.correlationId;
-      runtime.persistServerState();
+      if (!tryPersistOrFailClosed(runtime, res, 'risk token consumption')) return;
     } else {
       const arateSnap = runtime.arateSnapshotsBySymbol[asset.symbol] ?? null;
       const targetCapability = targetProviderId
@@ -617,6 +721,10 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
       if (mcdeReport) {
         runtime.mcdeSnapshotsBySymbol[asset.symbol] = mcdeReport.baseSnapshot;
       }
+      const explicitStopPrice =
+        reqBody.stopPrice !== undefined && reqBody.stopPrice !== null
+          ? Number(reqBody.stopPrice)
+          : undefined;
       const authDecision = runtime.authorizeRiskPipeline({
         orgId: principal.orgId,
         actorId: principal.uid,
@@ -630,6 +738,7 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
         orderType: order.type,
         quantity: order.quantity,
         price: order.price,
+        stopPrice: explicitStopPrice,
         marketState: arateSnap,
         mcdeEnvelope: mcdeReport?.riskGuardianEnvelope ?? null,
         portfolioSnapshot: snapshot,
@@ -684,6 +793,9 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
         symbol: asset.symbol,
         side: order.side,
         quantity: order.quantity,
+        actorId: principal.uid,
+        price: order.type === 'LIMIT' ? order.price : asset.price,
+        expectedScope: expectedRiskScope,
       });
       if (!verifiedNew.valid) {
         return res.status(403).json({
@@ -693,6 +805,7 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
           safetyGatePassed: false,
         });
       }
+      if (!tryPersistOrFailClosed(runtime, res, 'risk authorization commit')) return;
       runtime.issuedAuthorizationsMap.set(authorizationToken.authorizationId, authorizationToken);
       runtime.riskAuthorizationHistory.unshift(authorizationToken);
       if (runtime.riskAuthorizationHistory.length > 40) runtime.riskAuthorizationHistory.length = 40;
@@ -1134,8 +1247,8 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
         ...responsePayload,
         _idempotencyRequestHash: requestHash,
       });
-      runtime.persistServerState();
     }
+    if (!tryPersistOrFailClosed(runtime, res, 'order execution commit')) return;
 
     return res.json(responsePayload);
   }
@@ -1352,6 +1465,8 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
           symbol: asset.symbol,
           side: closeSide,
           quantity: closeQty,
+          actorId: principal.uid,
+          price: asset.price,
         });
         if (!verifyRes.valid) {
           return res.status(403).json({
@@ -1360,6 +1475,7 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
             reason: verifyRes.reason,
           });
         }
+        if (!tryPersistOrFailClosed(runtime, res, 'position close token consumption')) return;
         authorizationToken = existingToken;
       } else {
         const arateSnap = runtime.arateSnapshotsBySymbol[asset.symbol] ?? null;
@@ -1414,6 +1530,8 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
           symbol: asset.symbol,
           side: closeSide,
           quantity: closeQty,
+          actorId: principal.uid,
+          price: asset.price,
         });
         if (!verifiedClose.valid) {
           return res.status(403).json({
@@ -1422,6 +1540,7 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
             reason: verifiedClose.reason,
           });
         }
+        if (!tryPersistOrFailClosed(runtime, res, 'position close authorization commit')) return;
         runtime.issuedAuthorizationsMap.set(
           authorizationToken.authorizationId,
           authorizationToken
@@ -1639,6 +1758,13 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
     (req: AuthedRequest, res) => {
       const principal = req.principal!;
       const b = (req.body ?? {}) as Record<string, unknown>;
+      if (isAutonomousRiskCaller(req, principal, b)) {
+        return res.status(403).json({
+          success: false,
+          error: 'AUTONOMOUS_RISK_MUTATION_FORBIDDEN',
+          reason: 'Autonomous agents and AI advisors cannot modify Risk Guardian limits.',
+        });
+      }
       const nextLimits = sanitizePaperRiskLimits(b, runtime.paperTradingState.limits);
       runtime.paperTradingState.limits = nextLimits;
       runtime.syncPaperRiskToSystemState();
@@ -1703,6 +1829,30 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
             }
           }
         }
+      }
+
+      if (isAutonomousRiskCaller(req, principal, b)) {
+        return res.status(403).json({
+          success: false,
+          error: 'AUTONOMOUS_RISK_MUTATION_FORBIDDEN',
+          reason: 'Autonomous agents and AI advisors cannot modify Risk Guardian state via sync.',
+        });
+      }
+
+      const attemptedLimitFields = [
+        'singleTicketLimitUsd',
+        'maxGrossLeverage',
+        'var99LimitUsd',
+        'dailyLossLimitUsd',
+        'maxConcentrationPct',
+      ].some((k) => b[k] !== undefined);
+
+      if (attemptedLimitFields && !hasPermission(principal.role, 'RISK_LIMITS_WRITE')) {
+        return res.status(403).json({
+          success: false,
+          error: 'FORBIDDEN_ROLE',
+          reason: `Role ${principal.roleLabel} cannot alter risk limits during sync.`,
+        });
       }
 
       if (hasPermission(principal.role, 'RISK_LIMITS_WRITE')) {

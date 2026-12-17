@@ -1,0 +1,16 @@
+schema_version: "1.0.0"
+leaf_id: "EF-01-01-ONTOLOGY-OF-ECONOMIC-ENTITIES"
+module_id: "00-EF-01"
+domain_id: "00-ECONOMIC-FOUNDATIONS"
+title: "BFO / 4D Causal Ontology of Economic Entities, Vintages, and Institutional Claims"
+owner_role: "ECONOMETRIC_ONTOLOGY_ARCHITECT"
+glossary_terms:
+  - BFO_4D_ENTITY
+  - PIT_BITEMPORAL_VINTAGE
+  - SCHEMA_REGISTRY_SEMVER
+  - FEATURE_STORE_PARITY
+  - REPRODUCIBILITY_ENVELOPE
+  - MULTI_TENANT_ISOLATION
+  - RISK_GUARDIAN_AUTHORITY
+  - M4_EXTERNAL_SIGNOFF
+scope: "Defines canonical BFO/4D entity existence modes, epistemic classifications, quad-temporal causality invariants, counterfactual structural causal grounding, and institutional interpretations across ATLAS."

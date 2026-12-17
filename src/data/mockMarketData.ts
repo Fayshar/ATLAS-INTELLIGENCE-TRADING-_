@@ -26,6 +26,18 @@ export const INITIAL_ASSETS: MarketAsset[] = [
     decimals: 2,
   },
   {
+    symbol: 'SOL/USD',
+    name: 'Solana Perpetual',
+    category: 'Crypto',
+    price: 190.50,
+    change24h: 2.84,
+    high24h: 196.40,
+    low24h: 184.10,
+    volume24h: '$840M',
+    spreadBps: 0.8,
+    decimals: 2,
+  },
+  {
     symbol: 'EUR/USD',
     name: 'Euro / US Dollar Spot',
     category: 'Forex',

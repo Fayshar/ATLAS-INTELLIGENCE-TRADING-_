@@ -135,7 +135,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
   return (
     <div className="space-y-6">
       {/* Header Bar */}
-      <div className="flex items-center justify-between flex-wrap gap-4 p-5 bg-slate-900/50 border border-slate-800 rounded-lg">
+      <div className="flex items-center justify-between flex-wrap gap-4 p-5 atlas-glass-panel-glow rounded-xl">
         <div>
           <div className="flex items-center gap-2.5">
             <Bell className="w-5 h-5 text-amber-400 shrink-0" />
@@ -162,7 +162,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
           <button
             type="button"
             onClick={handleTestPager}
-            className="px-4 py-2 min-h-[38px] text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 rounded-md transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
+            className="px-4 py-2 min-h-[38px] text-xs font-semibold atlas-glass-subnode text-slate-100 hover:text-cyan-200 rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
           >
             <PhoneCall className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
             <span>Test On-Call Pager</span>
@@ -173,7 +173,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
       {pagerStatus && (
         <div
           role="status"
-          className="px-4 py-3 bg-cyan-950/40 border border-cyan-800/70 rounded-lg text-xs font-mono text-cyan-300 flex items-center gap-2.5"
+          className="px-4 py-3 atlas-recessed-surface border-cyan-500/30 rounded-xl text-xs font-mono text-cyan-300 flex items-center gap-2.5"
         >
           <Radio className="w-4 h-4 text-cyan-400 shrink-0" />
           <span>{pagerStatus}</span>
@@ -203,7 +203,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
           return (
             <div
               key={slo.name}
-              className="p-4 bg-slate-900/50 border border-slate-800 rounded-lg space-y-2.5"
+              className="p-4 atlas-kpi-card rounded-xl space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2 text-xs font-mono">
                 <span className="text-slate-400 truncate">{slo.name}</span>
@@ -215,9 +215,9 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
                 <span className="text-xs text-slate-500 font-normal">/ {slo.target}</span>
               </div>
 
-              <div className="w-full bg-slate-800 h-1.5 rounded overflow-hidden">
+              <div className="w-full bg-[#040a16] border border-cyan-500/10 h-1.5 rounded overflow-hidden">
                 <div
-                  className={`${barColorClass} h-full rounded`}
+                  className={`${barColorClass} h-full rounded transition-all`}
                   style={{ width: `${slo.budgetRemaining}%` }}
                 />
               </div>
@@ -234,8 +234,8 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
       </div>
 
       {/* Incident Feed & Filter Controls */}
-      <div className="bg-slate-900/50 border border-slate-800 rounded-lg">
-        <div className="p-4 sm:p-5 border-b border-slate-800 space-y-4">
+      <div className="atlas-glass-panel rounded-xl overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-cyan-500/15 space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-2">
               <Activity className="w-4 h-4 text-cyan-400 shrink-0" />
@@ -250,16 +250,16 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
 
             <div className="flex items-center gap-2 flex-wrap">
               {/* Resolution Status Segmented Filter */}
-              <div className="flex items-center gap-1 p-1 bg-slate-950 rounded-md border border-slate-800 text-xs font-mono">
+              <div className="atlas-segmented-group text-xs font-mono">
                 {(['ALL', 'OPEN', 'RESOLVED'] as const).map((status) => (
                   <button
                     key={status}
                     type="button"
                     onClick={() => setStatusFilter(status)}
-                    className={`px-2.5 py-1 rounded transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       statusFilter === status
-                        ? 'bg-slate-800 text-cyan-300 font-semibold'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                        : 'text-slate-400 hover:text-slate-100 border border-transparent'
                     }`}
                   >
                     {status === 'ALL' ? 'All States' : status === 'OPEN' ? 'Open' : 'Resolved'}
@@ -268,16 +268,16 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
               </div>
 
               {/* Severity Segmented Filter */}
-              <div className="flex items-center gap-1 p-1 bg-slate-950 rounded-md border border-slate-800 text-xs font-mono">
+              <div className="atlas-segmented-group text-xs font-mono">
                 {(['ALL', 'CRITICAL', 'WARNING', 'INFO'] as const).map((sev) => (
                   <button
                     key={sev}
                     type="button"
                     onClick={() => setSeverityFilter(sev)}
-                    className={`px-2.5 py-1 rounded transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       severityFilter === sev
-                        ? 'bg-slate-800 text-cyan-300 font-semibold'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                        : 'text-slate-400 hover:text-slate-100 border border-transparent'
                     }`}
                   >
                     {sev === 'ALL' ? 'All Severities' : sev}
@@ -295,7 +295,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search incidents by ID, title, plane, or diagnostic message..."
               aria-label="Search incidents"
-              className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-md text-xs font-mono text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+              className="atlas-input w-full pl-9 pr-3 py-2 text-xs font-mono"
             />
           </div>
         </div>
@@ -316,7 +316,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="px-4 py-2 min-h-[38px] text-xs font-semibold rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-colors whitespace-nowrap shrink-0"
+                  className="px-4 py-2 min-h-[38px] text-xs font-semibold rounded-lg atlas-glass-subnode text-slate-100 transition-colors whitespace-nowrap shrink-0"
                 >
                   Reset Filters
                 </button>
@@ -324,7 +324,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
                 <button
                   type="button"
                   onClick={handleTestPager}
-                  className="px-4 py-2 min-h-[38px] text-xs font-semibold rounded-md bg-cyan-600 hover:bg-cyan-500 text-slate-950 transition-colors whitespace-nowrap shrink-0"
+                  className="px-4 py-2 min-h-[38px] text-xs rounded-lg atlas-btn-primary transition-colors whitespace-nowrap shrink-0"
                 >
                   Trigger Test Alert
                 </button>
@@ -332,7 +332,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
             </div>
           </div>
         ) : (
-          <div className="divide-y divide-slate-800/80">
+          <div className="divide-y divide-cyan-500/10">
             {filteredIncidents.map((inc) => {
               const isCritical = inc.severity === 'CRITICAL';
               const isWarning = inc.severity === 'WARNING';
@@ -345,7 +345,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
               return (
                 <div
                   key={inc.id}
-                  className="p-4 sm:p-5 hover:bg-slate-900/80 transition-colors space-y-2.5"
+                  className="p-4 sm:p-5 hover:bg-cyan-500/[0.04] transition-colors space-y-2.5"
                 >
                   <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -395,7 +395,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
                         <button
                           type="button"
                           onClick={() => onDiagnoseIncident(inc)}
-                          className="px-3 py-1.5 min-h-[34px] text-cyan-200 bg-cyan-950/60 hover:bg-cyan-900/60 border border-cyan-500/40 rounded-md transition-colors text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                          className="px-3 py-1.5 min-h-[34px] text-cyan-200 atlas-glass-subnode border-cyan-500/35 hover:border-cyan-400/60 rounded-lg transition-colors text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
                         >
                           <Bot className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
                           <span>AI Triage</span>
@@ -405,7 +405,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
                         <button
                           type="button"
                           onClick={() => onAcknowledgeIncident(inc.id)}
-                          className="px-3 py-1.5 min-h-[34px] text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md transition-colors text-xs font-medium whitespace-nowrap shrink-0"
+                          className="px-3 py-1.5 min-h-[34px] text-slate-200 atlas-glass-subnode rounded-lg transition-colors text-xs font-medium whitespace-nowrap shrink-0"
                         >
                           Acknowledge
                         </button>
@@ -414,7 +414,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
                         <button
                           type="button"
                           onClick={() => onResolveIncident(inc.id)}
-                          className="px-3 py-1.5 min-h-[34px] text-slate-950 bg-emerald-400 hover:bg-emerald-300 font-semibold rounded-md transition-colors text-xs whitespace-nowrap shrink-0"
+                          className="px-3 py-1.5 min-h-[34px] text-slate-950 bg-emerald-400 hover:bg-emerald-300 font-semibold rounded-lg transition-colors text-xs whitespace-nowrap shrink-0"
                         >
                           Mark Resolved
                         </button>

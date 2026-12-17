@@ -74,19 +74,19 @@ export const NotificationBox: React.FC<NotificationBoxProps> = ({
       className="atlas-glass-panel rounded-xl overflow-hidden border border-cyan-500/20"
     >
       {/* Notification Box Header */}
-      <div className="px-4 py-3 border-b border-cyan-500/15 flex items-center justify-between flex-wrap gap-3 bg-[#050d1e]/60">
+      <div className="px-4 py-3 border-b border-cyan-500/15 flex items-center justify-between flex-wrap gap-3 bg-[#040a1a]/65">
         <div className="flex items-center gap-2.5 min-w-0">
           <Inbox className="w-4 h-4 text-cyan-300 shrink-0" />
           <h2 className="text-sm font-bold text-slate-100 whitespace-nowrap">Notification Box</h2>
           <span className="text-xs font-mono text-slate-400 tabular-nums whitespace-nowrap">
             · {notifications.length} logged · {unreadCount} unread
           </span>
-          <span className="hidden md:inline-block text-[11px] font-mono text-emerald-300/90 border border-emerald-500/30 bg-emerald-950/30 px-2 py-0.5 rounded whitespace-nowrap">
-            In-Box Only · No Screen Popups
+          <span className="hidden md:inline-block text-[11px] font-mono text-emerald-300/90 whitespace-nowrap">
+            · In-Box Only · No Screen Popups
           </span>
           {!boxExpanded && latestNotif && (
             <span className="hidden lg:inline-block text-xs font-mono text-slate-400 truncate max-w-[380px]">
-              Latest: [{latestNotif.category}] {latestNotif.title}
+              · Latest: [{latestNotif.category}] {latestNotif.title}
             </span>
           )}
         </div>
@@ -96,10 +96,10 @@ export const NotificationBox: React.FC<NotificationBoxProps> = ({
             type="button"
             onClick={() => updatePreferences({ audioChimeEnabled: !preferences.audioChimeEnabled })}
             title="Toggle optional audio chime for incoming alerts"
-            className={`flex items-center gap-1 px-2.5 py-1 rounded border transition-colors whitespace-nowrap ${
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
               preferences.audioChimeEnabled
-                ? 'border-cyan-500/40 bg-cyan-950/30 text-cyan-200'
-                : 'border-slate-700 bg-slate-900/70 text-slate-400 hover:text-slate-200'
+                ? 'atlas-nav-active text-cyan-200'
+                : 'atlas-glass-subnode text-slate-400 hover:text-slate-100'
             }`}
           >
             {preferences.audioChimeEnabled ? (
@@ -114,7 +114,7 @@ export const NotificationBox: React.FC<NotificationBoxProps> = ({
             <button
               type="button"
               onClick={markAllRead}
-              className="px-2.5 py-1 rounded border border-slate-700 bg-slate-900/70 text-cyan-300 hover:border-cyan-500/50 hover:text-cyan-200 flex items-center gap-1 whitespace-nowrap"
+              className="px-2.5 py-1.5 rounded-lg atlas-glass-subnode text-cyan-300 hover:text-cyan-200 flex items-center gap-1 whitespace-nowrap"
             >
               <CheckCheck className="w-3.5 h-3.5" />
               <span>Read all</span>
@@ -125,7 +125,7 @@ export const NotificationBox: React.FC<NotificationBoxProps> = ({
             <button
               type="button"
               onClick={clearNotifications}
-              className="px-2.5 py-1 rounded border border-slate-700 bg-slate-900/70 text-slate-300 hover:border-rose-500/50 hover:text-rose-300 flex items-center gap-1 whitespace-nowrap"
+              className="px-2.5 py-1.5 rounded-lg atlas-glass-subnode text-slate-300 hover:border-rose-500/50 hover:text-rose-300 flex items-center gap-1 whitespace-nowrap"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Clear</span>
@@ -136,7 +136,7 @@ export const NotificationBox: React.FC<NotificationBoxProps> = ({
             type="button"
             onClick={() => setBoxExpanded((open) => !open)}
             aria-expanded={boxExpanded}
-            className="px-2.5 py-1 rounded border border-slate-700 bg-slate-900/80 text-slate-200 hover:border-cyan-500/50 flex items-center gap-1 whitespace-nowrap"
+            className="px-2.5 py-1.5 rounded-lg atlas-glass-subnode text-slate-200 flex items-center gap-1 whitespace-nowrap"
           >
             {boxExpanded ? (
               <>
@@ -157,8 +157,8 @@ export const NotificationBox: React.FC<NotificationBoxProps> = ({
       {boxExpanded && (
         <div className="flex flex-col">
           {/* Filters & Category Subscription Toggles */}
-          <div className="px-4 py-2.5 border-b border-slate-800/80 flex items-center justify-between flex-wrap gap-3 text-xs font-mono bg-slate-950/40">
-            <div className="flex items-center gap-1 overflow-x-auto">
+          <div className="px-4 py-2.5 border-b border-cyan-500/12 flex items-center justify-between flex-wrap gap-3 text-xs font-mono bg-[#030816]/55">
+            <div className="atlas-segmented-group overflow-x-auto">
               {CATEGORIES.map((cat) => {
                 const active = filterCat === cat.id;
                 const count =
@@ -170,10 +170,10 @@ export const NotificationBox: React.FC<NotificationBoxProps> = ({
                     key={cat.id}
                     type="button"
                     onClick={() => setFilterCat(cat.id)}
-                    className={`px-2.5 py-1 rounded text-[11px] transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                    className={`px-2.5 py-1 rounded-md text-[11px] transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                       active
-                        ? 'bg-cyan-500/20 text-cyan-200 font-semibold border border-cyan-400/40'
-                        : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                        ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                        : 'text-slate-400 hover:text-slate-100 border border-transparent'
                     }`}
                   >
                     {cat.label} ({count})
@@ -234,8 +234,8 @@ export const NotificationBox: React.FC<NotificationBoxProps> = ({
                     }}
                     className={`px-4 py-3 transition-colors space-y-1 cursor-pointer ${
                       item.read
-                        ? 'opacity-80 hover:bg-slate-900/40'
-                        : 'bg-cyan-950/15 hover:bg-cyan-950/25'
+                        ? 'opacity-80 hover:bg-cyan-500/5'
+                        : 'bg-cyan-500/10 hover:bg-cyan-500/15'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">

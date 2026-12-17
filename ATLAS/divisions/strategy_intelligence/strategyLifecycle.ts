@@ -56,3 +56,36 @@ export function canTransitionStrategyLifecycle(
 ): boolean {
   return ALLOWED_STRATEGY_TRANSITIONS[from]?.includes(to) ?? false;
 }
+
+export function mapTenStagePhaseToBlueprintLifecycle(
+  phase:
+    | 'MARKET_PATTERN_DISCOVERY'
+    | 'HYPOTHESIS_GENERATION'
+    | 'FEATURE_SELECTION'
+    | 'EXPERIMENT_REGISTRATION'
+    | 'BACKTESTING'
+    | 'STATISTICAL_VALIDATION'
+    | 'OUT_OF_SAMPLE_TESTING'
+    | 'SHADOW_EVALUATION'
+    | 'PERFORMANCE_DEGRADATION_DETECTION'
+    | 'SUSPENDED_RETIRED'
+): BlueprintStrategyLifecycleState {
+  switch (phase) {
+    case 'MARKET_PATTERN_DISCOVERY':
+      return 'DISCOVERED';
+    case 'HYPOTHESIS_GENERATION':
+    case 'FEATURE_SELECTION':
+    case 'EXPERIMENT_REGISTRATION':
+    case 'BACKTESTING':
+      return 'RESEARCHED';
+    case 'STATISTICAL_VALIDATION':
+    case 'OUT_OF_SAMPLE_TESTING':
+      return 'VALIDATED';
+    case 'SHADOW_EVALUATION':
+      return 'PAPER_TRADING';
+    case 'PERFORMANCE_DEGRADATION_DETECTION':
+      return 'MONITORED';
+    case 'SUSPENDED_RETIRED':
+      return 'RETIRED';
+  }
+}

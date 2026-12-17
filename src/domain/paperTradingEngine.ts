@@ -58,7 +58,7 @@ export interface PaperFillRecord {
   regime?: string;
   stopPrice?: number;
   takeProfitPrice?: number;
-  exitReason?: 'MANUAL' | 'STOP_LOSS' | 'TAKE_PROFIT' | 'TRAILING_STOP' | 'AUTOPILOT';
+  exitReason?: 'MANUAL' | 'STOP_LOSS' | 'TAKE_PROFIT' | 'TRAILING_STOP' | 'AUTOPILOT' | 'SIGNAL_FLIP';
   realizedR?: number;
 }
 
@@ -476,9 +476,15 @@ export function markPositionsAndComputeRisk(
       ? Number(((grossLeverage / limits.maxGrossLeverage) * 100).toFixed(1))
       : 0;
   const currentDailyLoss = dailyPnlUsd < 0 ? Math.abs(dailyPnlUsd) : 0;
+  const baselineEquityUsd =
+    typeof dailyBaselineEquityUsd === 'number' &&
+    Number.isFinite(dailyBaselineEquityUsd) &&
+    dailyBaselineEquityUsd > 0
+      ? dailyBaselineEquityUsd
+      : initialCapitalUsd;
   const dailyDrawdownPct =
-    limits.dailyLossLimitUsd > 0
-      ? Number(((currentDailyLoss / limits.dailyLossLimitUsd) * 100).toFixed(1))
+    baselineEquityUsd > 0
+      ? Number(((currentDailyLoss / baselineEquityUsd) * 100).toFixed(2))
       : 0;
 
   return {

@@ -90,7 +90,7 @@ export const AaciNaturalLanguageBar: React.FC<AaciNaturalLanguageBarProps> = ({
   return (
     <section
       aria-label="Natural Language Command Interface"
-      className="bg-slate-900/60 border border-slate-800 rounded-lg p-4 space-y-3"
+      className="atlas-glass-panel rounded-xl p-4 sm:p-5 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -112,12 +112,12 @@ export const AaciNaturalLanguageBar: React.FC<AaciNaturalLanguageBarProps> = ({
           onChange={(e) => setQueryText(e.target.value)}
           placeholder="Ask ATLAS anything: e.g. 'What matters most right now?', 'Why is Risk Guardian rejecting?', or 'Prepare research experiment on BTC/USD'"
           aria-label="Ask AACI Supervisory Intelligence"
-          className="flex-1 min-w-0 px-3 py-2 rounded bg-slate-950 border border-slate-700 text-xs font-mono text-slate-100 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+          className="flex-1 min-w-0 px-3 py-2 rounded-lg atlas-input text-xs font-mono placeholder:text-slate-500"
         />
         <button
           type="submit"
           disabled={busy || !queryText.trim()}
-          className="px-4 py-2 rounded bg-cyan-950/70 border border-cyan-500 hover:bg-cyan-900/60 text-cyan-200 text-xs font-mono font-semibold flex items-center gap-1.5 disabled:opacity-50 shrink-0"
+          className="px-4 py-2 rounded-lg atlas-btn-primary text-xs font-mono font-semibold flex items-center gap-1.5 disabled:opacity-50 shrink-0 whitespace-nowrap"
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span>{busy ? 'Querying...' : 'Query AACI'}</span>
@@ -133,7 +133,7 @@ export const AaciNaturalLanguageBar: React.FC<AaciNaturalLanguageBarProps> = ({
             type="button"
             disabled={busy}
             onClick={() => void handlePresetClick(preset)}
-            className="px-2 py-1 rounded bg-slate-950 border border-slate-800 hover:border-cyan-600 text-slate-300 hover:text-cyan-200 transition-colors"
+            className="px-2.5 py-1 rounded-lg atlas-glass-subnode text-slate-300 hover:text-cyan-200 transition-colors"
           >
             {preset}
           </button>
@@ -141,7 +141,7 @@ export const AaciNaturalLanguageBar: React.FC<AaciNaturalLanguageBarProps> = ({
       </div>
 
       {!isAuthenticated && (
-        <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs font-mono text-slate-400">
+        <div className="pt-2 border-t border-cyan-500/12 flex items-center justify-between gap-2 text-xs font-mono text-slate-400">
           <div className="flex items-center gap-2">
             <Lock className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
             <span>Operator sign-in required to run authenticated AACI queries, agents, and approvals.</span>
@@ -149,7 +149,7 @@ export const AaciNaturalLanguageBar: React.FC<AaciNaturalLanguageBarProps> = ({
           <button
             type="button"
             onClick={onOpenAuth}
-            className="px-2.5 py-1 rounded bg-slate-950 border border-cyan-600 text-cyan-300 hover:bg-cyan-950/50"
+            className="px-2.5 py-1 rounded-lg atlas-glass-subnode text-cyan-300 whitespace-nowrap shrink-0"
           >
             Sign In
           </button>
@@ -157,7 +157,7 @@ export const AaciNaturalLanguageBar: React.FC<AaciNaturalLanguageBarProps> = ({
       )}
 
       {lastResponse && (
-        <div className="pt-3 border-t border-slate-800 space-y-2.5 text-xs font-mono bg-slate-950 rounded p-3">
+        <div className="pt-3 border-t border-cyan-500/12 space-y-2.5 text-xs font-mono atlas-recessed-surface rounded-lg p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               {lastResponse.injectionBlocked ? (
@@ -206,7 +206,7 @@ export const AaciNaturalLanguageBar: React.FC<AaciNaturalLanguageBarProps> = ({
                   key={opt}
                   type="button"
                   onClick={() => void handlePresetClick(opt)}
-                  className="px-2.5 py-1 rounded bg-slate-900 border border-amber-700/70 hover:border-amber-400 text-amber-200 text-[11px]"
+                  className="px-2.5 py-1 rounded-lg atlas-glass-subnode border-amber-500/40 text-amber-200 text-[11px]"
                 >
                   {opt}
                 </button>
@@ -215,7 +215,7 @@ export const AaciNaturalLanguageBar: React.FC<AaciNaturalLanguageBarProps> = ({
           )}
 
           {stagedCmd && stagedCmd.state === 'AWAITING_APPROVAL' && (
-            <div className="mt-2 pt-2.5 border-t border-slate-800 space-y-2">
+            <div className="mt-2 pt-2.5 border-t border-cyan-500/12 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-cyan-300 font-semibold">
                   Staged Command Proposal ({stagedCmd.commandId}) · {stagedCmd.commandType}
@@ -234,7 +234,7 @@ export const AaciNaturalLanguageBar: React.FC<AaciNaturalLanguageBarProps> = ({
                 <button
                   type="button"
                   onClick={() => void onApproveCommand(stagedCmd.commandId, stagedCmd.operationDigest)}
-                  className="px-3 py-1 rounded bg-emerald-950/60 border border-emerald-600 hover:border-emerald-400 text-emerald-200 font-semibold flex items-center gap-1"
+                  className="px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/50 hover:border-emerald-400 text-emerald-200 font-semibold flex items-center gap-1 whitespace-nowrap"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Approve &amp; Execute</span>
@@ -242,7 +242,7 @@ export const AaciNaturalLanguageBar: React.FC<AaciNaturalLanguageBarProps> = ({
                 <button
                   type="button"
                   onClick={() => void onRejectCommand(stagedCmd.commandId)}
-                  className="px-3 py-1 rounded bg-rose-950/60 border border-rose-700 hover:border-rose-500 text-rose-200 flex items-center gap-1"
+                  className="px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/50 hover:border-rose-400 text-rose-200 flex items-center gap-1 whitespace-nowrap"
                 >
                   <XCircle className="w-3.5 h-3.5" />
                   <span>Reject Proposal</span>
@@ -251,7 +251,7 @@ export const AaciNaturalLanguageBar: React.FC<AaciNaturalLanguageBarProps> = ({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/70 text-[10px] text-slate-500">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-cyan-500/12 text-[10px] text-slate-500">
             <span>
               Backed by: {lastResponse.backedByQueryServices.join(', ')} · Refs:{' '}
               {lastResponse.evidenceRefs.join(', ') || 'LIVE_CONTEXT'}

@@ -158,7 +158,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
 
   if (loading && !snapshot) {
     return (
-      <div className="p-6 rounded-lg border border-slate-800 bg-slate-900/50 text-xs font-mono text-slate-400">
+      <div className="p-6 rounded-xl atlas-glass-panel text-xs font-mono text-slate-400">
         Probing Seven-Plane Architecture Topology & Telemetry Contracts...
       </div>
     );
@@ -167,14 +167,14 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
   return (
     <div className="space-y-5">
       {/* Header & S2.2 Six Separate Safety Indicators */}
-      <div className="rounded-xl atlas-glass-panel p-4 sm:p-5 space-y-3">
+      <div className="rounded-xl atlas-glass-panel-glow p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 text-xs font-mono text-cyan-400">
+            <div className="flex items-center gap-2 text-xs font-mono text-cyan-300">
               <Layers className="w-4 h-4 shrink-0" />
               <span>EADI-10 · SEVEN-PLANE ARCHITECTURE TOPOLOGY & CONTROL TOWER v1.1</span>
             </div>
-            <h1 className="text-lg font-bold text-slate-100 mt-0.5">
+            <h1 className="text-lg font-bold text-slate-100 mt-0.5 tracking-tight">
               Live Probed Plane Telemetry, Venue MD/EX Matrix & Dependency Simulator
             </h1>
           </div>
@@ -183,15 +183,15 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
             <button
               type="button"
               onClick={() => void loadSnapshot()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-700 bg-slate-950 text-slate-200 hover:border-cyan-500 whitespace-nowrap"
+              className="atlas-glass-subnode flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-200 whitespace-nowrap shrink-0"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-cyan-300 ${loading ? 'animate-spin' : ''}`} />
               <span>Re-Probe Planes</span>
             </button>
             <button
               type="button"
               onClick={onTriggerSimulatedCycle}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-700 bg-slate-950 text-cyan-300 hover:border-cyan-500 whitespace-nowrap"
+              className="atlas-glass-subnode flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-cyan-300 whitespace-nowrap shrink-0"
             >
               <Play className="w-3.5 h-3.5" />
               <span>Isolated Cycle Probe</span>
@@ -200,37 +200,37 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
         </div>
 
         {snapshot && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-2 border-t border-slate-800 text-[11px] font-mono tabular-nums">
-            <div className="p-2 rounded bg-slate-950/70 border border-slate-800">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-3 border-t border-cyan-500/15 text-[11px] font-mono tabular-nums">
+            <div className="p-2.5 rounded-lg atlas-recessed-surface">
               <div className="text-slate-500">1. Kill Switch</div>
               <div className={killSwitchActive || snapshot.safetyControls.killSwitchState !== 'ARMED' ? 'text-rose-400 font-semibold' : 'text-emerald-400 font-semibold'}>
                 {killSwitchActive ? 'TRIGGERED' : snapshot.safetyControls.killSwitchState}
               </div>
             </div>
-            <div className="p-2 rounded bg-slate-950/70 border border-slate-800">
+            <div className="p-2.5 rounded-lg atlas-recessed-surface">
               <div className="text-slate-500">2. Live Trading Lock</div>
               <div className="text-emerald-400 font-semibold flex items-center gap-1">
                 <Lock className="w-3 h-3" />
                 <span>HARD-LOCKED (false)</span>
               </div>
             </div>
-            <div className="p-2 rounded bg-slate-950/70 border border-slate-800">
+            <div className="p-2.5 rounded-lg atlas-recessed-surface">
               <div className="text-slate-500">3. Operating Mode</div>
               <div className="text-cyan-300 font-semibold">{snapshot.safetyControls.operatingMode}</div>
             </div>
-            <div className="p-2 rounded bg-slate-950/70 border border-slate-800">
+            <div className="p-2.5 rounded-lg atlas-recessed-surface">
               <div className="text-slate-500">4. Risk Guardian</div>
               <div className={`${stateTextColor(snapshot.safetyControls.riskGuardianStatus)} font-semibold`}>
                 {snapshot.safetyControls.riskGuardianStatus}
               </div>
             </div>
-            <div className="p-2 rounded bg-slate-950/70 border border-slate-800">
+            <div className="p-2.5 rounded-lg atlas-recessed-surface">
               <div className="text-slate-500">5. Exec Gateway</div>
               <div className={`${stateTextColor(snapshot.safetyControls.executionGatewayStatus)} font-semibold`}>
                 {snapshot.safetyControls.executionGatewayStatus}
               </div>
             </div>
-            <div className="p-2 rounded bg-slate-950/70 border border-slate-800">
+            <div className="p-2.5 rounded-lg atlas-recessed-surface">
               <div className="text-slate-500">6. Reconciliation</div>
               <div className={`${stateTextColor(snapshot.safetyControls.reconciliationStatus)} font-semibold`}>
                 {snapshot.safetyControls.reconciliationStatus} ({snapshot.safetyControls.uncertainOrdersCount} unk)
@@ -287,7 +287,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                 <div
                   key={dim.dimensionId}
                   title={dim.reason}
-                  className="p-2 rounded border border-slate-800 bg-slate-950/70 space-y-0.5 tabular-nums"
+                  className="p-2.5 rounded-lg atlas-recessed-surface space-y-0.5 tabular-nums"
                 >
                   <div className="text-[10px] text-slate-400 truncate">{dim.label}</div>
                   <div className={`font-bold ${stateTextColor(dim.state)}`}>
@@ -309,10 +309,10 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                     key={kpi.id}
                     type="button"
                     onClick={() => setSelectedKpi(kpi)}
-                    className={`p-3 rounded-lg border text-left transition-colors ${
+                    className={`p-3.5 rounded-xl border text-left transition-colors ${
                       isSelected
-                        ? 'border-cyan-500 bg-cyan-950/20'
-                        : 'border-slate-800 bg-slate-900/50 hover:border-slate-700'
+                        ? 'atlas-glass-panel-glow'
+                        : 'atlas-kpi-card'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -333,7 +333,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
             </div>
 
             {selectedKpi && (
-              <div className="p-3 rounded border border-slate-800 bg-slate-950/80 text-[11px] font-mono text-slate-300 flex flex-wrap items-center justify-between gap-2">
+              <div className="p-3 rounded-lg atlas-recessed-surface text-[11px] font-mono text-slate-300 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="text-cyan-300 font-semibold">{selectedKpi.label} Provenance:</span>{' '}
                   Service={selectedKpi.sourceServiceId} · Window={selectedKpi.measurementWindow} · Corr={selectedKpi.correlationId} · Class={selectedKpi.classification}
@@ -344,7 +344,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
           </div>
 
           {/* Navigation Sub-Tabs */}
-          <div className="flex items-center gap-2 border-b border-slate-800 pb-2 overflow-x-auto text-xs font-mono">
+          <div className="flex items-center gap-1 p-1 atlas-segmented-group rounded-lg overflow-x-auto text-xs font-mono">
             {[
               { id: 'TOPOLOGY_PLANES', label: '7-Plane Map & Nodes' },
               { id: 'CONTINUOUS_LOOP', label: '9-Stage Continuous Loop' },
@@ -359,10 +359,10 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                   setActiveSubTab(t.id as ControlTowerTab);
                   if (t.id === 'EVENT_TRACE_SIM' && !eventTrace) void loadTrace();
                 }}
-                className={`px-3 py-1.5 rounded whitespace-nowrap shrink-0 transition-colors ${
+                className={`px-3 py-1.5 rounded-md whitespace-nowrap shrink-0 transition-colors border ${
                   activeSubTab === t.id
-                    ? 'bg-slate-800 text-cyan-300 font-semibold border border-slate-700'
-                    : 'text-slate-400 hover:text-slate-100'
+                    ? 'atlas-nav-active text-cyan-200 font-semibold border-cyan-400/35'
+                    : 'border-transparent text-slate-400 hover:text-slate-100'
                 }`}
               >
                 {t.label}
@@ -376,7 +376,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                 {snapshot.planes.map((plane) => {
                   const planeNodes = snapshot.nodes.filter((n) => n.planeId === plane.planeId);
                   return (
-                    <div key={plane.planeId} className="rounded-lg border border-slate-800 bg-slate-900/50 p-3 space-y-2">
+                    <div key={plane.planeId} className="rounded-xl atlas-glass-panel p-4 space-y-2.5">
                       <div className="flex items-center justify-between font-mono text-xs">
                         <span className="font-semibold text-slate-100">{plane.title}</span>
                         <span className={`font-semibold ${stateTextColor(plane.state)}`}>
@@ -391,10 +391,10 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                               key={node.nodeId}
                               type="button"
                               onClick={() => setSelectedNode(node)}
-                              className={`p-2.5 rounded border text-left font-mono text-xs transition-colors ${
+                              className={`p-2.5 rounded-lg border text-left font-mono text-xs transition-colors ${
                                 selected
-                                  ? 'border-cyan-500 bg-cyan-950/30'
-                                  : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
+                                  ? 'border-cyan-400/55 bg-cyan-500/15'
+                                  : 'atlas-glass-subnode'
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2">
@@ -416,7 +416,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
               </div>
 
               {/* Node & Dependency Inspector Panel */}
-              <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-4 space-y-3 text-xs font-mono h-fit">
+              <div className="rounded-xl atlas-glass-panel p-5 space-y-3 text-xs font-mono h-fit">
                 <div className="text-cyan-300 font-semibold">NODE & DEPENDENCY INSPECTOR</div>
                 {selectedNode ? (
                   <>
@@ -426,7 +426,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                         {selectedNode.nodeId} · {selectedNode.planeLabel}
                       </div>
                     </div>
-                    <div className="flex items-center justify-between py-1.5 border-y border-slate-800">
+                    <div className="flex items-center justify-between py-2 border-y border-cyan-500/15">
                       <span>Probed State</span>
                       <span className={`font-bold ${stateTextColor(selectedNode.healthState)}`}>
                         {selectedNode.healthState} ({selectedNode.classification})
@@ -443,7 +443,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onNavigateTab(selectedNode.associatedDesk)}
-                        className="w-full px-3 py-1.5 rounded border border-slate-700 bg-slate-950 text-cyan-300 hover:border-cyan-500 flex items-center justify-center gap-1.5"
+                        className="atlas-glass-subnode w-full px-3 py-2 rounded-lg text-cyan-300 flex items-center justify-center gap-1.5"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>Open Target Workspace</span>
@@ -454,7 +454,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                           setActiveSubTab('EVENT_TRACE_SIM');
                           void runFailureSimulation(selectedNode.nodeId);
                         }}
-                        className="w-full px-3 py-1.5 rounded border border-amber-700/70 bg-amber-950/40 text-amber-200 hover:border-amber-500"
+                        className="w-full px-3 py-2 rounded-lg border border-amber-500/35 bg-amber-950/30 text-amber-200 hover:border-amber-400/60"
                       >
                         Simulate Non-Prod Fault Propagation
                       </button>
@@ -468,7 +468,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                               label: selectedNode.name,
                             })
                           }
-                          className="w-full px-3 py-1.5 rounded border border-slate-700 bg-slate-950 text-slate-200 hover:border-cyan-500 flex items-center justify-center gap-1.5"
+                          className="atlas-glass-subnode w-full px-3 py-2 rounded-lg text-slate-200 flex items-center justify-center gap-1.5"
                         >
                           <Compass className="w-3.5 h-3.5" />
                           <span>Inspect in Global Drawer</span>
@@ -482,7 +482,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
           )}
 
           {activeSubTab === 'CONTINUOUS_LOOP' && (
-            <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-3 font-mono text-xs">
+            <div className="rounded-xl atlas-glass-panel p-5 space-y-3 font-mono text-xs">
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-slate-100">
                   9-Stage Continuous Execution & Control Loop (Rule S12)
@@ -493,7 +493,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                 {snapshot.executionLoop.stages.map((st) => (
-                  <div key={st.stageKey} className="p-3 rounded border border-slate-800 bg-slate-950/70 space-y-1">
+                  <div key={st.stageKey} className="p-3 rounded-lg atlas-recessed-surface space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="text-cyan-300 font-semibold">
                         {st.label}
@@ -509,9 +509,9 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
           )}
 
           {activeSubTab === 'VENUE_MATRIX' && (
-            <div className="overflow-x-auto rounded-lg border border-slate-800">
+            <div className="overflow-x-auto rounded-xl atlas-glass-panel">
               <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-slate-900 border-b border-slate-800 text-slate-400">
+                <thead className="bg-[#050d1e] border-b border-cyan-500/15 text-slate-400 uppercase text-[11px]">
                   <tr>
                     <th className="py-2.5 px-3">Venue</th>
                     <th className="py-2.5 px-3">Market Data (MD)</th>
@@ -520,9 +520,9 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                     <th className="py-2.5 px-3">MD Latency</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/80 bg-slate-950/60">
+                <tbody className="divide-y divide-cyan-500/10">
                   {snapshot.venues.map((v) => (
-                    <tr key={v.venueId}>
+                    <tr key={v.venueId} className="hover:bg-cyan-500/5 transition-colors">
                       <td className="py-2.5 px-3 font-semibold text-slate-100">{v.name}</td>
                       <td className={`py-2.5 px-3 font-semibold ${stateTextColor(v.marketDataState)}`}>
                         MD: {v.marketDataState}
@@ -543,7 +543,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
 
           {activeSubTab === 'EVENT_TRACE_SIM' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 font-mono text-xs">
-              <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-3">
+              <div className="rounded-xl atlas-glass-panel p-5 space-y-3">
                 <div className="font-semibold text-slate-100">Event Trace Explorer (Rule S14 · Explicit Gap Detection)</div>
                 <div className="flex gap-2">
                   <input
@@ -551,12 +551,12 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                     value={corrQuery}
                     onChange={(e) => setCorrQuery(e.target.value)}
                     placeholder="Correlation ID..."
-                    className="flex-1 px-2.5 py-1.5 rounded bg-slate-950 border border-slate-800 text-slate-100"
+                    className="atlas-input flex-1 px-2.5 py-1.5 rounded-lg text-xs"
                   />
                   <button
                     type="button"
                     onClick={() => void loadTrace(corrQuery)}
-                    className="px-3 py-1.5 rounded border border-cyan-700 bg-cyan-950/50 text-cyan-200"
+                    className="atlas-btn-primary px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap shrink-0"
                   >
                     Query Trace
                   </button>
@@ -567,12 +567,12 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                       Corr={eventTrace.correlationId || 'NONE'} · Events={eventTrace.eventCount} · Gaps={eventTrace.gaps.length}
                     </div>
                     {eventTrace.gaps.map((g, i) => (
-                      <div key={i} className="p-2 rounded border border-amber-800/70 bg-amber-950/30 text-amber-200 text-[11px]">
+                      <div key={i} className="p-2 rounded-lg border border-amber-500/35 bg-amber-950/25 text-amber-200 text-[11px]">
                         GAP: {g}
                       </div>
                     ))}
                     {eventTrace.hops.map((h) => (
-                      <div key={h.step} className="p-2 rounded border border-slate-800 bg-slate-950/70 flex items-center justify-between text-[11px]">
+                      <div key={h.step} className="p-2.5 rounded-lg atlas-recessed-surface flex items-center justify-between text-[11px]">
                         <span className={h.present ? 'text-emerald-400' : 'text-amber-300'}>{h.step}</span>
                         <span className="text-slate-400 truncate max-w-[260px]">{h.detail}</span>
                       </div>
@@ -581,7 +581,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                 )}
               </div>
 
-              <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-3">
+              <div className="rounded-xl atlas-glass-panel p-5 space-y-3">
                 <div className="font-semibold text-slate-100">Isolated Non-Prod Failure Propagation (Rule S13.2)</div>
                 <div className="flex flex-wrap gap-1.5">
                   {['P5_MARKET_INGEST', 'P3_ARATE', 'P4_RISK_GUARDIAN', 'P6_OTEL_COLLECTOR'].map((nid) => (
@@ -590,20 +590,20 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                       type="button"
                       disabled={simBusy}
                       onClick={() => void runFailureSimulation(nid)}
-                      className="px-2.5 py-1 rounded border border-amber-800/70 bg-amber-950/30 text-amber-200 hover:border-amber-500 text-[11px]"
+                      className="px-2.5 py-1.5 rounded-lg border border-amber-500/35 bg-amber-950/25 text-amber-200 hover:border-amber-400/60 text-[11px]"
                     >
                       Fault: {nid}
                     </button>
                   ))}
                 </div>
                 {simResult && (
-                  <div className="space-y-2 p-3 rounded border border-amber-800/60 bg-slate-950/70">
+                  <div className="space-y-2 p-3 rounded-lg atlas-recessed-surface border-amber-500/30">
                     <div className="text-amber-300 font-semibold">
                       {simResult.simulationId} · LiveLocked={String(simResult.executionLockedAtL0)}
                     </div>
                     <div className="text-slate-300 text-[11px]">{simResult.summary}</div>
                     {simResult.impactedNodes.map((im) => (
-                      <div key={im.nodeId} className="text-[11px] flex justify-between border-t border-slate-800 pt-1">
+                      <div key={im.nodeId} className="text-[11px] flex justify-between border-t border-cyan-500/10 pt-1">
                         <span className={stateTextColor(im.resultingState)}>
                           {im.nodeId}: {im.resultingState}
                         </span>
@@ -618,39 +618,39 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
 
           {activeSubTab === 'INTERVENTIONS' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 font-mono text-xs">
-              <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-3">
+              <div className="rounded-xl atlas-glass-panel p-5 space-y-3">
                 <div className="font-semibold text-slate-100">Safe Operational Interventions (Rule S16)</div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => void triggerIntervention('PING_HEALTH_PROBES')}
-                    className="px-3 py-1.5 rounded border border-cyan-700 bg-cyan-950/40 text-cyan-200 hover:border-cyan-500"
+                    className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-cyan-200"
                   >
                     Ping Health Probes
                   </button>
                   <button
                     type="button"
                     onClick={() => void triggerIntervention('SUBMIT_LIVE_ORDER')}
-                    className="px-3 py-1.5 rounded border border-rose-800 bg-rose-950/40 text-rose-200 hover:border-rose-500"
+                    className="px-3 py-1.5 rounded-lg border border-rose-500/35 bg-rose-950/30 text-rose-200 hover:border-rose-400/60"
                   >
                     Test Block: SUBMIT_LIVE_ORDER
                   </button>
                   <button
                     type="button"
                     onClick={() => void triggerIntervention('MINT_RISK_GRANT')}
-                    className="px-3 py-1.5 rounded border border-rose-800 bg-rose-950/40 text-rose-200 hover:border-rose-500"
+                    className="px-3 py-1.5 rounded-lg border border-rose-500/35 bg-rose-950/30 text-rose-200 hover:border-rose-400/60"
                   >
                     Test Block: MINT_RISK_GRANT
                   </button>
                 </div>
                 {intResult && (
-                  <div className={`p-3 rounded border ${intResult.status === 200 ? 'border-emerald-700 bg-emerald-950/20 text-emerald-200' : 'border-rose-700 bg-rose-950/30 text-rose-200'}`}>
+                  <div className={`p-3 rounded-lg border ${intResult.status === 200 ? 'border-emerald-500/35 bg-emerald-950/20 text-emerald-200' : 'border-rose-500/35 bg-rose-950/30 text-rose-200'}`}>
                     HTTP {intResult.status} · {intResult.record.status}: {intResult.record.reason}
                   </div>
                 )}
               </div>
 
-              <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-2">
+              <div className="rounded-xl atlas-glass-panel p-5 space-y-2">
                 <div className="font-semibold text-slate-100">Grant FSM & Key Scope Summary (Rule S15)</div>
                 <div className="text-slate-300">Scope: {snapshot.grantFsmSummary.keyScope} ({snapshot.grantFsmSummary.keyId})</div>
                 <div className="text-slate-400">Grants Evaluated: {snapshot.grantFsmSummary.issuedTotal} · Consumed Nonces: {snapshot.grantFsmSummary.consumedNoncesCount}</div>

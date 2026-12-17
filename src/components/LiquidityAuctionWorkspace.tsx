@@ -136,7 +136,7 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
 
   if (loading && !alai) {
     return (
-      <div className="p-8 bg-slate-900/60 border border-slate-800 rounded-lg text-center text-xs font-mono text-slate-400">
+      <div className="p-8 atlas-glass-panel rounded-xl text-center text-xs font-mono text-slate-400">
         Reconstructing causal liquidity pools, OHLCV auction profiles, and epistemic IBFI telemetry for {selectedAsset.symbol}...
       </div>
     );
@@ -144,12 +144,12 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
 
   if (error && !alai) {
     return (
-      <div className="p-4 bg-rose-950/30 border border-rose-800 rounded-lg text-xs font-mono text-rose-200 flex items-center justify-between gap-3">
+      <div className="p-4 bg-rose-950/35 border border-rose-500/40 rounded-xl text-xs font-mono text-rose-200 flex items-center justify-between gap-3">
         <span>ALAI / IBFI workspace error: {error}</span>
         <button
           type="button"
           onClick={() => void loadAnalysis(false)}
-          className="px-3 py-1.5 bg-slate-900 border border-rose-700 rounded text-rose-200 hover:bg-rose-900/40 whitespace-nowrap shrink-0"
+          className="atlas-glass-subnode border-rose-500/40 px-3 py-1.5 rounded-lg text-rose-200 whitespace-nowrap shrink-0"
         >
           Retry
         </button>
@@ -167,7 +167,7 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
   return (
     <div className="space-y-5">
       {/* Control Header & Closed-Loop Epistemic Banner */}
-      <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-4">
+      <div className="p-5 atlas-glass-panel-glow rounded-xl space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -197,7 +197,7 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
               onClick={() => void handleRunHistoricalExperiment()}
               disabled={runningExperiment || !isAuthenticated}
               title={!isAuthenticated ? 'Sign in to run empirical experiment' : 'Run 420-bar causal experiment'}
-              className="px-3 py-1.5 text-xs font-mono rounded border border-cyan-700 bg-cyan-950/40 text-cyan-200 hover:border-cyan-500 disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="atlas-btn-primary px-3.5 py-1.5 text-xs font-mono font-semibold rounded-lg disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <FlaskConical className="w-3.5 h-3.5" />
               <span>{runningExperiment ? 'Running 420 Bars...' : 'Run Historical Experiment'}</span>
@@ -205,7 +205,7 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
             <button
               type="button"
               onClick={() => void loadAnalysis(false)}
-              className="px-3 py-1.5 text-xs font-mono rounded border border-slate-700 bg-slate-950 text-slate-300 hover:border-cyan-500 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono rounded-lg text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Refresh</span>
@@ -214,14 +214,14 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
         </div>
 
         {experimentNotice && (
-          <div className="p-2.5 bg-slate-950 border border-slate-700 rounded text-xs font-mono text-cyan-200">
+          <div className="p-2.5 atlas-recessed-surface border-cyan-500/30 rounded-lg text-xs font-mono text-cyan-200">
             {experimentNotice}
           </div>
         )}
 
         {/* Section Switcher */}
-        <div className="flex items-center justify-between flex-wrap gap-3 pt-3 border-t border-slate-800/80">
-          <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-md overflow-x-auto">
+        <div className="flex items-center justify-between flex-wrap gap-3 pt-3 border-t border-cyan-500/15">
+          <div className="atlas-segmented-group flex items-center gap-1 p-1 rounded-lg overflow-x-auto">
             {(
               [
                 { id: 'ALAI_AUCTION', label: 'ALAI · Pools, Sweeps & Volume Profile' },
@@ -234,9 +234,9 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
                 key={tab.id}
                 type="button"
                 onClick={() => setSection(tab.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   section === tab.id
-                    ? 'bg-slate-800 text-cyan-300'
+                    ? 'atlas-nav-active text-cyan-300 font-semibold'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -265,13 +265,13 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
 
       {/* Top Synthesis Bar: ALAI Signal Candidate + IBFI Verdict */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-6 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-2">
+        <div className="lg:col-span-6 p-4 atlas-glass-panel rounded-xl space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-mono uppercase tracking-wider text-slate-400">
               ALAI Signal Candidate (Non-Authorizing)
             </span>
             <span
-              className={`text-xs font-mono font-bold ${
+              className={`text-xs font-mono font-bold tabular-nums ${
                 sig.verdict === 'BUY'
                   ? 'text-emerald-300'
                   : sig.verdict === 'SELL'
@@ -286,15 +286,15 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
             Winner: <span className="text-cyan-300">{sig.winningHypothesisId}</span>
           </div>
           <div className="grid grid-cols-3 gap-2 pt-1 text-xs font-mono tabular-nums">
-            <div className="p-2 bg-slate-950 border border-slate-800 rounded">
+            <div className="p-2.5 atlas-recessed-surface rounded-lg">
               <div className="text-[11px] text-slate-400">Entry Ref</div>
               <div className="text-slate-100 font-semibold">{sig.entryReference}</div>
             </div>
-            <div className="p-2 bg-slate-950 border border-slate-800 rounded">
+            <div className="p-2.5 atlas-recessed-surface rounded-lg">
               <div className="text-[11px] text-slate-400">Invalidation</div>
               <div className="text-rose-300 font-semibold">{sig.invalidationLevel ?? 'N/A'}</div>
             </div>
-            <div className="p-2 bg-slate-950 border border-slate-800 rounded">
+            <div className="p-2.5 atlas-recessed-surface rounded-lg">
               <div className="text-[11px] text-slate-400">Consensus POC</div>
               <div className="text-cyan-300 font-semibold">{vp.consensusPocPrice}</div>
             </div>
@@ -304,7 +304,7 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
           </div>
         </div>
 
-        <div className="lg:col-span-6 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-2">
+        <div className="lg:col-span-6 p-4 atlas-glass-panel rounded-xl space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-mono uppercase tracking-wider text-slate-400">
               IBFI Inference State &amp; Risk Guardian Hook
@@ -338,7 +338,7 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
       {section === 'ALAI_AUCTION' && (
         <div className="space-y-5">
           {/* Quality Gate & Pine v6 Closed-Loop Status */}
-          <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+          <div className="p-3.5 atlas-recessed-surface rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
             <div className="flex items-center gap-2 text-slate-300">
               {alai.qualityGate.gateVerdict === 'PASS_RESEARCH_ELIGIBLE' ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -358,8 +358,8 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
 
           {/* Multi-Method Volume Profile Comparison + Recharts Histogram */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-            <div className="xl:col-span-7 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-              <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <div className="xl:col-span-7 p-4 atlas-glass-panel rounded-xl space-y-3">
+              <div className="flex items-center justify-between gap-2 border-b border-cyan-500/15 pb-2">
                 <div>
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
                     <BarChart3 className="w-3.5 h-3.5 text-cyan-400" />
@@ -375,9 +375,9 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
                 </div>
               </div>
 
-              <div className="overflow-x-auto border border-slate-800 rounded bg-slate-950/70">
+              <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
                 <table className="w-full text-left text-xs font-mono">
-                  <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+                  <thead className="bg-[#050d1e] text-[11px] text-slate-400 uppercase border-b border-cyan-500/15">
                     <tr>
                       <th className="py-2 px-2.5">Method</th>
                       <th className="py-2 px-2.5">POC</th>
@@ -386,9 +386,9 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
                       <th className="py-2 px-2.5">Class</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70 tabular-nums">
+                  <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                     {vp.methods.map((m) => (
-                      <tr key={m.methodId}>
+                      <tr key={m.methodId} className="hover:bg-cyan-500/5 transition-colors">
                         <td className="py-2 px-2.5">
                           <div className="text-slate-100 font-semibold">{m.label}</div>
                           <div className="text-[10px] text-slate-400">{m.description}</div>
@@ -406,19 +406,19 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono tabular-nums">
-                <div className="p-2 bg-slate-950 border border-slate-800 rounded">
+                <div className="p-2.5 atlas-recessed-surface rounded-lg">
                   <div className="text-[11px] text-slate-400">Consensus POC</div>
                   <div className="text-cyan-300 font-semibold">{vp.consensusPocPrice}</div>
                 </div>
-                <div className="p-2 bg-slate-950 border border-slate-800 rounded">
+                <div className="p-2.5 atlas-recessed-surface rounded-lg">
                   <div className="text-[11px] text-slate-400">Value Area Width</div>
                   <div className="text-slate-100 font-semibold">{vp.valueAreaWidthPct}% ({vp.valueAreaRegime})</div>
                 </div>
-                <div className="p-2 bg-slate-950 border border-slate-800 rounded">
+                <div className="p-2.5 atlas-recessed-surface rounded-lg">
                   <div className="text-[11px] text-slate-400">Cross-Method Spread</div>
                   <div className="text-slate-100 font-semibold">{vp.crossMethodDivergenceAtr} ATR</div>
                 </div>
-                <div className="p-2 bg-slate-950 border border-slate-800 rounded">
+                <div className="p-2.5 atlas-recessed-surface rounded-lg">
                   <div className="text-[11px] text-slate-400">LVN / HVN Nodes</div>
                   <div className="text-slate-200 font-semibold">
                     {vp.methods[2]?.hvnLevels.length ?? 0} HVN · {vp.methods[2]?.lvnLevels.length ?? 0} LVN
@@ -427,17 +427,17 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
               </div>
             </div>
 
-            <div className="xl:col-span-5 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-2">
+            <div className="xl:col-span-5 p-4 atlas-glass-panel rounded-xl space-y-2">
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="text-slate-200 font-semibold uppercase tracking-wider">
                   OHLCV Volume Distribution (Methods A / B / C)
                 </span>
                 <span className="text-slate-400">24 Price Bins</span>
               </div>
-              <div className="h-64 w-full">
+              <div className="h-64 w-full atlas-recessed-surface rounded-lg p-2">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={vp.histogramBins} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(56, 189, 248, 0.08)" />
                     <XAxis
                       dataKey="priceMid"
                       tick={{ fill: '#94a3b8', fontSize: 10 }}
@@ -447,8 +447,9 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
                     <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} width={42} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#020617',
-                        borderColor: '#334155',
+                        backgroundColor: '#071124',
+                        borderColor: 'rgba(34, 211, 238, 0.35)',
+                        borderRadius: '8px',
                         fontSize: '11px',
                         fontFamily: 'monospace',
                       }}
@@ -468,8 +469,8 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
 
           {/* Liquidity Pool Registry + Sweeps & Reclaim Analysis */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-            <div className="xl:col-span-6 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-              <div className="border-b border-slate-800 pb-2">
+            <div className="xl:col-span-6 p-5 atlas-glass-panel rounded-xl space-y-3">
+              <div className="border-b border-cyan-500/15 pb-2.5">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
                   Active Causal Liquidity Pools ({alai.pools.length})
                 </h4>
@@ -477,34 +478,34 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
                   Confirmed pivots, equal highs/lows, session extremes &amp; consolidation bounds — price-action pools only (stops unverified).
                 </p>
               </div>
-              <div className="overflow-x-auto max-h-80 border border-slate-800 rounded bg-slate-950/70">
+              <div className="overflow-x-auto max-h-80 atlas-recessed-surface rounded-lg">
                 <table className="w-full text-left text-xs font-mono">
-                  <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 sticky top-0">
+                  <thead className="bg-[#050d1e] text-[11px] text-slate-400 uppercase border-b border-cyan-500/15 sticky top-0">
                     <tr>
-                      <th className="py-1.5 px-2">Pool</th>
-                      <th className="py-1.5 px-2">Side / Type</th>
-                      <th className="py-1.5 px-2">Price</th>
-                      <th className="py-1.5 px-2">Dist (ATR)</th>
-                      <th className="py-1.5 px-2">Score / Retests</th>
-                      <th className="py-1.5 px-2">Status</th>
+                      <th className="py-2 px-2.5">Pool</th>
+                      <th className="py-2 px-2.5">Side / Type</th>
+                      <th className="py-2 px-2.5">Price</th>
+                      <th className="py-2 px-2.5">Dist (ATR)</th>
+                      <th className="py-2 px-2.5">Score / Retests</th>
+                      <th className="py-2 px-2.5">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70 tabular-nums">
+                  <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                     {alai.pools.map((pool) => (
-                      <tr key={pool.poolId}>
-                        <td className="py-1.5 px-2 text-slate-200 font-semibold">{pool.poolId}</td>
-                        <td className="py-1.5 px-2">
+                      <tr key={pool.poolId} className="hover:bg-cyan-500/5 transition-colors">
+                        <td className="py-2 px-2.5 text-slate-200 font-semibold">{pool.poolId}</td>
+                        <td className="py-2 px-2.5">
                           <div className={pool.side === 'BUY_SIDE_ABOVE' ? 'text-rose-300' : 'text-emerald-300'}>
                             {pool.side}
                           </div>
                           <div className="text-[10px] text-slate-400">{pool.poolType}</div>
                         </td>
-                        <td className="py-1.5 px-2 text-slate-100">{pool.price}</td>
-                        <td className="py-1.5 px-2 text-slate-300">{pool.distanceAtr}</td>
-                        <td className="py-1.5 px-2 text-cyan-300">
+                        <td className="py-2 px-2.5 text-slate-100">{pool.price}</td>
+                        <td className="py-2 px-2.5 text-slate-300">{pool.distanceAtr}</td>
+                        <td className="py-2 px-2.5 text-cyan-300">
                           {pool.qualityScorePct}% · {pool.retestCount}x
                         </td>
-                        <td className="py-1.5 px-2 text-[11px] text-slate-300">{pool.status}</td>
+                        <td className="py-2 px-2.5 text-[11px] text-slate-300">{pool.status}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -512,8 +513,8 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
               </div>
             </div>
 
-            <div className="xl:col-span-6 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-              <div className="border-b border-slate-800 pb-2">
+            <div className="xl:col-span-6 p-5 atlas-glass-panel rounded-xl space-y-3">
+              <div className="border-b border-cyan-500/15 pb-2.5">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
                   Sweep Detection (A–G Taxonomy) &amp; Reclaim Expectancy
                 </h4>
@@ -521,37 +522,37 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
                   Reclaim speed &amp; volume confirmation evaluated empirically; small samples stay marked RESEARCH-INCOMPLETE.
                 </p>
               </div>
-              <div className="overflow-x-auto max-h-44 border border-slate-800 rounded bg-slate-950/70">
+              <div className="overflow-x-auto max-h-44 atlas-recessed-surface rounded-lg">
                 <table className="w-full text-left text-xs font-mono">
-                  <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 sticky top-0">
+                  <thead className="bg-[#050d1e] text-[11px] text-slate-400 uppercase border-b border-cyan-500/15 sticky top-0">
                     <tr>
-                      <th className="py-1.5 px-2">Sweep</th>
-                      <th className="py-1.5 px-2">Category</th>
-                      <th className="py-1.5 px-2">Depth / RelVol</th>
-                      <th className="py-1.5 px-2">Reclaim</th>
+                      <th className="py-2 px-2.5">Sweep</th>
+                      <th className="py-2 px-2.5">Category</th>
+                      <th className="py-2 px-2.5">Depth / RelVol</th>
+                      <th className="py-2 px-2.5">Reclaim</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70 tabular-nums">
+                  <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                     {alai.recentSweeps.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="py-4 px-2 text-slate-500">
+                        <td colSpan={4} className="py-4 px-2.5 text-slate-500">
                           No causal pool sweeps detected on current lookback window.
                         </td>
                       </tr>
                     ) : (
                       alai.recentSweeps.slice(0, 8).map((sw) => (
-                        <tr key={sw.sweepId}>
-                          <td className="py-1.5 px-2">
+                        <tr key={sw.sweepId} className="hover:bg-cyan-500/5 transition-colors">
+                          <td className="py-2 px-2.5">
                             <div className={sw.direction === 'BULLISH_LOW_SWEEP' ? 'text-emerald-300' : 'text-rose-300'}>
                               {sw.poolId}
                             </div>
                             <div className="text-[10px] text-slate-400">Bar #{sw.sweepBarIndex}</div>
                           </td>
-                          <td className="py-1.5 px-2 text-slate-200 text-[11px]">{sw.category}</td>
-                          <td className="py-1.5 px-2 text-slate-300">
+                          <td className="py-2 px-2.5 text-slate-200 text-[11px]">{sw.category}</td>
+                          <td className="py-2 px-2.5 text-slate-300">
                             {sw.sweepDepthAtr} ATR · {sw.relativeVolume}x
                           </td>
-                          <td className="py-1.5 px-2 text-cyan-300 text-[11px]">
+                          <td className="py-2 px-2.5 text-cyan-300 text-[11px]">
                             {sw.reclaimDetected ? `${sw.reclaimSpeedBars}b (${sw.reclaimType})` : 'NO_RECLAIM'}
                           </td>
                         </tr>
@@ -561,9 +562,9 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
                 </table>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono tabular-nums">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-mono tabular-nums">
                 {alai.reclaimBreakdown.map((b) => (
-                  <div key={b.bucketId} className="p-2 bg-slate-950 border border-slate-800 rounded">
+                  <div key={b.bucketId} className="p-2.5 atlas-recessed-surface rounded-lg">
                     <div className="text-[11px] text-slate-300 font-semibold">{b.label}</div>
                     <div className="text-[11px] text-slate-400 mt-0.5">
                       n={b.sampleCount} ·{' '}
@@ -582,8 +583,8 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
           </div>
 
           {/* 6-Way Competing Hypotheses Competition */}
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-            <div className="border-b border-slate-800 pb-2">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
+            <div className="border-b border-cyan-500/15 pb-2.5">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
                 6-Way Hypothesis Competition (Context Fusion Engine)
               </h4>
@@ -593,11 +594,11 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
               {alai.competingHypotheses.map((h) => (
-                <div key={h.hypothesisId} className="p-3 bg-slate-950 border border-slate-800 rounded space-y-2 text-xs font-mono">
+                <div key={h.hypothesisId} className="p-3.5 atlas-recessed-surface rounded-lg space-y-2 text-xs font-mono">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-100 font-semibold">{h.title}</span>
                     <span
-                      className={`font-bold tabular-nums ${
+                      className={`font-bold tabular-nums shrink-0 ${
                         h.proposedAction === 'BUY'
                           ? 'text-emerald-300'
                           : h.proposedAction === 'SELL'
@@ -629,8 +630,8 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
       {section === 'IBFI_FLOW' && (
         <div className="space-y-5">
           {/* Epistemic Boundary Audit */}
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-2">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/15 pb-2.5">
               <div>
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
                   <EyeOff className="w-3.5 h-3.5 text-amber-400" />
@@ -639,22 +640,22 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
                 <p className="text-[11px] font-mono text-slate-400 mt-0.5">{ibfi.epistemicBoundaryStatement}</p>
               </div>
             </div>
-            <div className="overflow-x-auto border border-slate-800 rounded bg-slate-950/70">
+            <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
               <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+                <thead className="bg-[#050d1e] text-[11px] text-slate-400 uppercase border-b border-cyan-500/15">
                   <tr>
-                    <th className="py-2 px-2.5">Metric / Claim</th>
-                    <th className="py-2 px-2.5">Value</th>
-                    <th className="py-2 px-2.5">Epistemic Tag</th>
-                    <th className="py-2 px-2.5">Boundary Rationale</th>
+                    <th className="py-2.5 px-3">Metric / Claim</th>
+                    <th className="py-2.5 px-3">Value</th>
+                    <th className="py-2.5 px-3">Epistemic Tag</th>
+                    <th className="py-2.5 px-3">Boundary Rationale</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody className="divide-y divide-cyan-500/10">
                   {ibfi.epistemicAuditMetrics.map((m) => (
-                    <tr key={m.metricId}>
-                      <td className="py-2 px-2.5 text-slate-100 font-semibold">{m.label}</td>
-                      <td className="py-2 px-2.5 text-cyan-300 tabular-nums">{m.valueText}</td>
-                      <td className="py-2 px-2.5">
+                    <tr key={m.metricId} className="hover:bg-cyan-500/5 transition-colors">
+                      <td className="py-2.5 px-3 text-slate-100 font-semibold">{m.label}</td>
+                      <td className="py-2.5 px-3 text-cyan-300 tabular-nums">{m.valueText}</td>
+                      <td className="py-2.5 px-3">
                         <div
                           className={
                             m.tag === 'OBSERVED_EVIDENCE'
@@ -670,7 +671,7 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
                           <div className="text-[10px] text-amber-400">{m.inferenceLabel}</div>
                         )}
                       </td>
-                      <td className="py-2 px-2.5 font-sans text-slate-300">{m.explanation}</td>
+                      <td className="py-2.5 px-3 font-sans text-slate-300">{m.explanation}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -680,27 +681,27 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
 
           {/* 5-State Behaviour Classifier + Pressure Metrics + 9-Point Explanation */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-            <div className="xl:col-span-6 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+            <div className="xl:col-span-6 p-5 atlas-glass-panel rounded-xl space-y-3">
+              <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 gap-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
                   5-State Institutional Behaviour Classification
                 </h4>
-                <span className="text-[11px] font-mono text-amber-300">
+                <span className="text-[11px] font-mono text-amber-300 shrink-0">
                   {ibfi.ambiguityDetected ? 'AMBIGUITY HIGH (SIZE CAPPED)' : 'INFERRED POSTERIOR'}
                 </span>
               </div>
               <div className="space-y-2.5 text-xs font-mono">
                 {ibfi.behaviourStates.map((st) => (
-                  <div key={st.state} className="p-2.5 bg-slate-950 border border-slate-800 rounded space-y-1">
+                  <div key={st.state} className="p-3 atlas-recessed-surface rounded-lg space-y-1.5">
                     <div className="flex items-center justify-between gap-2 tabular-nums">
                       <span className="text-slate-100 font-semibold">{st.label}</span>
                       <span className="text-cyan-300 font-bold">
                         {st.probabilityPct}% [{st.confidenceIntervalPct[0]}–{st.confidenceIntervalPct[1]}%]
                       </span>
                     </div>
-                    <div className="w-full h-1.5 bg-slate-900 rounded overflow-hidden">
+                    <div className="w-full h-1.5 bg-[#040a16] rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-cyan-500"
+                        className="h-full bg-gradient-to-r from-cyan-400 to-teal-300"
                         style={{ width: `${Math.min(100, Math.round(st.probabilityPct))}%` }}
                       />
                     </div>
@@ -713,16 +714,16 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
               </div>
 
               {/* Pressure & Cascade Telemetry */}
-              <div className="grid grid-cols-3 gap-2 pt-1 text-xs font-mono tabular-nums">
-                <div className="p-2 bg-slate-950 border border-slate-800 rounded">
+              <div className="grid grid-cols-3 gap-2.5 pt-1 text-xs font-mono tabular-nums">
+                <div className="p-2.5 atlas-kpi-card rounded-lg">
                   <div className="text-[11px] text-slate-400">Adverse Selection</div>
                   <div className="text-amber-300 font-bold">{ibfi.liquidityAndCapitalPressure.adverseSelectionScorePct}%</div>
                 </div>
-                <div className="p-2 bg-slate-950 border border-slate-800 rounded">
+                <div className="p-2.5 atlas-kpi-card rounded-lg">
                   <div className="text-[11px] text-slate-400">Liquidity Withdrawal</div>
                   <div className="text-amber-300 font-bold">{ibfi.liquidityAndCapitalPressure.liquidityWithdrawalRiskPct}%</div>
                 </div>
-                <div className="p-2 bg-slate-950 border border-slate-800 rounded">
+                <div className="p-2.5 atlas-kpi-card rounded-lg">
                   <div className="text-[11px] text-slate-400">Cascade Vulnerability</div>
                   <div className="text-rose-300 font-bold">{ibfi.liquidityAndCapitalPressure.deleveragingCascadeScorePct}%</div>
                 </div>
@@ -733,49 +734,49 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
             </div>
 
             {/* 9-Point Explainability Card */}
-            <div className="xl:col-span-6 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+            <div className="xl:col-span-6 p-5 atlas-glass-panel rounded-xl space-y-3">
+              <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 gap-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
                   <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
                   <span>9-Point Competing Hypothesis Explanation Card</span>
                 </h4>
-                <span className="text-xs font-mono font-bold text-cyan-300">{exp9.verdict}</span>
+                <span className="text-xs font-mono font-bold text-cyan-300 shrink-0">{exp9.verdict}</span>
               </div>
               <dl className="space-y-2 text-xs">
-                <div className="p-2 bg-slate-950 border border-slate-800 rounded">
-                  <dt className="font-mono text-[11px] text-slate-400">1. WHAT IS HAPPENING</dt>
+                <div className="p-2.5 atlas-recessed-surface rounded-lg">
+                  <dt className="font-mono text-[11px] text-slate-400">1. What Is Happening</dt>
                   <dd className="text-slate-100 mt-0.5">{exp9.whatIsHappening}</dd>
                 </div>
-                <div className="p-2 bg-slate-950 border border-slate-800 rounded">
-                  <dt className="font-mono text-[11px] text-slate-400">2. WHY</dt>
+                <div className="p-2.5 atlas-recessed-surface rounded-lg">
+                  <dt className="font-mono text-[11px] text-slate-400">2. Why</dt>
                   <dd className="text-slate-200 mt-0.5">{exp9.whyHappening}</dd>
                 </div>
-                <div className="p-2 bg-slate-950 border border-slate-800 rounded">
-                  <dt className="font-mono text-[11px] text-slate-400">3. SUPPORTING OBSERVED EVIDENCE</dt>
+                <div className="p-2.5 atlas-recessed-surface rounded-lg">
+                  <dt className="font-mono text-[11px] text-slate-400">3. Supporting Observed Evidence</dt>
                   <dd className="text-emerald-300 font-mono mt-0.5">{exp9.supportingObservedEvidence.join(' · ')}</dd>
                 </div>
-                <div className="p-2 bg-slate-950 border border-slate-800 rounded">
-                  <dt className="font-mono text-[11px] text-slate-400">4. ALTERNATIVE EXPLANATIONS</dt>
+                <div className="p-2.5 atlas-recessed-surface rounded-lg">
+                  <dt className="font-mono text-[11px] text-slate-400">4. Alternative Explanations</dt>
                   <dd className="text-amber-200 mt-0.5">{exp9.alternativeExplanations.join(' · ')}</dd>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div className="p-2 bg-slate-950 border border-slate-800 rounded">
-                    <dt className="font-mono text-[11px] text-slate-400">5. WHERE STRONGEST</dt>
+                  <div className="p-2.5 atlas-recessed-surface rounded-lg">
+                    <dt className="font-mono text-[11px] text-slate-400">5. Where Strongest</dt>
                     <dd className="text-slate-200 mt-0.5">{exp9.whereEvidenceStrongest}</dd>
                   </div>
-                  <div className="p-2 bg-slate-950 border border-slate-800 rounded">
-                    <dt className="font-mono text-[11px] text-slate-400">6. WHEN OBSERVED</dt>
+                  <div className="p-2.5 atlas-recessed-surface rounded-lg">
+                    <dt className="font-mono text-[11px] text-slate-400">6. When Observed</dt>
                     <dd className="text-slate-200 font-mono mt-0.5">{exp9.whenObserved}</dd>
                   </div>
                 </div>
-                <div className="p-2 bg-slate-950 border border-slate-800 rounded">
-                  <dt className="font-mono text-[11px] text-slate-400">7. OUTCOME INVESTIGATED &amp; 8. CONFIDENCE INTERVAL</dt>
-                  <dd className="text-slate-200 mt-0.5">
+                <div className="p-2.5 atlas-recessed-surface rounded-lg">
+                  <dt className="font-mono text-[11px] text-slate-400">7. Outcome Investigated &amp; 8. Confidence Interval</dt>
+                  <dd className="text-slate-200 mt-0.5 tabular-nums">
                     {exp9.outcomeInvestigated} — Confidence {exp9.confidencePct}% [{exp9.confidenceIntervalPct[0]}–{exp9.confidenceIntervalPct[1]}%]
                   </dd>
                 </div>
-                <div className="p-2 bg-slate-950 border border-slate-800 rounded">
-                  <dt className="font-mono text-[11px] text-slate-400">9. INVALIDATION CRITERIA</dt>
+                <div className="p-2.5 atlas-recessed-surface rounded-lg">
+                  <dt className="font-mono text-[11px] text-slate-400">9. Invalidation Criteria</dt>
                   <dd className="text-rose-300 font-mono mt-0.5">{exp9.invalidationCriteria.join(' · ')}</dd>
                 </div>
               </dl>
@@ -784,32 +785,32 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
 
           {/* Multi-Source Data Provenance + Institutional Event Intelligence */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-            <div className="xl:col-span-7 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center gap-1.5 border-b border-slate-800 pb-2">
+            <div className="xl:col-span-7 p-5 atlas-glass-panel rounded-xl space-y-3">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center gap-1.5 border-b border-cyan-500/15 pb-2.5">
                 <Database className="w-3.5 h-3.5 text-cyan-400" />
                 <span>Multi-Source Data Provenance &amp; Coverage Matrix</span>
               </h4>
-              <div className="overflow-x-auto border border-slate-800 rounded bg-slate-950/70">
+              <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
                 <table className="w-full text-left text-xs font-mono">
-                  <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+                  <thead className="bg-[#050d1e] text-[11px] text-slate-400 uppercase border-b border-cyan-500/15">
                     <tr>
-                      <th className="py-2 px-2.5">Source</th>
-                      <th className="py-2 px-2.5">Latency / Timeliness</th>
-                      <th className="py-2 px-2.5">Known Limitations</th>
+                      <th className="py-2.5 px-3">Source</th>
+                      <th className="py-2.5 px-3">Latency / Timeliness</th>
+                      <th className="py-2.5 px-3">Known Limitations</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70">
+                  <tbody className="divide-y divide-cyan-500/10">
                     {ibfi.provenanceMatrix.map((src) => (
-                      <tr key={src.sourceId}>
-                        <td className="py-2 px-2.5">
+                      <tr key={src.sourceId} className="hover:bg-cyan-500/5 transition-colors">
+                        <td className="py-2.5 px-3">
                           <div className="text-slate-100 font-semibold">{src.sourceName}</div>
                           <div className="text-[10px] font-sans text-slate-400">{src.coverage}</div>
                         </td>
-                        <td className="py-2 px-2.5 text-[11px]">
+                        <td className="py-2.5 px-3 text-[11px]">
                           <div className="text-cyan-300">{src.latencyClass}</div>
                           <div className="text-slate-400">{src.timeliness}</div>
                         </td>
-                        <td className="py-2 px-2.5 font-sans text-rose-200/90 text-[11px]">
+                        <td className="py-2.5 px-3 font-sans text-rose-200/90 text-[11px]">
                           {src.limitations.join(' · ')}
                         </td>
                       </tr>
@@ -819,13 +820,13 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
               </div>
             </div>
 
-            <div className="xl:col-span-5 p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200 border-b border-slate-800 pb-2">
+            <div className="xl:col-span-5 p-5 atlas-glass-panel rounded-xl space-y-3">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200 border-b border-cyan-500/15 pb-2.5">
                 Institutional Event &amp; Rebalance Windows
               </h4>
               <div className="space-y-2.5 text-xs">
                 {ibfi.institutionalEventIntelligence.map((ev) => (
-                  <div key={ev.eventType} className="p-2.5 bg-slate-950 border border-slate-800 rounded space-y-1">
+                  <div key={ev.eventType} className="p-3 atlas-recessed-surface rounded-lg space-y-1">
                     <div className="flex items-center justify-between gap-2 font-mono">
                       <span className="text-slate-100 font-semibold">{ev.eventType}</span>
                       <span className={ev.windowStatus === 'ACTIVE_BLACKOUT' ? 'text-rose-300' : ev.windowStatus === 'PRE_EVENT_CAUTION' ? 'text-amber-300' : 'text-emerald-300'}>
@@ -841,8 +842,8 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
           </div>
 
           {/* 12-Participant Incentive Knowledge Graph */}
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-            <div className="border-b border-slate-800 pb-2">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
+            <div className="border-b border-cyan-500/15 pb-2.5">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
                 12-Participant Institutional Incentive Knowledge Graph
               </h4>
@@ -852,7 +853,7 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
               {ibfi.participantKnowledgeGraph.map((p) => (
-                <div key={p.participantId} className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1.5 text-xs">
+                <div key={p.participantId} className="p-3.5 atlas-recessed-surface rounded-lg space-y-1.5 text-xs">
                   <div className="flex items-center justify-between gap-2 font-mono">
                     <span className="text-slate-100 font-semibold">{p.name}</span>
                     <span
@@ -890,8 +891,8 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
       {section === 'EMPIRICAL_LEDGER' && (
         <div className="space-y-5">
           {/* Empirical Performance Acceptance Gate */}
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-2">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/15 pb-2.5">
               <div>
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
                   {accept.status === 'PAPER_ELIGIBLE' ? (
@@ -912,7 +913,7 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-mono tabular-nums">
               {accept.gates.map((g) => (
-                <div key={g.gateId} className="p-3 bg-slate-950 border border-slate-800 rounded space-y-1">
+                <div key={g.gateId} className="p-3.5 atlas-kpi-card rounded-xl space-y-1">
                   <div className="text-slate-400 text-[11px]">{g.label}</div>
                   <div className="text-slate-100 font-bold">{g.measuredText}</div>
                   <div className="flex items-center justify-between text-[11px]">
@@ -920,10 +921,10 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
                     <span
                       className={
                         g.passed === true
-                          ? 'text-emerald-300'
+                          ? 'text-emerald-300 font-semibold'
                           : g.passed === false
-                          ? 'text-rose-300'
-                          : 'text-amber-300'
+                          ? 'text-rose-300 font-semibold'
+                          : 'text-amber-300 font-semibold'
                       }
                     >
                       {g.passed === true ? 'PASS' : g.passed === false ? 'FAIL' : 'PENDING'}
@@ -935,27 +936,27 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
           </div>
 
           {/* Traceable Event Telemetry Ledger */}
-          <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-lg space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
+            <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 flex-wrap gap-2">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
                 <Activity className="w-3.5 h-3.5 text-cyan-400" />
                 <span>Traceable Sweep &amp; POC Event Telemetry Ledger ({alai.telemetryLedger.length} events)</span>
               </h4>
               <span className="text-[11px] font-mono text-amber-300">All POCs tagged ESTIMATED_OHLCV_POC</span>
             </div>
-            <div className="overflow-x-auto border border-slate-800 rounded bg-slate-950/70">
+            <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
               <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-slate-950 text-slate-400 border-b border-slate-800">
+                <thead className="bg-[#050d1e] text-[11px] text-slate-400 uppercase border-b border-cyan-500/15">
                   <tr>
-                    <th className="py-2 px-2">Event / Strategy</th>
-                    <th className="py-2 px-2">Pool ID &amp; Sweep Depth</th>
-                    <th className="py-2 px-2">Reclaim Speed</th>
-                    <th className="py-2 px-2">Entry POC Est</th>
-                    <th className="py-2 px-2">MFE / MAE (R)</th>
-                    <th className="py-2 px-2">Exit &amp; Net R</th>
+                    <th className="py-2.5 px-3">Event / Strategy</th>
+                    <th className="py-2.5 px-3">Pool ID &amp; Sweep Depth</th>
+                    <th className="py-2.5 px-3">Reclaim Speed</th>
+                    <th className="py-2.5 px-3">Entry POC Est</th>
+                    <th className="py-2.5 px-3">MFE / MAE (R)</th>
+                    <th className="py-2.5 px-3">Exit &amp; Net R</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70 tabular-nums">
+                <tbody className="divide-y divide-cyan-500/10 tabular-nums">
                   {alai.telemetryLedger.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-5 px-3 text-slate-500">
@@ -964,26 +965,26 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
                     </tr>
                   ) : (
                     alai.telemetryLedger.map((ev) => (
-                      <tr key={ev.eventId}>
-                        <td className="py-2 px-2">
+                      <tr key={ev.eventId} className="hover:bg-cyan-500/5 transition-colors">
+                        <td className="py-2.5 px-3">
                           <div className={ev.side === 'BUY' ? 'text-emerald-300 font-semibold' : 'text-rose-300 font-semibold'}>
                             {ev.eventId} · {ev.side}
                           </div>
                           <div className="text-[10px] text-slate-400">{ev.strategyId}</div>
                         </td>
-                        <td className="py-2 px-2">
+                        <td className="py-2.5 px-3">
                           <div className="text-slate-200">{ev.poolId}</div>
                           <div className="text-[10px] text-slate-400">{ev.sweepDepthAtr} ATR</div>
                         </td>
-                        <td className="py-2 px-2 text-slate-300">{ev.reclaimSpeedBars} bar(s)</td>
-                        <td className="py-2 px-2">
+                        <td className="py-2.5 px-3 text-slate-300">{ev.reclaimSpeedBars} bar(s)</td>
+                        <td className="py-2.5 px-3">
                           <div className="text-cyan-300">{ev.pocEstimateAtEntry}</div>
                           <div className="text-[10px] text-amber-300">{ev.pocMethodology}</div>
                         </td>
-                        <td className="py-2 px-2 text-slate-200">
+                        <td className="py-2.5 px-3 text-slate-200">
                           +{ev.mfeR}R / -{ev.maeR}R
                         </td>
-                        <td className="py-2 px-2">
+                        <td className="py-2.5 px-3">
                           <div className={ev.netReturnPct >= 0 ? 'text-emerald-300 font-semibold' : 'text-rose-300 font-semibold'}>
                             {ev.netReturnPct >= 0 ? '+' : ''}{ev.netReturnPct}% ({ev.rMultiple}R)
                           </div>

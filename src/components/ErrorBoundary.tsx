@@ -34,7 +34,7 @@ export class ErrorBoundary extends React.Component<
               <AlertTriangle className="w-5 h-5 shrink-0" />
               <h1 className="text-base font-bold">ATLAS Console Render Fault</h1>
             </div>
-            <p className="text-xs font-mono text-slate-300 atlas-recessed-surface rounded-lg p-3 break-words">
+            <p className="text-xs font-mono text-slate-300 border border-rose-500/20 bg-rose-500/[0.04] rounded-lg p-3 break-words">
               {this.state.message}
             </p>
             <div className="flex items-center gap-3">

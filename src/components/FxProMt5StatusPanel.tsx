@@ -87,10 +87,10 @@ export const FxProMt5StatusPanel: React.FC = () => {
       className="p-4 sm:p-5 atlas-glass-panel rounded-xl space-y-4"
     >
       {/* Header & Strict Read-Only Lock Notice */}
-      <div className="flex items-start justify-between flex-wrap gap-4 border-b border-cyan-500/15 pb-4">
+      <div className="flex items-start justify-between flex-wrap gap-4 border-b border-slate-300/70 dark:border-slate-700/60 pb-4">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <Server className="w-4 h-4 text-cyan-400 shrink-0" />
+            <Server className="w-4 h-4 text-blue-400 shrink-0" />
             <h3 className="text-sm font-bold text-slate-100">
               FxPro MetaTrader 5 Bridge (Phase D2 · Read-Only Demo Observation)
             </h3>
@@ -127,26 +127,26 @@ export const FxProMt5StatusPanel: React.FC = () => {
       </div>
 
       {errorMsg && (
-        <div className="p-3 rounded-lg atlas-recessed-surface border border-amber-500/35 text-xs font-mono text-amber-200 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+        <div className="px-3.5 py-2.5 rounded-lg bg-blue-500/[0.08] border border-blue-500/35 text-xs font-mono text-blue-200 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-blue-400 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {!snap ? (
-        <div className="p-4 rounded-lg atlas-recessed-surface text-xs font-mono text-slate-400 space-y-1.5">
+        <div className="pt-4 border-t border-slate-300/70 dark:border-slate-700/60 text-xs font-mono text-slate-400 space-y-1.5">
           <div className="text-slate-200 font-semibold">
             Awaiting Windows Python MT5 Bridge Telemetry
           </div>
           <div>
-            Start <code className="text-cyan-300">python -m bridge.fxpro_mt5.main</code> on your Windows host alongside the MetaTrader 5 terminal logged into your FxPro Demo account. Account mode remains <strong className="text-amber-300">UNVERIFIED</strong> until <code className="text-slate-300">ACCOUNT_TRADE_MODE_DEMO</code> and server <code className="text-slate-300">FxPro-MT5</code> are cryptographically attested.
+            Start <code className="text-amber-300">python -m bridge.fxpro_mt5.main</code> on your Windows host alongside the MetaTrader 5 terminal logged into your FxPro Demo account. Account mode remains <strong className="text-amber-300">UNVERIFIED</strong> until <code className="text-slate-300">ACCOUNT_TRADE_MODE_DEMO</code> and server <code className="text-slate-300">FxPro-MT5</code> are cryptographically attested.
           </div>
         </div>
       ) : (
         <>
           {/* Connection & Identity Verification Matrix */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
-            <div className="p-3 rounded-xl atlas-kpi-card">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6 divide-y 2xl:divide-y-0 divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+            <div className="p-3">
               <div className="text-slate-400 text-[11px] font-sans">Connection State</div>
               <div
                 className={`mt-1 font-bold ${
@@ -155,37 +155,37 @@ export const FxProMt5StatusPanel: React.FC = () => {
                     : snap.connectionState === 'IDENTITY_LOCKOUT' ||
                       snap.connectionState === 'AUTH_FAILED'
                     ? 'text-rose-400'
-                    : 'text-amber-300'
+                    : 'text-blue-300'
                 }`}
               >
                 {snap.connectionState}
               </div>
             </div>
 
-            <div className="p-3 rounded-xl atlas-kpi-card">
+            <div className="p-3">
               <div className="text-slate-400 text-[11px] font-sans">Account Mode</div>
               <div
                 className={`mt-1 font-bold ${
-                  snap.accountMode === 'DEMO' ? 'text-emerald-400' : 'text-amber-300'
+                  snap.accountMode === 'DEMO' ? 'text-emerald-400' : 'text-blue-300'
                 }`}
               >
                 {snap.accountMode}
               </div>
             </div>
 
-            <div className="p-3 rounded-xl atlas-kpi-card">
+            <div className="p-3">
               <div className="text-slate-400 text-[11px] font-sans">Masked Login</div>
               <div className="mt-1 font-bold text-slate-200">{snap.loginMasked ?? 'UNSET'}</div>
             </div>
 
-            <div className="p-3 rounded-xl atlas-kpi-card">
+            <div className="p-3">
               <div className="text-slate-400 text-[11px] font-sans">Verified Server</div>
-              <div className="mt-1 font-bold text-cyan-300 truncate">
+              <div className="mt-1 font-bold text-blue-300 truncate">
                 {snap.verifiedServer ?? 'UNVERIFIED'}
               </div>
             </div>
 
-            <div className="p-3 rounded-xl atlas-kpi-card">
+            <div className="p-3">
               <div className="text-slate-400 text-[11px] font-sans">Equity / Balance</div>
               <div className="mt-1 font-bold text-slate-100">
                 {snap.account
@@ -194,7 +194,7 @@ export const FxProMt5StatusPanel: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-3 rounded-xl atlas-kpi-card">
+            <div className="p-3">
               <div className="text-slate-400 text-[11px] font-sans">Data Hygiene</div>
               <div className="mt-1 text-slate-300">
                 Stale {snap.staleQuotesCount} · Dup {snap.duplicateTicksDroppedCount} · Rej{' '}
@@ -204,7 +204,7 @@ export const FxProMt5StatusPanel: React.FC = () => {
           </div>
 
           {snap.lastErrorCode && (
-            <div className="p-3 rounded-lg atlas-recessed-surface border border-rose-500/35 text-xs font-mono text-rose-200 flex items-center justify-between gap-3 flex-wrap">
+            <div className="px-3.5 py-2.5 rounded-lg bg-rose-500/[0.08] border border-rose-500/35 text-xs font-mono text-rose-200 flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
                 <span>
@@ -218,9 +218,9 @@ export const FxProMt5StatusPanel: React.FC = () => {
           )}
 
           {/* Account Telemetry + Normalized Quotes */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-5 p-3.5 rounded-lg atlas-recessed-surface space-y-2.5 text-xs font-mono tabular-nums">
-              <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-700/50">
+            <div className="lg:col-span-5 p-4 space-y-2.5 text-xs font-mono tabular-nums">
+              <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
                 <span className="font-bold text-slate-200 flex items-center gap-1.5 font-sans">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   Read-Only Account &amp; Margin Telemetry
@@ -240,7 +240,7 @@ export const FxProMt5StatusPanel: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-slate-400 block font-sans text-[11px]">Free Margin</span>
-                    <span className="text-cyan-300 font-semibold">
+                    <span className="text-blue-300 font-semibold">
                       {snap.account.freeMargin.toLocaleString(undefined, { maximumFractionDigits: 2 })}{' '}
                       {snap.account.currency}
                     </span>
@@ -281,10 +281,10 @@ export const FxProMt5StatusPanel: React.FC = () => {
               )}
             </div>
 
-            <div className="lg:col-span-7 p-3.5 rounded-lg atlas-recessed-surface space-y-2.5 text-xs font-mono tabular-nums">
-              <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2">
+            <div className="lg:col-span-7 p-4 space-y-2.5 text-xs font-mono tabular-nums">
+              <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
                 <span className="font-bold text-slate-200 flex items-center gap-1.5 font-sans">
-                  <Activity className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <Activity className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                   Normalized FxPro Quotes ({quotes.length}) · Candle Series ({candlesEntries.length})
                 </span>
                 <span className="text-slate-400">UTC Canonical</span>
@@ -295,33 +295,33 @@ export const FxProMt5StatusPanel: React.FC = () => {
                   No normalized symbol quotes ingested yet.
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-lg border border-cyan-500/15">
+                <div className="overflow-x-auto rounded-lg border border-slate-300/70 dark:border-slate-700/60">
                   <table className="w-full text-left text-[11px]">
                     <thead>
-                      <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase font-sans">
-                        <th className="py-2 px-2.5">Symbol</th>
-                        <th className="py-2 px-2.5 text-right">Bid</th>
-                        <th className="py-2 px-2.5 text-right">Ask</th>
-                        <th className="py-2 px-2.5 text-right">Spread</th>
-                        <th className="py-2 px-2.5 text-right">Freshness</th>
+                      <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase">
+                        <th className="py-2.5 px-3.5 whitespace-nowrap">Symbol</th>
+                        <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Bid</th>
+                        <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Ask</th>
+                        <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Spread</th>
+                        <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Freshness</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-cyan-500/10">
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                       {quotes.slice(0, 8).map((q) => (
-                        <tr key={q.symbol} className="hover:bg-cyan-500/5 transition-colors">
-                          <td className="py-1.5 px-2.5 font-bold text-slate-200">{q.symbol}</td>
-                          <td className="py-1.5 px-2.5 text-right text-slate-200">
+                        <tr key={q.symbol} className="hover:bg-blue-500/5 transition-colors">
+                          <td className="py-2.5 px-3.5 font-bold text-slate-200">{q.symbol}</td>
+                          <td className="py-2.5 px-3.5 text-right text-slate-200">
                             {q.bid.toFixed(q.digits)}
                           </td>
-                          <td className="py-1.5 px-2.5 text-right text-slate-200">
+                          <td className="py-2.5 px-3.5 text-right text-slate-200">
                             {q.ask.toFixed(q.digits)}
                           </td>
-                          <td className="py-1.5 px-2.5 text-right text-cyan-300">
+                          <td className="py-2.5 px-3.5 text-right text-blue-300">
                             {q.spreadPoints} pts ({q.spreadBps} bps)
                           </td>
                           <td
-                            className={`py-1.5 px-2.5 text-right font-semibold ${
-                              q.stale ? 'text-amber-400' : 'text-emerald-400'
+                            className={`py-2.5 px-3.5 text-right font-semibold ${
+                              q.stale ? 'text-blue-400' : 'text-emerald-400'
                             }`}
                           >
                             {q.stale ? `STALE (${q.ageMs}ms)` : `FRESH (${q.ageMs}ms)`}
@@ -337,7 +337,7 @@ export const FxProMt5StatusPanel: React.FC = () => {
 
           {/* Read-Only Positions & Reconciliation Summary */}
           {snap.reconciliation && (
-            <div className="p-3 rounded-lg atlas-recessed-surface text-xs font-mono flex items-center justify-between flex-wrap gap-3 tabular-nums">
+            <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 text-xs font-mono flex items-center justify-between flex-wrap gap-3 tabular-nums">
               <div className="text-slate-300">
                 <strong>Read-Only Reconciliation:</strong> Positions{' '}
                 {snap.reconciliation.positionsCount} · Pending Orders{' '}
@@ -346,7 +346,7 @@ export const FxProMt5StatusPanel: React.FC = () => {
               </div>
               <div
                 className={`font-semibold ${
-                  snap.reconciliation.driftCount > 0 ? 'text-amber-300' : 'text-emerald-400'
+                  snap.reconciliation.driftCount > 0 ? 'text-blue-300' : 'text-emerald-400'
                 }`}
               >
                 {snap.reconciliation.driftCount > 0

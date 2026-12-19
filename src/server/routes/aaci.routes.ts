@@ -20,6 +20,13 @@ import {
   recordAaciFeedbackEntry,
   updateAaciUserPreferences,
 } from '../services/aaciService.ts';
+import type { InterrogationActionKind } from '../../domain/autonomousInterrogationEngine.ts';
+import {
+  enforceInterrogationActionBoundary,
+  getSelfInterrogationProjection,
+  resolveOwnerEscalation,
+  runAutonomousSelfInterrogationCycle,
+} from '../services/autonomousInterrogationService.ts';
 
 function parseTimeframe(raw: unknown): MarketTimeframe {
   const s = typeof raw === 'string' ? raw.trim().toUpperCase() : '15M';
@@ -74,6 +81,7 @@ export function registerAaciRoutes(app: express.Express, runtime: AtlasRuntime) 
         recentFeedback: synced.recentFeedback,
         componentRegistry: synced.componentRegistry,
         brokerSummary: synced.brokerSummary,
+        selfInterrogation: synced.selfInterrogation,
       });
     }
   );
@@ -620,6 +628,100 @@ export function registerAaciRoutes(app: express.Express, runtime: AtlasRuntime) 
       } catch (err) {
         next(err);
       }
+    }
+  );
+
+  // 24. Autonomous Self-Interrogation, Outcome Verification & Learning Engine Status
+  app.get(
+    '/api/aaci/interrogation',
+    runtime.requirePermission('AACI_READ') as express.RequestHandler,
+    (_req, res) => {
+      return res.json({
+        success: true,
+        interrogation: getSelfInterrogationProjection(runtime),
+      });
+    }
+  );
+
+  // 25. Run Autonomous Self-Interrogation & Problem-Solving Cycle (fail-closed against forbidden actions)
+  app.post(
+    '/api/aaci/interrogation/cycle',
+    runtime.requirePermission('AACI_OPERATE') as express.RequestHandler,
+    (req: AuthedRequest, res) => {
+      const principal = req.principal!;
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const requestedAction =
+        typeof body.requestedAction === 'string' && body.requestedAction.trim()
+          ? (body.requestedAction.trim().toUpperCase() as InterrogationActionKind)
+          : null;
+
+      if (requestedAction) {
+        const boundary = enforceInterrogationActionBoundary(
+          runtime,
+          principal.email,
+          requestedAction
+        );
+        if (!boundary.permitted) {
+          return res.status(403).json({
+            success: false,
+            error: 'INTERROGATION_BOUNDARY_DENIED',
+            boundary,
+            reason: boundary.boundaryRule,
+          });
+        }
+      }
+
+      const symbol = typeof body.symbol === 'string' && body.symbol.trim() ? body.symbol.trim() : 'BTC/USD';
+      const timeframe = parseTimeframe(body.timeframe);
+      const result = runAutonomousSelfInterrogationCycle(runtime, {
+        symbol,
+        timeframe,
+        actorEmail: principal.email,
+      });
+
+      return res.json({
+        success: true,
+        cycle: result.cycle,
+        newEscalations: result.newEscalations,
+        interrogation: result.projection,
+      });
+    }
+  );
+
+  // 26. Owner Escalation Acknowledge / Resolve
+  app.post(
+    '/api/aaci/escalations/:id/resolve',
+    runtime.requirePermission('AACI_OPERATE') as express.RequestHandler,
+    (req: AuthedRequest, res) => {
+      const principal = req.principal!;
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const rawDecision = typeof body.decision === 'string' ? body.decision.trim().toUpperCase() : '';
+      if (rawDecision !== 'ACKNOWLEDGE' && rawDecision !== 'RESOLVE') {
+        return res.status(400).json({
+          success: false,
+          error: 'INVALID_ESCALATION_DECISION',
+          reason: 'decision must be ACKNOWLEDGE or RESOLVE.',
+        });
+      }
+      const outcome = resolveOwnerEscalation(
+        runtime,
+        principal,
+        req.params.id,
+        rawDecision,
+        typeof body.note === 'string' ? body.note : undefined
+      );
+      if (!outcome.ok) {
+        return res.status(outcome.status).json({
+          success: false,
+          error: outcome.errorCode,
+          reason: outcome.reason,
+        });
+      }
+      return res.json({
+        success: true,
+        escalation: outcome.escalation,
+        interrogation: outcome.projection,
+      });
     }
   );
 }

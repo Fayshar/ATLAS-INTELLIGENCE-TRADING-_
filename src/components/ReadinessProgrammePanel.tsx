@@ -68,19 +68,19 @@ function StatusIcon({ status }: { status: ReadinessGateStatus }) {
   if (status === 'FAIL') {
     return <XCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />;
   }
-  return <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />;
+  return <AlertTriangle className="w-3.5 h-3.5 text-blue-400 shrink-0" />;
 }
 
 function statusTextClass(status: ReadinessGateStatus): string {
   if (status === 'PASSED') return 'text-emerald-400';
   if (status === 'FAIL') return 'text-rose-400';
-  if (status === 'ATTENTION') return 'text-amber-300';
-  return 'text-cyan-300';
+  if (status === 'ATTENTION') return 'text-blue-300';
+  return 'text-blue-300';
 }
 
 function CheckRow({ item }: { item: ReadinessCheckItem }) {
   return (
-    <div className="px-4 py-2.5 flex items-start justify-between gap-4 border-t border-cyan-500/10 first:border-t-0 hover:bg-cyan-500/5 transition-colors">
+    <div className="px-4 py-2.5 flex items-start justify-between gap-4 border-t border-slate-300/70 dark:border-slate-700/60 first:border-t-0 hover:bg-blue-500/5 transition-colors">
       <div className="min-w-0 space-y-0.5">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-100">
           <StatusIcon status={item.status} />
@@ -198,7 +198,7 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
       <div className="p-5 atlas-glass-panel rounded-xl flex items-center justify-between gap-4 flex-wrap">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Cpu className="w-4 h-4 text-cyan-400 shrink-0" />
+            <Cpu className="w-4 h-4 text-blue-400 shrink-0" />
             <h2 className="text-sm font-bold text-slate-100">
               ATLAS Readiness Programme (Workstreams 1–3)
             </h2>
@@ -224,15 +224,15 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
       className="p-5 atlas-glass-panel-glow rounded-xl space-y-5"
     >
       {/* Programme Header */}
-      <div className="flex items-center justify-between gap-4 flex-wrap border-b border-cyan-500/15 pb-4">
+      <div className="flex items-center justify-between gap-4 flex-wrap border-b border-slate-300/70 dark:border-slate-700/60 pb-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0" />
             <h2 className="text-sm font-bold text-slate-100">
               ATLAS Readiness Programme (Workstreams 1–3)
             </h2>
             {programme && (
-              <span className="text-xs font-mono font-bold text-cyan-300 tabular-nums">
+              <span className="text-xs font-mono font-bold text-blue-300 tabular-nums">
                 · {programme.overallCompletionPct}% ({programme.completedChecksCount}/
                 {programme.totalChecksCount} checks)
               </span>
@@ -276,12 +276,12 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
       {/* Feedback & Overall Meter */}
       {feedback && (
         <div
-          className={`px-3.5 py-2.5 rounded-lg atlas-recessed-surface border text-xs font-mono ${
+          className={`px-3.5 py-2.5 rounded-xl border bg-slate-500/[0.04] text-xs font-mono ${
             feedback.tone === 'ok'
               ? 'border-emerald-500/35 text-emerald-300'
               : feedback.tone === 'error'
               ? 'border-rose-500/35 text-rose-300'
-              : 'border-cyan-500/35 text-cyan-300'
+              : 'border-blue-500/35 text-blue-300'
           }`}
         >
           {feedback.text}
@@ -292,15 +292,15 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
         <div className="space-y-5">
           {/* Summary KPI Strip */}
           <div className="space-y-2.5">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 font-mono text-xs tabular-nums">
-              <div className="p-3.5 atlas-kpi-card rounded-xl">
+            <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-slate-200 dark:divide-slate-700/50 font-mono text-xs tabular-nums">
+              <div className="p-3.5">
                 <span className="text-[11px] text-slate-400 block font-sans">Overall Completion</span>
-                <span className="text-sm font-bold text-cyan-300 mt-1 block">
+                <span className="text-sm font-bold text-blue-300 mt-1 block">
                   {programme.overallCompletionPct}% ({programme.completedChecksCount}/
                   {programme.totalChecksCount})
                 </span>
               </div>
-              <div className="p-3.5 atlas-kpi-card rounded-xl">
+              <div className="p-3.5">
                 <span className="text-[11px] text-slate-400 block font-sans">
                   WS1 Empirical Progress
                 </span>
@@ -309,7 +309,7 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
                   {programme.workstream1.paperFillsCount}/20 fills
                 </span>
               </div>
-              <div className="p-3.5 atlas-kpi-card rounded-xl">
+              <div className="p-3.5">
                 <span className="text-[11px] text-slate-400 block font-sans">
                   WS2 Infrastructure
                 </span>
@@ -317,12 +317,12 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
                   {programme.workstream2.completionPct}% ({programme.workstream2.status})
                 </span>
               </div>
-              <div className="p-3.5 atlas-kpi-card rounded-xl">
+              <div className="p-3.5">
                 <span className="text-[11px] text-slate-400 block font-sans">
                   Safety Lock &amp; Tier
                 </span>
                 <span className="text-sm font-bold text-slate-200 flex items-center gap-1.5 mt-1">
-                  <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <Lock className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                   <span>
                     {programme.liveTradingUnlocked ? 'Live Unlocked' : 'Paper Safety Lock'} ·{' '}
                     {programme.autonomyLevel.split('_')[0]}
@@ -331,19 +331,19 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
               </div>
             </div>
 
-            <div className="w-full h-1.5 bg-[#040a16] border border-cyan-500/15 rounded overflow-hidden">
+            <div className="w-full h-1.5 bg-slate-900/20 dark:bg-slate-950/70 border border-slate-300/70 dark:border-slate-700/60 rounded overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-cyan-400 to-teal-400 transition-all duration-300"
+                className="h-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-300"
                 style={{ width: `${programme.overallCompletionPct}%` }}
               />
             </div>
           </div>
 
           {/* Workstream 1 — Empirical Gates */}
-          <div className="atlas-recessed-surface rounded-xl overflow-hidden">
-            <div className="px-4 py-3 bg-[#050d1e] flex items-center justify-between gap-3 flex-wrap border-b border-cyan-500/15">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden">
+            <div className="px-4 py-3 bg-slate-500/[0.04] flex items-center justify-between gap-3 flex-wrap border-b border-slate-300/70 dark:border-slate-700/60">
               <div className="flex items-center gap-2 min-w-0">
-                <Database className="w-4 h-4 text-cyan-400 shrink-0" />
+                <Database className="w-4 h-4 text-blue-400 shrink-0" />
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="text-xs font-bold text-slate-100">
@@ -372,7 +372,7 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
                     'Workstream 1 Empirical Gates'
                   )
                 }
-                className="px-3.5 py-1.5 min-h-[34px] text-xs font-semibold rounded-md atlas-glass-subnode text-cyan-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="px-3.5 py-1.5 min-h-[34px] text-xs font-semibold rounded-md atlas-glass-subnode text-blue-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 <Activity className="w-3.5 h-3.5" />
                 <span>
@@ -384,7 +384,7 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
             </div>
 
             {/* Dual progress bars for 250 shadow bars and 20 paper fills */}
-            <div className="px-4 py-3 grid grid-cols-1 md:grid-cols-2 gap-4 border-b border-cyan-500/15 bg-[#040a16]/70 font-mono text-xs tabular-nums">
+            <div className="px-4 py-3 grid grid-cols-1 md:grid-cols-2 gap-4 border-b border-slate-300/70 dark:border-slate-700/60 font-mono text-xs tabular-nums">
               <div className="space-y-1.5">
                 <div className="flex justify-between">
                   <span className="text-slate-400 font-sans">Shadow Bars Accumulated</span>
@@ -392,10 +392,10 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
                     {programme.workstream1.shadowBarsCount} / {programme.workstream1.shadowBarsTarget}
                   </span>
                 </div>
-                <div className="w-full h-1.5 bg-[#071224] rounded overflow-hidden">
+                <div className="w-full h-1.5 bg-slate-900/20 dark:bg-slate-950/70 rounded overflow-hidden">
                   <div
                     className={`h-full transition-all ${
-                      programme.workstream1.shadowBarsCount >= 250 ? 'bg-emerald-400' : 'bg-cyan-400'
+                      programme.workstream1.shadowBarsCount >= 250 ? 'bg-emerald-400' : 'bg-blue-400'
                     }`}
                     style={{
                       width: `${Math.min(
@@ -418,10 +418,10 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
                     {programme.workstream1.paperFillsCount} / {programme.workstream1.paperFillsTarget}
                   </span>
                 </div>
-                <div className="w-full h-1.5 bg-[#071224] rounded overflow-hidden">
+                <div className="w-full h-1.5 bg-slate-900/20 dark:bg-slate-950/70 rounded overflow-hidden">
                   <div
                     className={`h-full transition-all ${
-                      programme.workstream1.paperFillsCount >= 20 ? 'bg-emerald-400' : 'bg-cyan-400'
+                      programme.workstream1.paperFillsCount >= 20 ? 'bg-emerald-400' : 'bg-blue-400'
                     }`}
                     style={{
                       width: `${Math.min(
@@ -446,12 +446,12 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
           </div>
 
           {/* Workstream 2 & Workstream 3 Side by Side on Desktop */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-slate-200 dark:divide-slate-700/50">
             {/* Workstream 2 — Technical Infrastructure */}
-            <div className="atlas-recessed-surface rounded-xl overflow-hidden flex flex-col">
-              <div className="px-4 py-3 bg-[#050d1e] flex items-center justify-between gap-3 flex-wrap border-b border-cyan-500/15">
+            <div className="flex flex-col">
+              <div className="px-4 py-3 bg-slate-500/[0.04] flex items-center justify-between gap-3 flex-wrap border-b border-slate-300/70 dark:border-slate-700/60">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Server className="w-4 h-4 text-cyan-400 shrink-0" />
+                  <Server className="w-4 h-4 text-blue-400 shrink-0" />
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-xs font-bold text-slate-100">
@@ -480,7 +480,7 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
                       'Workstream 2 Technical Infrastructure'
                     )
                   }
-                  className="px-3.5 py-1.5 min-h-[34px] text-xs font-semibold rounded-md atlas-glass-subnode text-cyan-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                  className="px-3.5 py-1.5 min-h-[34px] text-xs font-semibold rounded-md atlas-glass-subnode text-blue-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
                 >
                   <Play className="w-3.5 h-3.5" />
                   <span>{busyAction === 'WS2' ? 'Probing Rails...' : 'Run Infrastructure Suite'}</span>
@@ -495,10 +495,10 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
             </div>
 
             {/* Workstream 3 — Risk & Security */}
-            <div className="atlas-recessed-surface rounded-xl overflow-hidden flex flex-col">
-              <div className="px-4 py-3 bg-[#050d1e] flex items-center justify-between gap-3 flex-wrap border-b border-cyan-500/15">
+            <div className="flex flex-col">
+              <div className="px-4 py-3 bg-slate-500/[0.04] flex items-center justify-between gap-3 flex-wrap border-b border-slate-300/70 dark:border-slate-700/60">
                 <div className="flex items-center gap-2 min-w-0">
-                  <KeyRound className="w-4 h-4 text-amber-400 shrink-0" />
+                  <KeyRound className="w-4 h-4 text-blue-400 shrink-0" />
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-xs font-bold text-slate-100">
@@ -527,7 +527,7 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
                       'Workstream 3 Risk & Security'
                     )
                   }
-                  className="px-3.5 py-1.5 min-h-[34px] text-xs font-semibold rounded-md atlas-glass-subnode text-amber-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                  className="px-3.5 py-1.5 min-h-[34px] text-xs font-semibold rounded-md atlas-glass-subnode text-blue-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>{busyAction === 'WS3' ? 'Verifying Controls...' : 'Run Risk & Security Suite'}</span>
@@ -544,8 +544,8 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
 
           {/* Remaining Actions / Human Prerequisites */}
           {programme.blockingItems.length > 0 && (
-            <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1.5">
-              <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+            <div className="p-3.5 border border-blue-500/25 bg-slate-500/[0.04] rounded-xl space-y-1.5">
+              <div className="text-xs font-semibold text-blue-300 flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 <span>Open Programme Actions ({programme.blockingItems.length})</span>
               </div>

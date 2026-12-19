@@ -533,10 +533,10 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
   return (
     <div className="p-5 atlas-glass-panel-glow rounded-xl space-y-5">
       {/* Header & Action Strip */}
-      <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/15 pb-3.5">
+      <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3.5">
         <div>
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0" />
             <h3 className="text-sm font-bold text-slate-100">
               Phase 3 Production Readiness · Release Gates A-F &amp; Earned Autonomy
             </h3>
@@ -571,7 +571,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                 'KMS Red-Team, ECDSA P-256 scope isolation & offline shard checks completed.'
               )
             }
-            className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono font-medium rounded-lg text-cyan-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono font-medium rounded-lg text-blue-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <KeyRound className="w-3.5 h-3.5" />
             <span>{busyAction === 'kms-drill' ? 'Running KMS...' : 'Run KMS Red-Team'}</span>
@@ -603,7 +603,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                 'EAT 15:00-20:00 sustained load benchmark completed.'
               )
             }
-            className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono font-medium rounded-lg text-amber-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono font-medium rounded-lg text-blue-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <Gauge className="w-3.5 h-3.5" />
             <span>{busyAction === 'load-test' ? 'Benchmarking...' : 'EAT 15:00-20:00 Load Test'}</span>
@@ -628,7 +628,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
               ? 'bg-rose-950/30 border-rose-500/35 text-rose-300'
               : feedback.tone === 'ok'
               ? 'bg-emerald-950/30 border-emerald-500/35 text-emerald-300'
-              : 'atlas-recessed-surface text-cyan-300'
+              : 'border-blue-500/35 bg-slate-500/[0.04] text-blue-300'
           }`}
         >
           {feedback.text}
@@ -636,18 +636,18 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
       )}
 
       {preflightReport && (
-        <div className="p-4 rounded-xl border border-cyan-500/30 atlas-recessed-surface space-y-3 text-xs font-mono">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/15 pb-2">
-            <span className="font-bold text-cyan-300">
+        <div className="p-4 rounded-xl border border-blue-500/30 bg-slate-500/[0.04] space-y-3 text-xs font-mono">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
+            <span className="font-bold text-blue-300">
               Live-Unlock Automated Preflight Scorecard ({preflightReport.automatedChecksPassedCount}/{preflightReport.automatedChecksTotalCount} Suites · {preflightReport.verifiedRunbooksCount}/{preflightReport.totalRunbooksCount} Runbooks)
             </span>
             <span className="text-[11px] text-slate-400 tabular-nums">
               {preflightReport.ranAtEatIso} EAT · Live Trading: {preflightReport.liveTradingUnlocked ? 'UNLOCKED' : 'LOCKED SAFE'}
             </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-lg overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-x divide-y divide-slate-200 dark:divide-slate-700/50">
             {preflightReport.steps.map((st) => (
-              <div key={st.stepId} className="p-2.5 rounded-lg atlas-kpi-card space-y-0.5">
+              <div key={st.stepId} className="p-2.5 space-y-0.5">
                 <div className="flex items-center justify-between gap-1">
                   <span className="font-semibold text-slate-100 truncate">{st.label}</span>
                   <span className={st.passed ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
@@ -659,8 +659,8 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
             ))}
           </div>
           {preflightReport.remainingHumanPrerequisites.length > 0 && (
-            <div className="pt-2 border-t border-cyan-500/15 space-y-1">
-              <div className="text-[11px] font-bold text-amber-300">
+            <div className="pt-2 border-t border-slate-300/70 dark:border-slate-700/60 space-y-1">
+              <div className="text-[11px] font-bold text-blue-300">
                 Remaining External / Human Sign-Offs Required Before Live Capital Routing:
               </div>
               <ul className="list-disc pl-5 space-y-0.5 text-[11px] text-slate-300">
@@ -674,7 +674,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
       )}
 
       {!overview ? (
-        <div className="py-8 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-lg">
+        <div className="py-8 text-center text-xs font-mono text-slate-400 border-y border-slate-300/70 dark:border-slate-700/60">
           {loading ? 'Loading Release Gates A-F telemetry...' : 'Awaiting Phase 3 overview...'}
         </div>
       ) : (
@@ -687,7 +687,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
               </span>
               <span className="text-slate-400 tabular-nums">
                 Upstream A-E:{' '}
-                <span className={overview.gatesAThroughEPassed ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}>
+                <span className={overview.gatesAThroughEPassed ? 'text-emerald-400 font-bold' : 'text-blue-300 font-bold'}>
                   {overview.gatesAThroughEPassed ? 'PASSED' : 'PENDING'}
                 </span>
                 {' · '}All 6 Gates:{' '}
@@ -697,20 +697,20 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 text-xs font-mono">
+            <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 divide-x divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
               {overview.releaseGates.map((gate) => (
                 <div
                   key={gate.gateId}
-                  className="p-3.5 atlas-recessed-surface rounded-xl space-y-2"
+                  className="p-4 space-y-2"
                 >
-                  <div className="flex items-center justify-between gap-2 border-b border-cyan-500/15 pb-2">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
                     <span className="font-bold text-slate-100 truncate">{gate.title}</span>
                     <span
                       className={`font-bold shrink-0 ${
                         gate.status === 'PASS'
                           ? 'text-emerald-400'
                           : gate.status === 'WARN'
-                          ? 'text-amber-300'
+                          ? 'text-blue-300'
                           : 'text-rose-400'
                       }`}
                     >
@@ -718,7 +718,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-400 leading-snug">{gate.summary}</p>
-                  <div className="divide-y divide-cyan-500/10">
+                  <div className="divide-y divide-slate-200 dark:divide-slate-700/50">
                     {gate.criteria.map((c) => (
                       <div key={c.label} className="py-1.5 flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -726,7 +726,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                             {c.passed ? (
                               <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
                             ) : (
-                              <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0" />
+                              <AlertTriangle className="w-3 h-3 text-blue-400 shrink-0" />
                             )}
                             <span className="truncate">{c.label}</span>
                           </div>
@@ -743,8 +743,8 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
           </div>
 
           {/* Drill Telemetry Strip */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono tabular-nums">
-            <div className="p-3.5 atlas-kpi-card rounded-xl space-y-1">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+            <div className="p-3.5 space-y-1">
               <div className="text-slate-400 text-[11px]">KMS &amp; ECDSA Red-Team Suite</div>
               <div className="text-slate-100 font-bold">
                 {overview.latestKmsDrill
@@ -757,7 +757,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
               </div>
             </div>
 
-            <div className="p-3.5 atlas-kpi-card rounded-xl space-y-1">
+            <div className="p-3.5 space-y-1">
               <div className="text-slate-400 text-[11px]">Encrypted State DR Drill</div>
               <div className="text-slate-100 font-bold">
                 {overview.latestBackupDrill
@@ -769,7 +769,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
               </div>
             </div>
 
-            <div className="p-3.5 atlas-kpi-card rounded-xl space-y-1">
+            <div className="p-3.5 space-y-1">
               <div className="text-slate-400 text-[11px]">EAT 15:00-20:00 Sustained Load</div>
               <div className="text-slate-100 font-bold">
                 {overview.latestLoadBenchmark
@@ -798,28 +798,28 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
               </span>
             </div>
 
-            <div className="overflow-x-auto atlas-recessed-surface rounded-xl">
+            <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
               <table className="w-full text-left text-xs font-mono">
                 <thead>
-                  <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase">
-                    <th className="py-2.5 px-3">Runbook</th>
-                    <th className="py-2.5 px-3">Role</th>
-                    <th className="py-2.5 px-3">RTO</th>
-                    <th className="py-2.5 px-3">Status / Verified EAT</th>
-                    <th className="py-2.5 px-3 text-right">Action</th>
+                  <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase">
+                    <th className="py-2.5 px-3 whitespace-nowrap">Runbook</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">Role</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">RTO</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">Status / Verified EAT</th>
+                    <th className="py-2.5 px-3 text-right whitespace-nowrap">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
                   {overview.runbookCatalog.map((rb) => {
                     const rec = overview.verifiedRunbooks[rb.runbookId];
                     const actionKey = `rb-${rb.runbookId}`;
                     return (
-                      <tr key={rb.runbookId} className="hover:bg-cyan-500/5 transition-colors">
+                      <tr key={rb.runbookId} className="hover:bg-blue-500/5 transition-colors">
                         <td className="py-2.5 px-3">
                           <div className="text-slate-100 font-semibold">{rb.title}</div>
                           <div className="text-[10px] text-slate-500">{rb.triggerCondition}</div>
                         </td>
-                        <td className="py-2.5 px-3 text-cyan-300">{rb.requiredRole}</td>
+                        <td className="py-2.5 px-3 text-blue-300">{rb.requiredRole}</td>
                         <td className="py-2.5 px-3 text-slate-300">&le; {rb.rtoTargetMinutes}m</td>
                         <td className="py-2.5 px-3">
                           {rec?.passed ? (
@@ -841,7 +841,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                                 `Verified ${rb.runbookId} within <= ${rb.rtoTargetMinutes}m RTO.`
                               )
                             }
-                            className="atlas-glass-subnode px-2.5 py-1 rounded-md text-cyan-300 text-[11px] font-semibold whitespace-nowrap shrink-0 disabled:opacity-50"
+                            className="atlas-glass-subnode px-2.5 py-1 rounded-md text-blue-300 text-[11px] font-semibold whitespace-nowrap shrink-0 disabled:opacity-50"
                           >
                             {busyAction === actionKey ? 'Verifying...' : rec?.passed ? 'Re-Verify' : 'Verify'}
                           </button>
@@ -855,11 +855,11 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
           </div>
 
           {/* Uganda Compliance & Earned Autonomy Promotion */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs font-mono">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
             {/* Uganda Compliance & URA Sign-Off */}
             {complianceDraft && (
-              <div className="p-4 atlas-recessed-surface rounded-xl space-y-3">
-                <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2">
+              <div className="p-4 space-y-3">
+                <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
                   <span className="font-bold text-slate-100">
                     Uganda Legal Checklist &amp; URA Accountant Sign-Off
                   </span>
@@ -867,7 +867,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                     className={
                       overview.complianceStatus.fullyCompliant
                         ? 'text-emerald-400 font-bold'
-                        : 'text-amber-300 font-bold'
+                        : 'text-blue-300 font-bold'
                     }
                   >
                     {overview.complianceStatus.fullyCompliant ? 'SIGNED OFF' : 'INCOMPLETE'}
@@ -893,7 +893,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                             [key]: e.target.checked,
                           })
                         }
-                        className="accent-cyan-400"
+                        className="accent-blue-500"
                       />
                       <span>{label}</span>
                     </label>
@@ -903,7 +903,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                       type="checkbox"
                       checked={ibkrVerifiedDraft}
                       onChange={(e) => setIbkrVerifiedDraft(e.target.checked)}
-                      className="accent-cyan-400"
+                      className="accent-blue-500"
                     />
                     <span>IBKR CME MES Primary Verified</span>
                   </label>
@@ -912,13 +912,13 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                       type="checkbox"
                       checked={binanceMakerDraft}
                       onChange={(e) => setBinanceMakerDraft(e.target.checked)}
-                      className="accent-cyan-400"
+                      className="accent-blue-500"
                     />
                     <span>BINANCE Maker-Only Enforced</span>
                   </label>
                 </div>
 
-                <div className="pt-2 border-t border-cyan-500/15 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="pt-2 border-t border-slate-300/70 dark:border-slate-700/60 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input
                     type="text"
                     value={accountantName}
@@ -977,27 +977,27 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
             )}
 
             {/* Earned Autonomy Promotion & ADR Emitter */}
-            <div className="p-4 atlas-recessed-surface rounded-xl space-y-3">
-              <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2">
+            <div className="p-4 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
                 <div className="flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-cyan-400" />
+                  <Lock className="w-3.5 h-3.5 text-blue-400" />
                   <span className="font-bold text-slate-100">
                     Evidence-Gated Earned Autonomy Promotion (ADR)
                   </span>
                 </div>
-                <span className="text-cyan-300 font-bold">{overview.currentAutonomyLevel}</span>
+                <span className="text-blue-300 font-bold">{overview.currentAutonomyLevel}</span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] tabular-nums border-b border-cyan-500/15 pb-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] tabular-nums border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
                 <div>
                   <span className="text-slate-500 block">DSR (&ge; 0.95)</span>
-                  <span className={overview.quantEvidence.bestDsr >= 0.95 ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}>
+                  <span className={overview.quantEvidence.bestDsr >= 0.95 ? 'text-emerald-400 font-bold' : 'text-blue-300 font-bold'}>
                     {overview.quantEvidence.bestDsr.toFixed(3)}
                   </span>
                 </div>
                 <div>
                   <span className="text-slate-500 block">ECE (&le; 0.05)</span>
-                  <span className={overview.quantEvidence.bestEce <= 0.05 ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}>
+                  <span className={overview.quantEvidence.bestEce <= 0.05 ? 'text-emerald-400 font-bold' : 'text-blue-300 font-bold'}>
                     {overview.quantEvidence.bestEce.toFixed(4)}
                   </span>
                 </div>
@@ -1047,7 +1047,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
                     type="checkbox"
                     checked={allowSoloPaper}
                     onChange={(e) => setAllowSoloPaper(e.target.checked)}
-                    className="accent-cyan-400"
+                    className="accent-blue-500"
                   />
                   <span>Solo paper opt-in (L0-L2 only)</span>
                 </label>
@@ -1055,7 +1055,7 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
 
               <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
                 <span className="text-[10px] text-slate-500 flex items-center gap-1">
-                  <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <ShieldAlert className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                   <span>
                     {l0Checklist
                       ? `L0 Checklist: ${l0Checklist.passedCount}/${l0Checklist.totalCount} verified · `
@@ -1117,26 +1117,26 @@ export const Phase3ReadinessPanel: React.FC<{ refreshSignal?: number }> = ({
               Architectural Decision Records (ADR) Promotion Ledger ({overview.adrPromotionRecords.length})
             </div>
             {overview.adrPromotionRecords.length === 0 ? (
-              <div className="p-3.5 atlas-recessed-surface rounded-xl text-slate-400">
+              <div className="p-3.5 border border-slate-300/70 dark:border-slate-700/60 rounded-xl text-slate-400">
                 No autonomy promotion ADRs recorded yet. Click &quot;Evaluate &amp; Emit ADR&quot; above to create a cryptographically checksummed promotion evaluation record.
               </div>
             ) : (
-              <div className="overflow-x-auto atlas-recessed-surface rounded-xl">
+              <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
                 <table className="w-full text-left text-xs font-mono">
                   <thead>
-                    <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase">
-                      <th className="py-2.5 px-3">ADR ID</th>
-                      <th className="py-2.5 px-3">Transition</th>
-                      <th className="py-2.5 px-3">Verdict</th>
-                      <th className="py-2.5 px-3">Evidence (DSR / ECE / cR)</th>
-                      <th className="py-2.5 px-3">Notes / Blockers</th>
-                      <th className="py-2.5 px-3">Checksum</th>
+                    <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase">
+                      <th className="py-2.5 px-3 whitespace-nowrap">ADR ID</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Transition</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Verdict</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Evidence (DSR / ECE / cR)</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Notes / Blockers</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Checksum</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
                     {overview.adrPromotionRecords.slice(0, 8).map((adr) => (
-                      <tr key={adr.adrId} className="hover:bg-cyan-500/5 transition-colors">
-                        <td className="py-2.5 px-3 text-cyan-300 font-semibold">{adr.adrId}</td>
+                      <tr key={adr.adrId} className="hover:bg-blue-500/5 transition-colors">
+                        <td className="py-2.5 px-3 text-blue-300 font-semibold">{adr.adrId}</td>
                         <td className="py-2.5 px-3 text-slate-200">
                           {adr.fromLevel} &rarr; {adr.toLevel}
                         </td>

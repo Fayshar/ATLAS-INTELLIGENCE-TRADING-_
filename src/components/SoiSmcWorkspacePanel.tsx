@@ -134,7 +134,7 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
 
   if (loading && !soi) {
     return (
-      <div className="p-4 atlas-recessed-surface rounded-lg text-xs font-mono text-slate-400">
+      <div className="p-4 atlas-glass-panel rounded-xl text-xs font-mono text-slate-400">
         Loading Session Opening Intelligence &amp; SMC Structure for {symbol}...
       </div>
     );
@@ -160,12 +160,12 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
   if (compact) {
     return (
       <div className="p-4 atlas-glass-panel rounded-xl space-y-3 text-xs font-mono">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/15 pb-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-200">
-            <Clock className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+            <Clock className="w-3.5 h-3.5 text-blue-400 shrink-0" />
             <span className="font-semibold">Session Opening Intelligence &amp; SMC</span>
             <span className="text-slate-600" aria-hidden="true">·</span>
-            <span className="text-cyan-300 font-semibold">{vm.fsmState}</span>
+            <span className="text-blue-300 font-semibold">{vm.fsmState}</span>
             <span className="text-slate-600" aria-hidden="true">·</span>
             <span className="text-slate-400 tabular-nums">
               {vm.nextTransitionLabel} in {vm.countdownDisplay}
@@ -178,7 +178,7 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
                   ? 'text-emerald-300 font-semibold'
                   : vm.hypothesis === 'BEARISH'
                   ? 'text-rose-300 font-semibold'
-                  : 'text-amber-300 font-semibold'
+                  : 'text-blue-300 font-semibold'
               }
             >
               SOI {vm.hypothesis} ({vm.confidencePct}% conf / {vm.uncertaintyPct}% unc)
@@ -188,23 +188,23 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 tabular-nums">
-          <div className="p-2.5 rounded-xl atlas-kpi-card">
+        <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-slate-200 dark:divide-slate-700/50 tabular-nums">
+          <div className="p-2.5">
             <div className="text-[10px] text-slate-400">Opening Range ({vm.openingRangeSummary.statusLabel})</div>
             <div className="text-slate-100 font-semibold mt-0.5">{vm.openingRangeSummary.rangeLowHighText}</div>
-            <div className="text-[10px] text-cyan-300">{vm.openingRangeSummary.breakoutStatus}</div>
+            <div className="text-[10px] text-blue-300">{vm.openingRangeSummary.breakoutStatus}</div>
           </div>
-          <div className="p-2.5 rounded-xl atlas-kpi-card">
+          <div className="p-2.5">
             <div className="text-[10px] text-slate-400">Protected Low / High</div>
             <div className="text-emerald-300 font-semibold mt-0.5 truncate">L: {vm.smcSummary.protectedLowText}</div>
             <div className="text-rose-300 text-[10px] truncate">H: {vm.smcSummary.protectedHighText}</div>
           </div>
-          <div className="p-2.5 rounded-xl atlas-kpi-card">
+          <div className="p-2.5">
             <div className="text-[10px] text-slate-400">SMC Bias &amp; Two-Close Rule</div>
             <div className="text-slate-100 font-semibold mt-0.5">{vm.smcSummary.structuralBias} (HTF {vm.smcSummary.higherTimeframeBias})</div>
             <div className="text-[10px] text-slate-300 truncate">{vm.smcSummary.twoCloseHeadline}</div>
           </div>
-          <div className="p-2.5 rounded-xl atlas-kpi-card">
+          <div className="p-2.5">
             <div className="text-[10px] text-slate-400">Liquidity &amp; Data Health</div>
             <div className={vm.liquiditySummary.spreadAnomaly ? 'text-rose-300 font-semibold mt-0.5' : 'text-slate-100 font-semibold mt-0.5'}>
               {vm.liquiditySummary.spreadText}
@@ -235,7 +235,7 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-cyan-400 shrink-0" />
+              <Clock className="w-4 h-4 text-blue-400 shrink-0" />
               <h3 className="text-sm font-semibold text-slate-100">
                 Session Opening Intelligence (SOI v1.0) · Smart Money Concepts Structure
               </h3>
@@ -243,7 +243,7 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono text-slate-400 tabular-nums">
               <span>{soi.symbol} ({soi.timeframe})</span>
               <span aria-hidden="true">·</span>
-              <span className="text-cyan-300 font-semibold">{vm.fsmState}</span>
+              <span className="text-blue-300 font-semibold">{vm.fsmState}</span>
               <span aria-hidden="true">·</span>
               <span>{vm.nextTransitionLabel}: {vm.countdownDisplay}</span>
               <span aria-hidden="true">·</span>
@@ -301,7 +301,7 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
             <button
               type="button"
               onClick={() => void loadSoi(false)}
-              className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-slate-200 hover:border-cyan-400/50 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-slate-200 hover:border-blue-500/50 flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Refresh</span>
@@ -310,7 +310,7 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
         </div>
 
         {replayNotice && (
-          <div className="p-2.5 atlas-recessed-surface rounded-lg text-xs font-mono text-cyan-200 tabular-nums">
+          <div className="p-2.5 border border-blue-500/25 bg-slate-500/[0.04] rounded-lg text-xs font-mono text-blue-200 tabular-nums">
             {replayNotice}
           </div>
         )}
@@ -318,7 +318,7 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
 
       {/* DST-Aware World Market Clocks */}
       <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/15 pb-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
           <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
             Pipeline 1 &amp; 2 · DST-Aware World Session Clocks &amp; 7-State FSM
           </h4>
@@ -327,9 +327,9 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 text-xs font-mono tabular-nums">
+        <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 divide-x divide-y xl:divide-y-0 divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
           {vm.clocks.map((clk) => (
-            <div key={clk.id} className="p-3 atlas-kpi-card rounded-xl space-y-1">
+            <div key={clk.id} className="p-3 space-y-1">
               <div className="flex items-center justify-between gap-1">
                 <span className="text-slate-200 font-semibold truncate">{clk.id}</span>
                 <span
@@ -337,7 +337,7 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
                     clk.status === 'CLOSED'
                       ? 'text-slate-500 text-[10px]'
                       : clk.status === 'OVERLAP' || clk.status === 'OPENING_RANGE'
-                      ? 'text-cyan-300 text-[10px] font-semibold'
+                      ? 'text-blue-300 text-[10px] font-semibold'
                       : 'text-emerald-300 text-[10px]'
                   }
                 >
@@ -357,7 +357,7 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Opening Range + Data Quality */}
         <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
               Pipelines 3 &amp; 4 · Feed Quality Audit &amp; Opening Range
             </h4>
@@ -365,32 +365,32 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
               {soi.dataQuality.isHealthy ? 'FEED HEALTHY' : 'FEED DEGRADED'}
             </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs font-mono tabular-nums">
-            <div className="p-2.5 atlas-recessed-surface rounded-lg">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 sm:grid-cols-3 divide-x divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+            <div className="p-2.5">
               <div className="text-[10px] text-slate-400">Opening Price</div>
               <div className="text-slate-100 font-semibold">{vm.openingRangeSummary.openingPriceText}</div>
             </div>
-            <div className="p-2.5 atlas-recessed-surface rounded-lg">
+            <div className="p-2.5">
               <div className="text-[10px] text-slate-400">OR Low – High</div>
-              <div className="text-cyan-300 font-semibold">{vm.openingRangeSummary.rangeLowHighText}</div>
+              <div className="text-blue-300 font-semibold">{vm.openingRangeSummary.rangeLowHighText}</div>
             </div>
-            <div className="p-2.5 atlas-recessed-surface rounded-lg">
+            <div className="p-2.5">
               <div className="text-[10px] text-slate-400">OR Size / Expansion</div>
               <div className="text-slate-100 font-semibold">{vm.openingRangeSummary.expansionText}</div>
             </div>
-            <div className="p-2.5 atlas-recessed-surface rounded-lg">
+            <div className="p-2.5">
               <div className="text-[10px] text-slate-400">Completeness / Drift</div>
               <div className="text-slate-100 font-semibold">
                 {Math.round(soi.dataQuality.completenessRatio * 100)}% · {soi.dataQuality.clockDriftSeconds}s
               </div>
             </div>
-            <div className="p-2.5 atlas-recessed-surface rounded-lg">
+            <div className="p-2.5">
               <div className="text-[10px] text-slate-400">Prev Session H / L</div>
               <div className="text-slate-200 font-semibold">
                 {soi.openingRange.referenceLevels.prevSessionHigh ?? '--'} / {soi.openingRange.referenceLevels.prevSessionLow ?? '--'}
               </div>
             </div>
-            <div className="p-2.5 atlas-recessed-surface rounded-lg">
+            <div className="p-2.5">
               <div className="text-[10px] text-slate-400">Asian Session H / L</div>
               <div className="text-slate-200 font-semibold">
                 {soi.openingRange.referenceLevels.asianSessionHigh ?? '--'} / {soi.openingRange.referenceLevels.asianSessionLow ?? '--'}
@@ -398,7 +398,7 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
             </div>
           </div>
           {soi.dataQuality.unavailableFields.length > 0 && (
-            <div className="text-[11px] font-mono text-amber-300">
+            <div className="text-[11px] font-mono text-blue-300">
               Unavailable Telemetry (Explicitly Gated): {soi.dataQuality.unavailableFields.join(', ')}
             </div>
           )}
@@ -406,7 +406,7 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
 
         {/* Liquidity + Volatility + Hypothesis */}
         <div className="p-5 atlas-glass-panel rounded-xl space-y-3">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
               Pipelines 5 &amp; 6 · Liquidity, Volatility &amp; SOI Hypothesis
             </h4>
@@ -416,26 +416,26 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
                   ? 'text-emerald-300'
                   : soi.hypothesis === 'BEARISH'
                   ? 'text-rose-300'
-                  : 'text-amber-300'
+                  : 'text-blue-300'
               }`}
             >
               {soi.hypothesis} ({vm.confidencePct}% conf)
             </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs font-mono tabular-nums">
-            <div className="p-2.5 atlas-recessed-surface rounded-lg">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 sm:grid-cols-3 divide-x divide-y sm:divide-y-0 divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+            <div className="p-2.5">
               <div className="text-[10px] text-slate-400">Spread vs Median</div>
               <div className={soi.liquidity.abnormalSpreadSpike ? 'text-rose-300 font-semibold' : 'text-slate-100 font-semibold'}>
                 {soi.liquidity.currentSpreadBps} bps ({soi.liquidity.spreadRatio}x)
               </div>
             </div>
-            <div className="p-2.5 atlas-recessed-surface rounded-lg">
+            <div className="p-2.5">
               <div className="text-[10px] text-slate-400">ATR14 / Regime</div>
               <div className="text-slate-100 font-semibold">
                 {soi.volatility.atr14 ?? 'N/A'} ({soi.volatility.volatilityRegime})
               </div>
             </div>
-            <div className="p-2.5 atlas-recessed-surface rounded-lg">
+            <div className="p-2.5">
               <div className="text-[10px] text-slate-400">Realized Ann. Vol</div>
               <div className="text-slate-100 font-semibold">
                 {soi.volatility.realizedAnnualizedVolPct !== null ? `${soi.volatility.realizedAnnualizedVolPct}%` : 'N/A'}
@@ -452,7 +452,7 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
 
       {/* SMC Market Structure Deep Board */}
       <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/15 pb-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
           <div>
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
               Smart Money Concepts (SMC) · Protected Swings, Two-Close Rule &amp; Five-Box OB Checklist
@@ -461,48 +461,48 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
               Bias {smc.structuralBias} · HTF {smc.higherTimeframeBias} · Active Invalidation {vm.smcSummary.invalidationText} · Snapshot {smc.snapshotHash}
             </p>
           </div>
-          <div className="text-xs font-mono text-cyan-300 tabular-nums">
+          <div className="text-xs font-mono text-blue-300 tabular-nums">
             {smc.fairValueGaps.filter((g) => !g.mitigated).length} Open FVG · {smc.rejectionBlocks.length} Rejection Blocks
           </div>
         </div>
 
         {/* Two-Close Breakout Evaluations */}
-        <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+        <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
           <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-[#050d1e] text-slate-400 border-b border-cyan-500/15">
+            <thead className="bg-slate-500/[0.04] text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
               <tr>
-                <th className="py-2 px-2.5">Boundary Level</th>
-                <th className="py-2 px-2.5">Status</th>
-                <th className="py-2 px-2.5">Closes Beyond</th>
-                <th className="py-2 px-2.5">Rule Assessment</th>
+                <th className="py-2.5 px-3.5 whitespace-nowrap">Boundary Level</th>
+                <th className="py-2.5 px-3.5 whitespace-nowrap">Status</th>
+                <th className="py-2.5 px-3.5 whitespace-nowrap">Closes Beyond</th>
+                <th className="py-2.5 px-3.5 whitespace-nowrap">Rule Assessment</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
               {smc.twoCloseBreakouts.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="py-3 px-2.5 text-slate-500">
+                  <td colSpan={4} className="py-3 px-3.5 text-slate-500">
                     No active Equal Highs/Lows or OR boundary breakouts detected yet.
                   </td>
                 </tr>
               ) : (
                 smc.twoCloseBreakouts.map((tc, i) => (
-                  <tr key={`${tc.levelLabel}-${i}`} className="hover:bg-cyan-500/5">
-                    <td className="py-2 px-2.5 text-slate-100 font-semibold">
+                  <tr key={`${tc.levelLabel}-${i}`} className="hover:bg-blue-500/5">
+                    <td className="py-2.5 px-3.5 text-slate-100 font-semibold">
                       {tc.levelLabel} ({tc.boundaryPrice})
                     </td>
                     <td
-                      className={`py-2 px-2.5 font-semibold ${
+                      className={`py-2.5 px-3.5 font-semibold ${
                         tc.status === 'CONFIRMED_TWO_CLOSE_BREAKOUT'
                           ? 'text-emerald-300'
                           : tc.status === 'TRAP_STOP_RUN'
                           ? 'text-rose-300'
-                          : 'text-amber-300'
+                          : 'text-blue-300'
                       }`}
                     >
                       {tc.status}
                     </td>
-                    <td className="py-2 px-2.5 text-slate-200">{tc.consecutiveClosesBeyond} / 2</td>
-                    <td className="py-2 px-2.5 font-sans text-slate-300">{tc.explanation}</td>
+                    <td className="py-2.5 px-3.5 text-slate-200">{tc.consecutiveClosesBeyond} / 2</td>
+                    <td className="py-2.5 px-3.5 font-sans text-slate-300">{tc.explanation}</td>
                   </tr>
                 ))
               )}
@@ -511,45 +511,45 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
         </div>
 
         {/* Five-Box Order Block Qualification Checklist */}
-        <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+        <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
           <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-[#050d1e] text-slate-400 border-b border-cyan-500/15">
+            <thead className="bg-slate-500/[0.04] text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
               <tr>
-                <th className="py-2 px-2.5">Order Block</th>
-                <th className="py-2 px-2.5">Zone</th>
-                <th className="py-2 px-2.5">1. Disp</th>
-                <th className="py-2 px-2.5">2. Sweep</th>
-                <th className="py-2 px-2.5">3. BOS</th>
-                <th className="py-2 px-2.5">4. Induce</th>
-                <th className="py-2 px-2.5">5. HTF</th>
-                <th className="py-2 px-2.5">Score</th>
+                <th className="py-2.5 px-3.5 whitespace-nowrap">Order Block</th>
+                <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Zone</th>
+                <th className="py-2.5 px-3.5 text-center whitespace-nowrap">1. Disp</th>
+                <th className="py-2.5 px-3.5 text-center whitespace-nowrap">2. Sweep</th>
+                <th className="py-2.5 px-3.5 text-center whitespace-nowrap">3. BOS</th>
+                <th className="py-2.5 px-3.5 text-center whitespace-nowrap">4. Induce</th>
+                <th className="py-2.5 px-3.5 text-center whitespace-nowrap">5. HTF</th>
+                <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Score</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
               {smc.qualifiedFiveBoxObs.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-3 px-2.5 text-slate-500">
+                  <td colSpan={8} className="py-3 px-3.5 text-slate-500">
                     No active Order Blocks awaiting retest on current lookback.
                   </td>
                 </tr>
               ) : (
                 smc.qualifiedFiveBoxObs.map((ob) => (
-                  <tr key={ob.obId} className="hover:bg-cyan-500/5">
-                    <td className="py-2 px-2.5">
+                  <tr key={ob.obId} className="hover:bg-blue-500/5">
+                    <td className="py-2.5 px-3.5">
                       <span className={ob.direction === 'BULLISH' ? 'text-emerald-300 font-semibold' : 'text-rose-300 font-semibold'}>
                         {ob.obId}
                       </span>
                       <div className="text-[10px] text-slate-400">{ob.state}</div>
                     </td>
-                    <td className="py-2 px-2.5 text-slate-200">
+                    <td className="py-2.5 px-3.5 text-right text-slate-200 whitespace-nowrap">
                       {ob.zoneLow} – {ob.zoneHigh}
                     </td>
-                    <td className="py-2 px-2.5">{ob.checklist.strongDisplacement ? 'PASS' : '--'}</td>
-                    <td className="py-2 px-2.5">{ob.checklist.priorLiquiditySweep ? 'PASS' : '--'}</td>
-                    <td className="py-2 px-2.5">{ob.checklist.breakOfStructure ? 'PASS' : '--'}</td>
-                    <td className="py-2 px-2.5">{ob.checklist.engineeredLiquidityOnReturn ? 'PASS' : '--'}</td>
-                    <td className="py-2 px-2.5">{ob.checklist.higherTimeframeAlignment ? 'PASS' : '--'}</td>
-                    <td className={`py-2 px-2.5 font-bold ${ob.checklist.qualified ? 'text-emerald-300' : 'text-amber-300'}`}>
+                    <td className="py-2.5 px-3.5 text-center">{ob.checklist.strongDisplacement ? 'PASS' : '--'}</td>
+                    <td className="py-2.5 px-3.5 text-center">{ob.checklist.priorLiquiditySweep ? 'PASS' : '--'}</td>
+                    <td className="py-2.5 px-3.5 text-center">{ob.checklist.breakOfStructure ? 'PASS' : '--'}</td>
+                    <td className="py-2.5 px-3.5 text-center">{ob.checklist.engineeredLiquidityOnReturn ? 'PASS' : '--'}</td>
+                    <td className="py-2.5 px-3.5 text-center">{ob.checklist.higherTimeframeAlignment ? 'PASS' : '--'}</td>
+                    <td className={`py-2.5 px-3.5 text-right font-bold whitespace-nowrap ${ob.checklist.qualified ? 'text-emerald-300' : 'text-blue-300'}`}>
                       {ob.checklist.score}/5 {ob.checklist.qualified ? '(QUALIFIED)' : ''}
                     </td>
                   </tr>
@@ -560,9 +560,9 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
         </div>
 
         {/* 5-Step Pre-Trade Checklist */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5 text-xs">
+        <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs">
           {smc.preTradeWorkflow.map((st) => (
-            <div key={st.stepNumber} className="p-3 atlas-recessed-surface rounded-lg space-y-1">
+            <div key={st.stepNumber} className="p-3 space-y-1">
               <div className="flex items-center justify-between font-mono text-[11px]">
                 <span className="text-slate-300 font-semibold">Step {st.stepNumber}</span>
                 <span
@@ -570,7 +570,7 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
                     st.status === 'COMPLETE'
                       ? 'text-emerald-300'
                       : st.status === 'WARNING'
-                      ? 'text-amber-300'
+                      ? 'text-blue-300'
                       : 'text-slate-400'
                   }
                 >
@@ -587,7 +587,7 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
       {/* Pipeline 7: Cross-Session Statistical Relations (70/30 OOS + Binomial p) & Critical Fact Check */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         <div className="xl:col-span-7 p-5 atlas-glass-panel rounded-xl space-y-3">
-          <div className="border-b border-cyan-500/15 pb-2.5">
+          <div className="border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
               Pipeline 7 · Cross-Session Statistical Relations (70/30 OOS &amp; Exact Binomial Test)
             </h4>
@@ -595,29 +595,29 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
               Requires n &ge; 10, OOS &ge; 5, regime consistency, and two-sided p &lt; 0.05 before flagging significance.
             </p>
           </div>
-          <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+          <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
             <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-[#050d1e] text-slate-400 border-b border-cyan-500/15">
+              <thead className="bg-slate-500/[0.04] text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
                 <tr>
-                  <th className="py-2 px-2.5">Relation</th>
-                  <th className="py-2 px-2.5">Train / OOS</th>
-                  <th className="py-2 px-2.5">p-Value</th>
-                  <th className="py-2 px-2.5">Significance Gate</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Relation</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Train / OOS</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">p-Value</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Significance Gate</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
                 {soi.sessionRelations.map((rel) => (
-                  <tr key={rel.relationType} className="hover:bg-cyan-500/5">
-                    <td className="py-2 px-2.5">
+                  <tr key={rel.relationType} className="hover:bg-blue-500/5">
+                    <td className="py-2.5 px-3.5">
                       <div className="text-slate-100 font-semibold">{rel.relationType}</div>
                       <div className="text-[10px] font-sans text-slate-400">{rel.label}</div>
                     </td>
-                    <td className="py-2 px-2.5 text-slate-200">
+                    <td className="py-2.5 px-3.5 text-slate-200">
                       {rel.trainHitRatePct}% ({rel.trainCount}) / {rel.oosHitRatePct}% ({rel.oosCount})
                     </td>
-                    <td className="py-2 px-2.5 text-cyan-300">{rel.pValueTwoSided}</td>
-                    <td className="py-2 px-2.5">
-                      <span className={rel.statisticallySignificant ? 'text-emerald-300 font-semibold' : 'text-amber-300'}>
+                    <td className="py-2.5 px-3.5 text-blue-300">{rel.pValueTwoSided}</td>
+                    <td className="py-2.5 px-3.5">
+                      <span className={rel.statisticallySignificant ? 'text-emerald-300 font-semibold' : 'text-blue-300'}>
                         {rel.statisticallySignificant ? 'SIGNIFICANT' : 'WITHHELD'}
                       </span>
                       <div className="text-[10px] text-slate-400">{rel.gatingReason}</div>
@@ -630,15 +630,15 @@ export const SoiSmcWorkspacePanel: React.FC<SoiSmcWorkspacePanelProps> = ({
         </div>
 
         <div className="xl:col-span-5 p-5 atlas-glass-panel rounded-xl space-y-3">
-          <div className="border-b border-cyan-500/15 pb-2.5 flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
+          <div className="border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5 flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 text-blue-400 shrink-0" />
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
               Epistemic Guardrails &amp; Invalidation Criteria
             </h4>
           </div>
-          <div className="space-y-2 text-xs">
+          <div className="divide-y divide-slate-200 dark:divide-slate-700/50 text-xs">
             {smc.criticalFactCheckNotes.map((note, idx) => (
-              <div key={idx} className="p-2.5 atlas-recessed-surface rounded-lg text-amber-200/90">
+              <div key={idx} className="py-2 first:pt-0 text-blue-200/90">
                 {note}
               </div>
             ))}

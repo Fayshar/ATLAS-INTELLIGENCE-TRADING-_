@@ -47,6 +47,7 @@ import { computeLiveArateSnapshot } from './quantIntelService.ts';
 import { stepIsolatedReplay } from './replayEngineService.ts';
 import { buildMccProjectionSnapshot } from './telemetryProjectionService.ts';
 import { getSoiAndSmcAnalysis } from './soiService.ts';
+import { getSelfInterrogationProjection } from './autonomousInterrogationService.ts';
 
 const ALLOWED_COMMAND_TYPES = new Set<AaciProposalCommandType>([
   'RunDiagnostic',
@@ -342,6 +343,7 @@ export function evaluateAndSyncAaciState(
       totalConnectors: brokerArch.summary.totalConnectors,
       openDriftCount: brokerOverview.summary.openDriftCount,
     },
+    selfInterrogation: getSelfInterrogationProjection(runtime),
     projection: proj,
   };
 }

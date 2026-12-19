@@ -138,7 +138,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
       <div className="flex items-center justify-between flex-wrap gap-4 p-5 atlas-glass-panel-glow rounded-xl">
         <div>
           <div className="flex items-center gap-2.5">
-            <Bell className="w-5 h-5 text-amber-400 shrink-0" />
+            <Bell className="w-5 h-5 text-blue-400 shrink-0" />
             <h1 className="text-lg font-bold tracking-tight text-slate-100">
               Alert &amp; Incident Console
             </h1>
@@ -162,9 +162,9 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
           <button
             type="button"
             onClick={handleTestPager}
-            className="px-4 py-2 min-h-[38px] text-xs font-semibold atlas-glass-subnode text-slate-100 hover:text-cyan-200 rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
+            className="px-4 py-2 min-h-[38px] text-xs font-semibold atlas-glass-subnode text-slate-100 hover:text-blue-200 rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
           >
-            <PhoneCall className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+            <PhoneCall className="w-3.5 h-3.5 text-blue-400 shrink-0" />
             <span>Test On-Call Pager</span>
           </button>
         </div>
@@ -173,27 +173,27 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
       {pagerStatus && (
         <div
           role="status"
-          className="px-4 py-3 atlas-recessed-surface border-cyan-500/30 rounded-xl text-xs font-mono text-cyan-300 flex items-center gap-2.5"
+          className="px-4 py-3 bg-slate-500/[0.04] border border-blue-500/30 rounded-xl text-xs font-mono text-blue-300 flex items-center gap-2.5"
         >
-          <Radio className="w-4 h-4 text-cyan-400 shrink-0" />
+          <Radio className="w-4 h-4 text-blue-400 shrink-0" />
           <span>{pagerStatus}</span>
         </div>
       )}
 
       {/* OpenTelemetry SLO Gauges */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-xl overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-700/50">
         {slos.map((slo) => {
           const isDegraded = slo.status === 'DEGRADED';
           const isWatch = slo.status === 'WATCH';
           const statusColorClass = isDegraded
             ? 'text-rose-400'
             : isWatch
-            ? 'text-amber-300'
+            ? 'text-blue-300'
             : 'text-emerald-400';
           const barColorClass = isDegraded
             ? 'bg-rose-400'
             : isWatch
-            ? 'bg-amber-400'
+            ? 'bg-blue-400'
             : 'bg-emerald-400';
           const complianceLabel = isDegraded
             ? 'SLO breached'
@@ -203,7 +203,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
           return (
             <div
               key={slo.name}
-              className="p-4 atlas-kpi-card rounded-xl space-y-2.5"
+              className="p-4 space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2 text-xs font-mono">
                 <span className="text-slate-400 truncate">{slo.name}</span>
@@ -215,7 +215,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
                 <span className="text-xs text-slate-500 font-normal">/ {slo.target}</span>
               </div>
 
-              <div className="w-full bg-[#040a16] border border-cyan-500/10 h-1.5 rounded overflow-hidden">
+              <div className="w-full bg-slate-900/15 dark:bg-slate-950/60 border border-slate-300/70 dark:border-slate-700/60 h-1.5 rounded overflow-hidden">
                 <div
                   className={`${barColorClass} h-full rounded transition-all`}
                   style={{ width: `${slo.budgetRemaining}%` }}
@@ -224,7 +224,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
 
               <div className="flex justify-between text-[11px] font-mono text-slate-500 tabular-nums">
                 <span>Budget: {slo.budgetRemaining}%</span>
-                <span className={isDegraded ? 'text-rose-400' : isWatch ? 'text-amber-300' : ''}>
+                <span className={isDegraded ? 'text-rose-400' : isWatch ? 'text-blue-300' : ''}>
                   {complianceLabel}
                 </span>
               </div>
@@ -235,10 +235,10 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
 
       {/* Incident Feed & Filter Controls */}
       <div className="atlas-glass-panel rounded-xl overflow-hidden">
-        <div className="p-4 sm:p-5 border-b border-cyan-500/15 space-y-4">
+        <div className="p-4 sm:p-5 border-b border-slate-300/70 dark:border-slate-700/60 space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-2">
-              <Activity className="w-4 h-4 text-cyan-400 shrink-0" />
+              <Activity className="w-4 h-4 text-blue-400 shrink-0" />
               <h2 className="text-sm font-bold text-slate-100">
                 Incident &amp; Anomaly Triage Feed
               </h2>
@@ -258,7 +258,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
                     onClick={() => setStatusFilter(status)}
                     className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       statusFilter === status
-                        ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                        ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                         : 'text-slate-400 hover:text-slate-100 border border-transparent'
                     }`}
                   >
@@ -276,7 +276,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
                     onClick={() => setSeverityFilter(sev)}
                     className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       severityFilter === sev
-                        ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                        ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                         : 'text-slate-400 hover:text-slate-100 border border-transparent'
                     }`}
                   >
@@ -332,20 +332,20 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
             </div>
           </div>
         ) : (
-          <div className="divide-y divide-cyan-500/10">
+          <div className="divide-y divide-slate-200 dark:divide-slate-700/50">
             {filteredIncidents.map((inc) => {
               const isCritical = inc.severity === 'CRITICAL';
               const isWarning = inc.severity === 'WARNING';
               const severityTextClass = isCritical
                 ? 'text-rose-400'
                 : isWarning
-                ? 'text-amber-300'
+                ? 'text-blue-300'
                 : 'text-slate-400';
 
               return (
                 <div
                   key={inc.id}
-                  className="p-4 sm:p-5 hover:bg-cyan-500/[0.04] transition-colors space-y-2.5"
+                  className="p-4 sm:p-5 hover:bg-slate-500/[0.04] transition-colors space-y-2.5"
                 >
                   <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -355,7 +355,7 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
                       <span aria-hidden="true" className="text-slate-600">·</span>
                       <span className="text-slate-400 tabular-nums">{inc.id}</span>
                       <span aria-hidden="true" className="text-slate-600">·</span>
-                      <span className="text-cyan-400 font-medium">
+                      <span className="text-blue-400 font-medium">
                         {PLANE_LABELS[inc.plane] || inc.plane}
                       </span>
                     </div>
@@ -378,8 +378,8 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
                           inc.resolved
                             ? 'text-emerald-400'
                             : inc.acknowledged
-                            ? 'text-cyan-300'
-                            : 'text-amber-300'
+                            ? 'text-blue-300'
+                            : 'text-blue-300'
                         }`}
                       >
                         {inc.resolved
@@ -395,9 +395,9 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
                         <button
                           type="button"
                           onClick={() => onDiagnoseIncident(inc)}
-                          className="px-3 py-1.5 min-h-[34px] text-cyan-200 atlas-glass-subnode border-cyan-500/35 hover:border-cyan-400/60 rounded-lg transition-colors text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                          className="px-3 py-1.5 min-h-[34px] text-blue-200 atlas-glass-subnode border-blue-500/35 hover:border-blue-500/60 rounded-lg transition-colors text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
                         >
-                          <Bot className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                          <Bot className="w-3.5 h-3.5 text-blue-300 shrink-0" />
                           <span>AI Triage</span>
                         </button>
                       )}

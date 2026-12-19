@@ -417,7 +417,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
             <button
               type="button"
               onClick={() => toggleDir(node.path)}
-              className="w-full text-left py-1 px-1.5 rounded hover:bg-cyan-500/10 flex items-center gap-1.5 text-xs font-mono text-slate-300 transition-colors"
+              className="w-full text-left py-1 px-1.5 rounded hover:bg-blue-500/10 flex items-center gap-1.5 text-xs font-mono text-slate-300 transition-colors"
               style={{ paddingLeft: `${depth * 14 + 6}px` }}
             >
               {isOpen ? (
@@ -426,7 +426,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                 <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
               )}
               {isOpen ? (
-                <FolderOpen className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <FolderOpen className="w-3.5 h-3.5 text-blue-400 shrink-0" />
               ) : (
                 <Folder className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               )}
@@ -449,8 +449,8 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
           onClick={() => setSelectedFilePath(node.path)}
           className={`w-full text-left py-1 px-1.5 rounded flex items-center gap-1.5 text-xs font-mono transition-colors ${
             isSelected
-              ? 'atlas-nav-active text-cyan-300 font-semibold'
-              : 'text-slate-400 hover:bg-cyan-500/10 hover:text-slate-200'
+              ? 'atlas-nav-active text-blue-300 font-semibold'
+              : 'text-slate-400 hover:bg-blue-500/10 hover:text-slate-200'
           }`}
           style={{ paddingLeft: `${depth * 14 + 20}px` }}
         >
@@ -490,9 +490,9 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
               <button
                 type="button"
                 onClick={() => onNavigateTab('AUDIT_GOVERNANCE')}
-                className="atlas-glass-subnode border-amber-500/35 px-3 py-1.5 text-xs font-mono font-semibold rounded-lg text-amber-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="atlas-glass-subnode border-blue-500/35 px-3 py-1.5 text-xs font-mono font-semibold rounded-lg text-blue-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
                 <span>Open Full Read-Only Audit</span>
               </button>
             )}
@@ -510,7 +510,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap pt-3 border-t border-cyan-500/15 text-xs font-mono">
+        <div className="flex items-center gap-1.5 flex-wrap pt-3 border-t border-slate-300/70 dark:border-slate-700/60 text-xs font-mono">
           {GOVERNANCE_TABS.map((t) => (
             <button
               key={t.id}
@@ -518,7 +518,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
               onClick={() => setActiveTab(t.id)}
               className={`px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === t.id
-                  ? 'atlas-nav-active text-cyan-300 font-semibold'
+                  ? 'atlas-nav-active text-blue-300 font-semibold'
                   : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -531,8 +531,8 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
       {/* VIEW 1: OVERVIEW */}
       {activeTab === 'OVERVIEW' && (
         <div className="space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 font-mono text-xs tabular-nums">
-            <div className="p-4 atlas-kpi-card rounded-xl space-y-1">
+          <div className="atlas-glass-panel rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 font-mono text-xs tabular-nums">
+            <div className="p-4 space-y-1">
               <span className="text-slate-400">System Health &amp; Lock</span>
               <div className="text-base font-bold text-slate-100">
                 {blueprint?.health.overallState ?? 'CHECKING'}
@@ -542,19 +542,19 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
               </div>
             </div>
 
-            <div className="p-4 atlas-kpi-card rounded-xl space-y-1">
+            <div className="p-4 space-y-1">
               <span className="text-slate-400">Workspace Fingerprint</span>
-              <div className="text-sm font-bold text-cyan-300 truncate">
+              <div className="text-sm font-bold text-blue-300 truncate">
                 {fullAudit?.workspaceTreeFingerprintSha256?.slice(0, 16) ?? '—'}
               </div>
-              <div className="text-[11px] text-amber-300">
+              <div className="text-[11px] text-blue-300">
                 {fullAudit?.gitRepositoryPresent ? `Git HEAD ${fullAudit.gitHeadSha}` : 'No .git repo — SHA-256 tree hash'}
               </div>
             </div>
 
-            <div className="p-4 atlas-kpi-card rounded-xl space-y-1">
+            <div className="p-4 space-y-1">
               <span className="text-slate-400">Entities Discovered / Target</span>
-              <div className="text-base font-bold text-amber-300">
+              <div className="text-base font-bold text-blue-300">
                 {fullAudit ? `${fullAudit.entityAudit.discoveredSourceCount} / ${fullAudit.entityAudit.targetEntityCount}` : '— / 44'}
               </div>
               <div className="text-[11px] text-slate-400">
@@ -562,7 +562,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
               </div>
             </div>
 
-            <div className="p-4 atlas-kpi-card rounded-xl space-y-1">
+            <div className="p-4 space-y-1">
               <span className="text-slate-400">Read-Only Import Rules</span>
               <div className="text-base font-bold text-emerald-400">
                 {fullAudit
@@ -577,7 +577,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
 
           {blueprint && (
             <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
-              <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/15 pb-3">
+              <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
                 <h3 className="text-sm font-bold text-slate-100">
                   Architectural Invariants &amp; Governance Posture ({blueprint.architectureVersion})
                 </h3>
@@ -586,20 +586,20 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
-                <div className="p-3 atlas-recessed-surface rounded-lg space-y-1">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
+                <div className="p-3 space-y-1">
                   <div className="text-slate-400">Risk Guardian Exclusive Grant</div>
                   <div className="text-emerald-400 font-bold">
                     {blueprint.invariants.riskGuardianExclusiveAuthVerified ? 'VERIFIED (Div 07 Exclusive)' : 'UNVERIFIED'}
                   </div>
                 </div>
-                <div className="p-3 atlas-recessed-surface rounded-lg space-y-1">
+                <div className="p-3 space-y-1">
                   <div className="text-slate-400">Execution Authority Boundary</div>
                   <div className="text-emerald-400 font-bold">
                     {blueprint.invariants.executionAuthorityExclusiveVerified ? 'VERIFIED (Div 08 + Server Only)' : 'UNVERIFIED'}
                   </div>
                 </div>
-                <div className="p-3 atlas-recessed-surface rounded-lg space-y-1">
+                <div className="p-3 space-y-1">
                   <div className="text-slate-400">No Silent Live Strategy Mutation</div>
                   <div className="text-emerald-400 font-bold">
                     {blueprint.invariants.noSilentLiveMutationVerified ? 'ENFORCED' : 'ALERT'}
@@ -608,7 +608,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
               </div>
 
               {fullAudit && (
-                <div className="text-xs font-mono text-slate-400 flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-cyan-500/15">
+                <div className="text-xs font-mono text-slate-400 flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-300/70 dark:border-slate-700/60">
                   <span>
                     Audit Summary: {fullAudit.summaryCounts.functionalCount} Functional ·{' '}
                     {fullAudit.summaryCounts.partialCount} Partial ·{' '}
@@ -618,7 +618,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                     <button
                       type="button"
                       onClick={() => onOpenInvestigation({ kind: 'ADR', id: 'ADR-001', label: 'Governance Audit Probe' })}
-                      className="text-cyan-300 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
+                      className="text-blue-300 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
                     >
                       <span>Inspect in Forensic Drawer</span>
                       <ExternalLink className="w-3 h-3" />
@@ -638,15 +638,15 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left">
-                    <th className="py-2.5 px-3 font-medium">Order</th>
-                    <th className="py-2.5 px-3 font-medium">Division</th>
-                    <th className="py-2.5 px-3 font-medium">Canonical Path</th>
-                    <th className="py-2.5 px-3 font-medium">Authoritative Entities</th>
-                    <th className="py-2.5 px-3 text-right font-medium">State</th>
+                  <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left">
+                    <th className="py-2.5 px-3 font-medium whitespace-nowrap">Order</th>
+                    <th className="py-2.5 px-3 font-medium whitespace-nowrap">Division</th>
+                    <th className="py-2.5 px-3 font-medium whitespace-nowrap">Canonical Path</th>
+                    <th className="py-2.5 px-3 font-medium whitespace-nowrap">Authoritative Entities</th>
+                    <th className="py-2.5 px-3 text-right font-medium whitespace-nowrap">State</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
                   {blueprint.divisions.map((div) => {
                     const divHealth = blueprint.health.divisionStates[div.divisionId] ?? 'HEALTHY';
                     const selected = selectedDivisionId === div.divisionId;
@@ -654,13 +654,13 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                       <tr
                         key={div.divisionId}
                         onClick={() => setSelectedDivisionId(div.divisionId)}
-                        className={`cursor-pointer transition-colors ${selected ? 'bg-cyan-500/12' : 'hover:bg-cyan-500/5'}`}
+                        className={`cursor-pointer transition-colors ${selected ? 'bg-blue-500/12' : 'hover:bg-blue-500/5'}`}
                       >
                         <td className="py-2.5 px-3 font-mono text-slate-400">{String(div.order).padStart(2, '0')}</td>
                         <td className="py-2.5 px-3 font-medium text-slate-100">{div.name}</td>
-                        <td className="py-2.5 px-3 font-mono text-cyan-300">{div.canonicalDirectory}</td>
+                        <td className="py-2.5 px-3 font-mono text-blue-300">{div.canonicalDirectory}</td>
                         <td className="py-2.5 px-3 text-slate-400">{div.authoritativeDataOwned.join(', ')}</td>
-                        <td className={`py-2.5 px-3 text-right font-mono font-semibold ${divHealth === 'HEALTHY' ? 'text-emerald-400' : 'text-amber-300'}`}>
+                        <td className={`py-2.5 px-3 text-right font-mono font-semibold ${divHealth === 'HEALTHY' ? 'text-emerald-400' : 'text-blue-300'}`}>
                           {divHealth}
                         </td>
                       </tr>
@@ -672,7 +672,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
           </div>
 
           <div className="lg:col-span-4 p-4 atlas-glass-panel rounded-xl space-y-3 text-xs font-mono">
-            <div className="font-bold text-slate-100 font-sans border-b border-cyan-500/15 pb-2">
+            <div className="font-bold text-slate-100 font-sans border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
               Division Authority Inspector
             </div>
             {(() => {
@@ -680,11 +680,11 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
               if (!div) return null;
               return (
                 <div className="space-y-2.5">
-                  <div className="text-cyan-300 font-bold">{div.name}</div>
+                  <div className="text-blue-300 font-bold">{div.name}</div>
                   <div className="text-slate-400">Path: {div.canonicalDirectory}</div>
-                  <div className="p-2.5 atlas-recessed-surface rounded-lg space-y-1">
+                  <div className="pt-2.5 border-t border-slate-300/70 dark:border-slate-700/60 space-y-1">
                     <div>Risk Grant Permission: <span className={div.canGrantRiskAuthorization ? 'text-emerald-400' : 'text-slate-400'}>{String(div.canGrantRiskAuthorization)}</span></div>
-                    <div>Broker Dispatch Permission: <span className={div.canDispatchBrokerOrders ? 'text-amber-300' : 'text-slate-400'}>{String(div.canDispatchBrokerOrders)}</span></div>
+                    <div>Broker Dispatch Permission: <span className={div.canDispatchBrokerOrders ? 'text-blue-300' : 'text-slate-400'}>{String(div.canDispatchBrokerOrders)}</span></div>
                     <div>Silent Live Strategy Mutation: <span className="text-rose-400">{String(div.canMutateLiveStrategy)}</span></div>
                   </div>
                   <div>
@@ -707,7 +707,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
         <div className="space-y-5">
           <div className="p-4 atlas-glass-panel rounded-xl space-y-1.5">
             <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-              <Layers className="w-4 h-4 text-cyan-400" />
+              <Layers className="w-4 h-4 text-blue-400" />
               <span>Four-Tier DDD Architecture &amp; Strict Dependency Direction</span>
             </h3>
             <p className="text-xs text-slate-300">
@@ -735,21 +735,21 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                 path: 'src/lib/** & ATLAS/infrastructure/**',
                 rule: 'Allowed: KMS, Durable Store, Market Feed adapters, Broker vaults. Implements application ports.',
                 examples: ['cryptoEnvelope.ts', 'durableServerStore.ts', 'riskSigningAuthority.ts'],
-                color: 'border-cyan-500/30',
+                color: 'border-blue-500/30',
               },
               {
                 tier: '4. PRESENTATION / API',
                 path: 'src/components/** & src/server/routes/**',
                 rule: 'Forbidden: direct order routing, risk bypasses, or frontend broker signing.',
                 examples: ['MasterCommandCentre.tsx', 'ArateEngineView.tsx', 'SharedAuditWorkspace.tsx', 'architectureAudit.routes.ts'],
-                color: 'border-amber-500/30',
+                color: 'border-blue-500/30',
               },
             ].map((item) => (
               <div key={item.tier} className={`p-4 atlas-glass-panel ${item.color} rounded-xl space-y-2.5`}>
                 <div className="font-mono font-bold text-slate-100">{item.tier}</div>
-                <div className="font-mono text-[11px] text-cyan-300">{item.path}</div>
+                <div className="font-mono text-[11px] text-blue-300">{item.path}</div>
                 <p className="text-slate-300 leading-relaxed">{item.rule}</p>
-                <div className="p-2.5 atlas-recessed-surface rounded-lg font-mono text-[11px] text-slate-400 space-y-1">
+                <div className="pt-2 border-t border-slate-300/70 dark:border-slate-700/60 font-mono text-[11px] text-slate-400 space-y-1">
                   {item.examples.map((ex) => (
                     <div key={ex} className="truncate">· {ex}</div>
                   ))}
@@ -763,9 +763,9 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
       {/* VIEW 4: ORCHESTRATOR */}
       {activeTab === 'ORCHESTRATOR' && blueprint && (
         <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-3">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
             <div className="flex items-center gap-2">
-              <Workflow className="w-4 h-4 text-cyan-400" />
+              <Workflow className="w-4 h-4 text-blue-400" />
               <h3 className="text-sm font-bold text-slate-100">
                 11-Stage Central Orchestrator Mandatory Execution Sequence
               </h3>
@@ -774,11 +774,11 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
               {blueprint.pipelineStages.length} Canonical Stages
             </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-mono">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-x divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
             {blueprint.pipelineStages.map((stage, idx) => (
-              <div key={stage} className="p-3 atlas-kpi-card rounded-xl space-y-1">
+              <div key={stage} className="p-3 space-y-1">
                 <div className="text-slate-500">STAGE {String(idx + 1).padStart(2, '0')}</div>
-                <div className="font-semibold text-cyan-300">{stage}</div>
+                <div className="font-semibold text-blue-300">{stage}</div>
                 <div className="text-[11px] text-slate-400">
                   Non-bypassable sequential handoff · Fail-closed at Gate 07
                 </div>
@@ -792,31 +792,31 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
       {activeTab === 'ENTITIES' && (
         <div className="space-y-5">
           <div className="p-4 atlas-glass-panel rounded-xl space-y-3">
-            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/15 pb-2.5">
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
               <div className="flex items-center gap-2">
-                <Database className="w-4 h-4 text-cyan-400" />
+                <Database className="w-4 h-4 text-blue-400" />
                 <h3 className="text-sm font-bold text-slate-100">
                   Entity Ownership &amp; Real Gap Matrix (Target: 44 Canonical Store Entities)
                 </h3>
               </div>
               {fullAudit && (
-                <span className="text-xs font-mono text-amber-300 tabular-nums">
+                <span className="text-xs font-mono text-blue-300 tabular-nums">
                   Discovered in Source: {fullAudit.entityAudit.discoveredSourceCount} / {fullAudit.entityAudit.targetEntityCount} · Unverified/Missing: {fullAudit.entityAudit.missingFromTargetCount}
                 </span>
               )}
             </div>
 
             {fullAudit && (
-              <div className="p-3 bg-amber-950/25 border border-amber-500/35 rounded-lg text-xs font-mono text-amber-200">
+              <div className="p-3 bg-blue-950/25 border border-blue-500/35 rounded-lg text-xs font-mono text-blue-200">
                 {fullAudit.entityAudit.honestGapNote}
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono">
+            <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-x divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
               {CANONICAL_44_ENTITIES.map((grp) => (
-                <div key={grp.domain} className="p-3 atlas-recessed-surface rounded-lg space-y-2">
+                <div key={grp.domain} className="p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-cyan-300">{grp.domain}</span>
+                    <span className="font-bold text-blue-300">{grp.domain}</span>
                     <span className="text-[10px] text-slate-500">{grp.entities.length} declared</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
@@ -842,7 +842,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
           </div>
 
           <div className="atlas-glass-panel rounded-xl overflow-hidden">
-            <div className="flex items-center justify-between border-b border-cyan-500/15 px-4 py-3">
+            <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 px-4 py-3">
               <h3 className="text-sm font-bold text-slate-100">
                 Live OUTBOX_EVENTS Stream ({outboxEvents.length})
               </h3>
@@ -856,25 +856,25 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
               </button>
             </div>
             {outboxEvents.length === 0 ? (
-              <div className="p-5 m-4 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-lg">
+              <div className="p-6 text-center text-xs font-mono text-slate-400">
                 Evaluate strategies or submit authorized paper orders to observe live transactional OUTBOX_EVENTS.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs font-mono">
                   <thead>
-                    <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left">
-                      <th className="py-2.5 px-3">Outbox ID</th>
-                      <th className="py-2.5 px-3">Event Type</th>
-                      <th className="py-2.5 px-3">Aggregate</th>
-                      <th className="py-2.5 px-3">Status</th>
-                      <th className="py-2.5 px-3 text-right">Timestamp</th>
+                    <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left">
+                      <th className="py-2.5 px-3 whitespace-nowrap">Outbox ID</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Event Type</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Aggregate</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Status</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">Timestamp</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
                     {outboxEvents.slice(0, 12).map((ev) => (
-                      <tr key={ev.outboxId} className="hover:bg-cyan-500/5 transition-colors">
-                        <td className="py-2.5 px-3 text-cyan-300">{ev.outboxId}</td>
+                      <tr key={ev.outboxId} className="hover:bg-blue-500/5 transition-colors">
+                        <td className="py-2.5 px-3 text-blue-300">{ev.outboxId}</td>
                         <td className="py-2.5 px-3 text-slate-100 font-semibold">{ev.eventType}</td>
                         <td className="py-2.5 px-3 text-slate-400">{ev.aggregateType} · {ev.aggregateId}</td>
                         <td className="py-2.5 px-3 text-emerald-400">{ev.status}</td>
@@ -899,7 +899,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                 {repoTreeData ? `${repoTreeData.totalScannedFiles} real files scanned` : 'Scanning workspace...'}
               </span>
               {repoTreeData && (
-                <span className="text-amber-300">
+                <span className="text-blue-300">
                   {repoTreeData.gitRepositoryPresent
                     ? `Git HEAD: ${repoTreeData.gitHeadSha}`
                     : `No .git folder · Tree SHA-256: ${repoTreeData.workspaceTreeFingerprintSha256.slice(0, 14)}`}
@@ -929,7 +929,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div className="lg:col-span-7 p-3 atlas-recessed-surface rounded-xl max-h-[540px] overflow-y-auto">
+            <div className="lg:col-span-7 p-3 atlas-glass-panel rounded-xl max-h-[540px] overflow-y-auto">
               {!repoTreeData ? (
                 <div className="p-6 text-center text-xs font-mono text-slate-400">Loading real workspace tree...</div>
               ) : treeQuery.trim() ? (
@@ -944,8 +944,8 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                       onClick={() => setSelectedFilePath(f.path)}
                       className={`w-full text-left px-2 py-1.5 rounded-lg text-xs font-mono flex items-center justify-between gap-2 transition-colors ${
                         selectedFileRecord?.path === f.path
-                          ? 'atlas-nav-active text-cyan-300 font-semibold'
-                          : 'text-slate-300 hover:bg-cyan-500/10'
+                          ? 'atlas-nav-active text-blue-300 font-semibold'
+                          : 'text-slate-300 hover:bg-blue-500/10'
                       }`}
                     >
                       <span className="truncate">{f.path}</span>
@@ -959,31 +959,31 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
             </div>
 
             <div className="lg:col-span-5 p-4 atlas-glass-panel rounded-xl space-y-3 text-xs font-mono">
-              <div className="font-bold text-slate-100 font-sans border-b border-cyan-500/15 pb-2">
+              <div className="font-bold text-slate-100 font-sans border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
                 File Provenance &amp; Dependency Inspector
               </div>
               {selectedFileRecord ? (
                 <div className="space-y-3">
                   <div>
                     <div className="text-slate-500 text-[11px]">Path</div>
-                    <div className="text-cyan-300 font-semibold break-all">{selectedFileRecord.path}</div>
+                    <div className="text-blue-300 font-semibold break-all">{selectedFileRecord.path}</div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 tabular-nums">
-                    <div className="p-2.5 atlas-recessed-surface rounded-lg">
+                  <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 divide-x divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
+                    <div className="p-2.5">
                       <span className="text-slate-500 block text-[10px]">DDD Layer</span>
                       <span className="text-slate-100">{selectedFileRecord.dddLayer}</span>
                     </div>
-                    <div className="p-2.5 atlas-recessed-surface rounded-lg">
+                    <div className="p-2.5">
                       <span className="text-slate-500 block text-[10px]">Division</span>
                       <span className="text-slate-100 truncate block">{selectedFileRecord.division}</span>
                     </div>
-                    <div className="p-2.5 atlas-recessed-surface rounded-lg">
+                    <div className="p-2.5">
                       <span className="text-slate-500 block text-[10px]">Size / Tests</span>
                       <span className="text-slate-100">
                         {(selectedFileRecord.sizeBytes / 1024).toFixed(1)} KB · {selectedFileRecord.hasUnitTests ? 'Has Tests' : 'No Direct Test'}
                       </span>
                     </div>
-                    <div className="p-2.5 atlas-recessed-surface rounded-lg">
+                    <div className="p-2.5">
                       <span className="text-slate-500 block text-[10px]">Reverse Dependencies</span>
                       <span className="text-emerald-300">{selectedFileRecord.importedBy.length} importer(s)</span>
                     </div>
@@ -991,7 +991,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
 
                   <div>
                     <div className="text-slate-400 mb-1">Parsed Imports ({selectedFileRecord.imports.length}):</div>
-                    <div className="max-h-36 overflow-y-auto p-2.5 atlas-recessed-surface rounded-lg space-y-1 text-[11px] text-slate-300">
+                    <div className="max-h-36 overflow-y-auto p-2.5 border border-slate-300/70 dark:border-slate-700/60 rounded-lg space-y-1 text-[11px] text-slate-300">
                       {selectedFileRecord.imports.length === 0 ? (
                         <span className="text-slate-500">Zero external or relative imports.</span>
                       ) : (
@@ -1002,7 +1002,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
 
                   <div>
                     <div className="text-slate-400 mb-1">Imported By ({selectedFileRecord.importedBy.length}):</div>
-                    <div className="max-h-28 overflow-y-auto p-2.5 atlas-recessed-surface rounded-lg space-y-1 text-[11px] text-slate-400">
+                    <div className="max-h-28 overflow-y-auto p-2.5 border border-slate-300/70 dark:border-slate-700/60 rounded-lg space-y-1 text-[11px] text-slate-400">
                       {selectedFileRecord.importedBy.length === 0 ? (
                         <span>Leaf or dynamic entry point</span>
                       ) : (
@@ -1022,24 +1022,24 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
       {/* VIEW 7: CONTRACTS */}
       {activeTab === 'CONTRACTS' && (
         <div className="p-4 atlas-glass-panel rounded-xl space-y-4">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
             <h3 className="text-sm font-bold text-slate-100">
               IntelligenceContracts Audit (Schema vs Empirical Calibration N ≥ 30)
             </h3>
-            <span className="text-xs font-mono text-amber-300">
+            <span className="text-xs font-mono text-blue-300">
               N &lt; 30 flagged UNVERIFIED_HEURISTIC
             </span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 divide-x divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
             {(fullAudit?.intelligenceContracts ?? []).map((c) => (
-              <div key={c.contractId} className="p-3 atlas-recessed-surface rounded-lg space-y-1.5">
+              <div key={c.contractId} className="p-3 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-slate-100">{c.name}</span>
                   <span
                     className={
                       c.semanticStatus === 'VERIFIED_EMPIRICAL'
                         ? 'text-emerald-400'
-                        : 'text-amber-300'
+                        : 'text-blue-300'
                     }
                   >
                     {c.semanticStatus}
@@ -1061,9 +1061,9 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
       {/* VIEW 8: KNOWLEDGE GRAPH */}
       {activeTab === 'KNOWLEDGE_GRAPH' && blueprint && (
         <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-3 flex-wrap gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-3 flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <GitBranch className="w-4 h-4 text-cyan-400" />
+              <GitBranch className="w-4 h-4 text-blue-400" />
               <h3 className="text-sm font-bold text-slate-100">
                 Institutional Knowledge Graph Lineage ({blueprint.knowledgeGraph.nodeCount} Nodes · {blueprint.knowledgeGraph.edgeCount} Edges)
               </h3>
@@ -1072,23 +1072,23 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
               {blueprint.knowledgeGraph.activeRelationshipsCount} Active · {blueprint.knowledgeGraph.historicalRelationshipsCount} Historical
             </span>
           </div>
-          <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+          <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
             <table className="w-full text-xs font-mono">
               <thead>
-                <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left">
-                  <th className="py-2.5 px-3">Edge ID</th>
-                  <th className="py-2.5 px-3">Relationship</th>
-                  <th className="py-2.5 px-3">Validation</th>
-                  <th className="py-2.5 px-3">Confidence</th>
-                  <th className="py-2.5 px-3 text-right">Temporal Status</th>
+                <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left">
+                  <th className="py-2.5 px-3 whitespace-nowrap">Edge ID</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">Relationship</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">Validation</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">Confidence</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Temporal Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
                 {(blueprint.knowledgeGraph.sampleEdges ?? []).map((edge) => (
-                  <tr key={edge.edgeId} className="hover:bg-cyan-500/5 transition-colors">
-                    <td className="py-2.5 px-3 text-cyan-300 font-semibold">{edge.edgeId}</td>
+                  <tr key={edge.edgeId} className="hover:bg-blue-500/5 transition-colors">
+                    <td className="py-2.5 px-3 text-blue-300 font-semibold">{edge.edgeId}</td>
                     <td className="py-2.5 px-3 text-slate-200">{edge.fromNodeId} → {edge.relationType} → {edge.toNodeId}</td>
-                    <td className="py-2.5 px-3 text-amber-300">{edge.validationStatus}</td>
+                    <td className="py-2.5 px-3 text-blue-300">{edge.validationStatus}</td>
                     <td className="py-2.5 px-3 text-slate-300">{(edge.confidence * 100).toFixed(0)}%</td>
                     <td className={`py-2.5 px-3 text-right font-semibold ${edge.isHistorical ? 'text-slate-500' : 'text-emerald-400'}`}>
                       {edge.isHistorical ? 'HISTORICAL' : 'ACTIVE'}
@@ -1131,7 +1131,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
             {(importRulesData?.rules ?? fullAudit?.importRulesSummary.rules ?? []).map((rule) => (
               <div key={rule.ruleId} className="p-4 atlas-glass-panel rounded-xl space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-cyan-300">
+                  <span className="font-bold text-blue-300">
                     {rule.ruleId} · {rule.title}
                   </span>
                   <span
@@ -1140,7 +1140,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                         ? 'text-emerald-400'
                         : rule.state === 'FAILED'
                         ? 'text-rose-400'
-                        : 'text-amber-300'
+                        : 'text-blue-300'
                     }`}
                   >
                     {rule.state} ({rule.violationCount})
@@ -1162,7 +1162,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
       {activeTab === 'ADRS' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div className="lg:col-span-5 p-4 atlas-glass-panel rounded-xl space-y-2.5 text-xs font-mono">
-            <div className="font-bold text-slate-100 border-b border-cyan-500/15 pb-2.5">
+            <div className="font-bold text-slate-100 border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
               Architectural Decision Records ({fullAudit?.adrs.length ?? 0})
             </div>
             {(fullAudit?.adrs ?? []).map((adr) => (
@@ -1172,13 +1172,13 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                 onClick={() => setSelectedAdrId(adr.adrId)}
                 className={`w-full text-left p-3 rounded-lg border transition-colors ${
                   selectedAdrId === adr.adrId
-                    ? 'bg-cyan-500/12 border-cyan-400/50 text-slate-100'
+                    ? 'bg-blue-500/12 border-blue-500/50 text-slate-100'
                     : 'atlas-glass-subnode text-slate-300'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-bold text-cyan-300">{adr.adrId}</span>
-                  <span className={adr.gapFlag === 'OK' ? 'text-emerald-400' : 'text-amber-300'}>
+                  <span className="font-bold text-blue-300">{adr.adrId}</span>
+                  <span className={adr.gapFlag === 'OK' ? 'text-emerald-400' : 'text-blue-300'}>
                     {adr.state} · {adr.gapFlag}
                   </span>
                 </div>
@@ -1193,21 +1193,21 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
               if (!adr) return <div className="text-slate-400">Loading ADR audit...</div>;
               return (
                 <>
-                  <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 gap-2">
+                  <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5 gap-2">
                     <div>
-                      <span className="text-cyan-300 font-bold">{adr.adrId}</span>
+                      <span className="text-blue-300 font-bold">{adr.adrId}</span>
                       <h3 className="text-sm font-bold text-slate-100 font-sans">{adr.title}</h3>
                     </div>
-                    <span className="text-[11px] font-semibold text-amber-300 shrink-0">
+                    <span className="text-[11px] font-semibold text-blue-300 shrink-0">
                       {adr.state}
                     </span>
                   </div>
                   <p className="text-slate-300 font-sans leading-relaxed">{adr.summary}</p>
-                  <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1.5 text-[11px]">
+                  <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 space-y-1.5 text-[11px]">
                     <div>TS Spec Present: <span className="text-emerald-400">{String(adr.hasSourceSpec)}</span></div>
-                    <div>Markdown on Disk (docs/ADR): <span className={adr.hasDiskMarkdownFile ? 'text-emerald-400' : 'text-amber-300'}>{String(adr.hasDiskMarkdownFile)}</span></div>
-                    <div>Classification: <span className="text-cyan-300">{adr.evidenceClassification}</span> · State: <span className="text-slate-200">{adr.implementationState}</span></div>
-                    <div>Gap Flag: <span className={adr.gapFlag === 'OK' ? 'text-emerald-400' : 'text-amber-300'}>{adr.gapFlag}</span></div>
+                    <div>Markdown on Disk (docs/ADR): <span className={adr.hasDiskMarkdownFile ? 'text-emerald-400' : 'text-blue-300'}>{String(adr.hasDiskMarkdownFile)}</span></div>
+                    <div>Classification: <span className="text-blue-300">{adr.evidenceClassification}</span> · State: <span className="text-slate-200">{adr.implementationState}</span></div>
+                    <div>Gap Flag: <span className={adr.gapFlag === 'OK' ? 'text-emerald-400' : 'text-blue-300'}>{adr.gapFlag}</span></div>
                   </div>
                 </>
               );
@@ -1219,18 +1219,18 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
       {/* VIEW 11: 12-CATEGORY RUNBOOKS */}
       {activeTab === 'RUNBOOKS' && (
         <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-3 flex-wrap gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-3 flex-wrap gap-2">
             <h3 className="text-sm font-bold text-slate-100">
               12-Category Operational Runbooks &amp; Safety-Bypass Check
             </h3>
             <span className="text-xs font-mono text-emerald-400">Zero Safety Bypasses Permitted</span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-x divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
             {(fullAudit?.runbooks ?? []).map((rb) => (
-              <div key={rb.runbookId} className="p-3.5 atlas-recessed-surface rounded-lg space-y-1.5">
+              <div key={rb.runbookId} className="p-3.5 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-cyan-300 font-bold">{rb.runbookId}</span>
-                  <span className={rb.blockerFlag ? 'text-rose-400' : rb.implementationState === 'FUNCTIONAL' ? 'text-emerald-400' : 'text-amber-300'}>
+                  <span className="text-blue-300 font-bold">{rb.runbookId}</span>
+                  <span className={rb.blockerFlag ? 'text-rose-400' : rb.implementationState === 'FUNCTIONAL' ? 'text-emerald-400' : 'text-blue-300'}>
                     {rb.implementationState}
                   </span>
                 </div>
@@ -1239,7 +1239,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                   Category: {rb.category} · Steps: {rb.executableStepsCount} · DryRun: {String(rb.dryRunVerified)}
                 </div>
                 {rb.blockerFlag && (
-                  <div className="text-[11px] text-amber-300 flex items-center gap-1">
+                  <div className="text-[11px] text-blue-300 flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3 shrink-0" />
                     <span>{rb.blockerFlag}</span>
                   </div>
@@ -1253,7 +1253,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
       {/* VIEW 12: PIPELINE TRACES */}
       {activeTab === 'PIPELINE_TRACES' && blueprint && (
         <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-3 flex-wrap gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-3 flex-wrap gap-2">
             <h3 className="text-sm font-bold text-slate-100">
               11-Stage Pipeline Execution Traces (Distinguishing ABSTAINED / BLOCKED / NOT REACHED)
             </h3>
@@ -1263,7 +1263,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
           </div>
 
           {!blueprint.recentPipelineRuns || blueprint.recentPipelineRuns.length === 0 ? (
-            <div className="p-6 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-lg">
+            <div className="p-6 text-center text-xs font-mono text-slate-400 border border-slate-300/70 dark:border-slate-700/60 rounded-lg">
               No pipeline cycles recorded yet. Runs appear as ARATE / Orchestrator evaluates instruments.
             </div>
           ) : (
@@ -1274,13 +1274,13 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                   <div
                     key={run.runId}
                     onClick={() => setSelectedRunId(run.runId)}
-                    className={`p-4 rounded-lg border cursor-pointer space-y-2 text-xs font-mono transition-colors ${
-                      isSelected ? 'bg-cyan-500/12 border-cyan-400/50' : 'atlas-recessed-surface hover:border-cyan-400/30'
+                    className={`p-4 rounded-xl border cursor-pointer space-y-2 text-xs font-mono transition-colors ${
+                      isSelected ? 'bg-blue-500/[0.08] border-blue-500/50' : 'border-slate-300/70 dark:border-slate-700/60 hover:border-blue-500/35'
                     }`}
                   >
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-cyan-300 font-bold">{run.runId}</span>
+                        <span className="text-blue-300 font-bold">{run.runId}</span>
                         <span className="text-slate-100 font-semibold">{run.symbol}</span>
                         <span className="text-slate-500">{run.correlationId}</span>
                       </div>
@@ -1297,14 +1297,14 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                                 correlationId: run.correlationId,
                               });
                             }}
-                            className="px-2.5 py-1 rounded-md atlas-glass-subnode text-cyan-300 whitespace-nowrap shrink-0"
+                            className="px-2.5 py-1 rounded-md atlas-glass-subnode text-blue-300 whitespace-nowrap shrink-0"
                           >
                             Trace Drawer
                           </button>
                         )}
                       </div>
                     </div>
-                    <div className="divide-y divide-cyan-500/10">
+                    <div className="divide-y divide-slate-200 dark:divide-slate-700/50">
                       {run.transitions.map((tr, i) => (
                         <div key={`${run.runId}-${i}`} className="py-1.5 flex items-center justify-between gap-2">
                           <span className="text-slate-300 truncate">
@@ -1316,7 +1316,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                                 ? 'text-emerald-400 shrink-0'
                                 : tr.outcome === 'VETOED'
                                 ? 'text-rose-400 shrink-0'
-                                : 'text-amber-300 shrink-0'
+                                : 'text-blue-300 shrink-0'
                             }
                           >
                             {tr.outcome}
@@ -1335,7 +1335,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
       {/* VIEW 13: SPECS & ROADMAP */}
       {activeTab === 'SPECS_ROADMAP' && (
         <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/15 pb-3">
+          <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
             <div>
               <h3 className="text-sm font-semibold text-slate-100">
                 Integrated Specifications: Master Roadmap v1.0, Risk Guardian 2.0 &amp; EADI
@@ -1366,7 +1366,7 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                   type="button"
                   onClick={() => setSpecSubview(sv.id)}
                   className={`px-2.5 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                    specSubview === sv.id ? 'atlas-nav-active text-cyan-300 font-semibold' : 'text-slate-400 hover:text-slate-200'
+                    specSubview === sv.id ? 'atlas-nav-active text-blue-300 font-semibold' : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   {sv.label}
@@ -1377,18 +1377,18 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
 
           {specSubview === 'ROADMAP' && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50">
                 {MASTER_TRIMESTERS.map((tri) => {
                   const triProg = effectiveRoadmap.trimesters.find((t) => t.id === tri.id);
                   const pct = triProg?.progressPct ?? 0;
                   return (
-                    <div key={tri.id} className="p-4 atlas-recessed-surface rounded-lg space-y-2">
-                      <div className="flex items-center justify-between gap-2 border-b border-cyan-500/15 pb-2">
+                    <div key={tri.id} className="p-4 space-y-2">
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
                         <span className="text-xs font-semibold text-slate-100">{tri.name}</span>
-                        <span className="text-xs font-mono text-cyan-300 tabular-nums shrink-0">{pct}%</span>
+                        <span className="text-xs font-mono text-blue-300 tabular-nums shrink-0">{pct}%</span>
                       </div>
-                      <div className="w-full h-1.5 bg-[#040a16] rounded-full overflow-hidden">
-                        <div className="h-full bg-gradient-to-r from-cyan-400 to-emerald-400" style={{ width: `${pct}%` }} />
+                      <div className="w-full h-1.5 bg-slate-900/20 dark:bg-slate-950/70 rounded-full overflow-hidden">
+                        <div className="h-full bg-gradient-to-r from-blue-500 to-emerald-400" style={{ width: `${pct}%` }} />
                       </div>
                       <p className="text-xs text-slate-300">{tri.scope}</p>
                     </div>
@@ -1400,20 +1400,20 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                 Overall Progress: {effectiveRoadmap.overallProgressPct}% ({effectiveRoadmap.implementedOrBeyondCount}/{effectiveRoadmap.totalPhases} Built · {effectiveRoadmap.validatedCount}/{effectiveRoadmap.totalPhases} Validated) · Gate Lifecycle: {MASTER_PHASE_GATE_LIFECYCLE.join(' → ')}
               </div>
 
-              <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+              <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left">
-                      <th className="py-2.5 px-3 font-medium">Phase</th>
-                      <th className="py-2.5 px-3 font-medium">Focus</th>
-                      <th className="py-2.5 px-3 font-medium">Gate State</th>
-                      <th className="py-2.5 px-3 font-medium">Verified Repository Evidence</th>
+                    <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left">
+                      <th className="py-2.5 px-3 font-medium whitespace-nowrap">Phase</th>
+                      <th className="py-2.5 px-3 font-medium whitespace-nowrap">Focus</th>
+                      <th className="py-2.5 px-3 font-medium whitespace-nowrap">Gate State</th>
+                      <th className="py-2.5 px-3 font-medium whitespace-nowrap">Verified Repository Evidence</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
                     {effectivePhases.map((phase) => (
-                      <tr key={phase.phaseNumber} className="hover:bg-cyan-500/5 transition-colors">
-                        <td className="py-2.5 px-3 font-mono text-cyan-300 whitespace-nowrap">{phase.phaseLabel}</td>
+                      <tr key={phase.phaseNumber} className="hover:bg-slate-500/[0.04] transition-colors">
+                        <td className="py-2.5 px-3 font-mono text-blue-300 whitespace-nowrap">{phase.phaseLabel}</td>
                         <td className="py-2.5 px-3 text-slate-100">{phase.engineeringFocus}</td>
                         <td className="py-2.5 px-3 font-mono text-emerald-400 whitespace-nowrap">{phase.gateStatus}</td>
                         <td className="py-2.5 px-3 font-mono text-slate-300">{phase.verifiedEvidence.join(' · ')}</td>
@@ -1428,22 +1428,22 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
           {specSubview === 'RG_2_0' && (
             <div className="space-y-4">
               <div className="text-xs font-mono text-slate-300">
-                Taxonomy ({RG_DECISION_TAXONOMY.length}): <span className="text-cyan-300">{RG_DECISION_TAXONOMY.join(' · ')}</span>
+                Taxonomy ({RG_DECISION_TAXONOMY.length}): <span className="text-blue-300">{RG_DECISION_TAXONOMY.join(' · ')}</span>
               </div>
-              <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+              <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left">
-                      <th className="py-2.5 px-3">ID</th>
-                      <th className="py-2.5 px-3">Subsystem</th>
-                      <th className="py-2.5 px-3">Mapped Paths</th>
-                      <th className="py-2.5 px-3 text-right">Status</th>
+                    <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left">
+                      <th className="py-2.5 px-3 whitespace-nowrap">ID</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Subsystem</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Mapped Paths</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-cyan-500/10">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                     {RISK_GUARDIAN_2_0_SUBSYSTEMS.map((sub) => (
-                      <tr key={sub.id} className="hover:bg-cyan-500/5 transition-colors">
-                        <td className="py-2.5 px-3 font-mono text-cyan-300">{sub.id}</td>
+                      <tr key={sub.id} className="hover:bg-slate-500/[0.04] transition-colors">
+                        <td className="py-2.5 px-3 font-mono text-blue-300">{sub.id}</td>
                         <td className="py-2.5 px-3 text-slate-100">{sub.name}</td>
                         <td className="py-2.5 px-3 font-mono text-slate-400">{sub.mappedPaths.join(' · ')}</td>
                         <td className="py-2.5 px-3 text-right font-mono text-emerald-400">{sub.status}</td>
@@ -1461,21 +1461,21 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
           {specSubview === 'EADI' && (
             <div className="space-y-4">
               <div className="text-xs font-mono text-slate-400">
-                Mandatory Provenance Tags: <span className="text-cyan-300">{EADI_PROVENANCE_TAGS.join(' · ')}</span>
+                Mandatory Provenance Tags: <span className="text-blue-300">{EADI_PROVENANCE_TAGS.join(' · ')}</span>
               </div>
-              <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+              <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left">
-                      <th className="py-2.5 px-3">#</th>
-                      <th className="py-2.5 px-3">EADI Module</th>
-                      <th className="py-2.5 px-3">Mapped Desk Tabs</th>
-                      <th className="py-2.5 px-3 text-right">Status</th>
+                    <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left">
+                      <th className="py-2.5 px-3 whitespace-nowrap">#</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">EADI Module</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Mapped Desk Tabs</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-cyan-500/10">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                     {EADI_PRIMARY_MODULES.map((mod) => (
-                      <tr key={mod.moduleNumber} className="hover:bg-cyan-500/5 transition-colors">
+                      <tr key={mod.moduleNumber} className="hover:bg-slate-500/[0.04] transition-colors">
                         <td className="py-2.5 px-3 font-mono text-slate-400 tabular-nums">{String(mod.moduleNumber).padStart(2, '0')}</td>
                         <td className="py-2.5 px-3 text-slate-100 font-medium">{mod.name}</td>
                         <td className="py-2.5 px-3">
@@ -1486,12 +1486,12 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                                   key={tabId}
                                   type="button"
                                   onClick={() => onNavigateTab(tabId)}
-                                  className="px-2 py-0.5 rounded-md atlas-glass-subnode text-cyan-300 whitespace-nowrap"
+                                  className="px-2 py-0.5 rounded-md atlas-glass-subnode text-blue-300 whitespace-nowrap"
                                 >
                                   {tabId}
                                 </button>
                               ) : (
-                                <span key={tabId} className="text-cyan-300">{tabId}</span>
+                                <span key={tabId} className="text-blue-300">{tabId}</span>
                               )
                             )}
                           </div>
@@ -1507,19 +1507,19 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
 
           {specSubview === 'GEMINI_ARCH_001' && (
             <div className="space-y-4 text-xs">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50">
                 {GEMINI_EVALUATION_ARMS.map((arm) => (
-                  <div key={arm.armId} className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
-                    <div className="font-mono font-semibold text-cyan-300">{arm.name}</div>
+                  <div key={arm.armId} className="p-3.5 space-y-1">
+                    <div className="font-mono font-semibold text-blue-300">{arm.name}</div>
                     <p className="text-slate-300">{arm.configuration}</p>
                   </div>
                 ))}
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 divide-x divide-y divide-slate-200 dark:divide-slate-700/50 font-mono">
                 {GEMINI_ARCH_001_COMPONENTS.map((comp) => (
-                  <div key={comp.componentNumber} className="p-3.5 atlas-recessed-surface rounded-lg">
+                  <div key={comp.componentNumber} className="p-3.5">
                     <div className="text-slate-100 font-bold">{comp.name}</div>
-                    <div className="text-cyan-300 text-[11px]">{comp.mappedRepoPath} · {comp.status}</div>
+                    <div className="text-blue-300 text-[11px]">{comp.mappedRepoPath} · {comp.status}</div>
                   </div>
                 ))}
               </div>
@@ -1532,26 +1532,26 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
           {specSubview === 'PPAIE_V1' && (
             <div className="space-y-4 text-xs">
               <div className="flex flex-wrap items-center gap-3 font-mono text-slate-300">
-                <span>Schema: <span className="text-cyan-300">{PPAIE_V1_INVARIANTS.schemaVersion}</span></span>
-                <span>Min Quant Sample: <span className="text-cyan-300">N &gt;= {PPAIE_V1_INVARIANTS.minQuantitativeSampleSize}</span></span>
-                <span>Wilson CI: <span className="text-cyan-300">{Math.round(PPAIE_V1_INVARIANTS.wilsonConfidenceLevel * 100)}%</span></span>
+                <span>Schema: <span className="text-blue-300">{PPAIE_V1_INVARIANTS.schemaVersion}</span></span>
+                <span>Min Quant Sample: <span className="text-blue-300">N &gt;= {PPAIE_V1_INVARIANTS.minQuantitativeSampleSize}</span></span>
+                <span>Wilson CI: <span className="text-blue-300">{Math.round(PPAIE_V1_INVARIANTS.wilsonConfidenceLevel * 100)}%</span></span>
                 <span className="text-emerald-400">Authority: Advisory Only (Zero Execution / Grant Rights)</span>
               </div>
-              <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+              <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left">
-                      <th className="py-2.5 px-3">Module</th>
-                      <th className="py-2.5 px-3">Name</th>
-                      <th className="py-2.5 px-3">Contract &amp; Mathematical Invariant</th>
-                      <th className="py-2.5 px-3">Repository Path</th>
-                      <th className="py-2.5 px-3 text-right">Status</th>
+                    <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left">
+                      <th className="py-2.5 px-3 whitespace-nowrap">Module</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Name</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Contract &amp; Mathematical Invariant</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Repository Path</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-cyan-500/10">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                     {PPAIE_V1_MODULES.map((mod) => (
-                      <tr key={mod.id} className="hover:bg-cyan-500/5 transition-colors">
-                        <td className="py-2.5 px-3 font-mono text-cyan-300 whitespace-nowrap">{mod.id}</td>
+                      <tr key={mod.id} className="hover:bg-blue-500/5 transition-colors">
+                        <td className="py-2.5 px-3 font-mono text-blue-300 whitespace-nowrap">{mod.id}</td>
                         <td className="py-2.5 px-3 text-slate-100 font-medium">{mod.name}</td>
                         <td className="py-2.5 px-3 text-slate-300">{mod.formulaOrContract}</td>
                         <td className="py-2.5 px-3 font-mono text-slate-400">{mod.mappedRepoPath}</td>

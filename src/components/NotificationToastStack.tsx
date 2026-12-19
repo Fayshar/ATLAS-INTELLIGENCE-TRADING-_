@@ -31,12 +31,12 @@ export const NotificationToastStack: React.FC<NotificationToastStackProps> = ({
         const isSuccess = toast.severity === 'SUCCESS';
 
         const borderClass = isCritical
-          ? 'border-rose-500/50 bg-[#190914]/95'
+          ? 'border-rose-500/50 bg-rose-50/95 dark:bg-rose-950/95'
           : isWarning
-          ? 'border-amber-500/50 bg-[#161006]/95'
+          ? 'border-blue-500/50 bg-blue-50/95 dark:bg-blue-950/95'
           : isSuccess
-          ? 'border-emerald-500/45 bg-[#061813]/95'
-          : 'border-cyan-500/40 bg-[#061024]/95';
+          ? 'border-emerald-500/45 bg-emerald-50/95 dark:bg-emerald-950/95'
+          : 'border-blue-500/40 bg-white/95 dark:bg-slate-950/95';
 
         const Icon = isCritical
           ? ShieldAlert
@@ -53,10 +53,10 @@ export const NotificationToastStack: React.FC<NotificationToastStackProps> = ({
         const iconColor = isCritical
           ? 'text-rose-400'
           : isWarning
-          ? 'text-amber-300'
+          ? 'text-blue-300'
           : isSuccess
           ? 'text-emerald-400'
-          : 'text-cyan-300';
+          : 'text-blue-300';
 
         return (
           <div
@@ -98,7 +98,7 @@ export const NotificationToastStack: React.FC<NotificationToastStackProps> = ({
                         dismissToast(toast.id);
                         onNavigateTab(toast.targetTab!);
                       }}
-                      className="text-cyan-300 hover:text-cyan-200 hover:underline whitespace-nowrap"
+                      className="text-blue-300 hover:text-blue-200 hover:underline whitespace-nowrap"
                     >
                       Open Desk
                     </button>
@@ -111,7 +111,7 @@ export const NotificationToastStack: React.FC<NotificationToastStackProps> = ({
                         dismissToast(toast.id);
                         onInspectWithCopilot(toast);
                       }}
-                      className="text-teal-300 hover:text-teal-200 hover:underline whitespace-nowrap flex items-center gap-1"
+                      className="text-emerald-300 hover:text-emerald-200 hover:underline whitespace-nowrap flex items-center gap-1"
                     >
                       <Bot className="w-3 h-3 shrink-0" />
                       <span>AI Triage</span>

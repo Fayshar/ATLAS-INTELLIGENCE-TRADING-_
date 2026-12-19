@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -12,6 +12,7 @@ import {
 import { authorizedFetch, safeParseJson } from '../lib/apiClient';
 import { useAuth } from '../contexts/AuthContext';
 import { useOptionalNotifications } from '../contexts/NotificationContext';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import type { DeskTab } from '../types/atlas';
 
 export type CopilotLaunchMode =
@@ -158,6 +159,9 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
     }
   }, [open, launchContext, defaultSymbol, isAuthenticated]);
 
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  useDialogA11y(open, onClose, closeBtnRef);
+
   if (!open) return null;
 
   return (
@@ -168,35 +172,36 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
       aria-label="ATLAS Intelligence Copilot"
     >
       <div
-        className="fixed inset-0 bg-[#020612]/75 backdrop-blur-sm"
+        className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden="true"
       />
-      <aside className="relative z-10 w-full max-w-lg atlas-glass-panel-glow border-l border-cyan-500/25 flex flex-col h-full shadow-2xl">
+      <aside className="relative z-10 w-full max-w-lg atlas-glass-panel-glow border-l border-blue-500/25 flex flex-col h-full shadow-2xl">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-cyan-500/15 flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-slate-300/70 dark:border-slate-700/60 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <Bot className="w-5 h-5 text-cyan-300 shrink-0" />
+            <Bot className="w-5 h-5 text-blue-700 dark:text-blue-300 shrink-0" />
             <div>
-              <h2 className="text-sm font-bold text-slate-100">ATLAS Intelligence Copilot</h2>
-              <p className="text-[11px] font-mono text-slate-400">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">ATLAS Intelligence Copilot</h2>
+              <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                 Advisory-Only · Grounded in Live Telemetry &amp; Risk Limits
               </p>
             </div>
           </div>
 
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Close Copilot"
-            className="p-1.5 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-white/[0.06]"
+            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded-lg hover:bg-slate-500/10"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Mode Selector & Prompt Input */}
-        <div className="p-4 border-b border-cyan-500/12 space-y-3">
+        <div className="p-4 border-b border-slate-300/70 dark:border-slate-700/60 space-y-3">
           <div className="atlas-segmented-group overflow-x-auto text-xs font-mono">
             {(
               [
@@ -212,7 +217,7 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
                 onClick={() => setMode(item.id)}
                 className={`px-2.5 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   mode === item.id
-                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                    ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                     : 'text-slate-400 hover:text-slate-100 border border-transparent'
                 }`}
               >
@@ -264,7 +269,7 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
           </div>
 
           {!isAuthenticated && (
-            <div className="flex items-center justify-between gap-2 text-xs font-mono text-amber-300 bg-amber-950/25 border border-amber-500/30 rounded-md px-3 py-2">
+            <div className="flex items-center justify-between gap-2 text-xs font-mono text-blue-300 bg-blue-950/25 border border-blue-500/30 rounded-md px-3 py-2">
               <span>Sign in to synthesize live telemetry.</span>
               <button
                 type="button"
@@ -288,7 +293,7 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
 
           {!result && !busy && !errorMsg && (
             <div className="py-10 text-center space-y-3">
-              <Sparkles className="w-6 h-6 text-cyan-400 mx-auto opacity-80" />
+              <Sparkles className="w-6 h-6 text-blue-400 mx-auto opacity-80" />
               <div className="space-y-1">
                 <p className="text-sm font-semibold text-slate-200">
                   Real-Time Grounded Intelligence
@@ -303,14 +308,14 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
           {result && (
             <div className="space-y-4">
               {/* Verification Provenance Strip */}
-              <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono text-slate-400 pb-2 border-b border-cyan-500/15 tabular-nums">
+              <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono text-slate-400 pb-2 border-b border-slate-300/70 dark:border-slate-700/60 tabular-nums">
                 <span className="flex items-center gap-1.5">
                   {result.aiAvailable ? (
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   ) : (
-                    <ShieldAlert className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                    <ShieldAlert className="w-3.5 h-3.5 text-blue-300 shrink-0" />
                   )}
-                  <span className={result.aiAvailable ? 'text-emerald-300 font-semibold' : 'text-amber-300 font-semibold'}>
+                  <span className={result.aiAvailable ? 'text-emerald-300 font-semibold' : 'text-blue-300 font-semibold'}>
                     {result.aiAvailable
                       ? `GEMINI VERIFIED · ${result.modelUsed}`
                       : `GEMINI UNAVAILABLE (${result.unavailableReason})`}
@@ -331,8 +336,8 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
                         result.aiAnalysis.severity === 'CRITICAL'
                           ? 'text-rose-400'
                           : result.aiAnalysis.severity === 'WARNING'
-                          ? 'text-amber-300'
-                          : 'text-cyan-300'
+                          ? 'text-blue-300'
+                          : 'text-blue-300'
                       }`}
                     >
                       {result.aiAnalysis.severity} · {result.symbol}
@@ -360,15 +365,15 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
                     </div>
                   )}
 
-                  <div className="pt-2 border-t border-cyan-500/15 text-[11px] font-mono text-amber-200">
+                  <div className="pt-2 border-t border-slate-300/70 dark:border-slate-700/60 text-[11px] font-mono text-blue-200">
                     Risk Check: {result.aiAnalysis.riskCheck}
                   </div>
                 </div>
               )}
 
               {/* Grounded Server Telemetry Facts */}
-              <div className="p-4 rounded-xl atlas-recessed-surface space-y-2">
-                <div className="text-[11px] font-mono text-cyan-300 font-semibold">
+              <div className="p-4 rounded-xl border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] space-y-2">
+                <div className="text-[11px] font-mono text-blue-300 font-semibold">
                   Grounded Server Snapshot · {result.telemetrySummary.headline}
                 </div>
                 <ul className="space-y-1.5 text-xs font-mono text-slate-300">
@@ -388,7 +393,7 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
                     onClose();
                     onNavigateTab('EXECUTION_DESK');
                   }}
-                  className="px-3 py-1.5 rounded-md atlas-glass-subnode text-cyan-300 hover:text-white"
+                  className="px-3 py-1.5 rounded-md atlas-glass-subnode text-blue-300 hover:text-white"
                 >
                   Execution Desk
                 </button>
@@ -398,7 +403,7 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
                     onClose();
                     onNavigateTab('RISK_CAPITAL');
                   }}
-                  className="px-3 py-1.5 rounded-md atlas-glass-subnode text-amber-300 hover:text-white"
+                  className="px-3 py-1.5 rounded-md atlas-glass-subnode text-blue-300 hover:text-white"
                 >
                   Risk Guardian
                 </button>

@@ -29,6 +29,7 @@ import {
   Play,
   RefreshCw,
   Scale,
+  Search,
   ShieldAlert,
   TrendingUp,
 } from 'lucide-react';
@@ -109,7 +110,9 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
       setActiveSection(key as QrlSubsectionId);
     }
   }, [subSectionTrigger]);
-  const [symbol, setSymbol] = useState<string>('XAUUSD');
+  const [symbol, setSymbol] = useState<string>(selectedAsset.symbol || 'XAUUSD');
+  const [expSearch, setExpSearch] = useState<string>('');
+  const [expStatusFilter, setExpStatusFilter] = useState<'ALL' | QrlExperimentLifecycleStatus>('ALL');
   const [timeframe, setTimeframe] = useState<'5M' | '1D'>('5M');
   const mcc = useMccTelemetry({
     symbol,
@@ -545,7 +548,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             type="button"
             disabled={runningTask !== null}
             onClick={() => void runHedgingSuite()}
-            className="atlas-glass-subnode px-4 py-2 text-xs font-semibold text-slate-100 hover:border-cyan-400/45 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="atlas-glass-subnode px-4 py-2 text-xs font-semibold text-slate-100 hover:border-blue-500/45 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <Layers className="w-3.5 h-3.5" />
             <span>{runningTask === 'HEDGE' ? 'Simulating A-F...' : 'Run Hedging Models A-F'}</span>
@@ -555,7 +558,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             type="button"
             disabled={runningTask !== null}
             onClick={() => void runNyBreakout()}
-            className="atlas-glass-subnode px-4 py-2 text-xs font-semibold text-slate-100 hover:border-cyan-400/45 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="atlas-glass-subnode px-4 py-2 text-xs font-semibold text-slate-100 hover:border-blue-500/45 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <TrendingUp className="w-3.5 h-3.5" />
             <span>{runningTask === 'NYB' ? 'Running 08:20 NY...' : 'Run 08:20 NY Breakout'}</span>
@@ -600,7 +603,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               onClick={() => setActiveSection(sub.id)}
               className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 active
-                  ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                  ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                   : 'text-slate-400 hover:text-slate-100 border border-transparent'
               }`}
             >
@@ -613,8 +616,8 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
       {/* 01. RESEARCH OVERVIEW */}
       {activeSection === 'OVERVIEW' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
-            <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
+          <div className="atlas-glass-panel rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 tabular-nums">
+            <div className="p-4 space-y-1">
               <span className="text-xs text-slate-400">MA44/MA332 Net Profit</span>
               <div
                 className={`text-xl font-bold font-mono ${
@@ -630,9 +633,9 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
             </div>
 
-            <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
+            <div className="p-4 space-y-1">
               <span className="text-xs text-slate-400">10,000-Run Random Null p-Value</span>
-              <div className="text-xl font-bold font-mono text-cyan-300">
+              <div className="text-xl font-bold font-mono text-blue-300">
                 {maReport ? maReport.randomizedBenchmark.empiricalPValueNetProfit.toFixed(4) : '—'}
               </div>
               <div className="text-xs text-slate-500 font-mono">
@@ -644,9 +647,9 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
             </div>
 
-            <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
+            <div className="p-4 space-y-1">
               <span className="text-xs text-slate-400">6-Stage Cost Drag</span>
-              <div className="text-xl font-bold font-mono text-amber-300">
+              <div className="text-xl font-bold font-mono text-blue-300">
                 {maReport ? `$${maReport.costWaterfall.totalCostDragUsd.toLocaleString()}` : '—'}
               </div>
               <div className="text-xs text-slate-500 font-mono">
@@ -658,7 +661,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </div>
             </div>
 
-            <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
+            <div className="p-4 space-y-1">
               <span className="text-xs text-slate-400">08:20 NY Breakout Net</span>
               <div
                 className={`text-xl font-bold font-mono ${
@@ -677,37 +680,37 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             </div>
           </div>
 
-          <div className="atlas-glass-panel rounded-xl p-5 space-y-3">
-            <div className="flex items-center justify-between">
+          <div className="atlas-glass-panel rounded-xl overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50">
+            <div className="p-4 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-100">
-                Research Isolation & Governance Architecture
+                Research Isolation &amp; Governance Architecture
               </h3>
               <button
                 type="button"
                 onClick={() => void loadOverview()}
                 disabled={loadingOverview}
-                className="text-xs text-cyan-400 hover:text-cyan-300 flex items-center gap-1"
+                className="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loadingOverview ? 'animate-spin' : ''}`} />
                 <span>Refresh</span>
               </button>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-300">
-              <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs text-slate-300">
+              <div className="p-4 space-y-1">
                 <div className="font-semibold text-slate-100">Causal Closed-Candle Integrity</div>
                 <p className="text-slate-400">
                   Every indicator and trigger validates barStartEpochMs + timeframeDurationMs &lt;=
                   evalClock. Zero future high/low leakage.
                 </p>
               </div>
-              <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
+              <div className="p-4 space-y-1">
                 <div className="font-semibold text-slate-100">Strict Bounded Hedging</div>
                 <p className="text-slate-400">
                   Models A–F enforce hard position counts, gross lot caps, and basket stop-losses.
                   Unbounded martingale sizing is structurally prohibited.
                 </p>
               </div>
-              <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1">
+              <div className="p-4 space-y-1">
                 <div className="font-semibold text-slate-100">Non-Auto-Promotion Registry</div>
                 <p className="text-slate-400">
                   Experiments transition manually through the 9-state research lifecycle and cannot
@@ -728,12 +731,12 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
       {activeSection === 'MARKET_DATA' && (
         <div className="space-y-5">
           {maReport ? (
-            <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/12 pb-3">
+            <div className="atlas-glass-panel rounded-xl overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50">
+              <div className="p-5 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                    <Database className="w-4 h-4 text-cyan-400" />
-                    <span>Active Dataset Quality & Contract Specification</span>
+                    <Database className="w-4 h-4 text-blue-400" />
+                    <span>Active Dataset Quality &amp; Contract Specification</span>
                   </h3>
                   <div className="text-xs text-slate-400 font-mono mt-1">
                     {maReport.dataQuality.datasetId} · {maReport.dataQuality.dataOrigin} ·{' '}
@@ -745,34 +748,34 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs font-mono tabular-nums">
-                <div className="p-3 atlas-recessed-surface rounded-lg">
+              <div className="grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+                <div className="p-4">
                   <div className="text-slate-500">Bars Verified</div>
-                  <div className="text-sm font-bold text-slate-100">
+                  <div className="text-sm font-bold text-slate-100 mt-0.5">
                     {maReport.dataQuality.causalClosedBarsCount} / {maReport.dataQuality.totalBars}
                   </div>
                 </div>
-                <div className="p-3 atlas-recessed-surface rounded-lg">
+                <div className="p-4">
                   <div className="text-slate-500">Missing Gaps</div>
-                  <div className="text-sm font-bold text-slate-100">
+                  <div className="text-sm font-bold text-slate-100 mt-0.5">
                     {maReport.dataQuality.missingGapCount}
                   </div>
                 </div>
-                <div className="p-3 atlas-recessed-surface rounded-lg">
+                <div className="p-4">
                   <div className="text-slate-500">Duplicates</div>
-                  <div className="text-sm font-bold text-slate-100">
+                  <div className="text-sm font-bold text-slate-100 mt-0.5">
                     {maReport.dataQuality.duplicateTimestampCount}
                   </div>
                 </div>
-                <div className="p-3 atlas-recessed-surface rounded-lg">
+                <div className="p-4">
                   <div className="text-slate-500">Outliers (&gt;4.5σ)</div>
-                  <div className="text-sm font-bold text-slate-100">
+                  <div className="text-sm font-bold text-slate-100 mt-0.5">
                     {maReport.dataQuality.outlierBarCount}
                   </div>
                 </div>
-                <div className="p-3 atlas-recessed-surface rounded-lg">
+                <div className="p-4 col-span-2 md:col-span-1">
                   <div className="text-slate-500">Contract Size</div>
-                  <div className="text-sm font-bold text-slate-100">
+                  <div className="text-sm font-bold text-slate-100 mt-0.5">
                     {maReport.dataQuality.contractSpec.contractSizeUnits} units/lot
                   </div>
                 </div>
@@ -802,7 +805,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 type="button"
                 disabled={runningTask !== null}
                 onClick={() => void syncDatasetsFrom2006()}
-                className="atlas-glass-subnode px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:border-cyan-400/45 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="atlas-glass-subnode px-3 py-1.5 text-xs font-semibold text-blue-300 hover:border-blue-500/45 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${runningTask === 'SYNC2006' ? 'animate-spin' : ''}`}
@@ -822,37 +825,37 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs font-mono tabular-nums">
-                  <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
+                  <thead className="text-slate-500 border-b border-slate-300/70 dark:border-slate-700/60 text-left">
                     <tr>
-                      <th className="py-2 pr-4">Symbol</th>
-                      <th className="py-2 pr-4">Source</th>
-                      <th className="py-2 pr-4 text-right">Bars</th>
-                      <th className="py-2 pr-4">Date Range</th>
-                      <th className="py-2 pr-4 text-right">Years</th>
-                      <th className="py-2 pr-4">2006+ Span</th>
-                      <th className="py-2">Checksum</th>
+                      <th className="py-2.5 pr-4 whitespace-nowrap">Symbol</th>
+                      <th className="py-2.5 pr-4 whitespace-nowrap">Source</th>
+                      <th className="py-2.5 pr-4 text-right whitespace-nowrap">Bars</th>
+                      <th className="py-2.5 pr-4 whitespace-nowrap">Date Range</th>
+                      <th className="py-2.5 pr-4 text-right whitespace-nowrap">Years</th>
+                      <th className="py-2.5 pr-4 whitespace-nowrap">2006+ Span</th>
+                      <th className="py-2.5 whitespace-nowrap">Checksum</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-cyan-500/10">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                     {datasets.map((ds) => (
-                      <tr key={ds.datasetId} className="hover:bg-cyan-500/5 transition-colors">
-                        <td className="py-2 pr-4 text-slate-100 font-semibold">{ds.symbol}</td>
-                        <td className="py-2 pr-4 text-slate-400">{ds.source}</td>
-                        <td className="py-2 pr-4 text-right text-slate-200">{ds.barCount}</td>
-                        <td className="py-2 pr-4 text-slate-400">
+                      <tr key={ds.datasetId} className="hover:bg-blue-500/5 transition-colors">
+                        <td className="py-2.5 pr-4 text-slate-100 font-semibold">{ds.symbol}</td>
+                        <td className="py-2.5 pr-4 text-slate-400">{ds.source}</td>
+                        <td className="py-2.5 pr-4 text-right text-slate-200">{ds.barCount}</td>
+                        <td className="py-2.5 pr-4 text-slate-400">
                           {ds.startDate} → {ds.endDate}
                         </td>
-                        <td className="py-2 pr-4 text-right text-slate-200">
+                        <td className="py-2.5 pr-4 text-right text-slate-200">
                           {ds.yearsCovered ?? '—'}
                         </td>
                         <td
-                          className={`py-2 pr-4 ${
-                            ds.coversFrom2006 ? 'text-emerald-400' : 'text-amber-300'
+                          className={`py-2.5 pr-4 ${
+                            ds.coversFrom2006 ? 'text-emerald-400' : 'text-blue-300'
                           }`}
                         >
                           {ds.coversFrom2006 ? 'VERIFIED 2006+' : 'PARTIAL'}
                         </td>
-                        <td className="py-2 text-slate-500">{ds.checksum.slice(0, 14)}</td>
+                        <td className="py-2.5 text-slate-500">{ds.checksum.slice(0, 14)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -866,7 +869,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
       {/* 03. MOVING AVERAGE LAB */}
       {activeSection === 'MA_LAB' && (
         <div className="space-y-5">
-          <div className="atlas-glass-panel rounded-xl p-5 grid grid-cols-2 md:grid-cols-6 gap-3 text-xs font-mono">
+          <div className="atlas-glass-panel rounded-xl p-5 grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3 text-xs font-mono">
             <div>
               <label className="text-slate-400 block mb-1">Timeframe</label>
               <select
@@ -937,35 +940,35 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
               </h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs font-mono tabular-nums">
-                  <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
+                  <thead className="text-slate-500 border-b border-slate-300/70 dark:border-slate-700/60 text-left">
                     <tr>
-                      <th className="py-2 pr-4">Pair</th>
-                      <th className="py-2 pr-4 text-right">Trades</th>
-                      <th className="py-2 pr-4 text-right">Win Rate</th>
-                      <th className="py-2 pr-4 text-right">Net Profit</th>
-                      <th className="py-2 pr-4 text-right">Profit Factor</th>
-                      <th className="py-2 pr-4 text-right">Sharpe</th>
-                      <th className="py-2 text-right">Max DD</th>
+                      <th className="py-2.5 pr-4 whitespace-nowrap">Pair</th>
+                      <th className="py-2.5 pr-4 text-right whitespace-nowrap">Trades</th>
+                      <th className="py-2.5 pr-4 text-right whitespace-nowrap">Win Rate</th>
+                      <th className="py-2.5 pr-4 text-right whitespace-nowrap">Net Profit</th>
+                      <th className="py-2.5 pr-4 text-right whitespace-nowrap">Profit Factor</th>
+                      <th className="py-2.5 pr-4 text-right whitespace-nowrap">Sharpe</th>
+                      <th className="py-2.5 text-right whitespace-nowrap">Max DD</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-cyan-500/10">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                     {maReport.parameterSweep.map((row) => (
-                      <tr key={`${row.fastPeriod}-${row.slowPeriod}`} className="hover:bg-cyan-500/5 transition-colors">
-                        <td className="py-2 pr-4 font-semibold text-slate-100">
+                      <tr key={`${row.fastPeriod}-${row.slowPeriod}`} className="hover:bg-blue-500/5 transition-colors">
+                        <td className="py-2.5 pr-4 font-semibold text-slate-100">
                           {row.variant}({row.fastPeriod}/{row.slowPeriod})
                         </td>
-                        <td className="py-2 pr-4 text-right text-slate-300">{row.trades}</td>
-                        <td className="py-2 pr-4 text-right text-slate-300">{row.winRatePct}%</td>
+                        <td className="py-2.5 pr-4 text-right text-slate-300">{row.trades}</td>
+                        <td className="py-2.5 pr-4 text-right text-slate-300">{row.winRatePct}%</td>
                         <td
-                          className={`py-2 pr-4 text-right font-semibold ${
+                          className={`py-2.5 pr-4 text-right font-semibold ${
                             row.netProfitUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'
                           }`}
                         >
                           ${row.netProfitUsd.toLocaleString()}
                         </td>
-                        <td className="py-2 pr-4 text-right text-slate-200">{row.profitFactor}</td>
-                        <td className="py-2 pr-4 text-right text-cyan-300">{row.sharpeRatio}</td>
-                        <td className="py-2 text-right text-amber-300">{row.maxDrawdownPct}%</td>
+                        <td className="py-2.5 pr-4 text-right text-slate-200">{row.profitFactor}</td>
+                        <td className="py-2.5 pr-4 text-right text-blue-300">{row.sharpeRatio}</td>
+                        <td className="py-2.5 text-right text-blue-300">{row.maxDrawdownPct}%</td>
                       </tr>
                     ))}
                   </tbody>
@@ -981,44 +984,44 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
         <div className="atlas-glass-panel rounded-xl p-5 space-y-5">
           {maReport ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/12 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
                 <div>
                   <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-cyan-400" />
+                    <Activity className="w-4 h-4 text-blue-400" />
                     <span>QRL-001 Market Regime Classification</span>
                   </h3>
                   <div className="text-xs text-slate-400 font-mono mt-1">
                     {maReport.latestRegime.symbol} · Evaluated {maReport.latestRegime.timestampUtc}
                   </div>
                 </div>
-                <div className="text-xs font-mono text-cyan-300 tabular-nums">
+                <div className="text-xs font-mono text-blue-300 tabular-nums">
                   Confidence: {maReport.latestRegime.confidencePct}%
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 tabular-nums">
-                <div className="p-4 atlas-recessed-surface rounded-lg space-y-1">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-lg overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 tabular-nums">
+                <div className="p-4 space-y-1">
                   <div className="text-xs text-slate-500">Directional Bias (Separated)</div>
                   <div className="text-lg font-bold font-mono text-slate-100">
                     {maReport.latestRegime.directionalBias}
                   </div>
                 </div>
-                <div className="p-4 atlas-recessed-surface rounded-lg space-y-1">
+                <div className="p-4 space-y-1">
                   <div className="text-xs text-slate-500">Confirmed Entry Signal (Separated)</div>
-                  <div className="text-lg font-bold font-mono text-cyan-300">
+                  <div className="text-lg font-bold font-mono text-blue-300">
                     {maReport.latestRegime.confirmedEntrySignal}
                   </div>
                 </div>
-                <div className="p-4 atlas-recessed-surface rounded-lg space-y-1">
+                <div className="p-4 space-y-1">
                   <div className="text-xs text-slate-500">8-State Market Regime</div>
-                  <div className="text-lg font-bold font-mono text-amber-300">
+                  <div className="text-lg font-bold font-mono text-blue-300">
                     {maReport.latestRegime.regimeClassification}
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-                <div className="p-4 atlas-recessed-surface rounded-lg space-y-2">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-lg overflow-hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
+                <div className="p-4 space-y-2">
                   <div className="text-slate-200 font-bold">Evidence & Supporting Measurements</div>
                   {maReport.latestRegime.evidence.map((item, i) => (
                     <div key={i} className="text-slate-400">• {item}</div>
@@ -1027,10 +1030,10 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                     <div key={i} className="text-emerald-400">+ {item}</div>
                   ))}
                 </div>
-                <div className="p-4 atlas-recessed-surface rounded-lg space-y-2">
+                <div className="p-4 space-y-2">
                   <div className="text-slate-200 font-bold">Conflicts & Invalidating Conditions</div>
                   {maReport.latestRegime.conflictingMeasurements.map((item, i) => (
-                    <div key={i} className="text-amber-300">! {item}</div>
+                    <div key={i} className="text-blue-300">! {item}</div>
                   ))}
                   {maReport.latestRegime.invalidatingConditions.map((item, i) => (
                     <div key={i} className="text-rose-400">× {item}</div>
@@ -1049,7 +1052,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
       {/* 05. HEDGING & BASKET RESEARCH (MODELS A-F) */}
       {activeSection === 'HEDGING_BASKET' && (
         <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/12 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-100">
                 QRL-002 Adaptive Hedging & Basket Risk Research (Models A–F)
@@ -1073,21 +1076,21 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
           {hedgingSuite ? (
             <div className="overflow-x-auto">
               <table className="w-full text-xs font-mono tabular-nums">
-                <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
+                <thead className="text-slate-500 border-b border-slate-300/70 dark:border-slate-700/60 text-left">
                   <tr>
-                    <th className="py-2 pr-4">Model</th>
-                    <th className="py-2 pr-4 text-right">Max Pos</th>
-                    <th className="py-2 pr-4 text-right">Gross / Net Lots</th>
-                    <th className="py-2 pr-4 text-right">Net PnL</th>
-                    <th className="py-2 pr-4 text-right">Max DD</th>
-                    <th className="py-2 pr-4 text-right">MAE / MFE</th>
-                    <th className="py-2 pr-4 text-right">Margin Peak</th>
-                    <th className="py-2">Stress Status</th>
+                    <th className="py-2.5 pr-4 whitespace-nowrap">Model</th>
+                    <th className="py-2.5 pr-4 text-right whitespace-nowrap">Max Pos</th>
+                    <th className="py-2.5 pr-4 text-right whitespace-nowrap">Gross / Net Lots</th>
+                    <th className="py-2.5 pr-4 text-right whitespace-nowrap">Net PnL</th>
+                    <th className="py-2.5 pr-4 text-right whitespace-nowrap">Max DD</th>
+                    <th className="py-2.5 pr-4 text-right whitespace-nowrap">MAE / MFE</th>
+                    <th className="py-2.5 pr-4 text-right whitespace-nowrap">Margin Peak</th>
+                    <th className="py-2.5 whitespace-nowrap">Stress Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-cyan-500/10">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                   {hedgingSuite.models.map((m) => (
-                    <tr key={m.modelId} className="hover:bg-cyan-500/5 transition-colors">
+                    <tr key={m.modelId} className="hover:bg-blue-500/5 transition-colors">
                       <td className="py-2.5 pr-4 text-slate-100 font-semibold">{m.modelLabel}</td>
                       <td className="py-2.5 pr-4 text-right text-slate-300">{m.maxPositionsUsed}</td>
                       <td className="py-2.5 pr-4 text-right text-slate-300">
@@ -1100,7 +1103,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                       >
                         ${m.netProfitUsd.toLocaleString()}
                       </td>
-                      <td className="py-2.5 pr-4 text-right text-amber-300">{m.maxDrawdownPct}%</td>
+                      <td className="py-2.5 pr-4 text-right text-blue-300">{m.maxDrawdownPct}%</td>
                       <td className="py-2.5 pr-4 text-right text-slate-400">
                         -${m.maeUsd.toFixed(0)} / +${m.mfeUsd.toFixed(0)}
                       </td>
@@ -1132,7 +1135,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             <>
               <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
                 <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                  <BarChart3 className="w-4 h-4 text-cyan-400" />
+                  <BarChart3 className="w-4 h-4 text-blue-400" />
                   <span>
                     QRL-003 Randomized Directional Benchmark (N ={' '}
                     {maReport.randomizedBenchmark.numSimulations.toLocaleString()})
@@ -1142,39 +1145,39 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   {maReport.randomizedBenchmark.conclusion}
                 </p>
 
-                <div className="grid grid-cols-2 md:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
-                  <div className="p-3 atlas-recessed-surface rounded-lg">
+                <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 divide-x divide-y md:divide-y-0 divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+                  <div className="p-3">
                     <div className="text-slate-500">Observed Net</div>
                     <div className="text-sm font-bold text-slate-100">
                       ${maReport.randomizedBenchmark.observedNetProfitUsd.toLocaleString()}
                     </div>
                   </div>
-                  <div className="p-3 atlas-recessed-surface rounded-lg">
+                  <div className="p-3">
                     <div className="text-slate-500">Random Mean</div>
                     <div className="text-sm font-bold text-slate-300">
                       ${maReport.randomizedBenchmark.randomMeanNetProfitUsd.toLocaleString()}
                     </div>
                   </div>
-                  <div className="p-3 atlas-recessed-surface rounded-lg">
+                  <div className="p-3">
                     <div className="text-slate-500">Random p05 / p95</div>
                     <div className="text-sm font-bold text-slate-300">
                       ${maReport.randomizedBenchmark.randomPercentilesNetProfitUsd.p05} / $
                       {maReport.randomizedBenchmark.randomPercentilesNetProfitUsd.p95}
                     </div>
                   </div>
-                  <div className="p-3 atlas-recessed-surface rounded-lg">
+                  <div className="p-3">
                     <div className="text-slate-500">Empirical p (Net)</div>
-                    <div className="text-sm font-bold text-cyan-300">
+                    <div className="text-sm font-bold text-blue-300">
                       {maReport.randomizedBenchmark.empiricalPValueNetProfit.toFixed(4)}
                     </div>
                   </div>
-                  <div className="p-3 atlas-recessed-surface rounded-lg">
+                  <div className="p-3">
                     <div className="text-slate-500">Empirical p (Sharpe)</div>
-                    <div className="text-sm font-bold text-cyan-300">
+                    <div className="text-sm font-bold text-blue-300">
                       {maReport.randomizedBenchmark.empiricalPValueSharpe.toFixed(4)}
                     </div>
                   </div>
-                  <div className="p-3 atlas-recessed-surface rounded-lg">
+                  <div className="p-3">
                     <div className="text-slate-500">Z-Score vs Null</div>
                     <div className="text-sm font-bold text-slate-100">
                       {maReport.randomizedBenchmark.zScoreVsRandomNull}σ
@@ -1185,7 +1188,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
 
               <div className="atlas-glass-panel rounded-xl p-5 space-y-3">
                 <h3 className="text-sm font-bold text-slate-100">Full 20-Metric Performance Profile</h3>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs font-mono tabular-nums">
+                <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 md:grid-cols-5 divide-x divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
                   {[
                     ['Total Trades', maReport.metrics.totalTrades],
                     ['Win Rate', `${maReport.metrics.winRatePct}%`],
@@ -1203,7 +1206,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                     ['Exposure Time', `${maReport.metrics.exposureTimePct}%`],
                     ['Risk of Ruin', `${maReport.metrics.riskOfRuinPct}%`],
                   ].map(([k, v]) => (
-                    <div key={String(k)} className="p-3 atlas-recessed-surface rounded-lg">
+                    <div key={String(k)} className="p-3">
                       <div className="text-slate-500">{k}</div>
                       <div className="text-sm font-bold text-slate-100">{v}</div>
                     </div>
@@ -1226,40 +1229,40 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             Bootstrap Monte Carlo Resampling Laboratory
           </h3>
           {maReport ? (
-            <div className="grid grid-cols-2 md:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
-              <div className="p-3 atlas-recessed-surface rounded-lg">
+            <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 divide-x divide-y md:divide-y-0 divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+              <div className="p-3">
                 <div className="text-slate-500">Iterations</div>
                 <div className="text-sm font-bold text-slate-100">
                   {maReport.monteCarlo.iterations.toLocaleString()}
                 </div>
               </div>
-              <div className="p-3 atlas-recessed-surface rounded-lg">
+              <div className="p-3">
                 <div className="text-slate-500">5th Pct Net</div>
                 <div className="text-sm font-bold text-rose-400">
                   ${maReport.monteCarlo.p05NetProfitUsd.toLocaleString()}
                 </div>
               </div>
-              <div className="p-3 atlas-recessed-surface rounded-lg">
+              <div className="p-3">
                 <div className="text-slate-500">50th Pct Net</div>
                 <div className="text-sm font-bold text-slate-100">
                   ${maReport.monteCarlo.p50NetProfitUsd.toLocaleString()}
                 </div>
               </div>
-              <div className="p-3 atlas-recessed-surface rounded-lg">
+              <div className="p-3">
                 <div className="text-slate-500">95th Pct Net</div>
                 <div className="text-sm font-bold text-emerald-400">
                   ${maReport.monteCarlo.p95NetProfitUsd.toLocaleString()}
                 </div>
               </div>
-              <div className="p-3 atlas-recessed-surface rounded-lg">
+              <div className="p-3">
                 <div className="text-slate-500">95th Pct Max DD</div>
-                <div className="text-sm font-bold text-amber-300">
+                <div className="text-sm font-bold text-blue-300">
                   {maReport.monteCarlo.p95MaxDrawdownPct}%
                 </div>
               </div>
-              <div className="p-3 atlas-recessed-surface rounded-lg">
+              <div className="p-3">
                 <div className="text-slate-500">Prob. of Profit</div>
-                <div className="text-sm font-bold text-cyan-300">
+                <div className="text-sm font-bold text-blue-300">
                   {maReport.monteCarlo.probabilityOfProfitPct}%
                 </div>
               </div>
@@ -1274,22 +1277,22 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
       {activeSection === 'COST_WATERFALL' && (
         <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
           <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-            <Scale className="w-4 h-4 text-cyan-400" />
+            <Scale className="w-4 h-4 text-blue-400" />
             <span>6-Stage Sequential Execution Cost Attribution Waterfall</span>
           </h3>
           {maReport ? (
             <div className="space-y-4">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs font-mono tabular-nums">
-                  <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
+                  <thead className="text-slate-500 border-b border-slate-300/70 dark:border-slate-700/60 text-left">
                     <tr>
-                      <th className="py-2 pr-4">Stage</th>
-                      <th className="py-2 pr-4">Description</th>
-                      <th className="py-2 pr-4 text-right">Stage Cost Deducted</th>
-                      <th className="py-2 text-right">Cumulative PnL (USD)</th>
+                      <th className="py-2.5 pr-4 whitespace-nowrap">Stage</th>
+                      <th className="py-2.5 pr-4 whitespace-nowrap">Description</th>
+                      <th className="py-2.5 pr-4 text-right whitespace-nowrap">Stage Cost Deducted</th>
+                      <th className="py-2.5 text-right whitespace-nowrap">Cumulative PnL (USD)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-cyan-500/10">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                     {[
                       ['Stage 1', 'Gross Strategy PnL (Before Costs)', '$0.00', maReport.costWaterfall.stage1GrossPnlUsd],
                       ['Stage 2', 'After Broker Commissions', `-$${maReport.costWaterfall.totalCommissionsUsd}`, maReport.costWaterfall.stage2AfterCommissionsUsd],
@@ -1298,12 +1301,12 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                       ['Stage 5', 'After Overnight Swap (Incl. Wed 3x)', `-$${maReport.costWaterfall.totalSwapCarryUsd}`, maReport.costWaterfall.stage5AfterSwapCarryUsd],
                       ['Stage 6', 'Net Realizable After All Costs', `-$${maReport.costWaterfall.totalCostDragUsd}`, maReport.costWaterfall.stage6NetAllCostsUsd],
                     ].map(([st, desc, cost, cum]) => (
-                      <tr key={String(st)} className="hover:bg-cyan-500/5 transition-colors">
-                        <td className="py-2 pr-4 font-semibold text-slate-200">{st}</td>
-                        <td className="py-2 pr-4 text-slate-400">{desc}</td>
-                        <td className="py-2 pr-4 text-right text-amber-300">{cost}</td>
+                      <tr key={String(st)} className="hover:bg-blue-500/5 transition-colors">
+                        <td className="py-2.5 pr-4 font-semibold text-slate-200">{st}</td>
+                        <td className="py-2.5 pr-4 text-slate-400">{desc}</td>
+                        <td className="py-2.5 pr-4 text-right text-blue-300">{cost}</td>
                         <td
-                          className={`py-2 text-right font-bold ${
+                          className={`py-2.5 text-right font-bold ${
                             Number(cum) >= 0 ? 'text-emerald-400' : 'text-rose-400'
                           }`}
                         >
@@ -1314,7 +1317,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   </tbody>
                 </table>
               </div>
-              <div className="p-3.5 atlas-recessed-surface rounded-lg text-xs font-mono text-slate-400 space-y-1">
+              <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 text-xs font-mono text-slate-400 space-y-1">
                 <div>
                   UGX Equivalent Net: UGX {maReport.costWaterfall.stage6NetAllCostsUgx.toLocaleString()} ·
                   Total Friction Drag: UGX {maReport.costWaterfall.totalCostDragUgx.toLocaleString()}
@@ -1331,10 +1334,10 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
       {/* 09. RISK RESEARCH & 3-GATE + DRT + FRICTION INSPECTOR */}
       {activeSection === 'RISK_RESEARCH' && (
         <div className="atlas-glass-panel rounded-xl p-5 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/12 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 text-cyan-400" />
+                <ShieldAlert className="w-4 h-4 text-blue-400" />
                 <span>3 Binary Pre-Trade Gates · DRT Quadrants · Friction Calibration (c_R)</span>
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -1418,7 +1421,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 type="checkbox"
                 checked={gateLtfConfirmed}
                 onChange={(e) => setGateLtfConfirmed(e.target.checked)}
-                className="accent-cyan-400"
+                className="accent-blue-500"
               />
               <span>LTF Body Confirm</span>
             </label>
@@ -1430,15 +1433,15 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   setGateWedRollover(e.target.checked);
                   setGateWidenStop(false);
                 }}
-                className="accent-cyan-400"
+                className="accent-blue-500"
               />
               <span>Wed 3x Swap Rollover</span>
             </label>
           </div>
 
           {preTradeAudit && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono tabular-nums">
-              <div className="p-4 atlas-recessed-surface rounded-lg space-y-2">
+            <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+              <div className="p-4 space-y-2">
                 <div className="font-bold text-slate-100">
                   Decision: {preTradeAudit.gates.executionDecision}
                 </div>
@@ -1453,7 +1456,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 </div>
               </div>
 
-              <div className="p-4 atlas-recessed-surface rounded-lg space-y-1.5">
+              <div className="p-4 space-y-1.5">
                 <div className="font-bold text-slate-100">Friction & DRT Calibration</div>
                 <div className="text-slate-300">
                   c_R Share: {preTradeAudit.friction.riskUnitFrictionShareCr} (Limit &lt;= 0.10)
@@ -1464,12 +1467,12 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 <div className="text-slate-300">
                   Net Expectancy: {preTradeAudit.friction.netExpectancyR}R
                 </div>
-                <div className="text-cyan-300">
+                <div className="text-blue-300">
                   DRT Quadrant: {preTradeAudit.dealingRange.quadrant} ({preTradeAudit.dealingRange.rangePositionPct}%)
                 </div>
               </div>
 
-              <div className="p-4 atlas-recessed-surface rounded-lg space-y-1.5">
+              <div className="p-4 space-y-1.5">
                 <div className="font-bold text-slate-100">
                   Outcome-Independent Process Grade: {preTradeAudit.processGrade.letterGrade} (
                   {preTradeAudit.processGrade.totalScore}/100)
@@ -1481,7 +1484,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   {preTradeAudit.processGrade.frictionScore}/25
                 </div>
                 {preTradeAudit.processGrade.findings.map((f, idx) => (
-                  <div key={idx} className="text-amber-300">• {f}</div>
+                  <div key={idx} className="text-blue-300">• {f}</div>
                 ))}
               </div>
             </div>
@@ -1524,37 +1527,37 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs font-mono tabular-nums">
-                  <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
+                  <thead className="text-slate-500 border-b border-slate-300/70 dark:border-slate-700/60 text-left">
                     <tr>
-                      <th className="py-2 pr-4">Cohort</th>
-                      <th className="py-2 pr-4 text-right">Trades</th>
-                      <th className="py-2 pr-4 text-right">Win Rate</th>
-                      <th className="py-2 pr-4 text-right">Gross PnL</th>
-                      <th className="py-2 pr-4 text-right">Total Costs</th>
-                      <th className="py-2 pr-4 text-right">Net USD</th>
-                      <th className="py-2 text-right">Net UGX</th>
+                      <th className="py-2.5 pr-4 whitespace-nowrap">Cohort</th>
+                      <th className="py-2.5 pr-4 text-right whitespace-nowrap">Trades</th>
+                      <th className="py-2.5 pr-4 text-right whitespace-nowrap">Win Rate</th>
+                      <th className="py-2.5 pr-4 text-right whitespace-nowrap">Gross PnL</th>
+                      <th className="py-2.5 pr-4 text-right whitespace-nowrap">Total Costs</th>
+                      <th className="py-2.5 pr-4 text-right whitespace-nowrap">Net USD</th>
+                      <th className="py-2.5 text-right whitespace-nowrap">Net UGX</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-cyan-500/10">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                     {Object.values(nyReport.cohorts).map((c) => (
-                      <tr key={c.cohortName} className="hover:bg-cyan-500/5 transition-colors">
-                        <td className="py-2 pr-4 text-slate-100 font-semibold">{c.cohortName}</td>
-                        <td className="py-2 pr-4 text-right text-slate-300">{c.triggeredTrades}</td>
-                        <td className="py-2 pr-4 text-right text-slate-300">{c.winRatePct}%</td>
-                        <td className="py-2 pr-4 text-right text-slate-300">
+                      <tr key={c.cohortName} className="hover:bg-blue-500/5 transition-colors">
+                        <td className="py-2.5 pr-4 text-slate-100 font-semibold">{c.cohortName}</td>
+                        <td className="py-2.5 pr-4 text-right text-slate-300">{c.triggeredTrades}</td>
+                        <td className="py-2.5 pr-4 text-right text-slate-300">{c.winRatePct}%</td>
+                        <td className="py-2.5 pr-4 text-right text-slate-300">
                           ${c.grossProfitUsd.toLocaleString()}
                         </td>
-                        <td className="py-2 pr-4 text-right text-amber-300">
+                        <td className="py-2.5 pr-4 text-right text-blue-300">
                           -${c.totalCostsUsd.toLocaleString()}
                         </td>
                         <td
-                          className={`py-2 pr-4 text-right font-bold ${
+                          className={`py-2.5 pr-4 text-right font-bold ${
                             c.netProfitUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'
                           }`}
                         >
                           ${c.netProfitUsd.toLocaleString()}
                         </td>
-                        <td className="py-2 text-right text-slate-400">
+                        <td className="py-2.5 text-right text-slate-400">
                           UGX {c.netProfitUgx.toLocaleString()}
                         </td>
                       </tr>
@@ -1563,7 +1566,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 </table>
               </div>
 
-              <div className="text-xs font-mono text-slate-400 space-y-1 pt-2 border-t border-cyan-500/12">
+              <div className="text-xs font-mono text-slate-400 space-y-1 pt-2 border-t border-slate-300/70 dark:border-slate-700/60">
                 <div className="font-semibold text-slate-200">
                   DST-Aware Timezone Verification (America/New_York → UTC → Africa/Kampala EAT)
                 </div>
@@ -1583,108 +1586,160 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
       )}
 
       {/* 11. EXPERIMENT REGISTRY (9-STATE LIFECYCLE) */}
-      {activeSection === 'EXPERIMENT_REGISTRY' && (
-        <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3">
-            <div>
-              <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                <GitBranch className="w-4 h-4 text-cyan-400" />
-                <span>Experiment Discovery Registry (9-State Non-Auto-Promotion Lifecycle)</span>
-              </h3>
-            </div>
-          </div>
-
-          {experiments.length === 0 ? (
-            <p className="text-xs text-slate-400">
-              No QRL experiments recorded yet. Run MA44/332 or 08:20 NY Breakout to log one.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {experiments.map((exp) => (
-                <div
-                  key={exp.experimentId}
-                  className="p-4 atlas-recessed-surface rounded-lg flex flex-col md:flex-row md:items-center md:justify-between gap-3 text-xs font-mono"
-                >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-slate-100 font-bold">{exp.title}</span>
-                      <span className="text-slate-500">·</span>
-                      <span className="text-cyan-300">{exp.status}</span>
-                      <span className="text-slate-500">·</span>
-                      <span className="text-slate-400">{exp.experimentId}</span>
-                    </div>
-                    <div className="text-slate-400 tabular-nums">
-                      Net ${exp.evidenceSummary.netProfitUsd} · Sharpe {exp.evidenceSummary.sharpeRatio} · PF{' '}
-                      {exp.evidenceSummary.profitFactor} · Trades {exp.evidenceSummary.sampleTrades}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {exp.status === 'BACKTESTED' && (
-                      <button
-                        type="button"
-                        onClick={() => void handleTransitionExperiment(exp.experimentId, 'VALIDATING')}
-                        className="atlas-glass-subnode px-2.5 py-1 text-cyan-300 hover:border-cyan-400/50 rounded-md whitespace-nowrap shrink-0"
-                      >
-                        Validate
-                      </button>
-                    )}
-                    {exp.status === 'VALIDATING' && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void handleTransitionExperiment(exp.experimentId, 'OUT_OF_SAMPLE_TESTED')
-                        }
-                        className="atlas-glass-subnode px-2.5 py-1 text-cyan-300 hover:border-cyan-400/50 rounded-md whitespace-nowrap shrink-0"
-                      >
-                        Mark OOS Tested
-                      </button>
-                    )}
-                    {exp.status === 'OUT_OF_SAMPLE_TESTED' && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void handleTransitionExperiment(exp.experimentId, 'FORWARD_TESTING')
-                        }
-                        className="atlas-glass-subnode px-2.5 py-1 text-emerald-300 hover:border-emerald-400/50 rounded-md whitespace-nowrap shrink-0"
-                      >
-                        Forward Sim
-                      </button>
-                    )}
-                    {exp.status === 'FORWARD_TESTING' && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void handleTransitionExperiment(exp.experimentId, 'APPROVED_FOR_SIMULATION')
-                        }
-                        className="px-2.5 py-1 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-200 rounded-md whitespace-nowrap shrink-0"
-                      >
-                        Approve Simulation
-                      </button>
-                    )}
-                    {exp.status !== 'REJECTED' && exp.status !== 'ARCHIVED' && (
-                      <button
-                        type="button"
-                        onClick={() => void handleTransitionExperiment(exp.experimentId, 'REJECTED')}
-                        className="atlas-glass-subnode px-2.5 py-1 hover:bg-rose-950/60 hover:border-rose-500/40 text-rose-400 rounded-md whitespace-nowrap shrink-0"
-                      >
-                        Reject
-                      </button>
-                    )}
-                  </div>
+      {activeSection === 'EXPERIMENT_REGISTRY' && (() => {
+        const q = expSearch.trim().toLowerCase();
+        const filteredExps = experiments.filter((exp) => {
+          if (expStatusFilter !== 'ALL' && exp.status !== expStatusFilter) return false;
+          if (!q) return true;
+          return (
+            exp.title.toLowerCase().includes(q) ||
+            exp.experimentId.toLowerCase().includes(q) ||
+            exp.status.toLowerCase().includes(q)
+          );
+        });
+        return (
+          <div className="atlas-glass-panel rounded-xl overflow-hidden">
+            <div className="p-4 border-b border-slate-300/70 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                  <GitBranch className="w-4 h-4 text-blue-400" />
+                  <span>Experiment Discovery Registry (9-State Non-Auto-Promotion Lifecycle)</span>
+                </h3>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={expSearch}
+                    onChange={(e) => setExpSearch(e.target.value)}
+                    placeholder="Filter experiments..."
+                    aria-label="Filter experiments"
+                    className="atlas-input pl-8 pr-3 py-1 text-xs font-mono rounded-lg w-48"
+                  />
                 </div>
-              ))}
+                <div className="atlas-segmented-group flex flex-wrap items-center gap-1 p-1 rounded-lg text-[11px] font-mono">
+                  {(
+                    [
+                      { id: 'ALL', label: 'All' },
+                      { id: 'BACKTESTED', label: 'Backtested' },
+                      { id: 'VALIDATING', label: 'Validating' },
+                      { id: 'FORWARD_TESTING', label: 'Forward Sim' },
+                      { id: 'APPROVED_FOR_SIMULATION', label: 'Approved' },
+                      { id: 'REJECTED', label: 'Rejected' },
+                    ] as const
+                  ).map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setExpStatusFilter(st.id)}
+                      className={`px-2 py-0.5 rounded transition-colors whitespace-nowrap shrink-0 ${
+                        expStatusFilter === st.id
+                          ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
+                          : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
-          )}
-        </div>
-      )}
+
+            {filteredExps.length === 0 ? (
+              <p className="p-6 text-xs text-slate-400 font-mono">
+                {experiments.length === 0
+                  ? 'No QRL experiments recorded yet. Run MA44/332 or 08:20 NY Breakout to log one.'
+                  : 'No experiments match the active search or status filter.'}
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-200 dark:divide-slate-700/50">
+                {filteredExps.map((exp) => (
+                  <div
+                    key={exp.experimentId}
+                    className="px-4 py-3 hover:bg-slate-500/[0.04] transition-colors flex flex-col md:flex-row md:items-center md:justify-between gap-3 text-xs font-mono"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-slate-100 font-bold">{exp.title}</span>
+                        <span className="text-slate-500">·</span>
+                        <span className="text-blue-300">{exp.status}</span>
+                        <span className="text-slate-500">·</span>
+                        <span className="text-slate-400">{exp.experimentId}</span>
+                      </div>
+                      <div className="text-slate-400 tabular-nums">
+                        Net ${exp.evidenceSummary.netProfitUsd} · Sharpe {exp.evidenceSummary.sharpeRatio} · PF{' '}
+                        {exp.evidenceSummary.profitFactor} · Trades {exp.evidenceSummary.sampleTrades}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {exp.status === 'BACKTESTED' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleTransitionExperiment(exp.experimentId, 'VALIDATING')}
+                          className="atlas-glass-subnode px-2.5 py-1 text-blue-300 hover:border-blue-500/50 rounded-md whitespace-nowrap shrink-0"
+                        >
+                          Validate
+                        </button>
+                      )}
+                      {exp.status === 'VALIDATING' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleTransitionExperiment(exp.experimentId, 'OUT_OF_SAMPLE_TESTED')
+                          }
+                          className="atlas-glass-subnode px-2.5 py-1 text-blue-300 hover:border-blue-500/50 rounded-md whitespace-nowrap shrink-0"
+                        >
+                          Mark OOS Tested
+                        </button>
+                      )}
+                      {exp.status === 'OUT_OF_SAMPLE_TESTED' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleTransitionExperiment(exp.experimentId, 'FORWARD_TESTING')
+                          }
+                          className="atlas-glass-subnode px-2.5 py-1 text-emerald-300 hover:border-emerald-400/50 rounded-md whitespace-nowrap shrink-0"
+                        >
+                          Forward Sim
+                        </button>
+                      )}
+                      {exp.status === 'FORWARD_TESTING' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleTransitionExperiment(exp.experimentId, 'APPROVED_FOR_SIMULATION')
+                          }
+                          className="px-2.5 py-1 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-200 rounded-md whitespace-nowrap shrink-0"
+                        >
+                          Approve Simulation
+                        </button>
+                      )}
+                      {exp.status !== 'REJECTED' && exp.status !== 'ARCHIVED' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleTransitionExperiment(exp.experimentId, 'REJECTED')}
+                          className="atlas-glass-subnode px-2.5 py-1 hover:bg-rose-950/60 hover:border-rose-500/40 text-rose-400 rounded-md whitespace-nowrap shrink-0"
+                        >
+                          Reject
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* 12. RESEARCH REPORTS */}
       {activeSection === 'RESEARCH_REPORTS' && (
         <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/12 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                <FlaskConical className="w-4 h-4 text-cyan-400" />
+                <FlaskConical className="w-4 h-4 text-blue-400" />
                 <span>Reproducible QRL Manifests & Export</span>
               </h3>
               <p className="text-xs text-slate-400 font-mono">
@@ -1701,8 +1756,8 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
-            <div className="p-4 atlas-recessed-surface rounded-lg space-y-1.5">
+          <div className="border-t border-slate-300/70 dark:border-slate-700/60 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
+            <div className="p-4 space-y-1.5">
               <div className="text-slate-200 font-bold flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span>MA44/MA332 Manifest</span>
@@ -1714,7 +1769,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 SHA-256: {maReport?.manifestSha256 ?? '—'}
               </div>
             </div>
-            <div className="p-4 atlas-recessed-surface rounded-lg space-y-1.5">
+            <div className="p-4 space-y-1.5">
               <div className="text-slate-200 font-bold flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span>NY 08:20 Breakout Manifest</span>
@@ -1726,7 +1781,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 SHA-256: {nyReport?.manifestSha256 ?? '—'}
               </div>
             </div>
-            <div className="p-4 atlas-recessed-surface rounded-lg space-y-1.5">
+            <div className="p-4 space-y-1.5">
               <div className="text-slate-200 font-bold flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span>2006–Date Event Forecast Manifest</span>
@@ -1774,7 +1829,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 type="button"
                 disabled={runningTask !== null}
                 onClick={() => void runHistoricalEventForecast(true)}
-                className="atlas-glass-subnode px-3.5 py-1.5 text-xs font-semibold text-cyan-300 hover:border-cyan-400/45 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="atlas-glass-subnode px-3.5 py-1.5 text-xs font-semibold text-blue-300 hover:border-blue-500/45 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Sync Exchange Feed &amp; Re-Study</span>
@@ -1796,9 +1851,9 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
             </div>
           ) : (
             <>
-              {/* Summary Telemetry Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
-                <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
+              {/* Summary Telemetry Strip */}
+              <div className="atlas-glass-panel rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 tabular-nums">
+                <div className="p-4 space-y-1">
                   <span className="text-xs text-slate-400">Span &amp; Closed Bars Studied</span>
                   <div className="text-xl font-bold font-mono text-slate-100">
                     {historicalForecast.yearsStudiedCount} yrs ·{' '}
@@ -1810,7 +1865,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   </div>
                 </div>
 
-                <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
+                <div className="p-4 space-y-1">
                   <span className="text-xs text-slate-400">21D Upward Event Probability</span>
                   <div
                     className={`text-xl font-bold font-mono ${
@@ -1818,7 +1873,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                         ? 'text-emerald-400'
                         : (historicalForecast.horizonForecasts[1]?.upwardProbabilityPct ?? 50) <= 45
                         ? 'text-rose-400'
-                        : 'text-amber-300'
+                        : 'text-blue-300'
                     }`}
                   >
                     {historicalForecast.horizonForecasts[1]?.upwardProbabilityPct ?? 0}%
@@ -1829,13 +1884,13 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   </div>
                 </div>
 
-                <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
+                <div className="p-4 space-y-1">
                   <span className="text-xs text-slate-400">21D &ge;5% Tail Drawdown Risk</span>
                   <div
                     className={`text-xl font-bold font-mono ${
                       (historicalForecast.horizonForecasts[1]?.tailDrawdownEvent5PctProb ?? 0) >= 35
                         ? 'text-rose-400'
-                        : 'text-amber-300'
+                        : 'text-blue-300'
                     }`}
                   >
                     {historicalForecast.horizonForecasts[1]?.tailDrawdownEvent5PctProb ?? 0}%
@@ -1846,9 +1901,9 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   </div>
                 </div>
 
-                <div className="atlas-kpi-card rounded-xl p-4 space-y-1">
+                <div className="p-4 space-y-1">
                   <span className="text-xs text-slate-400">Walk-Forward OOS Calibration</span>
-                  <div className="text-xl font-bold font-mono text-cyan-300">
+                  <div className="text-xl font-bold font-mono text-blue-300">
                     {historicalForecast.walkForwardValidation.brierScoreDirection21d !== null
                       ? `Brier ${historicalForecast.walkForwardValidation.brierScoreDirection21d}`
                       : 'Insufficient History'}
@@ -1865,14 +1920,14 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
 
               {/* Epistemic Provenance + Synthesis Statement + Current Signature + Markov Next-State Row */}
               <div className="atlas-glass-panel rounded-xl p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/12 pb-3 text-xs font-mono">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3 text-xs font-mono">
                   <div className="text-slate-200 font-semibold">
                     {historicalForecast.symbol} · Outlook:{' '}
-                    <span className="text-cyan-300">
+                    <span className="text-blue-300">
                       {historicalForecast.predictedEventOutlook.primaryDirectionalBias}
                     </span>{' '}
                     · Risk Focus:{' '}
-                    <span className="text-amber-300">
+                    <span className="text-blue-300">
                       {historicalForecast.predictedEventOutlook.dominantEventRisk}
                     </span>
                   </div>
@@ -1880,7 +1935,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                     className={
                       historicalForecast.dataOrigin === 'REAL_HISTORICAL_DATASET'
                         ? 'text-emerald-400'
-                        : 'text-amber-300'
+                        : 'text-blue-300'
                     }
                   >
                     {historicalForecast.dataOrigin} · Advisory Only (No Live Auto-Execution)
@@ -1895,39 +1950,39 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   {historicalForecast.walkForwardValidation.honestCaveat}
                 </p>
 
-                <div className="grid grid-cols-2 md:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
-                  <div className="p-3 atlas-recessed-surface rounded-lg">
+                <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-lg overflow-hidden grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 divide-y 2xl:divide-y-0 divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+                  <div className="p-3">
                     <div className="text-slate-500">Current State</div>
-                    <div className="font-bold text-cyan-300 mt-0.5">
+                    <div className="font-bold text-blue-300 mt-0.5">
                       {historicalForecast.currentSignature.currentState}
                     </div>
                   </div>
-                  <div className="p-3 atlas-recessed-surface rounded-lg">
+                  <div className="p-3">
                     <div className="text-slate-500">20D Z-Score / RSI14</div>
                     <div className="font-bold text-slate-100 mt-0.5">
                       {historicalForecast.currentSignature.zScore20}σ ·{' '}
                       {historicalForecast.currentSignature.rsi14}
                     </div>
                   </div>
-                  <div className="p-3 atlas-recessed-surface rounded-lg">
+                  <div className="p-3">
                     <div className="text-slate-500">Vol Ratio (21/252D)</div>
                     <div className="font-bold text-slate-100 mt-0.5">
                       {historicalForecast.currentSignature.volRegimeRatio}x
                     </div>
                   </div>
-                  <div className="p-3 atlas-recessed-surface rounded-lg">
+                  <div className="p-3">
                     <div className="text-slate-500">Kaufman ER (20D)</div>
                     <div className="font-bold text-slate-100 mt-0.5">
                       {historicalForecast.currentSignature.kaufmanEr20}
                     </div>
                   </div>
-                  <div className="p-3 atlas-recessed-surface rounded-lg">
+                  <div className="p-3">
                     <div className="text-slate-500">60D Momentum</div>
                     <div className="font-bold text-slate-100 mt-0.5">
                       {historicalForecast.currentSignature.momentum60dPct}%
                     </div>
                   </div>
-                  <div className="p-3 atlas-recessed-surface rounded-lg">
+                  <div className="p-3">
                     <div className="text-slate-500">252D High DD</div>
                     <div className="font-bold text-slate-100 mt-0.5">
                       {historicalForecast.currentSignature.drawdownFrom252dHighPct}%
@@ -1941,9 +1996,9 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                     Empirical 21-Day Markov Next-State Distribution (from{' '}
                     {historicalForecast.currentSignature.currentState})
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs font-mono tabular-nums">
+                  <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-lg overflow-hidden grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
                     {historicalForecast.markovTransition.states.map((st) => (
-                      <div key={st} className="p-2.5 atlas-recessed-surface rounded-lg">
+                      <div key={st} className="p-2.5">
                         <div className="text-slate-500">{st}</div>
                         <div className="text-sm font-bold text-slate-100 mt-0.5">
                           {historicalForecast.markovTransition.currentStateRowPct[st]}%
@@ -1961,53 +2016,53 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 </h4>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs font-mono tabular-nums">
-                    <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
+                    <thead className="text-slate-500 border-b border-slate-300/70 dark:border-slate-700/60 text-left">
                       <tr>
-                        <th className="py-2 pr-4">Horizon</th>
-                        <th className="py-2 pr-4 text-right">Analogs</th>
-                        <th className="py-2 pr-4 text-right">Upward Prob</th>
-                        <th className="py-2 pr-4 text-right">95% Wilson CI</th>
-                        <th className="py-2 pr-4 text-right">p10 Tail</th>
-                        <th className="py-2 pr-4 text-right">p50 Median</th>
-                        <th className="py-2 pr-4 text-right">p90 Upside</th>
-                        <th className="py-2 pr-4 text-right">EV %</th>
-                        <th className="py-2 pr-4 text-right">&ge;5% DD Risk</th>
-                        <th className="py-2 text-right">Vol Exp Prob</th>
+                        <th className="py-2.5 pr-4 whitespace-nowrap">Horizon</th>
+                        <th className="py-2.5 pr-4 text-right whitespace-nowrap">Analogs</th>
+                        <th className="py-2.5 pr-4 text-right whitespace-nowrap">Upward Prob</th>
+                        <th className="py-2.5 pr-4 text-right whitespace-nowrap">95% Wilson CI</th>
+                        <th className="py-2.5 pr-4 text-right whitespace-nowrap">p10 Tail</th>
+                        <th className="py-2.5 pr-4 text-right whitespace-nowrap">p50 Median</th>
+                        <th className="py-2.5 pr-4 text-right whitespace-nowrap">p90 Upside</th>
+                        <th className="py-2.5 pr-4 text-right whitespace-nowrap">EV %</th>
+                        <th className="py-2.5 pr-4 text-right whitespace-nowrap">&ge;5% DD Risk</th>
+                        <th className="py-2.5 text-right whitespace-nowrap">Vol Exp Prob</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-cyan-500/10">
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                       {historicalForecast.horizonForecasts.map((hf) => (
-                        <tr key={hf.horizonDays} className="hover:bg-cyan-500/5 transition-colors">
-                          <td className="py-2 pr-4 text-slate-100 font-semibold">
+                        <tr key={hf.horizonDays} className="hover:bg-blue-500/5 transition-colors">
+                          <td className="py-2.5 pr-4 text-slate-100 font-semibold">
                             {hf.horizonLabel}
                           </td>
-                          <td className="py-2 pr-4 text-right text-slate-300">
+                          <td className="py-2.5 pr-4 text-right text-slate-300">
                             {hf.kernelAnalogCount}
                           </td>
-                          <td className="py-2 pr-4 text-right text-cyan-300 font-semibold">
+                          <td className="py-2.5 pr-4 text-right text-blue-300 font-semibold">
                             {hf.upwardProbabilityPct}%
                           </td>
-                          <td className="py-2 pr-4 text-right text-slate-400">
+                          <td className="py-2.5 pr-4 text-right text-slate-400">
                             [{hf.upwardWilsonCi95.lowerPct}%, {hf.upwardWilsonCi95.upperPct}%]
                           </td>
-                          <td className="py-2 pr-4 text-right text-rose-400">{hf.p10ReturnPct}%</td>
+                          <td className="py-2.5 pr-4 text-right text-rose-400">{hf.p10ReturnPct}%</td>
                           <td
-                            className={`py-2 pr-4 text-right font-semibold ${
+                            className={`py-2.5 pr-4 text-right font-semibold ${
                               hf.p50ReturnPct >= 0 ? 'text-emerald-400' : 'text-rose-400'
                             }`}
                           >
                             {hf.p50ReturnPct}%
                           </td>
-                          <td className="py-2 pr-4 text-right text-emerald-300">
+                          <td className="py-2.5 pr-4 text-right text-emerald-300">
                             {hf.p90ReturnPct}%
                           </td>
-                          <td className="py-2 pr-4 text-right text-slate-200">
+                          <td className="py-2.5 pr-4 text-right text-slate-200">
                             {hf.expectedValuePct}%
                           </td>
-                          <td className="py-2 pr-4 text-right text-amber-300">
+                          <td className="py-2.5 pr-4 text-right text-blue-300">
                             {hf.tailDrawdownEvent5PctProb}%
                           </td>
-                          <td className="py-2 text-right text-slate-300">
+                          <td className="py-2.5 text-right text-slate-300">
                             {hf.volExpansionEventProb}%
                           </td>
                         </tr>
@@ -2024,33 +2079,33 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                 </h4>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs font-mono tabular-nums">
-                    <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
+                    <thead className="text-slate-500 border-b border-slate-300/70 dark:border-slate-700/60 text-left">
                       <tr>
-                        <th className="py-2 pr-3">#</th>
-                        <th className="py-2 pr-4">Match Date</th>
-                        <th className="py-2 pr-4">Macro Epoch</th>
-                        <th className="py-2 pr-4 text-right">Similarity</th>
-                        <th className="py-2 pr-4 text-right">Z20 / RSI14</th>
-                        <th className="py-2 pr-4 text-right">+5D</th>
-                        <th className="py-2 pr-4 text-right">+21D</th>
-                        <th className="py-2 pr-4 text-right">+63D</th>
-                        <th className="py-2 text-right">21D Max DD</th>
+                        <th className="py-2.5 pr-3 whitespace-nowrap">#</th>
+                        <th className="py-2.5 pr-4 whitespace-nowrap">Match Date</th>
+                        <th className="py-2.5 pr-4 whitespace-nowrap">Macro Epoch</th>
+                        <th className="py-2.5 pr-4 text-right whitespace-nowrap">Similarity</th>
+                        <th className="py-2.5 pr-4 text-right whitespace-nowrap">Z20 / RSI14</th>
+                        <th className="py-2.5 pr-4 text-right whitespace-nowrap">+5D</th>
+                        <th className="py-2.5 pr-4 text-right whitespace-nowrap">+21D</th>
+                        <th className="py-2.5 pr-4 text-right whitespace-nowrap">+63D</th>
+                        <th className="py-2.5 text-right whitespace-nowrap">21D Max DD</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-cyan-500/10">
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                       {historicalForecast.topHistoricalAnalogs.map((an) => (
-                        <tr key={an.analogIndex} className="hover:bg-cyan-500/5 transition-colors">
-                          <td className="py-2 pr-3 text-slate-500">{an.analogIndex}</td>
-                          <td className="py-2 pr-4 text-slate-100 font-semibold">{an.dateUtc}</td>
-                          <td className="py-2 pr-4 text-slate-400">{an.macroEpochLabel}</td>
-                          <td className="py-2 pr-4 text-right text-cyan-300">
+                        <tr key={an.analogIndex} className="hover:bg-blue-500/5 transition-colors">
+                          <td className="py-2.5 pr-3 text-slate-500">{an.analogIndex}</td>
+                          <td className="py-2.5 pr-4 text-slate-100 font-semibold">{an.dateUtc}</td>
+                          <td className="py-2.5 pr-4 text-slate-400">{an.macroEpochLabel}</td>
+                          <td className="py-2.5 pr-4 text-right text-blue-300">
                             {an.similarityPct}%
                           </td>
-                          <td className="py-2 pr-4 text-right text-slate-300">
+                          <td className="py-2.5 pr-4 text-right text-slate-300">
                             {an.zScore20AtMatch}σ / {an.rsi14AtMatch}
                           </td>
                           <td
-                            className={`py-2 pr-4 text-right ${
+                            className={`py-2.5 pr-4 text-right ${
                               (an.forwardReturn5dPct ?? 0) >= 0
                                 ? 'text-emerald-400'
                                 : 'text-rose-400'
@@ -2059,7 +2114,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                             {an.forwardReturn5dPct !== null ? `${an.forwardReturn5dPct}%` : '—'}
                           </td>
                           <td
-                            className={`py-2 pr-4 text-right font-semibold ${
+                            className={`py-2.5 pr-4 text-right font-semibold ${
                               (an.forwardReturn21dPct ?? 0) >= 0
                                 ? 'text-emerald-400'
                                 : 'text-rose-400'
@@ -2068,7 +2123,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                             {an.forwardReturn21dPct !== null ? `${an.forwardReturn21dPct}%` : '—'}
                           </td>
                           <td
-                            className={`py-2 pr-4 text-right ${
+                            className={`py-2.5 pr-4 text-right ${
                               (an.forwardReturn63dPct ?? 0) >= 0
                                 ? 'text-emerald-400'
                                 : 'text-rose-400'
@@ -2076,7 +2131,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                           >
                             {an.forwardReturn63dPct !== null ? `${an.forwardReturn63dPct}%` : '—'}
                           </td>
-                          <td className="py-2 text-right text-rose-400">
+                          <td className="py-2.5 text-right text-rose-400">
                             {an.forwardMaxDrawdown21dPct !== null
                               ? `${an.forwardMaxDrawdown21dPct}%`
                               : '—'}
@@ -2097,47 +2152,47 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   </h4>
                   <div className="overflow-x-auto max-h-96 overflow-y-auto">
                     <table className="w-full text-xs font-mono tabular-nums">
-                      <thead className="text-slate-500 border-b border-cyan-500/12 text-left sticky top-0 bg-[#0b1220]">
+                      <thead className="text-slate-500 border-b border-slate-300/70 dark:border-slate-700/60 text-left sticky top-0 bg-slate-100/95 dark:bg-slate-950/95 backdrop-blur-sm">
                         <tr>
-                          <th className="py-2 pr-3">Year</th>
-                          <th className="py-2 pr-4">Macro Epoch</th>
-                          <th className="py-2 pr-3 text-right">Days</th>
-                          <th className="py-2 pr-3 text-right">Return</th>
-                          <th className="py-2 pr-3 text-right">Ann Vol</th>
-                          <th className="py-2 pr-3 text-right">Max DD</th>
-                          <th className="py-2 pr-3 text-right">Sharpe</th>
-                          <th className="py-2 pr-3 text-right">Tail &gt;2.5σ</th>
-                          <th className="py-2">Dominant State</th>
+                          <th className="py-2.5 pr-3 whitespace-nowrap">Year</th>
+                          <th className="py-2.5 pr-4 whitespace-nowrap">Macro Epoch</th>
+                          <th className="py-2.5 pr-3 text-right whitespace-nowrap">Days</th>
+                          <th className="py-2.5 pr-3 text-right whitespace-nowrap">Return</th>
+                          <th className="py-2.5 pr-3 text-right whitespace-nowrap">Ann Vol</th>
+                          <th className="py-2.5 pr-3 text-right whitespace-nowrap">Max DD</th>
+                          <th className="py-2.5 pr-3 text-right whitespace-nowrap">Sharpe</th>
+                          <th className="py-2.5 pr-3 text-right whitespace-nowrap">Tail &gt;2.5σ</th>
+                          <th className="py-2.5 whitespace-nowrap">Dominant State</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-cyan-500/10">
+                      <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                         {historicalForecast.annualStudyLedger.map((yr) => (
-                          <tr key={yr.year} className="hover:bg-cyan-500/5 transition-colors">
-                            <td className="py-1.5 pr-3 text-slate-100 font-semibold">{yr.year}</td>
-                            <td className="py-1.5 pr-4 text-slate-400">{yr.macroEpochLabel}</td>
-                            <td className="py-1.5 pr-3 text-right text-slate-300">
+                          <tr key={yr.year} className="hover:bg-blue-500/5 transition-colors">
+                            <td className="py-2.5 pr-3 text-slate-100 font-semibold">{yr.year}</td>
+                            <td className="py-2.5 pr-4 text-slate-400">{yr.macroEpochLabel}</td>
+                            <td className="py-2.5 pr-3 text-right text-slate-300">
                               {yr.tradingDays}
                             </td>
                             <td
-                              className={`py-1.5 pr-3 text-right font-semibold ${
+                              className={`py-2.5 pr-3 text-right font-semibold ${
                                 yr.annualReturnPct >= 0 ? 'text-emerald-400' : 'text-rose-400'
                               }`}
                             >
                               {yr.annualReturnPct}%
                             </td>
-                            <td className="py-1.5 pr-3 text-right text-slate-300">
+                            <td className="py-2.5 pr-3 text-right text-slate-300">
                               {yr.annualizedVolPct}%
                             </td>
-                            <td className="py-1.5 pr-3 text-right text-rose-400">
+                            <td className="py-2.5 pr-3 text-right text-rose-400">
                               {yr.maxDrawdownPct}%
                             </td>
-                            <td className="py-1.5 pr-3 text-right text-slate-200">
+                            <td className="py-2.5 pr-3 text-right text-slate-200">
                               {yr.sharpeRatio}
                             </td>
-                            <td className="py-1.5 pr-3 text-right text-amber-300">
+                            <td className="py-2.5 pr-3 text-right text-blue-300">
                               {yr.tailShockDaysCount}
                             </td>
-                            <td className="py-1.5 text-cyan-300">{yr.dominantState}</td>
+                            <td className="py-2.5 text-blue-300">{yr.dominantState}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -2151,29 +2206,29 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                   </h4>
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs font-mono tabular-nums">
-                      <thead className="text-slate-500 border-b border-cyan-500/12 text-left">
+                      <thead className="text-slate-500 border-b border-slate-300/70 dark:border-slate-700/60 text-left">
                         <tr>
-                          <th className="py-2 pr-3">Month</th>
-                          <th className="py-2 pr-3 text-right">Yrs</th>
-                          <th className="py-2 pr-3 text-right">Win Rate</th>
-                          <th className="py-2 pr-3 text-right">Mean Ret</th>
-                          <th className="py-2 text-right">Mean Vol</th>
+                          <th className="py-2.5 pr-3 whitespace-nowrap">Month</th>
+                          <th className="py-2.5 pr-3 text-right whitespace-nowrap">Yrs</th>
+                          <th className="py-2.5 pr-3 text-right whitespace-nowrap">Win Rate</th>
+                          <th className="py-2.5 pr-3 text-right whitespace-nowrap">Mean Ret</th>
+                          <th className="py-2.5 text-right whitespace-nowrap">Mean Vol</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-cyan-500/10">
+                      <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                         {historicalForecast.monthlySeasonality.map((ms) => (
-                          <tr key={ms.monthIndex} className="hover:bg-cyan-500/5 transition-colors">
-                            <td className="py-1.5 pr-3 text-slate-100 font-semibold">
+                          <tr key={ms.monthIndex} className="hover:bg-blue-500/5 transition-colors">
+                            <td className="py-2.5 pr-3 text-slate-100 font-semibold">
                               {ms.monthLabel}
                             </td>
-                            <td className="py-1.5 pr-3 text-right text-slate-400">
+                            <td className="py-2.5 pr-3 text-right text-slate-400">
                               {ms.yearsObserved}
                             </td>
-                            <td className="py-1.5 pr-3 text-right text-cyan-300">
+                            <td className="py-2.5 pr-3 text-right text-blue-300">
                               {ms.positiveWinRatePct}%
                             </td>
                             <td
-                              className={`py-1.5 pr-3 text-right ${
+                              className={`py-2.5 pr-3 text-right ${
                                 ms.meanMonthlyReturnPct >= 0
                                   ? 'text-emerald-400'
                                   : 'text-rose-400'
@@ -2181,7 +2236,7 @@ export const QuantitativeResearchLab: React.FC<QuantitativeResearchLabProps> = (
                             >
                               {ms.meanMonthlyReturnPct}%
                             </td>
-                            <td className="py-1.5 text-right text-slate-300">
+                            <td className="py-2.5 text-right text-slate-300">
                               {ms.meanAnnualizedVolPct}%
                             </td>
                           </tr>

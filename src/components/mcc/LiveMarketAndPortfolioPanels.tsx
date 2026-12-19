@@ -36,7 +36,7 @@ const MARKET_FILTER_LABELS: Array<{ id: MarketFilter; label: string }> = [
   { id: 'Prediction', label: 'Macro' },
 ];
 
-const BUCKET_COLORS = ['#10b981', '#06b6d4', '#6366f1', '#f59e0b', '#64748b'];
+const BUCKET_COLORS = ['#10b981', '#3b82f6', '#6366f1', '#0ea5e9', '#64748b'];
 
 export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanelsProps> = ({
   assets,
@@ -188,17 +188,17 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
   const candleW = Math.max(3, Math.min(8, stepX * 0.62));
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
       {/* Middle Column (7 of 12 inside right block): Live Market Overview + Portfolio Performance */}
-      <div className="lg:col-span-7 flex flex-col gap-4">
+      <div className="lg:col-span-7 flex flex-col gap-5">
         {/* Live Market Overview Candlestick Card */}
         <section
           aria-label="Live Market Overview"
-          className="atlas-glass-panel rounded-xl p-4 space-y-3 flex-1 flex flex-col justify-between"
+          className="atlas-glass-panel rounded-xl p-5 space-y-3.5 flex-1 flex flex-col justify-between"
         >
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+              <h2 className="atlas-section-title text-slate-900 dark:text-slate-50">
                 Live Market Overview
               </h2>
               <select
@@ -227,7 +227,7 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
                   onClick={() => handleSelectCategory(cat.id)}
                   className={`px-2 py-1 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors ${
                     marketFilter === cat.id
-                      ? 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-200 font-semibold border border-cyan-400/35'
+                      ? 'bg-blue-500/20 text-blue-700 dark:text-blue-200 font-semibold border border-blue-500/35'
                       : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
                   }`}
                 >
@@ -238,7 +238,7 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
           </div>
 
           {/* Crisp SVG Candlestick Canvas */}
-          <div className="w-full h-[182px] atlas-recessed-surface rounded-lg overflow-hidden p-1">
+          <div className="w-full h-[208px] border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-lg overflow-hidden p-1.5">
             {visibleCandles.length === 0 ? (
               <div className="h-full flex items-center justify-center text-xs font-mono text-slate-400">
                 Awaiting live bars for {selectedAsset.symbol}...
@@ -284,7 +284,7 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
                   const yHigh = yOf(c.high);
                   const yLow = yOf(c.low);
                   const bullish = c.close >= c.open;
-                  const fill = bullish ? '#10b981' : '#f43f5e';
+                  const fill = bullish ? '#10b981' : '#e11d48';
                   const bodyY = Math.min(yOpen, yClose);
                   const bodyH = Math.max(2, Math.abs(yClose - yOpen));
                   return (
@@ -328,9 +328,9 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
                   y1={yOf(selectedAsset.price)}
                   x2={wSvg - padR}
                   y2={yOf(selectedAsset.price)}
-                  stroke="#38bdf8"
-                  strokeWidth={1}
-                  strokeDasharray="2 2"
+                  stroke="#3b82f6"
+                  strokeWidth={1.25}
+                  strokeDasharray="3 3"
                 />
               </svg>
             )}
@@ -340,10 +340,10 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
         {/* Portfolio Performance Card */}
         <section
           aria-label="Portfolio Performance"
-          className="atlas-glass-panel rounded-xl p-4 space-y-2.5"
+          className="atlas-glass-panel rounded-xl p-5 space-y-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+            <h2 className="atlas-section-title text-slate-900 dark:text-slate-50">
               Portfolio Performance
             </h2>
             <div className="flex items-center gap-1 p-0.5 rounded-lg atlas-segmented-group text-[10px]">
@@ -354,7 +354,7 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
                   onClick={() => setPerfFilter(mode)}
                   className={`px-2 py-0.5 rounded-md font-medium whitespace-nowrap transition-colors ${
                     perfFilter === mode
-                      ? 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-200 font-semibold border border-cyan-400/35'
+                      ? 'bg-blue-500/20 text-blue-700 dark:text-blue-200 font-semibold border border-blue-500/35'
                       : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
                   }`}
                 >
@@ -367,7 +367,7 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
           <div className="grid grid-cols-12 gap-3 items-center">
             <div className="col-span-5 space-y-1.5 tabular-nums">
               <div
-                className={`text-lg sm:text-xl font-bold font-mono ${
+                className={`atlas-kpi-value text-2xl ${
                   filteredPerf.returnPct >= 0
                     ? 'text-emerald-600 dark:text-emerald-400'
                     : 'text-rose-600 dark:text-rose-400'
@@ -382,18 +382,18 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
               </div>
             </div>
 
-            <div className="col-span-7 flex flex-col items-end gap-1">
-              <svg viewBox="0 0 260 68" className="w-full h-[64px]" aria-label="Hourly P&L equity curve">
+            <div className="col-span-7 flex flex-col items-end gap-1.5">
+              <svg viewBox="0 0 260 68" className="w-full h-[68px]" aria-label="Hourly P&L equity curve">
                 <defs>
                   <linearGradient id="atlasEquityFill" x1="0" y1="0" x2="0" y2="1">
                     <stop
                       offset="0%"
-                      stopColor={equityCurve.isPositive ? '#10b981' : '#f43f5e'}
-                      stopOpacity="0.45"
+                      stopColor={equityCurve.isPositive ? '#10b981' : '#e11d48'}
+                      stopOpacity="0.42"
                     />
                     <stop
                       offset="100%"
-                      stopColor={equityCurve.isPositive ? '#10b981' : '#f43f5e'}
+                      stopColor={equityCurve.isPositive ? '#10b981' : '#e11d48'}
                       stopOpacity="0.02"
                     />
                   </linearGradient>
@@ -402,7 +402,7 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
                 <path
                   d={equityCurve.linePath}
                   fill="none"
-                  stroke={equityCurve.isPositive ? '#10b981' : '#f43f5e'}
+                  stroke={equityCurve.isPositive ? '#10b981' : '#e11d48'}
                   strokeWidth="2"
                 />
               </svg>
@@ -425,19 +425,19 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
       </div>
 
       {/* Far-Right Column (5 of 12 inside right block): Risk Guardian + Account Allocation */}
-      <div className="lg:col-span-5 flex flex-col gap-4">
+      <div className="lg:col-span-5 flex flex-col gap-5">
         {/* Risk Guardian — Independent Authority */}
         <section
           aria-label="Risk Guardian Independent Authority"
-          className="atlas-glass-panel rounded-xl p-4 flex-1 flex flex-col justify-between gap-3"
+          className="atlas-glass-panel rounded-xl p-5 flex-1 flex flex-col justify-between gap-4"
         >
-          <div className="space-y-3">
-            <div className="flex items-start gap-2.5 pb-2.5 border-b border-amber-500/20">
-              <div className="p-2 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300 shrink-0">
+          <div className="space-y-3.5">
+            <div className="flex items-start gap-3 pb-3 border-b border-slate-300/70 dark:border-slate-700/60">
+              <div className="p-2 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-300 shrink-0">
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-sm font-bold text-amber-700 dark:text-amber-300 tracking-tight">
+                <h2 className="atlas-section-title text-blue-800 dark:text-blue-300">
                   Risk Guardian
                 </h2>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -521,17 +521,17 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
         {/* Account Allocation Donut Chart */}
         <section
           aria-label="Account Allocation"
-          className="atlas-glass-panel rounded-xl p-4 space-y-2.5"
+          className="atlas-glass-panel rounded-xl p-5 space-y-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+            <h2 className="atlas-section-title text-slate-900 dark:text-slate-50">
               Account Allocation
             </h2>
             {onNavigateTab && (
               <button
                 type="button"
                 onClick={() => onNavigateTab('RISK_CAPITAL', 'CAPITAL_TREASURY')}
-                className="text-[11px] font-medium text-cyan-600 dark:text-cyan-300 hover:underline flex items-center gap-0.5 whitespace-nowrap"
+                className="text-[11px] font-medium text-blue-700 dark:text-blue-300 hover:underline flex items-center gap-0.5 whitespace-nowrap"
               >
                 <span>CEI</span>
                 <ArrowRight className="w-3 h-3" />

@@ -57,6 +57,11 @@ import {
   readKnowledgeGraphArchiveMeta,
   runEmpiricalCalibrationCycle,
 } from '../services/cognitiveCalibrationService.ts';
+import {
+  buildGlobalIntelligenceOverview,
+  executeControlledPipelineRunService,
+  ingestMacroOrGeoEventService,
+} from '../services/globalIntelligenceService.ts';
 
 const FASTAPI_INTEL_BASE = (process.env.FASTAPI_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
@@ -1588,4 +1593,271 @@ export function registerIntelligenceRoutes(app: express.Express, runtime: AtlasR
       serverTime: new Date().toISOString(),
     });
   });
+
+  // -------------------------------------------------------------------------
+  // Global Intelligence, 6-Layer Architecture & 11-Stage Event Pipeline
+  // -------------------------------------------------------------------------
+
+  app.get('/api/global-intelligence/overview', (_req, res) => {
+    const overview = buildGlobalIntelligenceOverview(runtime);
+    return res.json({
+      success: true,
+      ...overview,
+      serverTime: new Date().toISOString(),
+    });
+  });
+
+  app.get('/api/global-intelligence/architecture', (_req, res) => {
+    const overview = buildGlobalIntelligenceOverview(runtime);
+    return res.json({
+      success: true,
+      architecture: overview.architecture,
+      pipelineStages: overview.pipelineStages,
+      governance: overview.governance,
+      serverTime: new Date().toISOString(),
+    });
+  });
+
+  app.get('/api/global-intelligence/macro', (_req, res) => {
+    const overview = buildGlobalIntelligenceOverview(runtime);
+    return res.json({
+      success: true,
+      centralBanks: overview.centralBanks,
+      macroEvents: overview.macroEvents,
+      governance: overview.governance,
+      serverTime: new Date().toISOString(),
+    });
+  });
+
+  app.get('/api/global-intelligence/divergence', (_req, res) => {
+    const overview = buildGlobalIntelligenceOverview(runtime);
+    return res.json({
+      success: true,
+      divergence: overview.divergence,
+      executionAuthority: 'NONE_RESEARCH_ONLY',
+      governance: overview.governance,
+      serverTime: new Date().toISOString(),
+    });
+  });
+
+  app.get('/api/global-intelligence/cross-asset', (_req, res) => {
+    const overview = buildGlobalIntelligenceOverview(runtime);
+    return res.json({
+      success: true,
+      crossAsset: overview.crossAsset,
+      governance: overview.governance,
+      serverTime: new Date().toISOString(),
+    });
+  });
+
+  app.get('/api/global-intelligence/geopolitical', (_req, res) => {
+    const overview = buildGlobalIntelligenceOverview(runtime);
+    return res.json({
+      success: true,
+      geopoliticalEvents: overview.geopoliticalEvents,
+      unverifiedHeadlinesBlockExecution: true,
+      governance: overview.governance,
+      serverTime: new Date().toISOString(),
+    });
+  });
+
+  app.get('/api/global-intelligence/exness', (_req, res) => {
+    const overview = buildGlobalIntelligenceOverview(runtime);
+    return res.json({
+      success: true,
+      exnessIntelligence: overview.exnessIntelligence,
+      executionMode: 'READ_ONLY_SHADOW_ONLY',
+      governance: overview.governance,
+      serverTime: new Date().toISOString(),
+    });
+  });
+
+  app.post(
+    '/api/global-intelligence/pipeline/run',
+    runtime.requirePermission('STRATEGY_BACKTEST') as express.RequestHandler,
+    (req: AuthedRequest, res) => {
+      const principal = req.principal!;
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : '';
+      const sourceId = typeof body.sourceId === 'string' && body.sourceId.trim() ? body.sourceId.trim() : 'SRC-ATLAS-RESEARCH';
+      const sourceName = typeof body.sourceName === 'string' && body.sourceName.trim() ? body.sourceName.trim() : 'ATLAS Research Desk';
+      const summary = typeof body.summary === 'string' ? body.summary.trim() : title;
+      if (!title) {
+        return res.status(400).json({ success: false, error: 'Event title is required.' });
+      }
+      const eventTimeIso =
+        typeof body.eventTimeIso === 'string' && body.eventTimeIso.trim()
+          ? body.eventTimeIso.trim()
+          : new Date().toISOString();
+      const rawOrigin = String(body.originKind ?? 'OFFICIAL').toUpperCase();
+      const originKind =
+        rawOrigin === 'CORROBORATED' || rawOrigin === 'UNVERIFIED' || rawOrigin === 'AI_HYPOTHESIS'
+          ? rawOrigin
+          : 'OFFICIAL';
+      const rawDomain = String(body.domain ?? 'MACRO').toUpperCase();
+      const domain =
+        rawDomain === 'CENTRAL_BANK' ||
+        rawDomain === 'GEOPOLITICAL' ||
+        rawDomain === 'COMMODITY' ||
+        rawDomain === 'BROKER_EXNESS'
+          ? rawDomain
+          : 'MACRO';
+      const rawAction = String(body.requestedAction ?? 'RESEARCH_ONLY').toUpperCase();
+      const requestedAction =
+        rawAction === 'EXECUTE_ORDER' || rawAction === 'UNLOCK_LIVE' || rawAction === 'APPROVE_SELF'
+          ? rawAction
+          : 'RESEARCH_ONLY';
+      const affectedInstruments = Array.isArray(body.affectedInstruments)
+        ? body.affectedInstruments.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+        : ['EUR/USD'];
+
+      const result = executeControlledPipelineRunService(
+        runtime,
+        {
+          sourceId,
+          sourceName,
+          title,
+          summary,
+          eventTimeIso,
+          publicationTimeIso:
+            typeof body.publicationTimeIso === 'string' ? body.publicationTimeIso : undefined,
+          originKind,
+          domain,
+          affectedInstruments,
+          requestedAction,
+          quantitativeEvidence:
+            body.quantitativeEvidence && typeof body.quantitativeEvidence === 'object'
+              ? (body.quantitativeEvidence as Record<string, boolean>)
+              : undefined,
+        },
+        `${principal.role} (${principal.email})`
+      );
+
+      return res.status(result.statusCode).json({
+        success: !result.blocked,
+        blocked: result.blocked,
+        run: result.run,
+        canExecuteOrder: false,
+        liveTradingEnabled: false,
+        riskGuardianBypassBlocked: true,
+        serverTime: new Date().toISOString(),
+      });
+    }
+  );
+
+  app.post(
+    '/api/global-intelligence/events/ingest',
+    runtime.requirePermission('STRATEGY_BACKTEST') as express.RequestHandler,
+    (req: AuthedRequest, res) => {
+      const principal = req.principal!;
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const kind = String(body.kind ?? '').toUpperCase();
+      const actor = `${principal.role} (${principal.email})`;
+
+      if (kind === 'EXNESS_OBSERVATION' && body.observation && typeof body.observation === 'object') {
+        const obs = body.observation as Record<string, unknown>;
+        const ingested = ingestMacroOrGeoEventService(
+          runtime,
+          {
+            kind: 'EXNESS_OBSERVATION',
+            observation: {
+              brokerId: 'EXNESS',
+              symbol: String(obs.symbol ?? 'EUR/USD'),
+              advertisedSpreadPips: Number(obs.advertisedSpreadPips ?? 0.2),
+              observedAvgSpreadPips: Number(obs.observedAvgSpreadPips ?? 0.3),
+              observedP95SpreadPips: Number(obs.observedP95SpreadPips ?? 0.5),
+              commissionPerLotUsd: Number(obs.commissionPerLotUsd ?? 7),
+              swapLongPoints: Number(obs.swapLongPoints ?? -5.4),
+              swapShortPoints: Number(obs.swapShortPoints ?? 1.8),
+              marginRequirementPct: Number(obs.marginRequirementPct ?? 0.5),
+              medianLatencyMs: Number(obs.medianLatencyMs ?? 48),
+              requoteRatePct: Number(obs.requoteRatePct ?? 0.2),
+              rejectionRatePct: Number(obs.rejectionRatePct ?? 0.1),
+              partialFillRatePct: Number(obs.partialFillRatePct ?? 1.0),
+              platformUptimePct: Number(obs.platformUptimePct ?? 99.85),
+              apiChangeDetected: Boolean(obs.apiChangeDetected),
+              observedAtIso:
+                typeof obs.observedAtIso === 'string' ? obs.observedAtIso : new Date().toISOString(),
+            },
+          },
+          actor
+        );
+        return res.status(201).json({ success: true, ...ingested, executionMode: 'READ_ONLY_SHADOW_ONLY' });
+      }
+
+      if (kind === 'MACRO') {
+        const title = String(body.title ?? '').trim();
+        if (!title) return res.status(400).json({ success: false, error: 'Macro event title required.' });
+        const ingested = ingestMacroOrGeoEventService(
+          runtime,
+          {
+            kind: 'MACRO',
+            centralBankCode: String(body.centralBankCode ?? 'FED').toUpperCase() as any,
+            category: String(body.category ?? 'INTEREST_RATE_DECISION').toUpperCase() as any,
+            title,
+            sourceId: String(body.sourceId ?? 'SRC-OFFICIAL'),
+            sourceName: String(body.sourceName ?? 'Official Source'),
+            publicationTimeIso: String(body.publicationTimeIso ?? new Date().toISOString()),
+            eventTimeIso: String(body.eventTimeIso ?? new Date().toISOString()),
+            region: String(body.region ?? 'Global'),
+            currency: String(body.currency ?? 'USD'),
+            importance: String(body.importance ?? 'HIGH').toUpperCase() as any,
+            verificationStatus: String(body.verificationStatus ?? 'OFFICIAL_ANNOUNCEMENT').toUpperCase() as any,
+            actualValue: typeof body.actualValue === 'number' ? body.actualValue : null,
+            forecastValue: typeof body.forecastValue === 'number' ? body.forecastValue : null,
+            previousValue: typeof body.previousValue === 'number' ? body.previousValue : null,
+            unit: String(body.unit ?? '%'),
+            historicalBaseline: String(body.historicalBaseline ?? 'Historical baseline recorded'),
+            affectedInstruments: Array.isArray(body.affectedInstruments)
+              ? body.affectedInstruments.filter((x): x is string => typeof x === 'string')
+              : ['EUR/USD'],
+          },
+          actor
+        );
+        return res.status(ingested.duplicateSuppressed ? 200 : 201).json({
+          success: true,
+          ...ingested,
+          canTriggerAutonomousExecution: false,
+        });
+      }
+
+      if (kind === 'GEOPOLITICAL') {
+        const title = String(body.title ?? '').trim();
+        if (!title) return res.status(400).json({ success: false, error: 'Geopolitical title required.' });
+        const ingested = ingestMacroOrGeoEventService(
+          runtime,
+          {
+            kind: 'GEOPOLITICAL',
+            domain: String(body.domain ?? 'OIL_GAS_SUPPLY').toUpperCase() as any,
+            title,
+            region: String(body.region ?? 'Global'),
+            verificationTier: String(body.verificationTier ?? 'UNVERIFIED_REPORT').toUpperCase() as any,
+            sourceName: String(body.sourceName ?? 'Wire Feed'),
+            publicationTimeIso: String(body.publicationTimeIso ?? new Date().toISOString()),
+            severity: String(body.severity ?? 'MEDIUM').toUpperCase() as any,
+            transmissionChannels: Array.isArray(body.transmissionChannels)
+              ? body.transmissionChannels.filter((x): x is string => typeof x === 'string')
+              : ['Market risk sentiment'],
+            affectedCommodities: Array.isArray(body.affectedCommodities)
+              ? body.affectedCommodities.filter((x): x is string => typeof x === 'string')
+              : [],
+            affectedInstruments: Array.isArray(body.affectedInstruments)
+              ? body.affectedInstruments.filter((x): x is string => typeof x === 'string')
+              : ['CRUDE-WTI'],
+          },
+          actor
+        );
+        return res.status(ingested.duplicateSuppressed ? 200 : 201).json({
+          success: true,
+          ...ingested,
+          canTriggerAutonomousExecution: false,
+        });
+      }
+
+      return res.status(400).json({
+        success: false,
+        error: 'Unsupported event kind. Expected MACRO, GEOPOLITICAL, or EXNESS_OBSERVATION.',
+      });
+    }
+  );
 }

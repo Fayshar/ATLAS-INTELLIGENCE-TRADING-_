@@ -78,27 +78,33 @@ describe('Rebuilt Command & Control Panel & Migrated Workspaces', () => {
       </AuthProvider>
     );
 
+    expect(html).toContain('Owner Capital &amp; Outcome Command');
+    expect(html).toContain('Verified Capital');
+    expect(html).toContain('Net Profit');
+    expect(html).toContain('Available Withdrawals');
+    expect(html).toContain('Capital Protection');
+    expect(html).toContain('Exceptional Alerts');
+    expect(html).toContain('Autonomous Self-Interrogation Engine');
     expect(html).toContain('ATLAS SOVEREIGN COMMAND');
     expect(html).toContain('ATLAS_LIVE_TRADING_ENABLED=false');
     expect(html).toContain('Emergency Halt');
     expect(html).toContain('Issue Intent');
     expect(html).toContain('Net Consolidated Equity');
     expect(html).toContain('Risk Guardian Authority');
-    expect(html).toContain('ATLAS Intelligence Domains');
-    expect(html).toContain('ATLAS Core Modules');
+    expect(html).toContain('Live Market Watch &amp; Execution Screener');
     expect(html).toContain('Live Market Overview');
     expect(html).toContain('Portfolio Performance');
     expect(html).toContain('Account Allocation');
     expect(html).toContain('System Health Dashboard');
     expect(html).toContain('ATLAS Activity Feed');
-    expect(html).toContain('Active Workspaces');
-    expect(html).toContain('Quick Actions');
-    expect(html).toContain('Fast Paper / Shadow Order Ticket');
-    expect(html).toContain('Executive Decision');
-    expect(html).toContain('Subordinate App Divisions Reporting to Command Centre');
+    expect(html).toContain('Direct Order Ticket &amp; System Command Bus');
+    expect(html).toContain('Live Paper Positions &amp; Protective Brackets');
+    expect(html).toContain('OOS Evidence');
+    expect(html).toContain('Operational Plane Posture Summary');
     expect(html).toContain('Recent Command Ledger');
 
-    // Migrated out to Topology and SystemAdmin respectively
+    // Screen-launcher cards & legacy directory grids remain excluded from Command Centre
+    expect(html).not.toContain('ATLAS Intelligence Domains');
     expect(html).not.toContain('Unified 100-Dashboard Telemetry Registry');
     expect(html).not.toContain('STAGE 01 · DATA SOURCES');
   });

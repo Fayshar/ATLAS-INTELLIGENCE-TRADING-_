@@ -73,7 +73,7 @@ const RadialDial: React.FC<RadialDialProps> = ({
   const offset = c - (clamped / 100) * c;
 
   return (
-    <div className="p-2.5 atlas-recessed-surface rounded-lg flex items-center gap-2.5 tabular-nums">
+    <div className="p-2.5 border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-lg flex items-center gap-2.5 tabular-nums">
       <svg width="56" height="56" viewBox="0 0 60 60" className="shrink-0" aria-hidden="true">
         <circle
           cx="30"
@@ -218,7 +218,7 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
                   onClick={() => setChartTab('PRICE_STRUCTURE')}
                   className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
                     chartTab === 'PRICE_STRUCTURE'
-                      ? 'atlas-nav-active text-cyan-700 dark:text-cyan-300 font-semibold'
+                      ? 'atlas-nav-active text-blue-700 dark:text-blue-300 font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
@@ -229,7 +229,7 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
                   onClick={() => setChartTab('CVD_FLOW')}
                   className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
                     chartTab === 'CVD_FLOW'
-                      ? 'atlas-nav-active text-cyan-700 dark:text-cyan-300 font-semibold'
+                      ? 'atlas-nav-active text-blue-700 dark:text-blue-300 font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
@@ -242,7 +242,7 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
               <div className="space-y-2.5">
                 {/* OHLC Bar Readout */}
                 {inspectedCandle && (
-                  <div className="flex items-center justify-between flex-wrap gap-2 px-2.5 py-1.5 atlas-recessed-surface rounded-lg text-[11px] font-mono tabular-nums">
+                  <div className="flex items-center justify-between flex-wrap gap-2 px-2.5 py-1.5 border-y border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] font-mono tabular-nums">
                     <span className="text-slate-600 dark:text-slate-400">
                       Bar {inspectedCandle.time}
                     </span>
@@ -259,17 +259,17 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
                       >
                         C ${inspectedCandle.close}
                       </span>
-                      <span className="text-cyan-700 dark:text-cyan-300">
+                      <span className="text-blue-700 dark:text-blue-300">
                         VWAP ${snapshot.indicators.vwap}
                       </span>
-                      <span className="text-amber-700 dark:text-amber-300">
+                      <span className="text-blue-700 dark:text-blue-300">
                         POC ${vp.pocPrice}
                       </span>
                     </div>
                   </div>
                 )}
 
-                <div className="h-60 w-full atlas-recessed-surface rounded-lg p-2 relative">
+                <div className="h-60 w-full border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-lg p-2 relative">
                   <svg
                     viewBox="0 0 680 220"
                     className="w-full h-full overflow-visible"
@@ -324,13 +324,13 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
                             y1={yVwap}
                             x2="616"
                             y2={yVwap}
-                            stroke="#22d3ee"
+                            stroke="#3b82f6"
                             strokeWidth="1.2"
                           />
                           <text
                             x="620"
                             y={yVwap + 3}
-                            className="fill-cyan-700 dark:fill-cyan-300 text-[9px] font-mono"
+                            className="fill-amber-700 dark:fill-amber-300 text-[9px] font-mono"
                           >
                             VWAP
                           </text>
@@ -396,7 +396,7 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenView('STRUCTURE')}
-                      className="text-cyan-700 dark:text-cyan-300 hover:underline inline-flex items-center gap-0.5 whitespace-nowrap"
+                      className="text-blue-700 dark:text-blue-300 hover:underline inline-flex items-center gap-0.5 whitespace-nowrap"
                     >
                       <span>Structure ({snapshot.structure.lastBreak})</span>
                       <ArrowUpRight className="w-3 h-3" />
@@ -404,7 +404,7 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenView('AUCTION_PROFILE')}
-                      className="text-cyan-700 dark:text-cyan-300 hover:underline inline-flex items-center gap-0.5 whitespace-nowrap"
+                      className="text-blue-700 dark:text-blue-300 hover:underline inline-flex items-center gap-0.5 whitespace-nowrap"
                     >
                       <span>Auction Profile</span>
                       <ArrowUpRight className="w-3 h-3" />
@@ -414,13 +414,13 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
               </div>
             ) : (
               <div className="space-y-2.5">
-                <div className="h-60 w-full min-w-0 atlas-recessed-surface rounded-lg p-2">
+                <div className="h-60 w-full min-w-0 border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-lg p-2">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={snapshot.liquidityOrderFlow.cvdSeries}>
                       <defs>
                         <linearGradient id="cvdGradOverview" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.35} />
-                          <stop offset="95%" stopColor="#22d3ee" stopOpacity={0.02} />
+                          <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.35} />
+                          <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.02} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(56, 189, 248, 0.1)" />
@@ -440,7 +440,7 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
                         type="monotone"
                         dataKey="cvd"
                         name="Cumulative Delta"
-                        stroke="#22d3ee"
+                        stroke="#3b82f6"
                         fill="url(#cvdGradOverview)"
                         strokeWidth={2}
                         isAnimationActive={false}
@@ -471,7 +471,7 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
                     </span>
                     <span>
                       Sweep:{' '}
-                      <strong className="text-amber-700 dark:text-amber-300">
+                      <strong className="text-blue-700 dark:text-blue-300">
                         {snapshot.liquidityOrderFlow.liquiditySweep}
                       </strong>
                     </span>
@@ -483,7 +483,7 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenView('LIQUIDITY_FLOW')}
-                    className="text-cyan-700 dark:text-cyan-300 hover:underline inline-flex items-center gap-0.5 whitespace-nowrap"
+                    className="text-blue-700 dark:text-blue-300 hover:underline inline-flex items-center gap-0.5 whitespace-nowrap"
                   >
                     <span>Liquidity &amp; Flow</span>
                     <ArrowUpRight className="w-3 h-3" />
@@ -497,9 +497,9 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
         {/* Right 5 Cols: Radial Diagnostic Gauges + Orchestrator Queue */}
         <div className="lg:col-span-5 p-4 atlas-glass-panel rounded-xl flex flex-col justify-between gap-4">
           <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
+            <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
               <div className="flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
+                <BarChart3 className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0" />
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   Engine Telemetry Dials
                 </h3>
@@ -528,7 +528,7 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
                 label="MTF Alignment"
                 valuePct={snapshot.structure.mtfAlignmentPct}
                 displayValue={`${snapshot.structure.mtfAlignmentPct}%`}
-                strokeColor="#06b6d4"
+                strokeColor="#2563eb"
                 subLabel={`FVG ${snapshot.structure.fvgCount} · ${snapshot.structure.displacementDetected ? 'Displaced' : 'Balanced'}`}
               />
               <RadialDial
@@ -544,14 +544,14 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
           </div>
 
           <div className="space-y-2.5 flex-1 flex flex-col">
-            <div className="flex items-center justify-between border-t border-cyan-500/15 pt-2.5">
+            <div className="flex items-center justify-between border-t border-slate-300/70 dark:border-slate-700/60 pt-2.5">
               <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
                 Strategy Orchestrator Traces ({traces.length})
               </h3>
               <button
                 type="button"
                 onClick={() => onOpenView('STRATEGY_ORCHESTRATOR')}
-                className="text-[11px] font-mono text-cyan-700 dark:text-cyan-300 hover:underline whitespace-nowrap"
+                className="text-[11px] font-mono text-blue-700 dark:text-blue-300 hover:underline whitespace-nowrap"
               >
                 Inspect All
               </button>
@@ -565,7 +565,7 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
                     onSelectTrace(tr.strategyId);
                     onOpenView('STRATEGY_ORCHESTRATOR');
                   }}
-                  className="w-full text-left p-2.5 atlas-recessed-surface hover:border-cyan-500/45 rounded-lg flex items-start justify-between gap-2 transition-colors"
+                  className="w-full text-left p-2.5 border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] hover:border-blue-500/45 rounded-lg flex items-start justify-between gap-2 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="font-semibold text-slate-900 dark:text-slate-100 truncate">
@@ -599,7 +599,7 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
         <div className="lg:col-span-5 p-4 atlas-glass-panel rounded-xl space-y-2.5 text-xs font-mono tabular-nums">
           <div className="flex items-center justify-between">
             <span className="font-sans font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-              <Activity className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+              <Activity className="w-4 h-4 text-blue-700 dark:text-blue-400" />
               <span>Order Book Bid/Ask Imbalance ({l2Pressure.source})</span>
             </span>
             <span className="text-[11px] text-slate-600 dark:text-slate-400">
@@ -637,25 +637,25 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
             <button
               type="button"
               onClick={() => onOpenView('INTERMARKET')}
-              className="text-[11px] text-cyan-700 dark:text-cyan-300 hover:underline whitespace-nowrap"
+              className="text-[11px] text-blue-700 dark:text-blue-300 hover:underline whitespace-nowrap"
             >
               Open Intermarket Matrix
             </button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <div className="p-2 atlas-recessed-surface rounded-lg">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-700/50 bg-slate-500/[0.04]">
+            <div className="p-2.5">
               <div className="text-[10px] text-slate-500">Macro Bias</div>
               <div className="font-bold text-slate-900 dark:text-slate-100 mt-0.5">
                 {intermarket ? intermarket.macroRegimeBias : 'PENDING'}
               </div>
             </div>
-            <div className="p-2 atlas-recessed-surface rounded-lg">
+            <div className="p-2.5">
               <div className="text-[10px] text-slate-500">Cross-Asset Coherence</div>
-              <div className="font-bold text-cyan-700 dark:text-cyan-300 mt-0.5">
+              <div className="font-bold text-blue-700 dark:text-blue-300 mt-0.5">
                 {intermarket ? `${intermarket.crossAssetCoherencePct}% (${intermarket.divergenceAlertsCount} div)` : '—'}
               </div>
             </div>
-            <div className="p-2 atlas-recessed-surface rounded-lg">
+            <div className="p-2.5">
               <div className="text-[10px] text-slate-500">Arbitration Verdict</div>
               <div className="font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 truncate">
                 {arbitration
@@ -670,7 +670,7 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
       {/* Row 3: Trade Candidates Decision Matrix (6 cols) + 9-Step Risk Authorization Gate (6 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-6 p-4 atlas-glass-panel rounded-xl space-y-3">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
             <div className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -680,13 +680,13 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
             <button
               type="button"
               onClick={() => onOpenView('CANDIDATES')}
-              className="text-xs font-mono text-cyan-700 dark:text-cyan-300 hover:underline whitespace-nowrap shrink-0"
+              className="text-xs font-mono text-blue-700 dark:text-blue-300 hover:underline whitespace-nowrap shrink-0"
             >
               Open Candidates View
             </button>
           </div>
           {candidates.length === 0 ? (
-            <div className="p-5 text-center atlas-recessed-surface rounded-lg text-xs font-mono text-slate-600 dark:text-slate-400 space-y-1">
+            <div className="p-5 text-center border-t border-slate-300/70 dark:border-slate-700/60 text-xs font-mono text-slate-600 dark:text-slate-400 space-y-1">
               <div>
                 No active TradeCandidates emitted for {selectedAsset.symbol} ({snapshot.regime.current}).
               </div>
@@ -695,11 +695,11 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
               </div>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl divide-y divide-slate-200 dark:divide-slate-700/50 bg-slate-500/[0.04]">
               {candidates.slice(0, 3).map((cand) => (
                 <div
                   key={cand.candidateId}
-                  className="p-3 atlas-recessed-surface rounded-lg space-y-2 text-xs font-mono"
+                  className="p-3 space-y-2 text-xs font-mono"
                 >
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span
@@ -722,7 +722,7 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
                   </div>
                   <div className="text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
                     Entry ${cand.entryPrice ?? selectedAsset.price} · Stop ${cand.stopPrice} · Net Edge{' '}
-                    <span className="text-cyan-700 dark:text-cyan-300 font-semibold">
+                    <span className="text-blue-700 dark:text-blue-300 font-semibold">
                       {cand.expectedNetEdge}
                     </span>
                   </div>

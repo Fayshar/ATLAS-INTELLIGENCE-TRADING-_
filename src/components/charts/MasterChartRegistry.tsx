@@ -27,7 +27,7 @@ export const MasterChartRegistry: React.FC<MasterChartRegistryProps> = ({
 }) => {
   return (
     <div className="p-4 sm:p-5 atlas-glass-panel rounded-xl space-y-3">
-      <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/12 pb-2.5">
+      <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-slate-100 truncate">{title}</h3>
           <div className="flex items-center flex-wrap gap-2 text-[11px] font-mono text-slate-400 tabular-nums mt-0.5">
@@ -37,7 +37,7 @@ export const MasterChartRegistry: React.FC<MasterChartRegistryProps> = ({
             <span aria-hidden="true">·</span>
             <span>Model: {version}</span>
             <span aria-hidden="true">·</span>
-            <span className="text-cyan-300">Freshness: {freshness}</span>
+            <span className="text-blue-300">Freshness: {freshness}</span>
             <span aria-hidden="true">·</span>
             <span>As Of: {asOfIso}</span>
           </div>

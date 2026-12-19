@@ -277,7 +277,7 @@ export const HourlyPnLD3Chart: React.FC<HourlyPnLD3ChartProps> = ({
 
   if (layout.bars.length === 0) {
     return (
-      <div className="h-[300px] w-full flex flex-col items-center justify-center atlas-recessed-surface rounded-lg p-6 text-center space-y-1.5">
+      <div className="h-[300px] w-full flex flex-col items-center justify-center border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-lg p-6 text-center space-y-1.5">
         <p className="text-xs font-mono text-slate-300 font-semibold">
           No intraday hourly P&amp;L intervals recorded yet
         </p>
@@ -292,7 +292,7 @@ export const HourlyPnLD3Chart: React.FC<HourlyPnLD3ChartProps> = ({
     <div className="space-y-2.5">
       {/* Live Inspection Readout Strip (Always accessible, zero clipping on mobile/desktop) */}
       {inspected && (
-        <div className="flex items-center justify-between flex-wrap gap-3 px-3 py-2 atlas-recessed-surface rounded-lg text-[11px] font-mono tabular-nums">
+        <div className="flex items-center justify-between flex-wrap gap-3 px-3 py-2 border-y border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] font-mono tabular-nums">
           <div className="flex items-center gap-2 text-slate-300">
             <span className="font-bold text-slate-100">{inspected.point.hour} UTC-8</span>
             <span aria-hidden="true" className="text-slate-600">·</span>
@@ -337,7 +337,7 @@ export const HourlyPnLD3Chart: React.FC<HourlyPnLD3ChartProps> = ({
               <span
                 className={
                   inspected.point.highWaterMark - inspected.point.cumulativePnL > 0.01
-                    ? 'text-amber-300 font-semibold'
+                    ? 'text-blue-300 font-semibold'
                     : 'text-slate-400'
                 }
               >
@@ -358,7 +358,7 @@ export const HourlyPnLD3Chart: React.FC<HourlyPnLD3ChartProps> = ({
       {/* Responsive D3 SVG Canvas */}
       <div
         ref={containerRef}
-        className="relative w-full min-w-0 atlas-recessed-surface rounded-lg p-2"
+        className="relative w-full min-w-0 border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-lg p-2"
       >
         <svg
           role="img"
@@ -475,7 +475,7 @@ export const HourlyPnLD3Chart: React.FC<HourlyPnLD3ChartProps> = ({
               const isHovered = hoveredIndex === bar.index;
               const fillColor = bar.point.isCurrentHour
                 ? isPos
-                  ? '#22d3ee'
+                  ? '#3b82f6'
                   : '#fb7185'
                 : isPos
                 ? mode === 'DELTA'
@@ -494,7 +494,7 @@ export const HourlyPnLD3Chart: React.FC<HourlyPnLD3ChartProps> = ({
                   height={bar.barHeight}
                   rx={2}
                   fill={fillColor}
-                  stroke={isHovered ? '#e2e8f0' : bar.point.isCurrentHour ? '#22d3ee' : 'none'}
+                  stroke={isHovered ? '#e2e8f0' : bar.point.isCurrentHour ? '#3b82f6' : 'none'}
                   strokeWidth={isHovered ? 1.4 : bar.point.isCurrentHour ? 1 : 0}
                   className="transition-opacity duration-150"
                   opacity={hoveredIndex !== null && !isHovered ? 0.55 : 1}
@@ -531,7 +531,7 @@ export const HourlyPnLD3Chart: React.FC<HourlyPnLD3ChartProps> = ({
                   cx={bar.cumX}
                   cy={bar.cumY}
                   r={isHovered ? 4.5 : bar.point.isCurrentHour ? 3.5 : 2.2}
-                  fill={bar.point.isCurrentHour ? '#22d3ee' : cumStrokeColor}
+                  fill={bar.point.isCurrentHour ? '#3b82f6' : cumStrokeColor}
                   stroke="#0f172a"
                   strokeWidth={1.5}
                 />
@@ -564,7 +564,7 @@ export const HourlyPnLD3Chart: React.FC<HourlyPnLD3ChartProps> = ({
                   textAnchor="middle"
                   className={`text-[10px] font-mono ${
                     hoveredIndex === bar.index || bar.point.isCurrentHour
-                      ? 'fill-cyan-300 font-semibold'
+                      ? 'fill-amber-300 font-semibold'
                       : 'fill-slate-400'
                   }`}
                 >

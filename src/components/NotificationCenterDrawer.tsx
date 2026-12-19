@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Bell,
   BellOff,
   Bot,
+  Check,
   CheckCheck,
   ExternalLink,
+  Inbox,
+  Search,
   Trash2,
   Volume2,
   VolumeX,
@@ -15,7 +18,9 @@ import {
   useOptionalNotifications,
   type AtlasNotification,
   type NotificationCategory,
+  type NotificationSeverity,
 } from '../contexts/NotificationContext';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface NotificationCenterDrawerProps {
   onNavigateTab: (tab: DeskTab) => void;
@@ -31,12 +36,29 @@ const CATEGORIES: Array<{ id: 'ALL' | NotificationCategory; label: string }> = [
   { id: 'APP', label: 'App' },
 ];
 
+const SEVERITY_STYLES: Record<NotificationSeverity, string> = {
+  CRITICAL:
+    'text-rose-700 dark:text-rose-400 bg-rose-500/10 border-rose-500/30',
+  WARNING:
+    'text-amber-700 dark:text-amber-400 bg-amber-500/10 border-amber-500/30',
+  SUCCESS:
+    'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+  INFO:
+    'text-blue-700 dark:text-blue-300 bg-blue-500/10 border-blue-500/30',
+};
+
 export const NotificationCenterDrawer: React.FC<NotificationCenterDrawerProps> = ({
   onNavigateTab,
   onInspectWithCopilot,
 }) => {
   const ctx = useOptionalNotifications();
   const [filterCat, setFilterCat] = useState<'ALL' | NotificationCategory>('ALL');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [unreadOnly, setUnreadOnly] = useState<boolean>(false);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const isOpen = Boolean(ctx?.drawerOpen);
+  useDialogA11y(isOpen, () => ctx?.setDrawerOpen(false), closeBtnRef);
 
   if (!ctx || !ctx.drawerOpen) return null;
 
@@ -54,7 +76,16 @@ export const NotificationCenterDrawer: React.FC<NotificationCenterDrawerProps> =
     clearNotifications,
   } = ctx;
 
-  const visible = notifications.filter((n) => filterCat === 'ALL' || n.category === filterCat);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visible = notifications.filter((n) => {
+    if (filterCat !== 'ALL' && n.category !== filterCat) return false;
+    if (unreadOnly && n.read) return false;
+    if (normalizedQuery) {
+      const hay = `${n.title} ${n.message} ${n.category} ${n.severity} ${n.symbol ?? ''}`.toLowerCase();
+      if (!hay.includes(normalizedQuery)) return false;
+    }
+    return true;
+  });
 
   const handleToggleBrowserPush = async () => {
     if (browserPermission === 'default') {
@@ -71,102 +102,141 @@ export const NotificationCenterDrawer: React.FC<NotificationCenterDrawerProps> =
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
-      aria-label="Notification Center"
+      aria-label="Notifications Table"
     >
       <div
-        className="fixed inset-0 bg-[#020612]/75 backdrop-blur-sm"
+        className="fixed inset-0 bg-slate-950/65 dark:bg-black/75 backdrop-blur-sm"
         onClick={() => setDrawerOpen(false)}
         aria-hidden="true"
       />
-      <aside className="relative z-10 w-full max-w-md bg-[#050d1e]/95 border-l border-cyan-500/20 flex flex-col h-full shadow-2xl">
+
+      <section className="relative z-10 w-[min(96vw,1080px)] max-h-[86vh] rounded-2xl bg-white dark:bg-[#0e131d] border border-slate-200 dark:border-slate-700/70 shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-4 py-3.5 border-b border-cyan-500/15 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Bell className="w-4 h-4 text-cyan-300 shrink-0" />
-            <h2 className="text-sm font-bold text-slate-100">Notification Feed</h2>
-            <span className="text-xs font-mono text-slate-400 tabular-nums">
-              · {unreadCount} unread
-            </span>
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-3 flex-wrap bg-slate-50/80 dark:bg-[#0b0f17]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-blue-500/12 border border-blue-500/25 flex items-center justify-center shrink-0">
+              <Inbox className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  Notifications
+                </h2>
+                <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                  {notifications.length} total ·{' '}
+                  <span className={unreadCount > 0 ? 'text-blue-600 dark:text-blue-400 font-semibold' : ''}>
+                    {unreadCount} unread
+                  </span>
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Quiet sidebar inbox for trades, risk alerts, feed incidents, AI findings, and system events.
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2 flex-wrap">
             {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={markAllRead}
-                title="Mark all as read"
-                className="px-2 py-1 text-[11px] font-mono text-cyan-300 hover:text-cyan-200 rounded hover:bg-white/[0.04] flex items-center gap-1 whitespace-nowrap"
+                className="px-3 py-1.5 min-h-[34px] text-xs font-medium rounded-lg border border-blue-500/35 bg-blue-500/10 text-blue-700 dark:text-blue-300 hover:bg-blue-500/20 flex items-center gap-1.5 whitespace-nowrap transition-colors"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
-                <span>Read all</span>
+                <span>Mark all read</span>
               </button>
             )}
             {notifications.length > 0 && (
               <button
                 type="button"
                 onClick={clearNotifications}
-                title="Clear all notifications"
-                className="p-1.5 text-slate-400 hover:text-rose-300 rounded hover:bg-white/[0.04]"
+                className="px-3 py-1.5 min-h-[34px] text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-rose-500/50 hover:text-rose-600 dark:hover:text-rose-400 flex items-center gap-1.5 whitespace-nowrap transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
+                <span>Clear</span>
               </button>
             )}
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={() => setDrawerOpen(false)}
               aria-label="Close notifications"
-              className="p-1.5 text-slate-400 hover:text-slate-100 rounded hover:bg-white/[0.04]"
+              className="p-2 min-h-[34px] min-w-[34px] rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Delivery Controls (OS Desktop Alerts, Audio, Category Subscriptions) */}
-        <div className="px-4 py-3 border-b border-cyan-500/15 space-y-2.5 text-xs font-mono">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={() => void handleToggleBrowserPush()}
-              disabled={browserPermission === 'denied' || browserPermission === 'unsupported'}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
-                browserPermission === 'granted' && preferences.browserPushEnabled
-                  ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-300'
-                  : 'atlas-glass-subnode text-slate-300'
-              } disabled:opacity-50`}
-            >
-              {browserPermission === 'granted' && preferences.browserPushEnabled ? (
-                <Bell className="w-3.5 h-3.5" />
-              ) : (
-                <BellOff className="w-3.5 h-3.5" />
-              )}
-              <span>
-                {browserPermission === 'unsupported'
-                  ? 'Desktop Alerts Unsupported'
-                  : browserPermission === 'denied'
-                  ? 'Desktop Alerts Blocked'
-                  : browserPermission === 'default'
-                  ? 'Enable Desktop Alerts'
-                  : preferences.browserPushEnabled
-                  ? 'Desktop Alerts Active'
-                  : 'Desktop Alerts Muted'}
-              </span>
-            </button>
+        {/* Toolbar: Search, Category Filters, Delivery Controls */}
+        <div className="px-5 py-3 border-b border-slate-200 dark:border-slate-700/60 space-y-3 bg-white dark:bg-[#0e131d]">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="relative flex-1 min-w-[220px] max-w-md">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search title, message, symbol, or category..."
+                aria-label="Search notifications"
+                className="atlas-input w-full pl-9 pr-3 py-1.5 text-xs"
+              />
+            </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2 flex-wrap text-xs font-mono">
+              <button
+                type="button"
+                onClick={() => setUnreadOnly((v) => !v)}
+                className={`px-2.5 py-1.5 rounded-lg border transition-colors whitespace-nowrap ${
+                  unreadOnly
+                    ? 'border-blue-500/45 bg-blue-500/12 text-blue-700 dark:text-blue-300 font-semibold'
+                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                Unread only
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleToggleBrowserPush()}
+                disabled={browserPermission === 'denied' || browserPermission === 'unsupported'}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition-colors whitespace-nowrap ${
+                  browserPermission === 'granted' && preferences.browserPushEnabled
+                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                } disabled:opacity-50`}
+              >
+                {browserPermission === 'granted' && preferences.browserPushEnabled ? (
+                  <Bell className="w-3.5 h-3.5" />
+                ) : (
+                  <BellOff className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {browserPermission === 'unsupported'
+                    ? 'OS Alerts N/A'
+                    : browserPermission === 'denied'
+                    ? 'OS Alerts Blocked'
+                    : browserPermission === 'default'
+                    ? 'Enable OS Alerts'
+                    : preferences.browserPushEnabled
+                    ? 'OS Alerts On'
+                    : 'OS Alerts Off'}
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={() =>
                   updatePreferences({ audioChimeEnabled: !preferences.audioChimeEnabled })
                 }
-                title="Toggle subtle audio chime for alerts and fills"
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+                title="Toggle subtle audio chime"
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border transition-colors whitespace-nowrap ${
                   preferences.audioChimeEnabled
-                    ? 'border-cyan-400/45 bg-cyan-500/15 text-cyan-200'
-                    : 'atlas-glass-subnode text-slate-400'
+                    ? 'border-blue-500/45 bg-blue-500/12 text-blue-700 dark:text-blue-300'
+                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
                 {preferences.audioChimeEnabled ? (
@@ -176,155 +246,223 @@ export const NotificationCenterDrawer: React.FC<NotificationCenterDrawerProps> =
                 )}
                 <span>Chime</span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => updatePreferences({ toastEnabled: !preferences.toastEnabled })}
-                className={`px-2.5 py-1.5 rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
-                  preferences.toastEnabled
-                    ? 'border-cyan-400/45 bg-cyan-500/15 text-cyan-200'
-                    : 'atlas-glass-subnode text-slate-400'
-                }`}
-              >
-                Toasts {preferences.toastEnabled ? 'On' : 'Off'}
-              </button>
             </div>
           </div>
 
-          {/* Filter Tabs */}
-          <div className="flex items-center gap-1 overflow-x-auto pt-1">
-            {CATEGORIES.map((cat) => {
-              const active = filterCat === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setFilterCat(cat.id)}
-                  className={`px-2.5 py-1 rounded text-[11px] transition-colors whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'bg-cyan-500/20 text-cyan-200 font-semibold border border-cyan-400/40'
-                      : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              );
-            })}
-          </div>
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="atlas-segmented-group overflow-x-auto">
+              {CATEGORIES.map((cat) => {
+                const active = filterCat === cat.id;
+                const count =
+                  cat.id === 'ALL'
+                    ? notifications.length
+                    : notifications.filter((n) => n.category === cat.id).length;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setFilterCat(cat.id)}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                      active
+                        ? 'bg-blue-500/15 text-blue-700 dark:text-blue-200 font-semibold border border-blue-500/35'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
+                    }`}
+                  >
+                    {cat.label} ({count})
+                  </button>
+                );
+              })}
+            </div>
 
-          {/* Per-category mute toggles */}
-          <div className="flex items-center gap-2 flex-wrap text-[10px] text-slate-400">
-            <span>Subscribed:</span>
-            {(['INCIDENT', 'TRADE', 'RISK', 'AI', 'APP'] as NotificationCategory[]).map((cat) => {
-              const enabled = preferences.categories[cat];
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => toggleCategoryPref(cat)}
-                  className={`hover:underline whitespace-nowrap ${
-                    enabled ? 'text-slate-200' : 'text-slate-600 line-through'
-                  }`}
-                >
-                  {cat}
-                </button>
-              );
-            })}
+            <div className="flex items-center gap-2 flex-wrap text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              <span>Capture:</span>
+              {(['INCIDENT', 'TRADE', 'RISK', 'AI', 'APP'] as NotificationCategory[]).map((cat) => {
+                const enabled = preferences.categories[cat];
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => toggleCategoryPref(cat)}
+                    title={`Toggle ${cat} notifications`}
+                    className={`hover:underline whitespace-nowrap ${
+                      enabled
+                        ? 'text-slate-800 dark:text-slate-200 font-medium'
+                        : 'text-slate-400 dark:text-slate-600 line-through'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
-        {/* Feed Body */}
-        <div className="flex-1 overflow-y-auto divide-y divide-cyan-500/10">
-          {visible.length === 0 ? (
-            <div className="p-8 text-center space-y-2">
-              <p className="text-sm font-semibold text-slate-300">No notifications recorded</p>
-              <p className="text-xs text-slate-500">
-                Trades, risk circuit breakers, feed incidents, AI findings, and app state changes appear here in real time.
-              </p>
-            </div>
-          ) : (
-            visible.map((item) => {
-              const sevClass =
-                item.severity === 'CRITICAL'
-                  ? 'text-rose-400'
-                  : item.severity === 'WARNING'
-                  ? 'text-amber-300'
-                  : item.severity === 'SUCCESS'
-                  ? 'text-emerald-400'
-                  : 'text-cyan-300';
-
-              return (
-                <div
-                  key={item.id}
-                  onClick={() => {
-                    if (!item.read) markRead(item.id);
-                  }}
-                  className={`p-3.5 transition-colors space-y-1.5 cursor-pointer ${
-                    item.read ? 'opacity-75 hover:bg-cyan-500/5' : 'bg-cyan-500/8 hover:bg-cyan-500/12'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
-                    <div className="flex items-center gap-1.5 text-slate-400 min-w-0">
-                      <span className={`font-semibold ${sevClass}`}>{item.severity}</span>
-                      <span>·</span>
-                      <span>{item.category}</span>
-                      {item.symbol && (
-                        <>
-                          <span>·</span>
-                          <span className="text-slate-200">{item.symbol}</span>
-                        </>
-                      )}
-                      {!item.read && (
-                        <>
-                          <span>·</span>
-                          <span className="text-cyan-300 font-semibold">NEW</span>
-                        </>
-                      )}
+        {/* Table Content */}
+        <div className="flex-1 overflow-auto">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead className="sticky top-0 z-10 bg-slate-100/95 dark:bg-[#0b0f17]/95 backdrop-blur border-b border-slate-200 dark:border-slate-700/70">
+              <tr className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th scope="col" className="py-2.5 px-4 font-semibold whitespace-nowrap w-24">
+                  Status
+                </th>
+                <th scope="col" className="py-2.5 px-3 font-semibold whitespace-nowrap w-24">
+                  Time
+                </th>
+                <th scope="col" className="py-2.5 px-3 font-semibold whitespace-nowrap w-24">
+                  Severity
+                </th>
+                <th scope="col" className="py-2.5 px-3 font-semibold whitespace-nowrap w-24">
+                  Category
+                </th>
+                <th scope="col" className="py-2.5 px-3 font-semibold min-w-[260px] whitespace-nowrap">
+                  Event &amp; Details
+                </th>
+                <th scope="col" className="py-2.5 px-4 font-semibold whitespace-nowrap text-right w-48">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80">
+              {visible.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-14 px-6 text-center">
+                    <div className="flex flex-col items-center gap-2 max-w-md mx-auto">
+                      <Bell className="w-6 h-6 text-blue-500/80" />
+                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                        {notifications.length === 0
+                          ? 'No notifications logged yet'
+                          : 'No notifications match your filters'}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                        {notifications.length === 0
+                          ? 'Trades, risk alerts, feed incidents, AI findings, and system updates appear quietly in this table when opened from the sidebar.'
+                          : 'Try clearing your search query, turning off "Unread only", or selecting the All category.'}
+                      </p>
                     </div>
-                    <span className="text-slate-500 shrink-0">
-                      {new Date(item.timestampIso).toLocaleTimeString()}
-                    </span>
-                  </div>
+                  </td>
+                </tr>
+              ) : (
+                visible.map((item) => {
+                  const sevBadgeClass = SEVERITY_STYLES[item.severity];
+                  const formattedTime = new Date(item.timestampIso).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                  });
 
-                  <div className="text-xs font-semibold text-slate-100">{item.title}</div>
-                  <p className="text-xs text-slate-300 leading-relaxed">{item.message}</p>
-
-                  <div className="flex items-center gap-3 pt-1 text-[11px] font-mono">
-                    {item.targetTab && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          markRead(item.id);
-                          setDrawerOpen(false);
-                          onNavigateTab(item.targetTab!);
-                        }}
-                        className="flex items-center gap-1 text-cyan-300 hover:text-cyan-200 hover:underline whitespace-nowrap"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                        <span>Go to Desk</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        markRead(item.id);
-                        setDrawerOpen(false);
-                        onInspectWithCopilot(item);
+                  return (
+                    <tr
+                      key={item.id}
+                      onClick={() => {
+                        if (!item.read) markRead(item.id);
                       }}
-                      className="flex items-center gap-1 text-teal-300 hover:text-teal-200 hover:underline whitespace-nowrap"
+                      className={`transition-colors cursor-pointer align-top ${
+                        item.read
+                          ? 'bg-white dark:bg-[#0e131d] hover:bg-slate-50 dark:hover:bg-slate-800/35'
+                          : 'bg-blue-50/70 dark:bg-blue-500/[0.07] hover:bg-blue-50 dark:hover:bg-blue-500/[0.12]'
+                      }`}
                     >
-                      <Bot className="w-3 h-3" />
-                      <span>Analyze with AI Copilot</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })
-          )}
+                      <td className="py-3 px-4 whitespace-nowrap font-mono text-[11px]">
+                        {item.read ? (
+                          <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                            <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />
+                            Read
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-blue-700 dark:text-blue-300 font-semibold">
+                            <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />
+                            Unread
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="py-3 px-3 whitespace-nowrap font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                        {formattedTime}
+                      </td>
+
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded border font-mono text-[10px] font-semibold tracking-wide ${sevBadgeClass}`}
+                        >
+                          {item.severity}
+                        </span>
+                      </td>
+
+                      <td className="py-3 px-3 whitespace-nowrap font-mono text-[11px] text-slate-700 dark:text-slate-300 font-medium">
+                        {item.category}
+                      </td>
+
+                      <td className="py-3 px-3 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold text-slate-900 dark:text-slate-100 break-words">
+                            {item.title}
+                          </span>
+                          {item.symbol && (
+                            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                              {item.symbol}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed break-words">
+                          {item.message}
+                        </p>
+                      </td>
+
+                      <td className="py-3 px-4 whitespace-nowrap text-right">
+                        <div className="inline-flex items-center justify-end gap-2 font-mono text-[11px]">
+                          {!item.read && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                markRead(item.id);
+                              }}
+                              title="Mark as read"
+                              aria-label="Mark notification as read"
+                              className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-300 hover:border-blue-500/40 transition-colors"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {item.targetTab && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                markRead(item.id);
+                                setDrawerOpen(false);
+                                onNavigateTab(item.targetTab!);
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300 hover:bg-blue-500/20 transition-colors"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span>Open</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              markRead(item.id);
+                              setDrawerOpen(false);
+                              onInspectWithCopilot(item);
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors"
+                          >
+                            <Bot className="w-3 h-3" />
+                            <span>Triage</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
-      </aside>
+      </section>
     </div>
   );
 };

@@ -204,7 +204,7 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
       <div className="space-y-6">
         {/* Header & Cross-Lane Margin Summary */}
         <div className="p-5 atlas-glass-panel-glow rounded-xl space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/15 pb-3.5">
+          <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3.5">
             <div>
               <h3 className="text-sm font-bold text-slate-100">
                 Dual-Lane Execution Partition: System A (`micro_harvest`) &amp; System B (`long_term_hold`)
@@ -223,7 +223,7 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
                   })
                 }
                 disabled={loadingLanes}
-                className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono text-amber-300 rounded-lg whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono text-blue-300 rounded-lg whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 Simulate Wed 3x Rollover
               </button>
@@ -244,32 +244,32 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
           )}
 
           {risk && (
-            <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
-              <div className="p-3 atlas-kpi-card rounded-xl">
+            <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6 divide-x divide-y sm:divide-y-0 divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+              <div className="p-3">
                 <span className="text-slate-400 block text-[11px]">Micro Lane Notional</span>
-                <span className="text-cyan-300 font-semibold">${risk.microLaneNotionalQuote.toLocaleString()}</span>
+                <span className="text-blue-300 font-semibold">${risk.microLaneNotionalQuote.toLocaleString()}</span>
               </div>
-              <div className="p-3 atlas-kpi-card rounded-xl">
+              <div className="p-3">
                 <span className="text-slate-400 block text-[11px]">Long-Term Notional</span>
                 <span className="text-emerald-300 font-semibold">${risk.longTermLaneNotionalQuote.toLocaleString()}</span>
               </div>
-              <div className="p-3 atlas-kpi-card rounded-xl">
+              <div className="p-3">
                 <span className="text-slate-400 block text-[11px]">Combined Gross</span>
                 <span className="text-slate-100 font-semibold">${risk.totalGrossNotionalQuote.toLocaleString()}</span>
               </div>
-              <div className="p-3 atlas-kpi-card rounded-xl">
+              <div className="p-3">
                 <span className="text-slate-400 block text-[11px]">Margin Util</span>
                 <span className={risk.marginUtilizationPct <= 80 ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'}>
                   {risk.marginUtilizationPct}%
                 </span>
               </div>
-              <div className="p-3 atlas-kpi-card rounded-xl">
+              <div className="p-3">
                 <span className="text-slate-400 block text-[11px]">Combined Float PnL</span>
                 <span className={risk.combinedFloatingPnlQuote >= 0 ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'}>
                   {risk.combinedFloatingPnlQuote >= 0 ? '+' : ''}${risk.combinedFloatingPnlQuote.toLocaleString()}
                 </span>
               </div>
-              <div className="p-3 atlas-kpi-card rounded-xl">
+              <div className="p-3">
                 <span className="text-slate-400 block text-[11px]">Cross-Lane Gate</span>
                 <span className={risk.newEntriesPermitted ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'}>
                   {risk.newEntriesPermitted ? 'ARMED' : 'BLOCKED'}
@@ -282,8 +282,8 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
         {/* System A Configuration & Positions */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-4 p-4 atlas-glass-panel rounded-xl space-y-3">
-            <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2">
-              <h4 className="text-xs font-bold font-mono text-cyan-300 uppercase tracking-wider">
+            <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
+              <h4 className="text-xs font-bold font-mono text-blue-300 uppercase tracking-wider">
                 System A · micro_harvest Config
               </h4>
             </div>
@@ -340,37 +340,37 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
           </div>
 
           <div className="lg:col-span-8 p-4 atlas-glass-panel rounded-xl space-y-3">
-            <h4 className="text-xs font-bold font-mono text-slate-200 uppercase tracking-wider border-b border-cyan-500/15 pb-2">
+            <h4 className="text-xs font-bold font-mono text-slate-200 uppercase tracking-wider border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
               System A Net-of-Friction Decision Table ({microPositions.length} open)
             </h4>
-            <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+            <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
               <table className="w-full text-xs font-mono tabular-nums">
                 <thead>
-                  <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left">
-                    <th className="py-2 px-3">Position · Symbol</th>
-                    <th className="py-2 px-3 text-right">Gross PnL</th>
-                    <th className="py-2 px-3 text-right">Est Friction</th>
-                    <th className="py-2 px-3 text-right">Net PnL</th>
-                    <th className="py-2 px-3 text-right">Decision</th>
+                  <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left">
+                    <th className="py-2.5 px-3 whitespace-nowrap">Position · Symbol</th>
+                    <th className="py-2.5 px-3 text-right whitespace-nowrap">Gross PnL</th>
+                    <th className="py-2.5 px-3 text-right whitespace-nowrap">Est Friction</th>
+                    <th className="py-2.5 px-3 text-right whitespace-nowrap">Net PnL</th>
+                    <th className="py-2.5 px-3 text-right whitespace-nowrap">Decision</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-cyan-500/10">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                   {(laneReport?.microDecisions ?? []).map((d) => (
-                    <tr key={d.positionId} className="hover:bg-cyan-500/5 transition-colors">
-                      <td className="py-2 px-3 text-slate-200">
-                        {d.positionId} · <span className="text-cyan-300">{d.symbol}</span>
+                    <tr key={d.positionId} className="hover:bg-blue-500/5 transition-colors">
+                      <td className="py-2.5 px-3 text-slate-200">
+                        {d.positionId} · <span className="text-blue-300">{d.symbol}</span>
                       </td>
-                      <td className="py-2 px-3 text-right text-slate-300">
+                      <td className="py-2.5 px-3 text-right text-slate-300">
                         ${d.grossPnlQuote.toFixed(2)}
                       </td>
-                      <td className="py-2 px-3 text-right text-amber-300">
+                      <td className="py-2.5 px-3 text-right text-blue-300">
                         -${d.estimatedFrictionQuote.toFixed(2)}
                       </td>
-                      <td className={`py-2 px-3 text-right font-semibold ${d.netPnlQuote >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      <td className={`py-2.5 px-3 text-right font-semibold ${d.netPnlQuote >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                         ${d.netPnlQuote.toFixed(2)}
                       </td>
-                      <td className="py-2 px-3 text-right">
-                        <span className={d.shouldExit ? 'text-amber-300 font-semibold' : 'text-emerald-400 font-semibold'}>
+                      <td className="py-2.5 px-3 text-right">
+                        <span className={d.shouldExit ? 'text-blue-300 font-semibold' : 'text-emerald-400 font-semibold'}>
                           {d.action}
                         </span>
                       </td>
@@ -391,7 +391,7 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
 
         {/* System B Compounding Hold & Trailing Stop Table */}
         <div className="p-4 atlas-glass-panel rounded-xl space-y-3">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
             <h4 className="text-xs font-bold font-mono text-emerald-400 uppercase tracking-wider">
               System B · long_term_hold Monotonic Trailing Ratchet &amp; Carry Ledger ({longTermStates.length} open)
             </h4>
@@ -399,47 +399,47 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
               Survives process restarts · Strictly partitioned from System A
             </span>
           </div>
-          <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+          <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
             <table className="w-full text-xs font-mono tabular-nums">
               <thead>
-                <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left">
-                  <th className="py-2 px-3">Position · Symbol</th>
-                  <th className="py-2 px-3 text-right">Entry</th>
-                  <th className="py-2 px-3 text-right">Extreme Fav</th>
-                  <th className="py-2 px-3 text-right">Active Stop</th>
-                  <th className="py-2 px-3 text-right">BE Lock</th>
-                  <th className="py-2 px-3 text-right">Swap Carry</th>
-                  <th className="py-2 px-3 text-right">R-Mult</th>
-                  <th className="py-2 px-3 text-right">Action</th>
+                <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left">
+                  <th className="py-2.5 px-3 whitespace-nowrap">Position · Symbol</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Entry</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Extreme Fav</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Active Stop</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">BE Lock</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Swap Carry</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">R-Mult</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-cyan-500/10">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                 {(laneReport?.longTermUpdates ?? []).map((u) => (
-                  <tr key={u.nextState.positionId} className="hover:bg-cyan-500/5 transition-colors">
-                    <td className="py-2 px-3 text-slate-200">
+                  <tr key={u.nextState.positionId} className="hover:bg-blue-500/5 transition-colors">
+                    <td className="py-2.5 px-3 text-slate-200">
                       {u.nextState.positionId} · <span className="text-emerald-300">{u.nextState.symbol}</span> ({u.nextState.side})
                     </td>
-                    <td className="py-2 px-3 text-right text-slate-300">
+                    <td className="py-2.5 px-3 text-right text-slate-300">
                       {u.nextState.entryPrice.toFixed(4)}
                     </td>
-                    <td className="py-2 px-3 text-right text-cyan-300">
+                    <td className="py-2.5 px-3 text-right text-blue-300">
                       {u.nextState.extremeFavorablePrice.toFixed(4)}
                     </td>
-                    <td className="py-2 px-3 text-right text-amber-300 font-semibold">
+                    <td className="py-2.5 px-3 text-right text-blue-300 font-semibold">
                       {u.nextState.activeStopPrice.toFixed(4)}
                     </td>
-                    <td className="py-2 px-3 text-right">
+                    <td className="py-2.5 px-3 text-right">
                       <span className={u.nextState.breakevenLocked ? 'text-emerald-400' : 'text-slate-500'}>
                         {u.nextState.breakevenLocked ? 'LOCKED' : 'OPEN'}
                       </span>
                     </td>
-                    <td className={`py-2 px-3 text-right ${u.nextState.accruedSwapQuote >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    <td className={`py-2.5 px-3 text-right ${u.nextState.accruedSwapQuote >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                       ${u.nextState.accruedSwapQuote.toFixed(2)}
                     </td>
-                    <td className="py-2 px-3 text-right text-slate-200">
+                    <td className="py-2.5 px-3 text-right text-slate-200">
                       {(u.decision.rMultiple ?? 0).toFixed(2)}R
                     </td>
-                    <td className="py-2 px-3 text-right">
+                    <td className="py-2.5 px-3 text-right">
                       <button
                         type="button"
                         onClick={() =>
@@ -467,7 +467,7 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
     <div className="space-y-6">
       {/* Forensic 15-Scenario Runner Header */}
       <div className="p-5 atlas-glass-panel-glow rounded-xl space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/15 pb-3.5">
+        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3.5">
           <div>
             <h3 className="text-sm font-bold text-slate-100">
               Forensic Backtesting Integrity &amp; 15-Scenario Verification Matrix (ATLAS V2.0)
@@ -481,7 +481,7 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
               type="button"
               onClick={() => void handleRunArmBenchmark()}
               disabled={runningBenchmark}
-              className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono text-cyan-300 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+              className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono text-blue-300 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
             >
               <Play className="w-3.5 h-3.5" />
               <span>{runningBenchmark ? 'Running Arms...' : `Run Arm A/B/C Benchmark (${selectedAssetSymbol})`}</span>
@@ -501,11 +501,11 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
         {forensicReport ? (
           <div className="space-y-4">
             {/* Defect Closure Strip */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono">
+            <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
               {forensicReport.defectRegister.map((d) => (
                 <div
                   key={d.defectId}
-                  className="p-3 atlas-kpi-card rounded-xl space-y-1"
+                  className="p-3.5 space-y-1"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-200">{d.defectId}</span>
@@ -522,29 +522,29 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
             </div>
 
             {/* 15 Scenarios Hairline Table */}
-            <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+            <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
               <table className="w-full text-xs font-mono tabular-nums">
                 <thead>
-                  <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left">
-                    <th className="py-2 px-3">Scenario</th>
-                    <th className="py-2 px-3">Defect</th>
-                    <th className="py-2 px-3">Invariant Verified</th>
-                    <th className="py-2 px-3">Observed Output</th>
-                    <th className="py-2 px-3">Manifest SHA-256</th>
-                    <th className="py-2 px-3 text-right">Status</th>
+                  <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left">
+                    <th className="py-2.5 px-3 whitespace-nowrap">Scenario</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">Defect</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">Invariant Verified</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">Observed Output</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">Manifest SHA-256</th>
+                    <th className="py-2.5 px-3 text-right whitespace-nowrap">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-cyan-500/10">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                   {forensicReport.scenarios.map((s) => (
-                    <tr key={s.scenarioId} className="hover:bg-cyan-500/5 transition-colors">
-                      <td className="py-2 px-3 text-slate-100 whitespace-nowrap">
-                        <span className="text-cyan-300 font-semibold">{s.scenarioId}</span> · {s.title}
+                    <tr key={s.scenarioId} className="hover:bg-blue-500/5 transition-colors">
+                      <td className="py-2.5 px-3 text-slate-100 whitespace-nowrap">
+                        <span className="text-blue-300 font-semibold">{s.scenarioId}</span> · {s.title}
                       </td>
-                      <td className="py-2 px-3 text-slate-400">{s.defectCovered}</td>
-                      <td className="py-2 px-3 text-slate-300 max-w-xs">{s.expectedInvariant}</td>
-                      <td className="py-2 px-3 text-slate-300">{s.observedResult}</td>
-                      <td className="py-2 px-3 text-slate-500">{s.manifestSha256.slice(0, 14)}…</td>
-                      <td className="py-2 px-3 text-right">
+                      <td className="py-2.5 px-3 text-slate-400">{s.defectCovered}</td>
+                      <td className="py-2.5 px-3 text-slate-300 max-w-xs">{s.expectedInvariant}</td>
+                      <td className="py-2.5 px-3 text-slate-300">{s.observedResult}</td>
+                      <td className="py-2.5 px-3 text-slate-500">{s.manifestSha256.slice(0, 14)}…</td>
+                      <td className="py-2.5 px-3 text-right">
                         <span className={`inline-flex items-center gap-1 font-semibold ${s.passed ? 'text-emerald-400' : 'text-rose-400'}`}>
                           {s.passed ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
                           {s.passed ? 'PASS' : 'FAIL'}
@@ -557,7 +557,7 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
             </div>
           </div>
         ) : (
-          <div className="p-6 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-lg">
+          <div className="py-6 border-y border-slate-300/70 dark:border-slate-700/60 text-center text-xs font-mono text-slate-400">
             Click &ldquo;Run 15-Scenario Suite&rdquo; to execute forensic backtesting invariant checks.
           </div>
         )}
@@ -565,7 +565,7 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
 
       {/* Arm A / B / C Collaborative Benchmark Table */}
       <div className="p-4 atlas-glass-panel rounded-xl space-y-3">
-        <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2">
+        <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
           <h4 className="text-xs font-bold font-mono text-slate-200 uppercase tracking-wider">
             Arm A (Baseline) vs Arm B (Gemini Research) vs Arm C (Adversarial Critic) · Trials N={trialsCount}
           </h4>
@@ -575,42 +575,42 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
         </div>
 
         {armRecords.length > 0 ? (
-          <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+          <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
             <table className="w-full text-xs font-mono tabular-nums">
               <thead>
-                <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left">
-                  <th className="py-2 px-3">Arm · ID</th>
-                  <th className="py-2 px-3">Hypothesis</th>
-                  <th className="py-2 px-3 text-right">Trial N</th>
-                  <th className="py-2 px-3 text-right">OOS Sharpe</th>
-                  <th className="py-2 px-3 text-right">DSR</th>
-                  <th className="py-2 px-3 text-right">PBO</th>
-                  <th className="py-2 px-3 text-right">Net bps</th>
-                  <th className="py-2 px-3 text-right">Status</th>
+                <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left">
+                  <th className="py-2.5 px-3 whitespace-nowrap">Arm · ID</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">Hypothesis</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Trial N</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">OOS Sharpe</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">DSR</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">PBO</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Net bps</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-cyan-500/10">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                 {armRecords.slice(0, 12).map((arm) => (
-                  <tr key={arm.experimentId} className="hover:bg-cyan-500/5 transition-colors">
-                    <td className="py-2 px-3 text-cyan-300 whitespace-nowrap">
+                  <tr key={arm.experimentId} className="hover:bg-blue-500/5 transition-colors">
+                    <td className="py-2.5 px-3 text-blue-300 whitespace-nowrap">
                       {arm.armId} <span className="text-slate-500">({arm.symbol})</span>
                     </td>
-                    <td className="py-2 px-3 text-slate-200">{arm.hypothesisTitle}</td>
-                    <td className="py-2 px-3 text-right text-slate-400">{arm.trialCountN}</td>
-                    <td className="py-2 px-3 text-right text-slate-100 font-semibold">{arm.sharpeOos.toFixed(2)}</td>
-                    <td className="py-2 px-3 text-right text-emerald-300">{arm.deflatedSharpeRatio.toFixed(3)}</td>
-                    <td className="py-2 px-3 text-right text-amber-300">{arm.pboEstimatePct.toFixed(1)}%</td>
-                    <td className={`py-2 px-3 text-right ${arm.netReturnAfterCostsBps >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    <td className="py-2.5 px-3 text-slate-200">{arm.hypothesisTitle}</td>
+                    <td className="py-2.5 px-3 text-right text-slate-400">{arm.trialCountN}</td>
+                    <td className="py-2.5 px-3 text-right text-slate-100 font-semibold">{arm.sharpeOos.toFixed(2)}</td>
+                    <td className="py-2.5 px-3 text-right text-emerald-300">{arm.deflatedSharpeRatio.toFixed(3)}</td>
+                    <td className="py-2.5 px-3 text-right text-blue-300">{arm.pboEstimatePct.toFixed(1)}%</td>
+                    <td className={`py-2.5 px-3 text-right ${arm.netReturnAfterCostsBps >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                       {arm.netReturnAfterCostsBps >= 0 ? '+' : ''}{arm.netReturnAfterCostsBps.toFixed(1)}
                     </td>
-                    <td className="py-2 px-3 text-right">
+                    <td className="py-2.5 px-3 text-right">
                       <span
                         className={`font-semibold ${
                           arm.status === 'VALIDATED'
                             ? 'text-emerald-400'
                             : arm.status === 'REJECTED'
                             ? 'text-rose-400'
-                            : 'text-amber-300'
+                            : 'text-blue-300'
                         }`}
                       >
                         {arm.status}
@@ -622,7 +622,7 @@ export const DualLaneForensicPanel: React.FC<DualLaneForensicPanelProps> = ({
             </table>
           </div>
         ) : (
-          <div className="p-6 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-lg">
+          <div className="py-6 text-center text-xs font-mono text-slate-400">
             No Arm A/B/C comparison runs logged yet. Click &ldquo;Run Arm A/B/C Benchmark&rdquo; above to log DSR/PBO trials.
           </div>
         )}

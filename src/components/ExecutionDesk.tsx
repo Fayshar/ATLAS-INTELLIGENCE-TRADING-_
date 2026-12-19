@@ -38,6 +38,7 @@ import {
   Database,
   GitBranch,
   Bot,
+  Search,
 } from 'lucide-react';
 
 type ApprovedBrokerId =
@@ -182,6 +183,8 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
   const [activeLedgerTab, setActiveLedgerTab] = useState<'POSITIONS' | 'WORKING' | 'FILLS'>(
     'POSITIONS'
   );
+  const [ledgerSearch, setLedgerSearch] = useState<string>('');
+  const [brokerSearch, setBrokerSearch] = useState<string>('');
   const [activeBrokerTab, setActiveBrokerTab] = useState<'ADAPTERS' | 'RECONCILIATION' | 'DISPATCHES'>(
     'ADAPTERS'
   );
@@ -950,11 +953,11 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
       <div className="flex items-center justify-between flex-wrap gap-4 p-4 atlas-glass-panel-glow rounded-xl">
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
-            <Layers className="w-5 h-5 text-amber-400 shrink-0" />
+            <Layers className="w-5 h-5 text-blue-400 shrink-0" />
             <h2 className="text-base font-bold text-slate-100">
               Paper Trading & Execution Desk (P4 OMS)
             </h2>
-            <span className="text-[11px] font-mono font-medium text-amber-300/90">
+            <span className="text-[11px] font-mono font-medium text-blue-300/90">
               · PAPER / SANDBOX ONLY · LIVE ORDERS DISABLED
             </span>
           </div>
@@ -972,7 +975,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                 onClick={() => setExecutionMode(mode)}
                 className={`px-3 py-1 text-xs font-mono font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   executionMode === mode
-                    ? 'bg-amber-500/18 text-amber-200 font-semibold border border-amber-400/35'
+                    ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-400/35'
                     : 'text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
@@ -984,23 +987,23 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
           <button
             type="button"
             onClick={onNavigateToRisk}
-            className="px-3 py-1.5 text-xs font-mono font-medium rounded-lg atlas-glass-subnode text-slate-200 hover:text-cyan-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            className="px-3 py-1.5 text-xs font-mono font-medium rounded-lg atlas-glass-subnode text-slate-200 hover:text-blue-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
           >
             <span>Risk Guardrails</span>
-            <ArrowRight className="w-3.5 h-3.5 text-cyan-400" />
+            <ArrowRight className="w-3.5 h-3.5 text-blue-400" />
           </button>
         </div>
       </div>
 
-      {/* Paper Account KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <div className="p-3.5 atlas-kpi-card rounded-xl font-mono">
+      {/* Paper Account KPI Strip (Single Elevation Ribbon) */}
+      <div className="atlas-glass-panel rounded-xl overflow-hidden grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 font-mono">
+        <div className="p-3.5">
           <span className="text-[11px] text-slate-400 block">Paper Equity</span>
           <span className="text-base font-bold text-slate-100 tabular-nums mt-0.5 block">
             {formatUsd(portfolioSnapshot.equityUsd, 2)}
           </span>
         </div>
-        <div className="p-3.5 atlas-kpi-card rounded-xl font-mono">
+        <div className="p-3.5">
           <span className="text-[11px] text-slate-400 block">Daily Net P&amp;L</span>
           <span
             className={`text-base font-bold tabular-nums mt-0.5 block ${
@@ -1010,7 +1013,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
             {formatSignedUsd(portfolioSnapshot.dailyPnlUsd, 2)}
           </span>
         </div>
-        <div className="p-3.5 atlas-kpi-card rounded-xl font-mono">
+        <div className="p-3.5">
           <span className="text-[11px] text-slate-400 block">Unrealized / Realized</span>
           <span className="text-xs font-bold tabular-nums text-slate-200 mt-1 block">
             <span
@@ -1021,19 +1024,19 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
               {formatSignedUsd(Math.round(portfolioSnapshot.unrealizedPnlUsd), 0)}
             </span>
             {' / '}
-            <span className="text-cyan-300">
+            <span className="text-blue-300">
               {formatSignedUsd(Math.round(portfolioSnapshot.realizedPnlUsd), 0)}
             </span>
           </span>
         </div>
-        <div className="p-3.5 atlas-kpi-card rounded-xl font-mono">
-          <span className="text-[11px] text-slate-400 block">Gross Exposure & Lev</span>
+        <div className="p-3.5">
+          <span className="text-[11px] text-slate-400 block">Gross Exposure &amp; Lev</span>
           <span className="text-sm font-bold text-slate-100 tabular-nums mt-0.5 block">
             ${(portfolioSnapshot.grossNotionalUsd / 1_000_000).toFixed(2)}M ·{' '}
-            <span className="text-cyan-300">{portfolioSnapshot.grossLeverage.toFixed(2)}x</span>
+            <span className="text-blue-300">{portfolioSnapshot.grossLeverage.toFixed(2)}x</span>
           </span>
         </div>
-        <div className="p-3.5 atlas-kpi-card rounded-xl font-mono flex items-center justify-between gap-2">
+        <div className="p-3.5 flex items-center justify-between gap-2 col-span-2 md:col-span-1">
           <div>
             <span className="text-[11px] text-slate-400 block">Free Margin</span>
             <span className="text-sm font-bold text-slate-100 tabular-nums mt-0.5 block">
@@ -1044,7 +1047,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
             type="button"
             onClick={() => void onResetPaperAccount('SEEDED')}
             title="Reset Paper Book to Seeded Baseline"
-            className="px-2.5 py-1.5 text-[11px] atlas-glass-subnode rounded-lg text-slate-300 hover:text-cyan-200 flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+            className="px-2.5 py-1.5 text-[11px] atlas-glass-subnode rounded-lg text-slate-300 hover:text-blue-200 flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Reset</span>
@@ -1097,7 +1100,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
           phase === 'ACTIVE_WINDOW'
             ? 'atlas-glass-panel border-rose-500/45 bg-rose-950/30 text-rose-200'
             : phase === 'PRE_EVENT' || phase === 'POST_EVENT'
-            ? 'atlas-glass-panel border-amber-500/40 bg-amber-950/25 text-amber-200'
+            ? 'atlas-glass-panel border-blue-500/40 bg-blue-950/25 text-blue-200'
             : 'atlas-glass-panel text-slate-200';
 
         const completeness = faSec?.completenessStatus ?? 'UNAVAILABLE';
@@ -1105,16 +1108,16 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
           completeness === 'COMPLETE'
             ? 'text-emerald-300'
             : completeness === 'PARTIALLY_COMPLETE'
-            ? 'text-cyan-300'
+            ? 'text-blue-300'
             : completeness === 'CONFLICTING_EVIDENCE' || completeness === 'STALE_EVIDENCE'
-            ? 'text-amber-300'
+            ? 'text-blue-300'
             : 'text-slate-400';
 
         return (
           <div className={`p-3.5 rounded-xl font-mono text-xs flex items-center justify-between flex-wrap gap-3 ${phaseStyle}`}>
             <div className="flex items-center gap-3 flex-wrap">
               <div className="flex items-center gap-1.5">
-                <Database className="w-4 h-4 text-cyan-400 shrink-0" />
+                <Database className="w-4 h-4 text-blue-400 shrink-0" />
                 <span className="font-bold text-slate-100">
                   Fundamental Gate ({selectedAsset.symbol})
                 </span>
@@ -1124,13 +1127,13 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
               </span>
               <span className="text-[11px] text-slate-300 tabular-nums">
                 · Origins:{' '}
-                <strong className="text-cyan-300">
+                <strong className="text-blue-300">
                   {faSec?.independentOriginCount ?? uniqueOrigins.length}
                 </strong>
                 {uniqueOrigins.length > 0 ? ` (${uniqueOrigins.slice(0, 3).join(', ')})` : ''}
               </span>
               <span className="flex items-center gap-1 text-[11px] tabular-nums">
-                <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <Clock className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                 <span>
                   Phase: <strong>{phase}</strong>
                   {evEval?.clusterEscalated ? ' [CLUSTER]' : ''} · {countdownText}
@@ -1141,7 +1144,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
             <button
               type="button"
               onClick={() => setFundamentalDrawerOpen((prev) => !prev)}
-              className="px-2.5 py-1 text-[11px] font-semibold rounded-lg atlas-glass-subnode text-cyan-300 hover:text-cyan-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              className="px-2.5 py-1 text-[11px] font-semibold rounded-lg atlas-glass-subnode text-blue-300 hover:text-blue-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             >
               <GitBranch className="w-3.5 h-3.5" />
               <span>
@@ -1156,7 +1159,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
 
       {fundamentalDrawerOpen && (
         <div className="p-4 atlas-glass-panel-glow rounded-xl space-y-3 font-mono text-xs">
-          <div className="flex items-center justify-between border-b border-cyan-500/12 pb-2.5">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
             <div>
               <h4 className="text-sm font-bold text-slate-100 font-sans">
                 Fundamental Vintage & Revision History — {selectedAsset.symbol}
@@ -1176,11 +1179,11 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
           </div>
 
           {(fundamentalOverview?.observations ?? []).length === 0 ? (
-            <div className="p-3.5 atlas-recessed-surface rounded-lg text-slate-400 text-[11px]">
+            <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 text-slate-400 text-[11px]">
               No fundamental observation vintages recorded yet for {selectedAsset.symbol}.
             </div>
           ) : (
-            <div className="max-h-64 overflow-y-auto divide-y divide-cyan-500/10 atlas-recessed-surface rounded-lg">
+            <div className="max-h-64 overflow-y-auto border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] divide-y divide-slate-200 dark:divide-slate-700/50 rounded-lg">
               {(fundamentalOverview?.observations ?? []).map((obs) => (
                 <div
                   key={obs.observationId}
@@ -1199,9 +1202,9 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                       >
                         {obs.status}
                       </span>
-                      <span className="text-cyan-300 font-semibold">{obs.provider}</span>
+                      <span className="text-blue-300 font-semibold">{obs.provider}</span>
                       <span className="text-slate-400">· Origin: {obs.upstreamOriginId}</span>
-                      <span className="text-amber-300">· {obs.epistemicStatus}</span>
+                      <span className="text-blue-300">· {obs.epistemicStatus}</span>
                     </div>
                     <div className="text-slate-300">
                       Value: <strong>{String(obs.normalizedValue)}</strong> {obs.normalizedUnit}
@@ -1225,14 +1228,14 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
 
       {/* L1 Assisted Co-Pilot Desk Integration */}
       {(autonomyLevel !== 'L0_SHADOW_PAPER' || pendingCopilotProposals.length > 0) && (
-        <div className="p-4 atlas-glass-panel border-cyan-500/25 rounded-xl space-y-3 font-mono text-xs">
+        <div className="p-4 atlas-glass-panel border-blue-500/25 rounded-xl space-y-3 font-mono text-xs">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-2 flex-wrap">
-              <Zap className="w-4 h-4 text-cyan-400 shrink-0" />
+              <Zap className="w-4 h-4 text-blue-400 shrink-0" />
               <span className="font-bold text-slate-100 font-sans text-sm">
                 L1 Assisted Co-Pilot Sign-Off Queue
               </span>
-              <span className="text-[11px] text-cyan-300 tabular-nums">
+              <span className="text-[11px] text-blue-300 tabular-nums">
                 · {pendingCopilotProposals.length} Pending · ATR &ge; 1.2x · Friction c/R &le; 10%
               </span>
             </div>
@@ -1281,7 +1284,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                 <button
                   type="button"
                   onClick={onOpenCloudAutonomy}
-                  className="px-2.5 py-1.5 rounded-lg atlas-glass-subnode text-slate-300 hover:text-cyan-200 text-[11px] whitespace-nowrap shrink-0 transition-colors"
+                  className="px-2.5 py-1.5 rounded-lg atlas-glass-subnode text-slate-300 hover:text-blue-200 text-[11px] whitespace-nowrap shrink-0 transition-colors"
                 >
                   Open Co-Pilot Console
                 </button>
@@ -1290,15 +1293,15 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
           </div>
 
           {copilotNotice && (
-            <div className="text-[11px] text-cyan-300">{copilotNotice}</div>
+            <div className="text-[11px] text-blue-300">{copilotNotice}</div>
           )}
 
           {pendingCopilotProposals.length === 0 ? (
-            <div className="p-3 atlas-recessed-surface rounded-lg text-[11px] text-slate-400">
+            <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 text-[11px] text-slate-400">
               No pending L1 Co-Pilot proposals awaiting sign-off. Click Scan {selectedAsset.symbol} or wait for autonomous signal staging.
             </div>
           ) : (
-            <div className="divide-y divide-cyan-500/10 atlas-recessed-surface rounded-lg">
+            <div className="border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] divide-y divide-slate-200 dark:divide-slate-700/50 rounded-lg">
               {pendingCopilotProposals.slice(0, 4).map((prop) => {
                 const isExpanded = expandedCopilotId === prop.proposalId;
                 const draft = copilotOverrideDrafts[prop.proposalId] ?? {
@@ -1453,7 +1456,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                     <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
                       <div className="space-y-0.5 min-w-0 tabular-nums">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-cyan-300 font-bold">
+                          <span className="text-blue-300 font-bold">
                             Rank {prop.compositeRankScore.toFixed(1)}
                           </span>
                           <span
@@ -1477,7 +1480,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                           onClick={() =>
                             setExpandedCopilotId(isExpanded ? null : prop.proposalId)
                           }
-                          className="px-2.5 py-1 rounded-lg atlas-glass-subnode text-slate-200 hover:text-cyan-200 text-[11px] whitespace-nowrap transition-colors"
+                          className="px-2.5 py-1 rounded-lg atlas-glass-subnode text-slate-200 hover:text-blue-200 text-[11px] whitespace-nowrap transition-colors"
                         >
                           {isExpanded ? 'Hide Overrides' : 'Edit & Review'}
                         </button>
@@ -1495,7 +1498,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                               `Loaded ${prop.proposalId} (${prop.side} ${prop.quantity} ${prop.symbol}) into Paper Order Entry Ticket.`
                             );
                           }}
-                          className="px-2.5 py-1 rounded-lg atlas-glass-subnode text-slate-200 hover:text-cyan-200 text-[11px] whitespace-nowrap transition-colors"
+                          className="px-2.5 py-1 rounded-lg atlas-glass-subnode text-slate-200 hover:text-blue-200 text-[11px] whitespace-nowrap transition-colors"
                         >
                           Load Ticket
                         </button>
@@ -1519,7 +1522,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                     </div>
 
                     {isExpanded && (
-                      <div className="pt-2.5 border-t border-cyan-500/10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-[11px]">
+                      <div className="pt-2.5 border-t border-slate-300/70 dark:border-slate-700/60 grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6 gap-2 text-[11px]">
                         <div>
                           <label className="text-slate-400 block mb-1">Order Type</label>
                           <select
@@ -1607,7 +1610,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column (5 cols): Order Entry Ticket */}
         <div className="lg:col-span-5 p-4 atlas-glass-panel rounded-xl space-y-4">
-          <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3 gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-3 gap-2">
             <h3 className="text-sm font-bold text-slate-100">Paper Order Entry Ticket</h3>
             <div className="flex items-center gap-2 shrink-0">
               <span className="text-xs font-mono text-slate-300 tabular-nums">
@@ -1617,9 +1620,9 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenCopilotBrief(selectedAsset.symbol)}
-                  className="px-2.5 py-1 text-[11px] font-mono rounded-lg atlas-glass-subnode border-cyan-500/30 text-cyan-200 hover:text-cyan-100 flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+                  className="px-2.5 py-1 text-[11px] font-mono rounded-lg atlas-glass-subnode border-blue-500/30 text-blue-200 hover:text-blue-100 flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
                 >
-                  <Bot className="w-3 h-3 text-cyan-300 shrink-0" />
+                  <Bot className="w-3 h-3 text-blue-300 shrink-0" />
                   <span>AI Brief</span>
                 </button>
               )}
@@ -1717,7 +1720,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                     onClick={() => setOrderType(t)}
                     className={`py-1.5 text-xs rounded-md transition-colors whitespace-nowrap ${
                       orderType === t
-                        ? 'bg-cyan-500/18 text-cyan-200 border border-cyan-400/35 font-semibold'
+                        ? 'bg-blue-500/18 text-blue-200 border border-blue-500/35 font-semibold'
                         : 'text-slate-400 hover:text-slate-200 border border-transparent'
                     }`}
                   >
@@ -1768,7 +1771,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                     key={val}
                     type="button"
                     onClick={() => setQuantity(val.toString())}
-                    className="px-2 py-0.5 atlas-glass-subnode rounded-md text-slate-300 hover:text-cyan-200 tabular-nums transition-colors"
+                    className="px-2 py-0.5 atlas-glass-subnode rounded-md text-slate-300 hover:text-blue-200 tabular-nums transition-colors"
                   >
                     {val}
                   </button>
@@ -1779,7 +1782,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                 <button
                   type="button"
                   onClick={() => applyLimitOffset(side === 'BUY' ? -0.004 : 0.004)}
-                  className="px-2 py-0.5 atlas-glass-subnode rounded-md text-cyan-300 hover:text-cyan-200 whitespace-nowrap transition-colors"
+                  className="px-2 py-0.5 atlas-glass-subnode rounded-md text-blue-300 hover:text-blue-200 whitespace-nowrap transition-colors"
                 >
                   Passive 0.4%
                 </button>
@@ -1793,8 +1796,8 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
               </div>
             </div>
 
-            {/* Pre-Trade Risk Guardian Checklist */}
-            <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-1.5 text-[11px] tabular-nums">
+            {/* Pre-Trade Risk Guardian Checklist (Hairline Section) */}
+            <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 space-y-1.5 text-[11px] tabular-nums">
               <span className="text-slate-300 font-bold block">
                 Pre-Trade Risk Guardian Invariants
               </span>
@@ -1824,14 +1827,14 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-slate-400">Routing Expectation:</span>
-                <span className={willRestAsWorking ? 'text-amber-300' : 'text-cyan-300'}>
+                <span className={willRestAsWorking ? 'text-blue-300' : 'text-blue-300'}>
                   {willRestAsWorking
                     ? 'Passive Working Order (Book)'
                     : `Immediate Fill (${estFeeBps} bps · ~$${feeEstimate.toFixed(2)})`}
                 </span>
               </div>
               {targetAdapter && (
-                <div className="flex justify-between items-center pt-1.5 border-t border-cyan-500/10">
+                <div className="flex justify-between items-center pt-1.5 border-t border-slate-300/70 dark:border-slate-700/60">
                   <span className="text-slate-400">Target Broker Gate:</span>
                   <span
                     className={
@@ -1853,7 +1856,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                   </span>
                 </div>
               )}
-              <div className="flex justify-between items-center pt-1.5 border-t border-cyan-500/10 gap-2">
+              <div className="flex justify-between items-center pt-1.5 border-t border-slate-300/70 dark:border-slate-700/60 gap-2">
                 <span className="text-slate-400">Approved Provider Check:</span>
                 <div className="flex items-center gap-2 text-right">
                   <span
@@ -1862,7 +1865,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                         ? 'text-rose-400 font-bold'
                         : enabledApprovedBrokers.length > 0
                         ? 'text-emerald-400 font-semibold'
-                        : 'text-cyan-300'
+                        : 'text-blue-300'
                     }
                   >
                     {externalProviderBlocked
@@ -1886,7 +1889,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                           isSpecificExternalRoute ? selectedProviderRoute : undefined
                         )
                       }
-                      className="text-cyan-400 hover:text-cyan-300 underline whitespace-nowrap disabled:opacity-50"
+                      className="text-blue-400 hover:text-blue-300 underline whitespace-nowrap disabled:opacity-50"
                     >
                       {validatingConnections ? 'Checking...' : 'Validate'}
                     </button>
@@ -1894,7 +1897,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                 </div>
               </div>
               {doctrineCheck && (
-                <div className="flex justify-between items-center pt-1.5 border-t border-cyan-500/10 gap-2">
+                <div className="flex justify-between items-center pt-1.5 border-t border-slate-300/70 dark:border-slate-700/60 gap-2">
                   <span className="text-slate-400">Doctrine Intelligence:</span>
                   <div className="flex items-center gap-2 text-right">
                     <span
@@ -1902,7 +1905,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                         doctrineCheck.recommendation === 'ACTIONABLE'
                           ? 'text-emerald-400 font-semibold'
                           : doctrineCheck.recommendation === 'CAUTION_REDUCED'
-                          ? 'text-amber-300 font-semibold'
+                          ? 'text-blue-300 font-semibold'
                           : 'text-rose-400 font-bold'
                       }
                     >
@@ -1913,7 +1916,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                       <button
                         type="button"
                         onClick={onNavigateToIntelligence}
-                        className="text-cyan-400 hover:text-cyan-300 underline whitespace-nowrap"
+                        className="text-blue-400 hover:text-blue-300 underline whitespace-nowrap"
                       >
                         Dossier
                       </button>
@@ -1922,7 +1925,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                 </div>
               )}
               {fundamentalOverview?.fundamentalSection && (
-                <div className="flex justify-between items-center pt-1.5 border-t border-cyan-500/10 gap-2">
+                <div className="flex justify-between items-center pt-1.5 border-t border-slate-300/70 dark:border-slate-700/60 gap-2">
                   <span className="text-slate-400">Fundamental Provenance:</span>
                   <span
                     className={
@@ -1930,7 +1933,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                         ? 'text-rose-400 font-bold'
                         : fundamentalOverview.fundamentalSection.completenessStatus === 'COMPLETE'
                         ? 'text-emerald-400 font-semibold'
-                        : 'text-amber-300 font-semibold'
+                        : 'text-blue-300 font-semibold'
                     }
                   >
                     {fundamentalOverview.fundamentalSection.completenessStatus} ·{' '}
@@ -1939,13 +1942,13 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                   </span>
                 </div>
               )}
-              <div className="flex justify-between items-center pt-1.5 border-t border-cyan-500/10 gap-2">
+              <div className="flex justify-between items-center pt-1.5 border-t border-slate-300/70 dark:border-slate-700/60 gap-2">
                 <span className="text-slate-400">Friction Share (1% SL / 2% TP):</span>
                 <span
                   className={
                     ticketFriction.crWithinInstitutionalLimit
                       ? 'text-emerald-400 font-semibold'
-                      : 'text-amber-300 font-semibold'
+                      : 'text-blue-300 font-semibold'
                   }
                 >
                   c_R={ticketFriction.riskUnitFrictionShareCr.toFixed(3)} · p_BE=
@@ -1964,7 +1967,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                 killSwitchActive
                   ? 'bg-rose-950/70 text-rose-300 cursor-not-allowed border border-rose-500/40'
                   : !safetyGatePassed
-                  ? 'bg-amber-600/90 hover:bg-amber-500 text-white border border-amber-400/40'
+                  ? 'bg-blue-600/90 hover:bg-blue-500 text-white border border-blue-400/40'
                   : side === 'BUY'
                   ? 'bg-emerald-600/90 hover:bg-emerald-500 text-white border border-emerald-400/40 shadow-[0_0_18px_rgba(16,185,129,0.2)]'
                   : 'bg-rose-600/90 hover:bg-rose-500 text-white border border-rose-400/40 shadow-[0_0_18px_rgba(244,63,94,0.2)]'
@@ -1988,7 +1991,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                   submissionFeedback.type === 'SUCCESS'
                     ? 'bg-emerald-950/45 border-emerald-500/35 text-emerald-300'
                     : submissionFeedback.type === 'WORKING'
-                    ? 'bg-amber-950/45 border-amber-500/35 text-amber-200'
+                    ? 'bg-blue-950/45 border-blue-500/35 text-blue-200'
                     : 'bg-rose-950/45 border-rose-500/35 text-rose-300'
                 }`}
               >
@@ -2001,7 +2004,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
         {/* Right Column (7 cols): Tabbed Paper Positions, Working Orders & Fills */}
         <div id="execution-ledger-plane" className="lg:col-span-7 space-y-4">
           <div className="p-4 atlas-glass-panel rounded-xl space-y-3">
-            <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/12 pb-3">
+            <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
               <div className="atlas-segmented-group rounded-lg text-xs font-mono">
                 {([
                   { id: 'POSITIONS', label: `Open Positions (${positions.length})` },
@@ -2014,7 +2017,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                     onClick={() => setActiveLedgerTab(tab.id)}
                     className={`px-3 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       activeLedgerTab === tab.id
-                        ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                        ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                         : 'text-slate-400 hover:text-slate-200 border border-transparent'
                     }`}
                   >
@@ -2024,6 +2027,17 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
               </div>
 
               <div className="flex items-center gap-2 text-[11px] font-mono">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={ledgerSearch}
+                    onChange={(e) => setLedgerSearch(e.target.value)}
+                    placeholder="Filter symbol, venue..."
+                    aria-label="Filter paper ledger"
+                    className="atlas-input pl-8 pr-2.5 py-1 rounded-lg text-slate-100 placeholder:text-slate-500 w-40"
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={() => void onResetPaperAccount('CLEAN')}
@@ -2034,242 +2048,290 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
               </div>
             </div>
 
-            {/* Tab 1: Open Paper Positions */}
-            {activeLedgerTab === 'POSITIONS' && (
-              <div className="overflow-x-auto">
-                {positions.length === 0 ? (
-                  <div className="py-10 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-lg">
-                    No open paper positions. Submit an order on the left or click Reset to restore the seeded book.
-                  </div>
-                ) : (
-                  <table className="w-full text-left text-xs font-mono tabular-nums">
-                    <thead>
-                      <tr className="text-slate-400 border-b border-cyan-500/12">
-                        <th className="py-2 px-2">Symbol</th>
-                        <th className="py-2 px-2">Side</th>
-                        <th className="py-2 px-2 text-right">Qty</th>
-                        <th className="py-2 px-2 text-right">Avg Entry</th>
-                        <th className="py-2 px-2 text-right">Mark</th>
-                        <th className="py-2 px-2 text-right">Unrealized P&L</th>
-                        <th className="py-2 px-2 text-right">Weight</th>
-                        <th className="py-2 px-2 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-cyan-500/10">
-                      {positions.map((pos) => {
-                        const isLong = pos.quantity > 0;
-                        const isProfit = pos.unrealizedPnlUsd >= 0;
-                        return (
-                          <tr key={pos.symbol} className="hover:bg-cyan-500/5 transition-colors">
-                            <td className="py-2 px-2 font-bold text-slate-100">{pos.symbol}</td>
-                            <td className="py-2 px-2">
-                              <span
-                                className={`font-bold ${
-                                  isLong ? 'text-emerald-400' : 'text-rose-400'
-                                }`}
-                              >
-                                {isLong ? 'LONG' : 'SHORT'}
-                              </span>
-                            </td>
-                            <td className="py-2 px-2 text-right text-slate-200">
-                              {Math.abs(pos.quantity).toLocaleString()}
-                            </td>
-                            <td className="py-2 px-2 text-right text-slate-400">
-                              ${pos.avgEntryPrice.toLocaleString(undefined, { maximumFractionDigits: 4 })}
-                            </td>
-                            <td className="py-2 px-2 text-right text-slate-200">
-                              ${pos.markPrice.toLocaleString(undefined, { maximumFractionDigits: 4 })}
-                            </td>
-                            <td
-                              className={`py-2 px-2 text-right font-semibold ${
-                                isProfit ? 'text-emerald-400' : 'text-rose-400'
-                              }`}
-                            >
-                              {isProfit ? '+' : '-'}$
-                              {Math.abs(pos.unrealizedPnlUsd).toLocaleString(undefined, {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}{' '}
-                              <span className="text-[10px] opacity-80">
-                                ({isProfit ? '+' : ''}
-                                {pos.unrealizedPnlPct.toFixed(2)}%)
-                              </span>
-                            </td>
-                            <td className="py-2 px-2 text-right text-slate-300">
-                              {pos.concentrationPct.toFixed(1)}%
-                            </td>
-                            <td className="py-2 px-2 text-right">
-                              <button
-                                type="button"
-                                disabled={killSwitchActive || busySymbol === pos.symbol}
-                                onClick={async () => {
-                                  setBusySymbol(pos.symbol);
-                                  try {
-                                    await onClosePosition(pos.symbol);
-                                  } finally {
-                                    setBusySymbol(null);
-                                  }
-                                }}
-                                className="px-2 py-1 text-[11px] rounded-md atlas-glass-subnode hover:border-rose-500/50 text-slate-300 hover:text-rose-300 whitespace-nowrap disabled:opacity-40 transition-colors"
-                              >
-                                {busySymbol === pos.symbol ? 'Closing...' : 'Flatten'}
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-            )}
+            {(() => {
+              const lq = ledgerSearch.trim().toLowerCase();
+              const filteredPositions = lq
+                ? positions.filter((p) => p.symbol.toLowerCase().includes(lq))
+                : positions;
+              const filteredWorking = lq
+                ? workingOrders.filter(
+                    (w) =>
+                      w.symbol.toLowerCase().includes(lq) ||
+                      w.venue.toLowerCase().includes(lq) ||
+                      w.id.toLowerCase().includes(lq)
+                  )
+                : workingOrders;
+              const filteredFills = lq
+                ? fills.filter(
+                    (f) =>
+                      f.symbol.toLowerCase().includes(lq) ||
+                      f.venue.toLowerCase().includes(lq) ||
+                      f.orderId.toLowerCase().includes(lq)
+                  )
+                : fills;
 
-            {/* Tab 2: Resting Working Limit Orders */}
-            {activeLedgerTab === 'WORKING' && (
-              <div className="overflow-x-auto">
-                {workingOrders.length === 0 ? (
-                  <div className="py-10 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-lg">
-                    No passive working orders resting on book. Use "Passive 0.4%" Limit on the ticket to stage a resting order.
-                  </div>
-                ) : (
-                  <table className="w-full text-left text-xs font-mono tabular-nums">
-                    <thead>
-                      <tr className="text-slate-400 border-b border-cyan-500/12">
-                        <th className="py-2 px-2">Order ID</th>
-                        <th className="py-2 px-2">Side · Type</th>
-                        <th className="py-2 px-2">Symbol</th>
-                        <th className="py-2 px-2 text-right">Filled / Total</th>
-                        <th className="py-2 px-2 text-right">Limit Price</th>
-                        <th className="py-2 px-2">Venue</th>
-                        <th className="py-2 px-2 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-cyan-500/10">
-                      {workingOrders.map((wo) => (
-                        <tr key={wo.id} className="hover:bg-cyan-500/5 transition-colors">
-                          <td className="py-2 px-2 text-slate-400 text-[11px]">{wo.id}</td>
-                          <td className="py-2 px-2">
-                            <span
-                              className={`font-bold ${
-                                wo.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'
-                              }`}
-                            >
-                              {wo.side}
-                            </span>{' '}
-                            <span className="text-[10px] text-cyan-300">
-                              {wo.type}
-                              {wo.slicesTotal
-                                ? ` ${wo.slicesCompleted ?? 0}/${wo.slicesTotal}`
-                                : wo.displayQuantity
-                                ? ` (${wo.displayQuantity})`
-                                : ''}
-                            </span>
-                          </td>
-                          <td className="py-2 px-2 font-bold text-slate-200">{wo.symbol}</td>
-                          <td className="py-2 px-2 text-right text-slate-300">
-                            {wo.filledQuantity ?? 0} / {wo.quantity}
-                            {wo.status === 'PARTIALLY_FILLED' && (
-                              <span className="ml-1 text-[10px] text-amber-300">PART</span>
-                            )}
-                          </td>
-                          <td className="py-2 px-2 text-right text-amber-300">
-                            ${wo.price.toLocaleString()}
-                          </td>
-                          <td className="py-2 px-2 text-slate-400 text-[11px]">{wo.venue}</td>
-                          <td className="py-2 px-2 text-right">
-                            <button
-                              type="button"
-                              disabled={busyOrderId === wo.id}
-                              onClick={async () => {
-                                setBusyOrderId(wo.id);
-                                try {
-                                  await onCancelWorkingOrder(wo.id);
-                                } finally {
-                                  setBusyOrderId(null);
-                                }
-                              }}
-                              className="px-2 py-1 text-[11px] rounded-md atlas-glass-subnode hover:border-rose-500/50 text-slate-300 hover:text-rose-300 inline-flex items-center gap-1 whitespace-nowrap transition-colors"
-                            >
-                              <X className="w-3 h-3" />
-                              <span>Cancel</span>
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-            )}
+              return (
+                <>
+                  {/* Tab 1: Open Paper Positions */}
+                  {activeLedgerTab === 'POSITIONS' && (
+                    <div className="overflow-x-auto">
+                      {filteredPositions.length === 0 ? (
+                        <div className="py-10 text-center text-xs font-mono text-slate-400 border-t border-slate-300/70 dark:border-slate-700/60">
+                          {lq
+                            ? `No open positions matching "${ledgerSearch.trim()}".`
+                            : 'No open paper positions. Submit an order on the left or click Reset to restore the seeded book.'}
+                        </div>
+                      ) : (
+                        <table className="w-full text-left text-xs font-mono tabular-nums">
+                          <thead>
+                            <tr className="text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
+                              <th className="py-2.5 px-3.5 whitespace-nowrap">Symbol</th>
+                              <th className="py-2.5 px-3.5 whitespace-nowrap">Side</th>
+                              <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Qty</th>
+                              <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Avg Entry</th>
+                              <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Mark</th>
+                              <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Unrealized P&amp;L</th>
+                              <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Weight</th>
+                              <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Action</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
+                            {filteredPositions.map((pos) => {
+                              const isLong = pos.quantity > 0;
+                              const isProfit = pos.unrealizedPnlUsd >= 0;
+                              return (
+                                <tr
+                                  key={pos.symbol}
+                                  onClick={() => {
+                                    const found = assets.find((a) => a.symbol === pos.symbol);
+                                    if (found) onSelectAsset(found);
+                                  }}
+                                  className={`cursor-pointer transition-colors ${
+                                    selectedAsset.symbol === pos.symbol
+                                      ? 'bg-blue-500/10'
+                                      : 'hover:bg-blue-500/5'
+                                  }`}
+                                >
+                                  <td className="py-2.5 px-3.5 font-bold text-slate-100">{pos.symbol}</td>
+                                  <td className="py-2.5 px-3.5">
+                                    <span
+                                      className={`font-bold ${
+                                        isLong ? 'text-emerald-400' : 'text-rose-400'
+                                      }`}
+                                    >
+                                      {isLong ? 'LONG' : 'SHORT'}
+                                    </span>
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-right text-slate-200">
+                                    {Math.abs(pos.quantity).toLocaleString()}
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-right text-slate-400">
+                                    ${pos.avgEntryPrice.toLocaleString(undefined, { maximumFractionDigits: 4 })}
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-right text-slate-200">
+                                    ${pos.markPrice.toLocaleString(undefined, { maximumFractionDigits: 4 })}
+                                  </td>
+                                  <td
+                                    className={`py-2.5 px-3.5 text-right font-semibold ${
+                                      isProfit ? 'text-emerald-400' : 'text-rose-400'
+                                    }`}
+                                  >
+                                    {isProfit ? '+' : '-'}$
+                                    {Math.abs(pos.unrealizedPnlUsd).toLocaleString(undefined, {
+                                      minimumFractionDigits: 2,
+                                      maximumFractionDigits: 2,
+                                    })}{' '}
+                                    <span className="text-[10px] opacity-80">
+                                      ({isProfit ? '+' : ''}
+                                      {pos.unrealizedPnlPct.toFixed(2)}%)
+                                    </span>
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-right text-slate-300">
+                                    {pos.concentrationPct.toFixed(1)}%
+                                  </td>
+                                  <td className="py-2.5 px-3.5 text-right" onClick={(e) => e.stopPropagation()}>
+                                    <button
+                                      type="button"
+                                      disabled={killSwitchActive || busySymbol === pos.symbol}
+                                      onClick={async () => {
+                                        setBusySymbol(pos.symbol);
+                                        try {
+                                          await onClosePosition(pos.symbol);
+                                        } finally {
+                                          setBusySymbol(null);
+                                        }
+                                      }}
+                                      className="px-2 py-1 text-[11px] rounded-md atlas-glass-subnode hover:border-rose-500/50 text-slate-300 hover:text-rose-300 whitespace-nowrap disabled:opacity-40 transition-colors"
+                                    >
+                                      {busySymbol === pos.symbol ? 'Closing...' : 'Flatten'}
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  )}
 
-            {/* Tab 3: Fills & Order Ledger */}
-            {activeLedgerTab === 'FILLS' && (
-              <div className="overflow-x-auto max-h-[340px] overflow-y-auto">
-                <table className="w-full text-left text-xs font-mono tabular-nums">
-                  <thead>
-                    <tr className="text-slate-400 border-b border-cyan-500/12">
-                      <th className="py-2 px-2">Order / Fill</th>
-                      <th className="py-2 px-2">Side</th>
-                      <th className="py-2 px-2">Symbol</th>
-                      <th className="py-2 px-2 text-right">Qty</th>
-                      <th className="py-2 px-2 text-right">Exec Price</th>
-                      <th className="py-2 px-2 text-right">Fee ($)</th>
-                      <th className="py-2 px-2 text-right">Realized Δ</th>
-                      <th className="py-2 px-2">Venue</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-cyan-500/10">
-                    {fills.map((f) => (
-                      <tr key={f.fillId} className="hover:bg-cyan-500/5 transition-colors">
-                        <td className="py-2 px-2 text-slate-400 text-[11px]">
-                          {f.orderId} · {f.timestamp}
-                        </td>
-                        <td className="py-2 px-2">
-                          <span
-                            className={`font-bold ${
-                              f.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'
-                            }`}
-                          >
-                            {f.side}
-                          </span>
-                        </td>
-                        <td className="py-2 px-2 text-slate-200 font-bold">{f.symbol}</td>
-                        <td className="py-2 px-2 text-right text-slate-300">{f.quantity}</td>
-                        <td className="py-2 px-2 text-right text-slate-200">
-                          ${f.executedPrice.toLocaleString(undefined, { maximumFractionDigits: 4 })}
-                        </td>
-                        <td className="py-2 px-2 text-right text-amber-300">
-                          ${f.feeUsd.toFixed(2)}
-                        </td>
-                        <td
-                          className={`py-2 px-2 text-right font-semibold ${
-                            f.realizedPnlDeltaUsd > 0
-                              ? 'text-emerald-400'
-                              : f.realizedPnlDeltaUsd < 0
-                              ? 'text-rose-400'
-                              : 'text-slate-500'
-                          }`}
-                        >
-                          {f.realizedPnlDeltaUsd === 0
-                            ? '—'
-                            : `${f.realizedPnlDeltaUsd > 0 ? '+' : '-'}$${Math.abs(
-                                f.realizedPnlDeltaUsd
-                              ).toLocaleString()}`}
-                        </td>
-                        <td className="py-2 px-2 text-slate-400 text-[11px]">{f.venue}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                  {/* Tab 2: Resting Working Limit Orders */}
+                  {activeLedgerTab === 'WORKING' && (
+                    <div className="overflow-x-auto">
+                      {filteredWorking.length === 0 ? (
+                        <div className="py-10 text-center text-xs font-mono text-slate-400 border-t border-slate-300/70 dark:border-slate-700/60">
+                          {lq
+                            ? `No resting orders matching "${ledgerSearch.trim()}".`
+                            : 'No passive working orders resting on book. Use "Passive 0.4%" Limit on the ticket to stage a resting order.'}
+                        </div>
+                      ) : (
+                        <table className="w-full text-left text-xs font-mono tabular-nums">
+                          <thead>
+                            <tr className="text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
+                              <th className="py-2.5 px-3.5 whitespace-nowrap">Order ID</th>
+                              <th className="py-2.5 px-3.5 whitespace-nowrap">Side · Type</th>
+                              <th className="py-2.5 px-3.5 whitespace-nowrap">Symbol</th>
+                              <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Filled / Total</th>
+                              <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Limit Price</th>
+                              <th className="py-2.5 px-3.5 whitespace-nowrap">Venue</th>
+                              <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Action</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
+                            {filteredWorking.map((wo) => (
+                              <tr key={wo.id} className="hover:bg-blue-500/5 transition-colors">
+                                <td className="py-2.5 px-3.5 text-slate-400 text-[11px]">{wo.id}</td>
+                                <td className="py-2.5 px-3.5">
+                                  <span
+                                    className={`font-bold ${
+                                      wo.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'
+                                    }`}
+                                  >
+                                    {wo.side}
+                                  </span>{' '}
+                                  <span className="text-[10px] text-blue-300">
+                                    {wo.type}
+                                    {wo.slicesTotal
+                                      ? ` ${wo.slicesCompleted ?? 0}/${wo.slicesTotal}`
+                                      : wo.displayQuantity
+                                      ? ` (${wo.displayQuantity})`
+                                      : ''}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-3.5 font-bold text-slate-200">{wo.symbol}</td>
+                                <td className="py-2.5 px-3.5 text-right text-slate-300">
+                                  {wo.filledQuantity ?? 0} / {wo.quantity}
+                                  {wo.status === 'PARTIALLY_FILLED' && (
+                                    <span className="ml-1 text-[10px] text-blue-300">PART</span>
+                                  )}
+                                </td>
+                                <td className="py-2.5 px-3.5 text-right text-blue-300">
+                                  ${wo.price.toLocaleString()}
+                                </td>
+                                <td className="py-2.5 px-3.5 text-slate-400 text-[11px]">{wo.venue}</td>
+                                <td className="py-2.5 px-3.5 text-right">
+                                  <button
+                                    type="button"
+                                    disabled={busyOrderId === wo.id}
+                                    onClick={async () => {
+                                      setBusyOrderId(wo.id);
+                                      try {
+                                        await onCancelWorkingOrder(wo.id);
+                                      } finally {
+                                        setBusyOrderId(null);
+                                      }
+                                    }}
+                                    className="px-2 py-1 text-[11px] rounded-md atlas-glass-subnode hover:border-rose-500/50 text-slate-300 hover:text-rose-300 inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+                                  >
+                                    <X className="w-3 h-3" />
+                                    <span>Cancel</span>
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Tab 3: Fills & Order Ledger */}
+                  {activeLedgerTab === 'FILLS' && (
+                    <div className="overflow-x-auto max-h-[340px] overflow-y-auto">
+                      {filteredFills.length === 0 ? (
+                        <div className="py-10 text-center text-xs font-mono text-slate-400 border-t border-slate-300/70 dark:border-slate-700/60">
+                          {lq ? `No fills matching "${ledgerSearch.trim()}".` : 'No paper fills recorded yet.'}
+                        </div>
+                      ) : (
+                        <table className="w-full text-left text-xs font-mono tabular-nums">
+                          <thead>
+                            <tr className="text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
+                              <th className="py-2.5 px-3.5 whitespace-nowrap">Order / Fill</th>
+                              <th className="py-2.5 px-3.5 whitespace-nowrap">Side</th>
+                              <th className="py-2.5 px-3.5 whitespace-nowrap">Symbol</th>
+                              <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Qty</th>
+                              <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Exec Price</th>
+                              <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Fee ($)</th>
+                              <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Realized Δ</th>
+                              <th className="py-2.5 px-3.5 whitespace-nowrap">Venue</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
+                            {filteredFills.map((f) => (
+                              <tr key={f.fillId} className="hover:bg-blue-500/5 transition-colors">
+                                <td className="py-2.5 px-3.5 text-slate-400 text-[11px]">
+                                  {f.orderId} · {f.timestamp}
+                                </td>
+                                <td className="py-2.5 px-3.5">
+                                  <span
+                                    className={`font-bold ${
+                                      f.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'
+                                    }`}
+                                  >
+                                    {f.side}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-3.5 text-slate-200 font-bold">{f.symbol}</td>
+                                <td className="py-2.5 px-3.5 text-right text-slate-300">{f.quantity}</td>
+                                <td className="py-2.5 px-3.5 text-right text-slate-200">
+                                  ${f.executedPrice.toLocaleString(undefined, { maximumFractionDigits: 4 })}
+                                </td>
+                                <td className="py-2.5 px-3.5 text-right text-blue-300">
+                                  ${f.feeUsd.toFixed(2)}
+                                </td>
+                                <td
+                                  className={`py-2.5 px-3.5 text-right font-semibold ${
+                                    f.realizedPnlDeltaUsd > 0
+                                      ? 'text-emerald-400'
+                                      : f.realizedPnlDeltaUsd < 0
+                                      ? 'text-rose-400'
+                                      : 'text-slate-500'
+                                  }`}
+                                >
+                                  {f.realizedPnlDeltaUsd === 0
+                                    ? '—'
+                                    : `${f.realizedPnlDeltaUsd > 0 ? '+' : '-'}$${Math.abs(
+                                        f.realizedPnlDeltaUsd
+                                      ).toLocaleString()}`}
+                                </td>
+                                <td className="py-2.5 px-3.5 text-slate-400 text-[11px]">{f.venue}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
         </div>
       </div>
 
       {/* Stage 6: Controlled Broker Integration Workbench */}
       <div id="execution-broker-plane" className="p-4 atlas-glass-panel rounded-xl space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/12 pb-3">
+        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
           <div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -2298,7 +2360,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                   onClick={() => setActiveBrokerTab(tab.id)}
                   className={`px-3 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     activeBrokerTab === tab.id
-                      ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                      ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                       : 'text-slate-400 hover:text-slate-200 border border-transparent'
                   }`}
                 >
@@ -2367,270 +2429,254 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
           </div>
         )}
 
-        {/* Tab 1: Venue Adapters & Safety Gates */}
+        {/* Tab 1: Venue Adapters & Safety Gates (Compact Interactive Table) */}
         {activeBrokerTab === 'ADAPTERS' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {brokerAdapters.map((adapter) => {
-              const tokenPct =
-                adapter.rateLimitCapacity > 0
-                  ? Math.round((adapter.rateLimitTokens / adapter.rateLimitCapacity) * 100)
-                  : 0;
-              const isSelectedVenue = adapter.adapterId === targetAdapterId;
-              const statusColor =
-                adapter.sessionStatus === 'CONNECTED'
-                  ? 'text-emerald-400'
-                  : adapter.sessionStatus === 'THROTTLED'
-                  ? 'text-amber-400'
-                  : adapter.sessionStatus === 'RECONCILING'
-                  ? 'text-rose-400'
-                  : 'text-slate-400';
-              const isBusy = busyAdapterId === adapter.adapterId;
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs font-mono tabular-nums">
+              <thead>
+                <tr className="text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Venue Adapter</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Status &amp; Gate</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Routing Tier</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Venue Cap</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Token Bucket</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Lat / ACK / Rej / TO</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Session Controls</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
+                {brokerAdapters
+                  .filter((adapter) => {
+                    const q = brokerSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      adapter.venueName.toLowerCase().includes(q) ||
+                      adapter.adapterId.toLowerCase().includes(q) ||
+                      adapter.protocol.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((adapter) => {
+                    const tokenPct =
+                      adapter.rateLimitCapacity > 0
+                        ? Math.round((adapter.rateLimitTokens / adapter.rateLimitCapacity) * 100)
+                        : 0;
+                    const isSelectedVenue = adapter.adapterId === targetAdapterId;
+                    const statusColor =
+                      adapter.sessionStatus === 'CONNECTED'
+                        ? 'text-emerald-400'
+                        : adapter.sessionStatus === 'THROTTLED'
+                        ? 'text-blue-400'
+                        : adapter.sessionStatus === 'RECONCILING'
+                        ? 'text-rose-400'
+                        : 'text-slate-400';
+                    const isBusy = busyAdapterId === adapter.adapterId;
 
-              return (
-                <div
-                  key={adapter.adapterId}
-                  className={`p-3.5 atlas-recessed-surface rounded-xl space-y-3 font-mono text-xs transition-colors ${
-                    isSelectedVenue ? 'border-cyan-400/45 shadow-[0_0_20px_rgba(34,211,238,0.08)]' : ''
-                  }`}
-                >
-                  {/* Top row */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-slate-100 truncate">
-                          {adapter.venueName}
-                        </span>
-                        {isSelectedVenue && (
-                          <span className="text-[10px] text-cyan-400 shrink-0">
-                            (Active Route)
+                    return (
+                      <tr
+                        key={adapter.adapterId}
+                        className={isSelectedVenue ? 'bg-blue-500/10' : 'hover:bg-blue-500/5 transition-colors'}
+                      >
+                        <td className="py-2.5 px-3.5">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-bold text-slate-100">{adapter.venueName}</span>
+                            {isSelectedVenue && (
+                              <span className="text-[10px] text-blue-400">(Active)</span>
+                            )}
+                          </div>
+                          <div className="text-[10px] text-slate-500">
+                            {adapter.adapterId} · {adapter.protocol}
+                          </div>
+                          {(adapter.uncertainSymbols ?? []).length > 0 && (
+                            <div className="text-[10px] text-rose-300 mt-0.5">
+                              Halted: {(adapter.uncertainSymbols ?? []).join(', ')}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3.5 whitespace-nowrap">
+                          <div className={`font-bold ${statusColor}`}>{adapter.sessionStatus}</div>
+                          {adapter.routingTier === 'GUARDED_LIVE_GATED' && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={async () => {
+                                setBusyAdapterId(adapter.adapterId);
+                                setBrokerFeedback(null);
+                                try {
+                                  const res = await onConfigureBroker(adapter.adapterId, {
+                                    mfaArmed: !adapter.mfaArmed,
+                                  });
+                                  if (!res.success && res.reason) {
+                                    setBrokerFeedback({ type: 'ERROR', message: res.reason });
+                                  }
+                                } finally {
+                                  setBusyAdapterId(null);
+                                }
+                              }}
+                              className={`mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-bold transition-colors ${
+                                adapter.mfaArmed
+                                  ? 'bg-emerald-500/18 border-emerald-400/40 text-emerald-300'
+                                  : 'bg-blue-500/18 border-blue-400/40 text-blue-200'
+                              }`}
+                            >
+                              {adapter.mfaArmed ? (
+                                <Unlock className="w-2.5 h-2.5" />
+                              ) : (
+                                <Lock className="w-2.5 h-2.5" />
+                              )}
+                              <span>{adapter.mfaArmed ? 'Disarm MFA' : 'Arm MFA'}</span>
+                            </button>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3.5">
+                          <select
+                            aria-label={`Routing tier for ${adapter.venueName}`}
+                            value={adapter.routingTier}
+                            disabled={isBusy}
+                            onChange={async (e) => {
+                              setBusyAdapterId(adapter.adapterId);
+                              setBrokerFeedback(null);
+                              try {
+                                const res = await onConfigureBroker(adapter.adapterId, {
+                                  routingTier: e.target.value as BrokerRoutingTier,
+                                });
+                                if (!res.success && res.reason) {
+                                  setBrokerFeedback({ type: 'ERROR', message: res.reason });
+                                }
+                              } finally {
+                                setBusyAdapterId(null);
+                              }
+                            }}
+                            className="px-2 py-1 atlas-input rounded text-[11px] text-slate-200"
+                          >
+                            <option value="PAPER_SIM">PAPER_SIM</option>
+                            <option value="SHADOW_MIRROR">SHADOW_MIRROR</option>
+                            <option value="SANDBOX_API">SANDBOX_API</option>
+                            <option value="GUARDED_LIVE_GATED">GUARDED_LIVE_GATED</option>
+                          </select>
+                        </td>
+                        <td className="py-2.5 px-3.5">
+                          <select
+                            aria-label={`Venue cap for ${adapter.venueName}`}
+                            value={adapter.maxOrderNotionalUsd}
+                            disabled={isBusy}
+                            onChange={async (e) => {
+                              setBusyAdapterId(adapter.adapterId);
+                              try {
+                                await onConfigureBroker(adapter.adapterId, {
+                                  maxOrderNotionalUsd: Number(e.target.value),
+                                });
+                              } finally {
+                                setBusyAdapterId(null);
+                              }
+                            }}
+                            className="px-2 py-1 atlas-input rounded text-[11px] text-slate-200 tabular-nums"
+                          >
+                            {[250_000, 500_000, 1_500_000, 2_000_000, 2_500_000, 5_000_000].map(
+                              (cap) => (
+                                <option key={cap} value={cap}>
+                                  ${(cap / 1_000_000).toFixed(2)}M
+                                </option>
+                              )
+                            )}
+                          </select>
+                        </td>
+                        <td className="py-2.5 px-3.5 min-w-[125px]">
+                          <div className={tokenPct === 0 ? 'text-rose-400 font-bold text-[10px]' : 'text-slate-300 text-[10px]'}>
+                            {adapter.rateLimitTokens}/{adapter.rateLimitCapacity} ({tokenPct}%)
+                          </div>
+                          <div className="h-1.5 w-full bg-slate-900/15 dark:bg-slate-950/60 rounded-full overflow-hidden border border-slate-300/70 dark:border-slate-700/60 mt-1">
+                            <div
+                              className={`h-full rounded-full ${
+                                tokenPct === 0
+                                  ? 'bg-rose-500'
+                                  : tokenPct < 30
+                                  ? 'bg-blue-500'
+                                  : 'bg-gradient-to-r from-blue-500 to-emerald-400'
+                              }`}
+                              style={{ width: `${tokenPct}%` }}
+                            />
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3.5 text-right whitespace-nowrap text-[11px]">
+                          <span className="text-slate-200">{adapter.latencyMs}ms</span>
+                          <span className="text-slate-500"> · </span>
+                          <span className="text-emerald-400">{adapter.acksCount}</span>
+                          <span className="text-slate-500">/</span>
+                          <span className="text-blue-300">{adapter.rejectsCount}</span>
+                          <span className="text-slate-500">/</span>
+                          <span className={adapter.timeoutsCount > 0 ? 'text-rose-400 font-bold' : 'text-slate-300'}>
+                            {adapter.timeoutsCount}
                           </span>
-                        )}
-                      </div>
-                      <div className="text-[11px] text-slate-500 truncate">
-                        {adapter.adapterId} · {adapter.protocol} · {(adapter.assetClasses ?? []).join(', ') || 'Multi-Asset'}
-                      </div>
-                    </div>
-                    <span className={`text-[11px] font-bold shrink-0 ${statusColor}`}>
-                      {adapter.sessionStatus}
-                    </span>
-                  </div>
-
-                  {/* Routing Tier & Notional Cap */}
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="text-[10px] text-slate-400 block mb-1">
-                        Routing Tier
-                      </label>
-                      <select
-                        value={adapter.routingTier}
-                        disabled={isBusy}
-                        onChange={async (e) => {
-                          setBusyAdapterId(adapter.adapterId);
-                          setBrokerFeedback(null);
-                          try {
-                            const res = await onConfigureBroker(adapter.adapterId, {
-                              routingTier: e.target.value as BrokerRoutingTier,
-                            });
-                            if (!res.success && res.reason) {
-                              setBrokerFeedback({ type: 'ERROR', message: res.reason });
-                            }
-                          } finally {
-                            setBusyAdapterId(null);
-                          }
-                        }}
-                        className="w-full px-2 py-1.5 atlas-input rounded-lg text-[11px] text-slate-200"
-                      >
-                        <option value="PAPER_SIM">PAPER_SIM</option>
-                        <option value="SHADOW_MIRROR">SHADOW_MIRROR</option>
-                        <option value="SANDBOX_API">SANDBOX_API</option>
-                        <option value="GUARDED_LIVE_GATED">GUARDED_LIVE_GATED</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="text-[10px] text-slate-400 block mb-1">
-                        Venue Cap ($)
-                      </label>
-                      <select
-                        value={adapter.maxOrderNotionalUsd}
-                        disabled={isBusy}
-                        onChange={async (e) => {
-                          setBusyAdapterId(adapter.adapterId);
-                          try {
-                            await onConfigureBroker(adapter.adapterId, {
-                              maxOrderNotionalUsd: Number(e.target.value),
-                            });
-                          } finally {
-                            setBusyAdapterId(null);
-                          }
-                        }}
-                        className="w-full px-2 py-1.5 atlas-input rounded-lg text-[11px] text-slate-200 tabular-nums"
-                      >
-                        {[250_000, 500_000, 1_500_000, 2_000_000, 2_500_000, 5_000_000].map((cap) => (
-                          <option key={cap} value={cap}>
-                            ${(cap / 1_000_000).toFixed(2)}M
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* MFA Gate Bar for GUARDED_LIVE_GATED */}
-                  {adapter.routingTier === 'GUARDED_LIVE_GATED' && (
-                    <div className="flex items-center justify-between gap-2 p-2 rounded-lg atlas-glass-subnode">
-                      <div className="flex items-center gap-1.5 text-[11px]">
-                        {adapter.mfaArmed ? (
-                          <Unlock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        ) : (
-                          <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        )}
-                        <span className={adapter.mfaArmed ? 'text-emerald-300' : 'text-amber-300'}>
-                          {adapter.mfaArmed ? 'Live MFA Armed' : 'MFA Gate Locked'}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={async () => {
-                          setBusyAdapterId(adapter.adapterId);
-                          setBrokerFeedback(null);
-                          try {
-                            const res = await onConfigureBroker(adapter.adapterId, {
-                              mfaArmed: !adapter.mfaArmed,
-                            });
-                            if (!res.success && res.reason) {
-                              setBrokerFeedback({ type: 'ERROR', message: res.reason });
-                            }
-                          } finally {
-                            setBusyAdapterId(null);
-                          }
-                        }}
-                        className={`px-2 py-1 rounded-md text-[10px] font-bold border whitespace-nowrap shrink-0 transition-colors ${
-                          adapter.mfaArmed
-                            ? 'bg-emerald-500/18 border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/28'
-                            : 'bg-amber-500/18 border-amber-400/40 text-amber-200 hover:bg-amber-500/28'
-                        }`}
-                      >
-                        {adapter.mfaArmed ? 'Disarm MFA' : 'Arm MFA'}
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Token Bucket Meter */}
-                  <div className="space-y-1 tabular-nums">
-                    <div className="flex justify-between text-[11px]">
-                      <span className="text-slate-400">Rate Token Bucket</span>
-                      <span className={tokenPct === 0 ? 'text-rose-400 font-bold' : 'text-slate-300'}>
-                        {adapter.rateLimitTokens} / {adapter.rateLimitCapacity} ({tokenPct}%)
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full bg-[#040a16] rounded-full overflow-hidden border border-cyan-500/15">
-                      <div
-                        className={`h-full rounded-full transition-all ${
-                          tokenPct === 0
-                            ? 'bg-rose-500'
-                            : tokenPct < 30
-                            ? 'bg-amber-500'
-                            : 'bg-gradient-to-r from-cyan-500 to-emerald-400'
-                        }`}
-                        style={{ width: `${tokenPct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Telemetry Stats */}
-                  <div className="grid grid-cols-4 gap-1 text-[10px] pt-2 border-t border-cyan-500/10 tabular-nums">
-                    <div>
-                      <span className="text-slate-400 block">Latency</span>
-                      <span className="text-slate-200 font-semibold">{adapter.latencyMs}ms</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block">ACKs</span>
-                      <span className="text-emerald-400 font-semibold">{adapter.acksCount}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block">Rejects</span>
-                      <span className="text-amber-300 font-semibold">{adapter.rejectsCount}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block">Timeouts</span>
-                      <span className={adapter.timeoutsCount > 0 ? 'text-rose-400 font-bold' : 'text-slate-300'}>
-                        {adapter.timeoutsCount}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Uncertain Symbol Halts */}
-                  {(adapter.uncertainSymbols ?? []).length > 0 && (
-                    <div className="p-2 rounded-lg bg-rose-950/45 border border-rose-500/35 text-[10px] text-rose-200">
-                      Halted Symbols: {(adapter.uncertainSymbols ?? []).join(', ')}
-                    </div>
-                  )}
-
-                  {/* Session Controls */}
-                  <div className="flex items-center gap-1.5 flex-wrap pt-1">
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => void onBrokerSessionAction(adapter.adapterId, 'HEARTBEAT_PING')}
-                      className="px-2 py-1 rounded-md atlas-glass-subnode text-[10px] text-slate-300 hover:text-cyan-200 flex items-center gap-1 whitespace-nowrap transition-colors"
-                    >
-                      <Radio className="w-3 h-3 text-cyan-400" />
-                      <span>Ping</span>
-                    </button>
-
-                    {adapter.rateLimitTokens > 0 ? (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => void onBrokerSessionAction(adapter.adapterId, 'DRAIN_TOKENS')}
-                        className="px-2 py-1 rounded-md atlas-glass-subnode text-[10px] text-amber-300 hover:text-amber-200 whitespace-nowrap transition-colors"
-                      >
-                        Drain Bucket
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => void onBrokerSessionAction(adapter.adapterId, 'REFILL_TOKENS')}
-                        className="px-2 py-1 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[10px] text-emerald-300 whitespace-nowrap transition-colors"
-                      >
-                        Refill Bucket
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() =>
-                        void onBrokerSessionAction(
-                          adapter.adapterId,
-                          'SIMULATE_TIMEOUT_GUARD',
-                          isSelectedVenue ? selectedAsset.symbol : undefined
-                        )
-                      }
-                      className="px-2 py-1 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-[10px] text-rose-300 whitespace-nowrap transition-colors"
-                    >
-                      Test Timeout Guard
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() =>
-                        void onBrokerSessionAction(
-                          adapter.adapterId,
-                          adapter.enabled ? 'DISCONNECT' : 'RECONNECT'
-                        )
-                      }
-                      className="px-2 py-1 rounded-md atlas-glass-subnode text-[10px] text-slate-400 hover:text-slate-200 whitespace-nowrap ml-auto transition-colors"
-                    >
-                      {adapter.enabled ? 'Disconnect' : 'Reconnect'}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                        </td>
+                        <td className="py-2.5 px-3.5 text-right">
+                          <div className="inline-flex items-center gap-1 flex-wrap justify-end">
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void onBrokerSessionAction(adapter.adapterId, 'HEARTBEAT_PING')
+                              }
+                              className="px-2 py-1 rounded atlas-glass-subnode text-[10px] text-slate-300 hover:text-blue-200 whitespace-nowrap"
+                            >
+                              Ping
+                            </button>
+                            {adapter.rateLimitTokens > 0 ? (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  void onBrokerSessionAction(adapter.adapterId, 'DRAIN_TOKENS')
+                                }
+                                className="px-2 py-1 rounded atlas-glass-subnode text-[10px] text-blue-300 whitespace-nowrap"
+                              >
+                                Drain
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  void onBrokerSessionAction(adapter.adapterId, 'REFILL_TOKENS')
+                                }
+                                className="px-2 py-1 rounded bg-emerald-500/15 border border-emerald-500/35 text-[10px] text-emerald-300 whitespace-nowrap"
+                              >
+                                Refill
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void onBrokerSessionAction(
+                                  adapter.adapterId,
+                                  'SIMULATE_TIMEOUT_GUARD',
+                                  isSelectedVenue ? selectedAsset.symbol : undefined
+                                )
+                              }
+                              className="px-2 py-1 rounded bg-rose-500/15 border border-rose-500/35 text-[10px] text-rose-300 whitespace-nowrap"
+                            >
+                              Timeout
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                void onBrokerSessionAction(
+                                  adapter.adapterId,
+                                  adapter.enabled ? 'DISCONNECT' : 'RECONNECT'
+                                )
+                              }
+                              className="px-2 py-1 rounded atlas-glass-subnode text-[10px] text-slate-400 hover:text-slate-200 whitespace-nowrap"
+                            >
+                              {adapter.enabled ? 'Disconnect' : 'Reconnect'}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
           </div>
         )}
 
@@ -2639,23 +2685,23 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
           <div className="overflow-x-auto max-h-[340px] overflow-y-auto">
             <table className="w-full text-left text-xs font-mono tabular-nums">
               <thead>
-                <tr className="text-slate-400 border-b border-cyan-500/12">
-                  <th className="py-2 px-2">Adapter</th>
-                  <th className="py-2 px-2">Symbol</th>
-                  <th className="py-2 px-2">Issue Type</th>
-                  <th className="py-2 px-2 text-right">OMS Qty</th>
-                  <th className="py-2 px-2 text-right">Custody Qty</th>
-                  <th className="py-2 px-2 text-right">Delta</th>
-                  <th className="py-2 px-2">Status</th>
-                  <th className="py-2 px-2">Details</th>
+                <tr className="text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Adapter</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Symbol</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Issue Type</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">OMS Qty</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Custody Qty</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Delta</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Status</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-cyan-500/10">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                 {brokerReconciliations.map((item) => (
-                  <tr key={item.id} className="hover:bg-cyan-500/5 transition-colors">
-                    <td className="py-2 px-2 font-bold text-slate-200">{item.adapterId}</td>
-                    <td className="py-2 px-2 text-cyan-300 font-semibold">{item.symbol}</td>
-                    <td className="py-2 px-2">
+                  <tr key={item.id} className="hover:bg-blue-500/5 transition-colors">
+                    <td className="py-2.5 px-3.5 font-bold text-slate-200">{item.adapterId}</td>
+                    <td className="py-2.5 px-3.5 text-blue-300 font-semibold">{item.symbol}</td>
+                    <td className="py-2.5 px-3.5">
                       <span
                         className={
                           item.issueType === 'MATCHED'
@@ -2666,31 +2712,31 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                         {item.issueType}
                       </span>
                     </td>
-                    <td className="py-2 px-2 text-right text-slate-300">
+                    <td className="py-2.5 px-3.5 text-right text-slate-300">
                       {item.omsQty.toLocaleString()}
                     </td>
-                    <td className="py-2 px-2 text-right text-slate-300">
+                    <td className="py-2.5 px-3.5 text-right text-slate-300">
                       {item.brokerQty.toLocaleString()}
                     </td>
                     <td
-                      className={`py-2 px-2 text-right font-semibold ${
+                      className={`py-2.5 px-3.5 text-right font-semibold ${
                         item.deltaQty === 0 ? 'text-slate-500' : 'text-rose-400'
                       }`}
                     >
                       {item.deltaQty === 0 ? '0' : item.deltaQty.toLocaleString()}
                     </td>
-                    <td className="py-2 px-2">
+                    <td className="py-2.5 px-3.5">
                       <span
                         className={
                           item.status === 'RECONCILED'
                             ? 'text-emerald-400 font-semibold'
-                            : 'text-amber-300 font-bold'
+                            : 'text-blue-300 font-bold'
                         }
                       >
                         {item.status}
                       </span>
                     </td>
-                    <td className="py-2 px-2 text-slate-400 text-[11px]">{item.details}</td>
+                    <td className="py-2.5 px-3.5 text-slate-400 text-[11px]">{item.details}</td>
                   </tr>
                 ))}
               </tbody>
@@ -2702,34 +2748,34 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
         {activeBrokerTab === 'DISPATCHES' && (
           <div className="overflow-x-auto max-h-[340px] overflow-y-auto">
             {brokerDispatches.length === 0 ? (
-              <div className="py-10 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-lg">
+              <div className="py-10 text-center text-xs font-mono text-slate-400 border-t border-slate-300/70 dark:border-slate-700/60">
                 No broker dispatches recorded yet in this session. Submit an order above or test a session timeout guard to inspect adapter telemetry.
               </div>
             ) : (
               <table className="w-full text-left text-xs font-mono tabular-nums">
                 <thead>
-                  <tr className="text-slate-400 border-b border-cyan-500/12">
-                    <th className="py-2 px-2">Time</th>
-                    <th className="py-2 px-2">OMS / Broker ID</th>
-                    <th className="py-2 px-2">Adapter & Tier</th>
-                    <th className="py-2 px-2">Instrument</th>
-                    <th className="py-2 px-2 text-right">Notional</th>
-                    <th className="py-2 px-2 text-right">ACK Latency</th>
-                    <th className="py-2 px-2 text-right">Shadow Δ (bps)</th>
-                    <th className="py-2 px-2">Status</th>
+                  <tr className="text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
+                    <th className="py-2.5 px-3.5 whitespace-nowrap">Time</th>
+                    <th className="py-2.5 px-3.5 whitespace-nowrap">OMS / Broker ID</th>
+                    <th className="py-2.5 px-3.5 whitespace-nowrap">Adapter & Tier</th>
+                    <th className="py-2.5 px-3.5 whitespace-nowrap">Instrument</th>
+                    <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Notional</th>
+                    <th className="py-2.5 px-3.5 text-right whitespace-nowrap">ACK Latency</th>
+                    <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Shadow Δ (bps)</th>
+                    <th className="py-2.5 px-3.5 whitespace-nowrap">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-cyan-500/10">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                   {brokerDispatches.map((d) => (
-                    <tr key={d.receiptId} className="hover:bg-cyan-500/5 transition-colors">
-                      <td className="py-2 px-2 text-slate-400 text-[11px]">{d.timestamp}</td>
-                      <td className="py-2 px-2 text-slate-300 text-[11px]">
+                    <tr key={d.receiptId} className="hover:bg-blue-500/5 transition-colors">
+                      <td className="py-2.5 px-3.5 text-slate-400 text-[11px]">{d.timestamp}</td>
+                      <td className="py-2.5 px-3.5 text-slate-300 text-[11px]">
                         {d.orderId} · {d.brokerOrderId}
                       </td>
-                      <td className="py-2 px-2 text-slate-200">
-                        {d.adapterId} · <span className="text-cyan-300">{d.routingTier}</span>
+                      <td className="py-2.5 px-3.5 text-slate-200">
+                        {d.adapterId} · <span className="text-blue-300">{d.routingTier}</span>
                       </td>
-                      <td className="py-2 px-2">
+                      <td className="py-2.5 px-3.5">
                         <span
                           className={`font-bold mr-1.5 ${
                             d.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'
@@ -2739,22 +2785,22 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                         </span>
                         <span className="text-slate-200">{d.symbol}</span>
                       </td>
-                      <td className="py-2 px-2 text-right text-slate-200">
+                      <td className="py-2.5 px-3.5 text-right text-slate-200">
                         ${d.notionalUsd.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                       </td>
-                      <td className="py-2 px-2 text-right text-slate-300">{d.ackLatencyMs}ms</td>
-                      <td className="py-2 px-2 text-right text-slate-300">
+                      <td className="py-2.5 px-3.5 text-right text-slate-300">{d.ackLatencyMs}ms</td>
+                      <td className="py-2.5 px-3.5 text-right text-slate-300">
                         {d.shadowSlippageDeltaBps === null
                           ? '—'
                           : `${d.shadowSlippageDeltaBps >= 0 ? '+' : ''}${d.shadowSlippageDeltaBps} bps`}
                       </td>
-                      <td className="py-2 px-2">
+                      <td className="py-2.5 px-3.5">
                         <span
                           className={
                             d.status === 'TIMEOUT_UNCERTAIN' || d.status === 'REJECTED'
                               ? 'text-rose-400 font-bold'
                               : d.status === 'SHADOW_COMPARED'
-                              ? 'text-cyan-300 font-semibold'
+                              ? 'text-blue-300 font-semibold'
                               : 'text-emerald-400 font-semibold'
                           }
                         >
@@ -2772,10 +2818,10 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
 
       {/* Personal & Limited-Capital Broker Connectivity (Uganda Eligible, Zero Frontend Secrets) */}
       <div className="p-4 atlas-glass-panel rounded-xl space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/12 pb-3">
+        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
           <div>
             <div className="flex items-center gap-2">
-              <Radio className="w-4 h-4 text-cyan-400 shrink-0" />
+              <Radio className="w-4 h-4 text-blue-400 shrink-0" />
               <h3 className="text-sm font-bold text-slate-100">
                 Personal &amp; Limited-Capital Broker Connectivity (Uganda Eligible)
               </h3>
@@ -2785,6 +2831,17 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
             </p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={brokerSearch}
+                onChange={(e) => setBrokerSearch(e.target.value)}
+                placeholder="Filter brokers, rails..."
+                aria-label="Filter brokers"
+                className="atlas-input pl-8 pr-2.5 py-1.5 text-xs font-mono rounded-lg text-slate-100 placeholder:text-slate-500 w-44"
+              />
+            </div>
             <button
               type="button"
               disabled={validatingConnections}
@@ -2808,7 +2865,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
             <button
               type="button"
               onClick={() => void loadBrokerConnectivityState()}
-              className="px-3 py-1.5 text-xs font-mono font-medium rounded-lg atlas-glass-subnode text-slate-200 hover:text-cyan-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              className="px-3 py-1.5 text-xs font-mono font-medium rounded-lg atlas-glass-subnode text-slate-200 hover:text-blue-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Refresh Providers</span>
@@ -2816,9 +2873,9 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
           </div>
         </div>
 
-        {/* Approved Server-Env Broker Adapters (All 8 Uganda-Eligible API Venues) */}
+        {/* Approved Server-Env Broker Adapters (Interactive Table) */}
         {approvedBrokers.length > 0 && (
-          <div className="p-3.5 atlas-recessed-surface rounded-xl space-y-3">
+          <div className="pt-2 border-t border-slate-300/70 dark:border-slate-700/60 space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="text-xs font-mono">
                 <span className="font-bold text-slate-200">
@@ -2837,7 +2894,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                   <button
                     type="button"
                     onClick={onNavigateToBrokers}
-                    className="text-cyan-400 hover:text-cyan-300 underline whitespace-nowrap"
+                    className="text-blue-400 hover:text-blue-300 underline whitespace-nowrap"
                   >
                     Open Broker Dashboard
                   </button>
@@ -2845,97 +2902,108 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-              {approvedBrokers.map((cfg) => {
-                const isToggling = togglingProviderId === cfg.providerId;
-                const statusColor = cfg.verifiedForRouting
-                  ? 'text-emerald-400'
-                  : cfg.connectionStatus === 'ERROR'
-                  ? 'text-rose-400'
-                  : cfg.enabled
-                  ? 'text-amber-300'
-                  : 'text-slate-500';
-                return (
-                  <div
-                    key={cfg.providerId}
-                    className={`p-3 rounded-xl border atlas-glass-subnode font-mono text-xs space-y-2 transition-colors ${
-                      cfg.enabled && !cfg.verifiedForRouting
-                        ? 'border-amber-500/45'
-                        : cfg.verifiedForRouting
-                        ? 'border-emerald-500/40'
-                        : ''
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-slate-100">{cfg.providerId}</span>
-                      <span className={`text-[10px] font-bold ${statusColor}`}>
-                        {cfg.connectionStatus}
-                      </span>
-                    </div>
-                    <div className="text-[10px] text-slate-400 truncate">
-                      {cfg.endpointHost} · {cfg.environmentMode}
-                    </div>
-                    <div className="text-[10px] text-slate-400 truncate">
-                      Env:{' '}
-                      <span className={cfg.configured ? 'text-emerald-400' : 'text-amber-300'}>
-                        {cfg.configured
-                          ? `Configured (${cfg.maskedCredentialHint ?? '****'})`
-                          : `Missing ${(cfg.missingEnvVars ?? []).join(', ') || 'Server Env'}`}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-cyan-500/10">
-                      <button
-                        type="button"
-                        disabled={isToggling}
-                        onClick={() =>
-                          void handleToggleApprovedProvider(cfg.providerId, !cfg.enabled)
-                        }
-                        className={`px-2 py-1 rounded-md text-[10px] border whitespace-nowrap transition-colors ${
-                          cfg.enabled
-                            ? 'bg-emerald-500/18 border-emerald-400/40 text-emerald-300'
-                            : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        {isToggling
-                          ? 'Updating...'
-                          : cfg.enabled
-                          ? 'Enabled (Gate Active)'
-                          : 'Disabled'}
-                      </button>
-                      <div className="flex items-center gap-1.5">
-                        {cfg.configured && (
-                          <button
-                            type="button"
-                            disabled={syncingAccountId === cfg.providerId}
-                            onClick={() => void handleSyncBrokerAccount(cfg.providerId)}
-                            className="px-2 py-1 rounded-md atlas-glass-subnode text-emerald-300 hover:text-emerald-200 text-[10px] whitespace-nowrap disabled:opacity-50 transition-colors"
-                          >
-                            {syncingAccountId === cfg.providerId ? 'Syncing...' : 'Account'}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          disabled={validatingConnections}
-                          onClick={() => void handleValidateConnections(cfg.providerId)}
-                          className="px-2 py-1 rounded-md atlas-glass-subnode text-cyan-300 hover:text-cyan-200 text-[10px] whitespace-nowrap transition-colors"
-                        >
-                          Verify
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs font-mono tabular-nums">
+                <thead>
+                  <tr className="text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
+                    <th className="py-2.5 px-3.5 whitespace-nowrap">Provider</th>
+                    <th className="py-2.5 px-3.5 whitespace-nowrap">Host &amp; Mode</th>
+                    <th className="py-2.5 px-3.5 whitespace-nowrap">Status</th>
+                    <th className="py-2.5 px-3.5 whitespace-nowrap">Server Env</th>
+                    <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
+                  {approvedBrokers
+                    .filter((cfg) => {
+                      const q = brokerSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        cfg.providerId.toLowerCase().includes(q) ||
+                        cfg.endpointHost.toLowerCase().includes(q) ||
+                        cfg.connectionStatus.toLowerCase().includes(q)
+                      );
+                    })
+                    .map((cfg) => {
+                      const isToggling = togglingProviderId === cfg.providerId;
+                      const statusColor = cfg.verifiedForRouting
+                        ? 'text-emerald-400'
+                        : cfg.connectionStatus === 'ERROR'
+                        ? 'text-rose-400'
+                        : cfg.enabled
+                        ? 'text-blue-300'
+                        : 'text-slate-500';
+                      return (
+                        <tr key={cfg.providerId} className="hover:bg-blue-500/5 transition-colors">
+                          <td className="py-2.5 px-3.5 font-bold text-slate-100">{cfg.providerId}</td>
+                          <td className="py-2.5 px-3.5 text-slate-400">
+                            {cfg.endpointHost} · {cfg.environmentMode}
+                          </td>
+                          <td className={`py-2.5 px-3.5 font-bold ${statusColor}`}>
+                            {cfg.connectionStatus}
+                          </td>
+                          <td className="py-2.5 px-3.5 max-w-[220px] truncate">
+                            <span className={cfg.configured ? 'text-emerald-400' : 'text-blue-300'}>
+                              {cfg.configured
+                                ? `Configured (${cfg.maskedCredentialHint ?? '****'})`
+                                : `Missing ${(cfg.missingEnvVars ?? []).join(', ') || 'Server Env'}`}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3.5 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={isToggling}
+                                onClick={() =>
+                                  void handleToggleApprovedProvider(cfg.providerId, !cfg.enabled)
+                                }
+                                className={`px-2 py-1 rounded-md text-[10px] border whitespace-nowrap transition-colors ${
+                                  cfg.enabled
+                                    ? 'bg-emerald-500/18 border-emerald-400/40 text-emerald-300'
+                                    : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
+                                }`}
+                              >
+                                {isToggling
+                                  ? 'Updating...'
+                                  : cfg.enabled
+                                  ? 'Enabled (Gate Active)'
+                                  : 'Disabled'}
+                              </button>
+                              {cfg.configured && (
+                                <button
+                                  type="button"
+                                  disabled={syncingAccountId === cfg.providerId}
+                                  onClick={() => void handleSyncBrokerAccount(cfg.providerId)}
+                                  className="px-2 py-1 rounded-md atlas-glass-subnode text-emerald-300 hover:text-emerald-200 text-[10px] whitespace-nowrap disabled:opacity-50"
+                                >
+                                  {syncingAccountId === cfg.providerId ? 'Syncing...' : 'Account'}
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                disabled={validatingConnections}
+                                onClick={() => void handleValidateConnections(cfg.providerId)}
+                                className="px-2 py-1 rounded-md atlas-glass-subnode text-blue-300 hover:text-blue-200 text-[10px] whitespace-nowrap"
+                              >
+                                Verify
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
             </div>
 
             {brokerAccountSnapshot && (
-              <div className="mt-3 p-3.5 rounded-xl atlas-glass-panel-glow font-mono text-xs space-y-3">
-                <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/12 pb-2">
+              <div className="mt-3 p-3.5 rounded-xl border border-slate-300/70 dark:border-slate-700/60 font-mono text-xs space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
                   <div>
                     <span className="font-bold text-slate-100">
                       {brokerAccountSnapshot.providerId} Live Account Snapshot
                     </span>
-                    <span className="ml-2 text-[11px] text-cyan-300">
+                    <span className="ml-2 text-[11px] text-blue-300">
                       {brokerAccountSnapshot.environmentMode} · {brokerAccountSnapshot.status}
                       {brokerAccountSnapshot.accountHint
                         ? ` (${brokerAccountSnapshot.accountHint})`
@@ -2951,7 +3019,7 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                     </span>
                     <span className="text-slate-400">
                       Buying Power:{' '}
-                      <strong className="text-cyan-300">
+                      <strong className="text-blue-300">
                         {brokerAccountSnapshot.buyingPower.toLocaleString()}{' '}
                         {brokerAccountSnapshot.currency}
                       </strong>
@@ -2974,21 +3042,21 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-[11px] tabular-nums">
                         <thead>
-                          <tr className="text-slate-400 border-b border-cyan-500/12">
-                            <th className="py-1 px-2">External ID</th>
-                            <th className="py-1 px-2">Symbol</th>
-                            <th className="py-1 px-2">Side · Type</th>
-                            <th className="py-1 px-2 text-right">Qty</th>
-                            <th className="py-1 px-2 text-right">Status</th>
-                            <th className="py-1 px-2 text-right">Action</th>
+                          <tr className="text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
+                            <th className="py-2.5 px-3.5 whitespace-nowrap">External ID</th>
+                            <th className="py-2.5 px-3.5 whitespace-nowrap">Symbol</th>
+                            <th className="py-2.5 px-3.5 whitespace-nowrap">Side · Type</th>
+                            <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Qty</th>
+                            <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Status</th>
+                            <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Action</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-cyan-500/10">
+                        <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                           {brokerAccountSnapshot.openOrders.map((ord) => (
-                            <tr key={ord.externalOrderId} className="hover:bg-cyan-500/5">
-                              <td className="py-1 px-2 text-slate-400">{ord.externalOrderId}</td>
-                              <td className="py-1 px-2 text-slate-200 font-bold">{ord.symbol}</td>
-                              <td className="py-1 px-2">
+                            <tr key={ord.externalOrderId} className="hover:bg-blue-500/5">
+                              <td className="py-2.5 px-3.5 text-slate-400">{ord.externalOrderId}</td>
+                              <td className="py-2.5 px-3.5 text-slate-200 font-bold">{ord.symbol}</td>
+                              <td className="py-2.5 px-3.5">
                                 <span
                                   className={
                                     ord.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'
@@ -2998,11 +3066,11 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
                                 </span>{' '}
                                 {ord.orderType}
                               </td>
-                              <td className="py-1 px-2 text-right text-slate-300">
+                              <td className="py-2.5 px-3.5 text-right text-slate-300">
                                 {ord.quantity}
                               </td>
-                              <td className="py-1 px-2 text-right text-amber-300">{ord.status}</td>
-                              <td className="py-1 px-2 text-right">
+                              <td className="py-2.5 px-3.5 text-right text-blue-300">{ord.status}</td>
+                              <td className="py-2.5 px-3.5 text-right">
                                 <button
                                   type="button"
                                   disabled={cancelingExtOrderId === ord.externalOrderId}
@@ -3038,91 +3106,102 @@ export const ExecutionDesk: React.FC<ExecutionDeskProps> = ({
         )}
 
         {ugandaProbeFeedback && (
-          <div className="p-3 rounded-lg border border-cyan-500/35 bg-cyan-950/30 text-xs font-mono text-cyan-200">
+          <div className="p-3 rounded-lg border border-blue-500/35 bg-blue-950/30 text-xs font-mono text-blue-200">
             {ugandaProbeFeedback}
           </div>
         )}
 
         {ugandaProviders.length === 0 ? (
-          <div className="p-4 atlas-recessed-surface rounded-xl text-xs font-mono text-slate-400">
+          <div className="py-4 border-t border-slate-300/70 dark:border-slate-700/60 text-xs font-mono text-slate-400">
             Sign in with your operator account to inspect live server-side personal broker readiness (MT4/MT5 Bridge, Deriv, Binance, Bybit, OKX, Alpaca, OANDA, IBKR, Exness).
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {ugandaProviders.map((prov) => {
-              const isBusy = probingProviderId === prov.providerId;
-              const badgeColor =
-                prov.connectionState === 'CONNECTED_LIVE' ||
-                prov.connectionState === 'CONNECTED_PAPER_SANDBOX'
-                  ? 'text-emerald-400'
-                  : prov.connectionState === 'PUBLIC_PING_ONLY'
-                  ? 'text-cyan-300'
-                  : prov.connectionState === 'ERROR'
-                  ? 'text-rose-400'
-                  : 'text-amber-300';
+          <div className="overflow-x-auto border-t border-slate-300/70 dark:border-slate-700/60">
+            <table className="w-full text-left text-xs font-mono tabular-nums">
+              <thead>
+                <tr className="text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Broker</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">State</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Min Deposit &amp; Rails</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Assets &amp; Env</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Diagnostic Status</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
+                {ugandaProviders
+                  .filter((prov) => {
+                    const q = brokerSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      prov.providerName.toLowerCase().includes(q) ||
+                      prov.providerId.toLowerCase().includes(q) ||
+                      (prov.fundingRails ?? []).some((r) => r.toLowerCase().includes(q)) ||
+                      (prov.assetClasses ?? []).some((c) => c.toLowerCase().includes(q))
+                    );
+                  })
+                  .map((prov) => {
+                    const isBusy = probingProviderId === prov.providerId;
+                    const badgeColor =
+                      prov.connectionState === 'CONNECTED_LIVE' ||
+                      prov.connectionState === 'CONNECTED_PAPER_SANDBOX'
+                        ? 'text-emerald-400'
+                        : prov.connectionState === 'PUBLIC_PING_ONLY'
+                        ? 'text-blue-300'
+                        : prov.connectionState === 'ERROR'
+                        ? 'text-rose-400'
+                        : 'text-blue-300';
 
-              return (
-                <div
-                  key={prov.providerId}
-                  className="p-3.5 atlas-recessed-surface rounded-xl space-y-2.5 text-xs font-mono"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-bold text-slate-100 truncate font-sans text-sm">
-                        {prov.providerName}
-                      </div>
-                      <div className="text-[11px] text-slate-400 truncate">
-                        Min Deposit: ${prov.minDepositUsd} · {prov.regulatoryNote ?? prov.environmentMode}
-                      </div>
-                    </div>
-                    <span className={`text-[10px] font-bold shrink-0 ${badgeColor}`}>
-                      {prov.connectionState}
-                    </span>
-                  </div>
-
-                  <div className="text-[11px] text-slate-300 leading-relaxed">
-                    {prov.statusDetail}
-                  </div>
-
-                  <div className="text-[10px] text-slate-400 space-y-1 pt-1.5 border-t border-cyan-500/10">
-                    <div>
-                      <span className="text-slate-400">Rails:</span> {(prov.fundingRails ?? []).join(', ') || 'Card / Wire / P2P'}
-                    </div>
-                    <div>
-                      <span className="text-slate-400">Assets:</span> {(prov.assetClasses ?? []).join(', ') || 'Multi-Asset'}
-                    </div>
-                    {(prov.requiredEnvVars ?? []).length > 0 && (
-                      <div className="truncate">
-                        <span className="text-slate-400">Server Env:</span>{' '}
-                        <span className={prov.configuredViaServerEnv ? 'text-emerald-400' : 'text-amber-300'}>
-                          {(prov.requiredEnvVars ?? []).join(', ')}
-                        </span>
-                      </div>
-                    )}
-                    {prov.maskedAccountHint && (
-                      <div>
-                        <span className="text-slate-400">Account Hint:</span> {prov.maskedAccountHint}
-                        {prov.lastLatencyMs !== null ? ` · ${prov.lastLatencyMs}ms` : ''}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="text-[10px] text-slate-400">
-                      {prov.supportsDirectApiExecution ? 'API Execution Ready' : 'Manual MT5 Companion'}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => void handleProbeUgandaProvider(prov.providerId)}
-                      className="px-2.5 py-1 rounded-md atlas-glass-subnode text-cyan-300 hover:text-cyan-200 text-[11px] font-semibold whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors"
-                    >
-                      {isBusy ? 'Probing...' : 'Verify Connectivity'}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                    return (
+                      <tr key={prov.providerId} className="hover:bg-blue-500/5 transition-colors">
+                        <td className="py-2.5 px-3.5">
+                          <div className="font-bold text-slate-100 font-sans text-sm">
+                            {prov.providerName}
+                          </div>
+                          <div className="text-[10px] text-slate-400">
+                            {prov.supportsDirectApiExecution ? 'API Execution Ready' : 'Manual MT5 Companion'}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3.5 whitespace-nowrap">
+                          <div className={`font-bold ${badgeColor}`}>{prov.connectionState}</div>
+                          {prov.lastLatencyMs !== null && (
+                            <div className="text-[10px] text-slate-400">{prov.lastLatencyMs}ms</div>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3.5 text-slate-300">
+                          <div>${prov.minDepositUsd} min</div>
+                          <div className="text-[10px] text-slate-400 max-w-[180px] truncate">
+                            {(prov.fundingRails ?? []).join(', ') || 'Card / Wire / P2P'}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3.5 text-slate-400 max-w-[200px]">
+                          <div className="truncate text-slate-300">
+                            {(prov.assetClasses ?? []).join(', ') || 'Multi-Asset'}
+                          </div>
+                          {(prov.requiredEnvVars ?? []).length > 0 && (
+                            <div className={`text-[10px] truncate ${prov.configuredViaServerEnv ? 'text-emerald-400' : 'text-blue-300'}`}>
+                              {(prov.requiredEnvVars ?? []).join(', ')}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3.5 text-[11px] text-slate-300 max-w-[260px]">
+                          {prov.statusDetail}
+                        </td>
+                        <td className="py-2.5 px-3.5 text-right">
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleProbeUgandaProvider(prov.providerId)}
+                            className="px-2.5 py-1 rounded-md atlas-glass-subnode text-blue-300 hover:text-blue-200 text-[11px] font-semibold whitespace-nowrap disabled:opacity-50"
+                          >
+                            {isBusy ? 'Probing...' : 'Verify'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

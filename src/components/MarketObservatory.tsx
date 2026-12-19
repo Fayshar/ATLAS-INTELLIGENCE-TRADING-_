@@ -54,6 +54,10 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
   const [localTimeframe, setLocalTimeframe] = useState<MarketTimeframe>('15M');
   const timeframe = controlledTimeframe ?? localTimeframe;
   const [activeCategory, setActiveCategory] = useState<string>('ALL');
+  const [assetSearch, setAssetSearch] = useState<string>('');
+  const [sortBy, setSortBy] = useState<'symbol' | 'price' | 'change24h' | 'spreadBps'>('symbol');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [selectedBookLevel, setSelectedBookLevel] = useState<{ side: 'BUY' | 'SELL'; price: number; size: number } | null>(null);
   const [hoveredCandle, setHoveredCandle] = useState<Candle | null>(null);
   const [chartMode, setChartMode] = useState<
     'CANDLESTICKS' | 'FOOTPRINT' | 'DEPTH_WALK' | 'TICK_SPREAD' | 'STRUCTURE_SOI'
@@ -121,9 +125,33 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
   const categories = ['ALL', 'Crypto', 'Forex', 'Equities', 'Commodities', 'Prediction'];
 
   const filteredAssets = useMemo(() => {
-    if (activeCategory === 'ALL') return assets;
-    return assets.filter((a) => a.category === activeCategory);
-  }, [assets, activeCategory]);
+    const q = assetSearch.trim().toLowerCase();
+    const list = assets.filter((a) => {
+      const catOk = activeCategory === 'ALL' || a.category === activeCategory;
+      const searchOk =
+        !q ||
+        a.symbol.toLowerCase().includes(q) ||
+        a.name.toLowerCase().includes(q) ||
+        (a.externalVenue ?? '').toLowerCase().includes(q);
+      return catOk && searchOk;
+    });
+    return [...list].sort((a, b) => {
+      const dir = sortDir === 'asc' ? 1 : -1;
+      if (sortBy === 'symbol') return a.symbol.localeCompare(b.symbol) * dir;
+      if (sortBy === 'price') return (a.price - b.price) * dir;
+      if (sortBy === 'change24h') return (a.change24h - b.change24h) * dir;
+      return (a.spreadBps - b.spreadBps) * dir;
+    });
+  }, [assets, activeCategory, assetSearch, sortBy, sortDir]);
+
+  const toggleSort = (col: 'symbol' | 'price' | 'change24h' | 'spreadBps') => {
+    if (sortBy === col) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(col);
+      setSortDir(col === 'symbol' ? 'asc' : 'desc');
+    }
+  };
 
   const chartHeight = 280;
   const chartWidth = 720;
@@ -174,7 +202,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
               onClick={() => setActiveCategory(cat)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 activeCategory === cat
-                  ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                  ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
@@ -189,7 +217,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
               streamStatus === 'CONNECTED'
                 ? 'text-emerald-400'
                 : streamStatus === 'RECONNECTING'
-                ? 'text-amber-400'
+                ? 'text-blue-400'
                 : 'text-rose-400'
             }`}
           />
@@ -200,7 +228,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                 streamStatus === 'CONNECTED'
                   ? 'text-emerald-400'
                   : streamStatus === 'RECONNECTING'
-                  ? 'text-amber-400'
+                  ? 'text-blue-400'
                   : 'text-rose-400'
               }`}
             >
@@ -219,7 +247,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
             type="button"
             onClick={() => void handleSyncExternal()}
             disabled={isSyncingExternal}
-            className="ml-2 px-2.5 py-1.5 atlas-glass-subnode text-cyan-300 rounded-md text-[11px] font-mono font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="ml-2 px-2.5 py-1.5 atlas-glass-subnode text-blue-300 rounded-md text-[11px] font-mono font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <RefreshCw className={`w-3 h-3 ${isSyncingExternal ? 'animate-spin' : ''}`} />
             <span>{isSyncingExternal ? 'Syncing...' : 'Sync Live Venues'}</span>
@@ -228,69 +256,147 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
         </div>
       </div>
 
-      {/* Asset Ticker Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-        {filteredAssets.map((asset) => {
-          const isSelected = asset.symbol === selectedAsset.symbol;
-          const isPositive = asset.change24h >= 0;
-          const isLive = asset.feedSource === 'LIVE_PUBLIC_API';
-          return (
-            <button
-              key={asset.symbol}
-              type="button"
-              onClick={() => onSelectAsset(asset)}
-              title={isLive ? `Live public feed: ${asset.externalVenue ?? 'External REST'}` : 'Simulated random walk'}
-              className={`p-3 text-left rounded-xl transition-all ${
-                isSelected
-                  ? 'atlas-glass-panel-glow ring-1 ring-cyan-400/40'
-                  : 'atlas-kpi-card'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1 gap-1">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-xs font-bold font-mono text-slate-100 truncate">{asset.symbol}</span>
-                  <span
-                    className={`text-[10px] font-mono font-semibold shrink-0 ${
-                      isLive ? 'text-emerald-400' : 'text-slate-500'
-                    }`}
-                  >
-                    · {isLive ? 'LIVE' : 'SIM'}
-                  </span>
-                </div>
-                <span
-                  className={`text-[11px] font-mono tabular-nums font-semibold ${
-                    isPositive ? 'text-emerald-400' : 'text-rose-400'
-                  }`}
-                >
-                  {isPositive ? '+' : ''}
-                  {asset.change24h.toFixed(2)}%
-                </span>
-              </div>
-              <div className="text-base font-bold font-mono text-slate-50 tabular-nums">
-                $
-                {asset.price.toLocaleString(undefined, {
-                  minimumFractionDigits: asset.decimals,
-                  maximumFractionDigits: asset.decimals,
-                })}
-              </div>
-              <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1 font-mono tabular-nums">
-                <span>Vol {asset.volume24h}</span>
-                <span>{asset.spreadBps} bps</span>
-              </div>
-            </button>
-          );
-        })}
+      {/* Interactive Searchable Watchlist Table (replaces asset card grid) */}
+      <div className="atlas-glass-panel rounded-xl overflow-hidden">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-slate-300/70 dark:border-slate-700/60 flex-wrap">
+          <div className="flex items-center gap-2 text-xs font-mono">
+            <span className="font-bold text-slate-200 uppercase tracking-wider">Market Watchlist</span>
+            <span className="text-slate-500 tabular-nums">({filteredAssets.length} instruments)</span>
+          </div>
+          <input
+            type="text"
+            value={assetSearch}
+            onChange={(e) => setAssetSearch(e.target.value)}
+            placeholder="Search symbol, name, or venue..."
+            aria-label="Filter observatory instruments"
+            className="atlas-input px-3 py-1.5 text-xs font-mono rounded-lg w-60 max-w-full"
+          />
+        </div>
+
+        <div className="overflow-x-auto max-h-[210px] overflow-y-auto">
+          <table className="w-full text-left text-xs font-mono tabular-nums">
+            <thead className="border-b border-slate-300/70 dark:border-slate-700/60 text-[10px] uppercase tracking-wider text-slate-400 sticky top-0 bg-slate-900/90 backdrop-blur-sm">
+              <tr>
+                <th className="py-2.5 px-3 whitespace-nowrap">
+                  <button type="button" onClick={() => toggleSort('symbol')} className="hover:text-blue-300">
+                    Instrument {sortBy === 'symbol' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
+                  </button>
+                </th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Category</th>
+                <th className="py-2.5 px-3 text-right whitespace-nowrap">
+                  <button type="button" onClick={() => toggleSort('price')} className="hover:text-blue-300">
+                    Last Price {sortBy === 'price' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
+                  </button>
+                </th>
+                <th className="py-2.5 px-3 text-right whitespace-nowrap">
+                  <button type="button" onClick={() => toggleSort('change24h')} className="hover:text-blue-300">
+                    24h Change {sortBy === 'change24h' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
+                  </button>
+                </th>
+                <th className="py-2.5 px-3 text-right whitespace-nowrap">
+                  <button type="button" onClick={() => toggleSort('spreadBps')} className="hover:text-blue-300">
+                    Spread {sortBy === 'spreadBps' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
+                  </button>
+                </th>
+                <th className="py-2.5 px-3 text-right whitespace-nowrap">24h Vol</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Feed</th>
+                <th className="py-2.5 px-3 text-right whitespace-nowrap">Quick Route</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
+              {filteredAssets.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-6 text-center text-slate-400">
+                    No instruments match &quot;{assetSearch}&quot;.{' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAssetSearch('');
+                        setActiveCategory('ALL');
+                      }}
+                      className="text-blue-300 underline ml-1"
+                    >
+                      Reset filters
+                    </button>
+                  </td>
+                </tr>
+              ) : (
+                filteredAssets.map((asset) => {
+                  const isSelected = asset.symbol === selectedAsset.symbol;
+                  const isPositive = asset.change24h >= 0;
+                  const isLive = asset.feedSource === 'LIVE_PUBLIC_API';
+                  return (
+                    <tr
+                      key={asset.symbol}
+                      onClick={() => onSelectAsset(asset)}
+                      title={isLive ? `Live public feed: ${asset.externalVenue ?? 'External REST'}` : 'Simulated random walk'}
+                      className={`cursor-pointer transition-colors ${
+                        isSelected ? 'bg-blue-500/12' : 'hover:bg-blue-500/5'
+                      }`}
+                    >
+                      <td className="py-2.5 px-3">
+                        <span className="font-bold text-slate-100">{asset.symbol}</span>
+                        <span className="text-slate-500 ml-2 hidden sm:inline">{asset.name}</span>
+                      </td>
+                      <td className="py-2.5 px-3 text-slate-400">{asset.category}</td>
+                      <td className="py-2.5 px-3 text-right font-semibold text-slate-100">
+                        $
+                        {asset.price.toLocaleString(undefined, {
+                          minimumFractionDigits: asset.decimals,
+                          maximumFractionDigits: asset.decimals,
+                        })}
+                      </td>
+                      <td
+                        className={`py-2.5 px-3 text-right font-semibold ${
+                          isPositive ? 'text-emerald-400' : 'text-rose-400'
+                        }`}
+                      >
+                        {isPositive ? '+' : ''}
+                        {asset.change24h.toFixed(2)}%
+                      </td>
+                      <td className="py-2.5 px-3 text-right text-slate-300">{asset.spreadBps} bps</td>
+                      <td className="py-2.5 px-3 text-right text-slate-400">{asset.volume24h}</td>
+                      <td className="py-2.5 px-3">
+                        <span className={isLive ? 'text-emerald-400 font-semibold' : 'text-slate-500'}>
+                          {isLive ? 'LIVE' : 'SIM'}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onQuickOrder(asset, 'BUY')}
+                            className="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-[10px] font-semibold"
+                          >
+                            Buy
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onQuickOrder(asset, 'SELL')}
+                            className="px-2 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[10px] font-semibold"
+                          >
+                            Sell
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Main Workspace: Chart + L2 Orderbook + Trade Stream */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left (8 cols): Interactive Candlestick Chart */}
         <div className="lg:col-span-8 p-5 atlas-glass-panel rounded-xl space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-4 border-b border-cyan-500/12 pb-3">
+          <div className="flex items-center justify-between flex-wrap gap-4 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-base font-bold text-slate-50">{selectedAsset.name}</h3>
-                <span className="text-xs font-mono text-cyan-400">{selectedAsset.symbol}</span>
+                <span className="text-xs font-mono text-blue-400">{selectedAsset.symbol}</span>
                 <span aria-hidden="true" className="text-slate-600">·</span>
                 <span
                   className={`text-[11px] font-mono font-semibold ${
@@ -320,7 +426,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                     onClick={() => handleTimeframeClick(tf)}
                     className={`px-2 py-1 text-xs font-mono font-medium rounded-md whitespace-nowrap ${
                       timeframe === tf
-                        ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                        ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                         : 'text-slate-400 hover:text-slate-200 border border-transparent'
                     }`}
                   >
@@ -366,7 +472,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                   onClick={() => setChartMode(mode.id)}
                   className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     chartMode === mode.id
-                      ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                      ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                       : 'text-slate-400 hover:text-slate-200 border border-transparent'
                   }`}
                 >
@@ -376,7 +482,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
             </div>
             <div className="text-[11px] font-mono text-slate-400 tabular-nums">
               Microprice{' '}
-              <strong className="text-cyan-300">
+              <strong className="text-blue-300">
                 ${microSnapshot.microprice.toFixed(selectedAsset.decimals)}
               </strong>
               {' · '}
@@ -432,7 +538,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
               </div>
 
               {/* SVG Candlestick Canvas */}
-              <div className="relative overflow-x-auto atlas-recessed-surface rounded-xl p-3">
+              <div className="relative overflow-x-auto border-t border-slate-300/70 dark:border-slate-700/60 pt-3">
                 <svg
                   viewBox={`0 0 ${chartWidth} ${chartHeight}`}
                   className="w-full h-[280px] overflow-visible select-none"
@@ -547,9 +653,9 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
         {/* Right (4 cols): L2 Orderbook Depth & Recent Trades */}
         <div className="lg:col-span-4 space-y-4">
           <div id="observatory-orderbook" className="p-4 atlas-glass-panel rounded-xl space-y-3">
-            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/12 pb-2.5">
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
               <div className="flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-cyan-400" />
+                <Layers className="w-3.5 h-3.5 text-blue-400" />
                 <span className="text-xs font-bold font-mono text-slate-200">L2 Orderbook Depth</span>
               </div>
               <div className="flex items-center gap-2">
@@ -559,7 +665,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                     onClick={() => setBookViewMode('L2_BOOK')}
                     className={`px-2 py-0.5 text-[10px] font-mono rounded-md whitespace-nowrap ${
                       bookViewMode === 'L2_BOOK'
-                        ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                        ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                         : 'text-slate-400 hover:text-slate-200 border border-transparent'
                     }`}
                   >
@@ -570,7 +676,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                     onClick={() => setBookViewMode('DOM_LADDER')}
                     className={`px-2 py-0.5 text-[10px] font-mono rounded-md whitespace-nowrap ${
                       bookViewMode === 'DOM_LADDER'
-                        ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                        ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                         : 'text-slate-400 hover:text-slate-200 border border-transparent'
                     }`}
                   >
@@ -578,7 +684,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                   </button>
                 </div>
                 <span className="text-xs font-mono text-slate-400 tabular-nums">
-                  Spread: <span className="text-cyan-400 font-semibold">{spreadBps} bps</span>
+                  Spread: <span className="text-blue-400 font-semibold">{spreadBps} bps</span>
                 </span>
               </div>
             </div>
@@ -590,6 +696,20 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
               />
             ) : (
               <div className="space-y-1 text-xs font-mono">
+                {selectedBookLevel && (
+                  <div className="flex items-center justify-between text-[10px] px-2 py-1 border-b border-slate-300/70 dark:border-slate-700/60 text-blue-300">
+                    <span>
+                      Selected {selectedBookLevel.side}: ${selectedBookLevel.price.toFixed(selectedAsset.decimals)} ({selectedBookLevel.size.toFixed(3)})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onQuickOrder(selectedAsset, selectedBookLevel.side)}
+                      className="underline font-semibold hover:text-blue-200"
+                    >
+                      Stage {selectedBookLevel.side}
+                    </button>
+                  </div>
+                )}
                 <div className="space-y-0.5">
                   {orderBook.asks
                     .slice(-5)
@@ -597,9 +717,11 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                     .map((ask, idx) => {
                       const barWidth = Math.min(100, (ask.size / 3) * 100);
                       return (
-                        <div
+                        <button
                           key={`ask-${idx}`}
-                          className="relative flex items-center justify-between px-2 py-0.5 rounded text-rose-400 hover:bg-slate-800/60"
+                          type="button"
+                          onClick={() => setSelectedBookLevel({ side: 'SELL', price: ask.price, size: ask.size })}
+                          className="relative w-full text-left flex items-center justify-between px-2 py-0.5 rounded text-rose-400 hover:bg-blue-500/8 cursor-pointer"
                         >
                           <div
                             className="absolute right-0 top-0 bottom-0 bg-rose-950/40 rounded-r"
@@ -614,12 +736,12 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                           <span className="relative z-10 tabular-nums text-slate-500 text-[11px]">
                             {ask.total.toFixed(2)}
                           </span>
-                        </div>
+                        </button>
                       );
                     })}
                 </div>
 
-                <div className="py-1.5 px-2 my-1 atlas-recessed-surface rounded-md flex items-center justify-between text-slate-300 font-bold text-[11px] tabular-nums">
+                <div className="py-1.5 px-2 my-1 border-y border-slate-300/70 dark:border-slate-700/60 flex items-center justify-between text-slate-300 font-bold text-[11px] tabular-nums">
                   <span className="text-slate-400">Mid Price</span>
                   <span className="text-slate-100">
                     ${selectedAsset.price.toFixed(selectedAsset.decimals)}
@@ -633,9 +755,11 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                   {orderBook.bids.slice(0, 5).map((bid, idx) => {
                     const barWidth = Math.min(100, (bid.size / 3) * 100);
                     return (
-                      <div
+                      <button
                         key={`bid-${idx}`}
-                        className="relative flex items-center justify-between px-2 py-0.5 rounded text-emerald-400 hover:bg-white/[0.03]"
+                        type="button"
+                        onClick={() => setSelectedBookLevel({ side: 'BUY', price: bid.price, size: bid.size })}
+                        className="relative w-full text-left flex items-center justify-between px-2 py-0.5 rounded text-emerald-400 hover:bg-blue-500/8 cursor-pointer"
                       >
                         <div
                           className="absolute right-0 top-0 bottom-0 bg-emerald-950/40 rounded-r"
@@ -650,7 +774,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                         <span className="relative z-10 tabular-nums text-slate-500 text-[11px]">
                           {bid.total.toFixed(2)}
                         </span>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -659,19 +783,21 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
           </div>
 
           <div id="observatory-tape" className="p-4 atlas-glass-panel rounded-xl space-y-2.5">
-            <div className="flex items-center justify-between border-b border-cyan-500/12 pb-2">
+            <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
               <div className="flex items-center gap-1.5">
-                <Activity className="w-3.5 h-3.5 text-cyan-400" />
+                <Activity className="w-3.5 h-3.5 text-blue-400" />
                 <span className="text-xs font-bold font-mono text-slate-200">Live Matched Tape</span>
               </div>
-              <span className="text-[10px] text-slate-500 font-mono">L1 Stream</span>
+              <span className="text-[10px] text-slate-500 font-mono">Click row to stage side</span>
             </div>
 
             <div className="space-y-1 text-xs font-mono max-h-[140px] overflow-y-auto">
               {recentTrades.map((t) => (
-                <div
+                <button
                   key={t.id}
-                  className="flex items-center justify-between px-1.5 py-0.5 hover:bg-slate-800/40 rounded"
+                  type="button"
+                  onClick={() => setSelectedBookLevel({ side: t.side, price: t.price, size: t.size })}
+                  className="w-full text-left flex items-center justify-between px-1.5 py-0.5 hover:bg-blue-500/8 rounded cursor-pointer"
                 >
                   <span className="text-slate-500 text-[10px] tabular-nums">{t.time}</span>
                   <span
@@ -689,7 +815,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                   >
                     {t.side}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           </div>

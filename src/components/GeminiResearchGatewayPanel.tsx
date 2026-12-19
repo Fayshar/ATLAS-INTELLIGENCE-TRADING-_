@@ -190,10 +190,10 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
     <div className="space-y-6">
       {/* Governance Isolation Header & Gateway Telemetry */}
       <div className="p-5 atlas-glass-panel-glow rounded-xl space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/15 pb-3.5">
+        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3.5">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <Lock className="w-4 h-4 text-cyan-400 shrink-0" />
+              <Lock className="w-4 h-4 text-blue-400 shrink-0" />
               <h3 className="text-sm font-bold text-slate-100">
                 ATLAS–Gemini Collaborative Research Gateway (ATLAS-GEMINI-ARCH-001 v1.0)
               </h3>
@@ -220,7 +220,7 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
                   onClick={() => setActiveSubTab(tab.id)}
                   className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     activeSubTab === tab.id
-                      ? 'atlas-nav-active text-cyan-300 font-semibold'
+                      ? 'atlas-nav-active text-blue-300 font-semibold'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -232,7 +232,7 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
               type="button"
               onClick={() => void handleRunArmComparison()}
               disabled={isBenchmarking}
-              className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono text-cyan-300 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+              className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono text-blue-300 rounded-lg flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
             >
               <GitBranch className="w-3.5 h-3.5" />
               <span>{isBenchmarking ? 'Benchmarking...' : 'Run Arm A / B / C Loop'}</span>
@@ -241,36 +241,36 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
         </div>
 
         {telemetry && (
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
-            <div className="p-3 atlas-kpi-card rounded-xl">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6 divide-x divide-y sm:divide-y-0 divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+            <div className="p-3">
               <span className="text-slate-400 block text-[11px]">Integration</span>
               <span className={telemetry.integrationEnabled ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'}>
                 {telemetry.integrationEnabled ? 'ENABLED' : 'KILL_SWITCH'}
               </span>
             </div>
-            <div className="p-3 atlas-kpi-card rounded-xl">
+            <div className="p-3">
               <span className="text-slate-400 block text-[11px]">Model · Secret Scope</span>
-              <span className={telemetry.configured ? 'text-cyan-300 font-semibold' : 'text-amber-300 font-semibold'}>
+              <span className={telemetry.configured ? 'text-blue-300 font-semibold' : 'text-blue-300 font-semibold'}>
                 {telemetry.configured ? telemetry.model : 'SERVER_KEY_UNCONFIGURED'}
               </span>
             </div>
-            <div className="p-3 atlas-kpi-card rounded-xl">
+            <div className="p-3">
               <span className="text-slate-400 block text-[11px]">Circuit Breaker</span>
               <span className={telemetry.circuitState === 'CLOSED' ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'}>
                 {telemetry.circuitState}
               </span>
             </div>
-            <div className="p-3 atlas-kpi-card rounded-xl">
+            <div className="p-3">
               <span className="text-slate-400 block text-[11px]">Valid / Rejected</span>
               <span className="text-slate-100 font-semibold">
                 {telemetry.validCalls} / {telemetry.schemaRejectedCalls}
               </span>
             </div>
-            <div className="p-3 atlas-kpi-card rounded-xl">
+            <div className="p-3">
               <span className="text-slate-400 block text-[11px]">Fail-Closed Count</span>
-              <span className="text-amber-300 font-semibold">{telemetry.unavailableCalls}</span>
+              <span className="text-blue-300 font-semibold">{telemetry.unavailableCalls}</span>
             </div>
-            <div className="p-3 atlas-kpi-card rounded-xl">
+            <div className="p-3">
               <span className="text-slate-400 block text-[11px]">Tokens / Trials N</span>
               <span className="text-slate-100 font-semibold">
                 {telemetry.cumulativeTokens} · N={telemetry.cumulativeTrialsTracked}
@@ -280,13 +280,13 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
         )}
 
         {lastDisagreement?.disagreed && (
-          <div className="p-3 rounded-lg border border-amber-500/35 bg-amber-950/30 text-xs font-mono text-amber-200 flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <div className="p-3 rounded-lg border border-blue-500/35 bg-blue-950/30 text-xs font-mono text-blue-200 flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
             <div>
               <div className="font-semibold">
                 VisualNumericalDisagreementDetected ({selectedAssetSymbol})
               </div>
-              <div className="text-amber-300/90 mt-0.5">{lastDisagreement.reason}</div>
+              <div className="text-blue-300/90 mt-0.5">{lastDisagreement.reason}</div>
             </div>
           </div>
         )}
@@ -347,7 +347,7 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
           </div>
 
           <div className="p-4 atlas-glass-panel rounded-xl space-y-3">
-            <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 flex-wrap gap-2">
+            <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5 flex-wrap gap-2">
               <h4 className="text-xs font-bold font-mono text-slate-200 uppercase tracking-wider">
                 Verified Research Briefs &amp; Schema Audit Trail ({briefs.length})
               </h4>
@@ -357,15 +357,15 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
             </div>
 
             {briefs.length > 0 ? (
-              <div className="space-y-3">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50">
                 {briefs.slice(0, 8).map((env) => (
                   <div
                     key={env.envelopeId}
-                    className="p-3.5 atlas-recessed-surface rounded-xl space-y-2 text-xs font-mono"
+                    className="p-3.5 space-y-2 text-xs font-mono hover:bg-slate-500/[0.04] transition-colors"
                   >
-                    <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/15 pb-1.5 tabular-nums">
+                    <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-1.5 tabular-nums">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-cyan-300 font-semibold">{env.capability}</span>
+                        <span className="text-blue-300 font-semibold">{env.capability}</span>
                         <span className="text-slate-600">·</span>
                         <span className="text-slate-200">{env.symbol} ({env.timeframe})</span>
                         <span className="text-slate-600">·</span>
@@ -375,7 +375,7 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
                               ? 'text-emerald-400 font-semibold'
                               : env.status === 'SCHEMA_REJECTED'
                               ? 'text-rose-400 font-semibold'
-                              : 'text-amber-300 font-semibold'
+                              : 'text-blue-300 font-semibold'
                           }
                         >
                           {env.status}
@@ -395,11 +395,11 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
                     </div>
 
                     {env.status === 'VALID' && env.data ? (
-                      <pre className="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed bg-[#050d1e]/90 p-3 rounded-lg border border-cyan-500/15">
+                      <pre className="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed bg-slate-900/[0.04] dark:bg-slate-950/60 p-3 rounded-lg border border-slate-300/70 dark:border-slate-700/60">
                         {JSON.stringify(env.data, null, 2)}
                       </pre>
                     ) : (
-                      <div className="flex items-start gap-2 text-amber-300 text-xs">
+                      <div className="flex items-start gap-2 text-blue-300 text-xs">
                         <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
                         <div>
                           <div>{env.fallbackNote ?? 'Fail-closed unavailable'}</div>
@@ -415,7 +415,7 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
                 ))}
               </div>
             ) : (
-              <div className="p-6 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-lg">
+              <div className="py-6 text-center text-xs font-mono text-slate-400">
                 Execute a research capability or run the Arm A/B/C loop above to inspect signed advisory envelopes.
               </div>
             )}
@@ -428,17 +428,17 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {GEMINI_EVALUATION_ARMS.map((arm) => (
               <div key={arm.armId} className="p-4 atlas-glass-panel rounded-xl space-y-2 text-xs">
-                <div className="font-mono font-bold text-cyan-300">{arm.name}</div>
+                <div className="font-mono font-bold text-blue-300">{arm.name}</div>
                 <p className="text-slate-300 leading-relaxed">{arm.configuration}</p>
-                <p className="text-slate-400 font-mono text-[11px] pt-2 border-t border-cyan-500/15">
+                <p className="text-slate-400 font-mono text-[11px] pt-2 border-t border-slate-300/70 dark:border-slate-700/60">
                   {arm.primaryQuestion}
                 </p>
               </div>
             ))}
           </div>
 
-          <div className="p-3.5 atlas-recessed-surface rounded-xl text-xs font-mono text-slate-300 flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
-            <span className="text-cyan-300 font-semibold">Mandatory Quantitative Invariants:</span>
+          <div className="py-2.5 px-3.5 rounded-xl border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-xs font-mono text-slate-300 flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
+            <span className="text-blue-300 font-semibold">Mandatory Quantitative Invariants:</span>
             <span>DSR &gt;= {GEMINI_VALIDATION_INVARIANTS.minDeflatedSharpeRatio}</span>
             <span>·</span>
             <span>ECE &lt;= {GEMINI_VALIDATION_INVARIANTS.maxExpectedCalibrationError}</span>
@@ -449,48 +449,48 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
           </div>
 
           <div className="p-4 atlas-glass-panel rounded-xl space-y-3">
-            <div className="text-xs font-bold font-mono text-slate-200 uppercase tracking-wider border-b border-cyan-500/15 pb-2">
+            <div className="text-xs font-bold font-mono text-slate-200 uppercase tracking-wider border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
               Immutable Research Trial Registry ({armRecords.length} logged runs)
             </div>
             {armRecords.length > 0 ? (
-              <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+              <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
                 <table className="w-full text-xs font-mono tabular-nums">
                   <thead>
-                    <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left">
-                      <th className="py-2 px-3">Arm</th>
-                      <th className="py-2 px-3">Hypothesis</th>
-                      <th className="py-2 px-3 text-right">Trial N</th>
-                      <th className="py-2 px-3 text-right">DSR (Gate &gt;= 0.95)</th>
-                      <th className="py-2 px-3 text-right">PBO</th>
-                      <th className="py-2 px-3 text-right">Brier</th>
-                      <th className="py-2 px-3 text-right">Status</th>
+                    <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left">
+                      <th className="py-2.5 px-3 whitespace-nowrap">Arm</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Hypothesis</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">Trial N</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">DSR (Gate &gt;= 0.95)</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">PBO</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">Brier</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-cyan-500/10">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                     {armRecords.slice(0, 12).map((arm) => (
-                      <tr key={arm.experimentId} className="hover:bg-cyan-500/5 transition-colors">
-                        <td className="py-2 px-3 text-cyan-300">{arm.armId}</td>
-                        <td className="py-2 px-3 text-slate-200">{arm.hypothesisTitle}</td>
-                        <td className="py-2 px-3 text-right text-slate-400">{arm.trialCountN}</td>
+                      <tr key={arm.experimentId} className="hover:bg-blue-500/5 transition-colors">
+                        <td className="py-2.5 px-3 text-blue-300">{arm.armId}</td>
+                        <td className="py-2.5 px-3 text-slate-200">{arm.hypothesisTitle}</td>
+                        <td className="py-2.5 px-3 text-right text-slate-400">{arm.trialCountN}</td>
                         <td
-                          className={`py-2 px-3 text-right font-semibold ${
+                          className={`py-2.5 px-3 text-right font-semibold ${
                             arm.deflatedSharpeRatio >= GEMINI_VALIDATION_INVARIANTS.minDeflatedSharpeRatio
                               ? 'text-emerald-300'
-                              : 'text-amber-300'
+                              : 'text-blue-300'
                           }`}
                         >
                           {arm.deflatedSharpeRatio.toFixed(3)}
                         </td>
-                        <td className="py-2 px-3 text-right text-amber-300">{arm.pboEstimatePct.toFixed(1)}%</td>
-                        <td className="py-2 px-3 text-right text-slate-300">{arm.brierScore.toFixed(3)}</td>
-                        <td className="py-2 px-3 text-right font-semibold text-slate-200">{arm.status}</td>
+                        <td className="py-2.5 px-3 text-right text-blue-300">{arm.pboEstimatePct.toFixed(1)}%</td>
+                        <td className="py-2.5 px-3 text-right text-slate-300">{arm.brierScore.toFixed(3)}</td>
+                        <td className="py-2.5 px-3 text-right font-semibold text-slate-200">{arm.status}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             ) : (
-              <div className="p-6 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-lg">
+              <div className="py-6 text-center text-xs font-mono text-slate-400">
                 Click Run Arm A / B / C Loop to execute purged walk-forward comparison with N-deflated DSR/PBO logging.
               </div>
             )}
@@ -502,28 +502,28 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
         <div className="space-y-4">
           {/* Hard-Enforced Forbidden Action Matrix */}
           <div className="p-4 atlas-glass-panel rounded-xl space-y-3">
-            <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
+            <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
               <div className="flex items-center gap-2 text-xs font-mono font-bold text-slate-100 uppercase">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 <span>Forbidden Action Matrix (Hard Enforced · Risk Guardian Independent)</span>
               </div>
               <span className="text-xs font-mono text-emerald-400">ATLAS_LIVE_TRADING_ENABLED=false</span>
             </div>
-            <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+            <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left font-mono">
-                    <th className="py-2 px-3">Rule</th>
-                    <th className="py-2 px-3">Prohibited Action</th>
-                    <th className="py-2 px-3">Structural Enforcement Layer</th>
+                  <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left font-mono">
+                    <th className="py-2.5 px-3 whitespace-nowrap">Rule</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">Prohibited Action</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">Structural Enforcement Layer</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-cyan-500/10">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                   {GEMINI_FORBIDDEN_ACTIONS.map((rule) => (
-                    <tr key={rule.id} className="hover:bg-cyan-500/5 transition-colors">
-                      <td className="py-2 px-3 font-mono text-rose-300 whitespace-nowrap">{rule.id}</td>
-                      <td className="py-2 px-3 text-slate-200">{rule.prohibitedAction}</td>
-                      <td className="py-2 px-3 font-mono text-slate-400">{rule.enforcementLayer}</td>
+                    <tr key={rule.id} className="hover:bg-blue-500/5 transition-colors">
+                      <td className="py-2.5 px-3 font-mono text-rose-300 whitespace-nowrap">{rule.id}</td>
+                      <td className="py-2.5 px-3 text-slate-200">{rule.prohibitedAction}</td>
+                      <td className="py-2.5 px-3 font-mono text-slate-400">{rule.enforcementLayer}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -534,14 +534,14 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
           {/* 9 Proposed Components & Phases 0-5 Crosswalk */}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <div className="p-4 atlas-glass-panel rounded-xl space-y-2.5">
-              <div className="text-xs font-mono font-bold text-slate-200 uppercase border-b border-cyan-500/15 pb-2">
+              <div className="text-xs font-mono font-bold text-slate-200 uppercase border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
                 9 Proposed Components ({GEMINI_ARCH_001_COMPONENTS.length}/9 Mapped)
               </div>
-              <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-lg overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50 max-h-[340px] overflow-y-auto">
                 {GEMINI_ARCH_001_COMPONENTS.map((comp) => (
-                  <div key={comp.componentNumber} className="p-2.5 atlas-recessed-surface rounded-lg text-xs space-y-1">
+                  <div key={comp.componentNumber} className="p-2.5 text-xs space-y-1 hover:bg-slate-500/[0.04] transition-colors">
                     <div className="flex items-center justify-between font-mono">
-                      <span className="font-semibold text-cyan-300">
+                      <span className="font-semibold text-blue-300">
                         {comp.componentNumber}. {comp.name}
                       </span>
                       <span className="text-emerald-400">{comp.status}</span>
@@ -554,15 +554,15 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
             </div>
 
             <div className="p-4 atlas-glass-panel rounded-xl space-y-3">
-              <div className="text-xs font-mono font-bold text-slate-200 uppercase border-b border-cyan-500/15 pb-2">
+              <div className="text-xs font-mono font-bold text-slate-200 uppercase border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
                 Phases 0–5 Crosswalk &amp; 3 Audit Blockers
               </div>
-              <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-lg overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50 max-h-[220px] overflow-y-auto">
                 {GEMINI_ARCH_PHASES.map((ph) => (
-                  <div key={ph.phaseNumber} className="p-2.5 atlas-recessed-surface rounded-lg text-xs space-y-0.5">
+                  <div key={ph.phaseNumber} className="p-2.5 text-xs space-y-0.5 hover:bg-slate-500/[0.04] transition-colors">
                     <div className="flex items-center justify-between font-mono">
                       <span className="font-semibold text-slate-100">{ph.phaseLabel}</span>
-                      <span className="text-cyan-300">{ph.status}</span>
+                      <span className="text-blue-300">{ph.status}</span>
                     </div>
                     <div className="text-slate-300">{ph.acceptanceEvidence}</div>
                     <div className="text-[11px] font-mono text-slate-500">Rollback: {ph.riskAndRollback}</div>
@@ -570,10 +570,10 @@ export const GeminiResearchGatewayPanel: React.FC<GeminiResearchGatewayPanelProp
                 ))}
               </div>
 
-              <div className="border-t border-cyan-500/15 pt-2.5 space-y-1.5">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-lg overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50">
                 {GEMINI_ARCH_BLOCKERS.map((b) => (
-                  <div key={b.blockerId} className="text-xs font-mono atlas-recessed-surface rounded-lg p-2.5">
-                    <div className="text-amber-300 font-semibold">{b.title}</div>
+                  <div key={b.blockerId} className="text-xs font-mono p-2.5 hover:bg-slate-500/[0.04] transition-colors">
+                    <div className="text-blue-300 font-semibold">{b.title}</div>
                     <div className="text-slate-300 mt-0.5">{b.atlasWorkspaceStatus}</div>
                   </div>
                 ))}

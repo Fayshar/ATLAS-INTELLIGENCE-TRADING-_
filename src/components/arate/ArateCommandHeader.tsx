@@ -105,7 +105,7 @@ export const ArateCommandHeader: React.FC<ArateCommandHeaderProps> = ({
       ? 'text-rose-700 dark:text-rose-300'
       : streamStatus === 'CONNECTED'
       ? 'text-emerald-700 dark:text-emerald-400'
-      : 'text-amber-700 dark:text-amber-300';
+      : 'text-blue-700 dark:text-blue-300';
 
   return (
     <header className="p-5 atlas-glass-panel-glow rounded-xl space-y-4">
@@ -117,7 +117,7 @@ export const ArateCommandHeader: React.FC<ArateCommandHeaderProps> = ({
               ARATE COMMAND CENTRE
             </h2>
             <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">·</span>
-            <span className="text-xs font-mono font-semibold text-cyan-700 dark:text-cyan-300 whitespace-nowrap">
+            <span className="text-xs font-mono font-semibold text-blue-700 dark:text-blue-300 whitespace-nowrap">
               Deterministic 9-Stage Real-Time Engine
             </span>
           </div>
@@ -188,7 +188,7 @@ export const ArateCommandHeader: React.FC<ArateCommandHeaderProps> = ({
                 onClick={() => onTimeframeChange(tf)}
                 className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
                   timeframe === tf
-                    ? 'atlas-nav-active text-cyan-700 dark:text-cyan-300 font-semibold'
+                    ? 'atlas-nav-active text-blue-700 dark:text-blue-300 font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
@@ -213,7 +213,7 @@ export const ArateCommandHeader: React.FC<ArateCommandHeaderProps> = ({
                 onClick={() => onAutoRefreshChange(sec)}
                 className={`px-2 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
                   autoRefreshSec === sec
-                    ? 'atlas-nav-active text-cyan-700 dark:text-cyan-300 font-semibold'
+                    ? 'atlas-nav-active text-blue-700 dark:text-blue-300 font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
@@ -256,7 +256,7 @@ export const ArateCommandHeader: React.FC<ArateCommandHeaderProps> = ({
       </div>
 
       {/* Row 2: Grouped & Searchable 17-View Navigation */}
-      <div className="pt-3 border-t border-cyan-500/15 space-y-2.5">
+      <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 space-y-2.5">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-1 flex-wrap text-[11px] font-mono">
             <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 mr-1">
@@ -270,7 +270,7 @@ export const ArateCommandHeader: React.FC<ArateCommandHeaderProps> = ({
                 onClick={() => setGroupFilter(grp.id)}
                 className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
                   groupFilter === grp.id
-                    ? 'atlas-nav-active text-cyan-700 dark:text-cyan-300 font-semibold'
+                    ? 'atlas-nav-active text-blue-700 dark:text-blue-300 font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
@@ -305,7 +305,7 @@ export const ArateCommandHeader: React.FC<ArateCommandHeaderProps> = ({
                   setViewQuery('');
                   setGroupFilter('ALL');
                 }}
-                className="text-cyan-700 dark:text-cyan-300 underline"
+                className="text-blue-700 dark:text-blue-300 underline"
               >
                 Reset filter
               </button>
@@ -318,7 +318,7 @@ export const ArateCommandHeader: React.FC<ArateCommandHeaderProps> = ({
                 onClick={() => onSelectView(t.id)}
                 className={`px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                   activeView === t.id
-                    ? 'atlas-nav-active text-cyan-700 dark:text-cyan-300 font-semibold'
+                    ? 'atlas-nav-active text-blue-700 dark:text-blue-300 font-semibold'
                     : 'atlas-glass-subnode text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >

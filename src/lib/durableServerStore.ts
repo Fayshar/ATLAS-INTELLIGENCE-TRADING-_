@@ -83,6 +83,14 @@ import type {
   BrokerStatementSnapshot,
 } from '../domain/unifiedFinancialLedger.ts';
 import type { Order } from '../types/atlas.ts';
+import {
+  createInitialSelfInterrogationState,
+  type DurableSelfInterrogationState,
+} from '../domain/autonomousInterrogationEngine.ts';
+import {
+  createInitialGlobalIntelligenceState,
+  type DurableGlobalIntelligenceState,
+} from '../domain/globalIntelligenceEngine.ts';
 
 export interface DurableDualLaneState {
   microConfig: MicroProfitConfig;
@@ -240,6 +248,8 @@ export interface DurableAtlasState {
   reconciliationReports?: AuflcgeReconciliationReport[];
   l1CopilotProposals?: L1CopilotProposal[];
   cognitiveState?: DurableCognitiveState;
+  selfInterrogationState?: DurableSelfInterrogationState;
+  globalIntelligenceState?: DurableGlobalIntelligenceState;
 }
 
 export function resolveStateFilePath(customPath?: string): string {
@@ -618,6 +628,45 @@ export function loadDurableAtlasState(
                   learningCycles: [],
                   latestKnowledgeGraph: null,
                 },
+          selfInterrogationState:
+            parsed.selfInterrogationState && typeof parsed.selfInterrogationState === 'object'
+              ? {
+                  ...createInitialSelfInterrogationState(),
+                  ...parsed.selfInterrogationState,
+                  cycles: Array.isArray(parsed.selfInterrogationState.cycles)
+                    ? parsed.selfInterrogationState.cycles.slice(0, 24)
+                    : [],
+                  escalations: Array.isArray(parsed.selfInterrogationState.escalations)
+                    ? parsed.selfInterrogationState.escalations.slice(0, 50)
+                    : [],
+                }
+              : defaults.selfInterrogationState ?? createInitialSelfInterrogationState(),
+          globalIntelligenceState:
+            parsed.globalIntelligenceState && typeof parsed.globalIntelligenceState === 'object'
+              ? {
+                  ...createInitialGlobalIntelligenceState(),
+                  ...parsed.globalIntelligenceState,
+                  centralBanks: Array.isArray(parsed.globalIntelligenceState.centralBanks) &&
+                    parsed.globalIntelligenceState.centralBanks.length > 0
+                    ? parsed.globalIntelligenceState.centralBanks
+                    : createInitialGlobalIntelligenceState().centralBanks,
+                  macroEvents: Array.isArray(parsed.globalIntelligenceState.macroEvents)
+                    ? parsed.globalIntelligenceState.macroEvents.slice(0, 120)
+                    : [],
+                  geopoliticalEvents: Array.isArray(parsed.globalIntelligenceState.geopoliticalEvents)
+                    ? parsed.globalIntelligenceState.geopoliticalEvents.slice(0, 120)
+                    : [],
+                  exnessObservations: Array.isArray(parsed.globalIntelligenceState.exnessObservations)
+                    ? parsed.globalIntelligenceState.exnessObservations.slice(0, 100)
+                    : [],
+                  pipelineRuns: Array.isArray(parsed.globalIntelligenceState.pipelineRuns)
+                    ? parsed.globalIntelligenceState.pipelineRuns.slice(0, 80)
+                    : [],
+                  processedDedupKeys: Array.isArray(parsed.globalIntelligenceState.processedDedupKeys)
+                    ? parsed.globalIntelligenceState.processedDedupKeys.slice(-2000)
+                    : [],
+                }
+              : defaults.globalIntelligenceState ?? createInitialGlobalIntelligenceState(),
         };
         return { state, loadedFromDisk: true, filePath };
       }

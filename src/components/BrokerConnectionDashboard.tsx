@@ -15,6 +15,7 @@ import {
   XCircle,
   Zap,
   Fingerprint,
+  Search,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { authorizedFetch, safeParseJson } from '../lib/apiClient';
@@ -23,6 +24,7 @@ import {
   type LatencyBottleneckSeverity,
   type LatencyHistoryPoint,
 } from './BrokerLatencyMonitor';
+import { ExnessConditionMonitorCard } from './intelligence/GlobalIntelligenceWorkspace';
 import { BrokerVaultArchitecturePanel } from './BrokerVaultArchitecturePanel';
 import { FxProMt5StatusPanel } from './FxProMt5StatusPanel';
 
@@ -176,25 +178,25 @@ function getHealthVisual(status: BrokerConnectionHealthStatus) {
     case 'PUBLIC_PING_ONLY':
       return {
         label: 'Public Feed Connected',
-        textClass: 'text-cyan-300',
-        borderClass: 'border-cyan-800/70',
-        surfaceAccentClass: 'bg-cyan-950/20',
+        textClass: 'text-blue-300',
+        borderClass: 'border-blue-700/70',
+        surfaceAccentClass: 'bg-blue-950/20',
         Icon: Radio,
       };
     case 'UNVERIFIED':
       return {
         label: 'Unverified',
-        textClass: 'text-amber-300',
-        borderClass: 'border-amber-800/80',
-        surfaceAccentClass: 'bg-amber-950/20',
+        textClass: 'text-blue-300',
+        borderClass: 'border-blue-800/80',
+        surfaceAccentClass: 'bg-blue-950/20',
         Icon: AlertTriangle,
       };
     case 'MISSING_SERVER_CREDENTIALS':
       return {
         label: 'Awaiting Credentials',
-        textClass: 'text-amber-300',
-        borderClass: 'border-amber-800/70',
-        surfaceAccentClass: 'bg-amber-950/20',
+        textClass: 'text-blue-300',
+        borderClass: 'border-blue-800/70',
+        surfaceAccentClass: 'bg-blue-950/20',
         Icon: AlertTriangle,
       };
     case 'ERROR':
@@ -225,6 +227,8 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
     message: string;
   } | null>(null);
   const [viewScope, setViewScope] = useState<'ALL' | 'ENABLED' | 'MT5_CMA' | 'CRYPTO_P2P'>('ALL');
+  const [brokerSearch, setBrokerSearch] = useState<string>('');
+  const [selectedBrokerId, setSelectedBrokerId] = useState<ApprovedBrokerId | null>(null);
 
   useEffect(() => {
     const key = subViewTrigger?.key;
@@ -553,7 +557,7 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
   const summary = statusData?.summary;
   const overallHealth = statusData?.overallHealth ?? 'PAPER_ONLY';
 
-  const displayedProviders =
+  const scopedProviders =
     viewScope === 'ENABLED'
       ? enabledProviders
       : viewScope === 'MT5_CMA'
@@ -566,13 +570,31 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
       ? allProviders.filter((p) => p.licensingTier === 'GLOBAL_CRYPTO_P2P')
       : allProviders;
 
+  const q = brokerSearch.trim().toLowerCase();
+  const displayedProviders = q
+    ? scopedProviders.filter(
+        (p) =>
+          p.providerId.toLowerCase().includes(q) ||
+          p.displayName.toLowerCase().includes(q) ||
+          p.endpointHost.toLowerCase().includes(q) ||
+          (p.assetCategories ?? []).some((c) => c.toLowerCase().includes(q)) ||
+          (p.regulatorySummary ?? '').toLowerCase().includes(q)
+      )
+    : scopedProviders;
+
+  const inspectedProvider =
+    displayedProviders.find((p) => p.providerId === selectedBrokerId) ??
+    allProviders.find((p) => p.providerId === selectedBrokerId) ??
+    displayedProviders[0] ??
+    null;
+
   return (
     <div className="space-y-6">
       {/* Header Band */}
       <div className="p-5 atlas-glass-panel-glow rounded-xl flex items-center justify-between flex-wrap gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <Server className="w-5 h-5 text-cyan-400 shrink-0" />
+            <Server className="w-5 h-5 text-blue-400 shrink-0" />
             <h2 className="text-base font-bold text-slate-50">
               Uganda-Eligible Broker Connection Dashboard
             </h2>
@@ -609,7 +631,7 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
             onClick={() => void fetchBrokerStatus({ verifyAll: true, forceFresh: true })}
             className="px-3 py-2 min-h-[36px] text-xs font-mono font-medium rounded-lg atlas-glass-subnode text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-cyan-400 ${verifying ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-blue-400 ${verifying ? 'animate-spin' : ''}`} />
             <span>Probe All {allProviders.length || 8}</span>
           </button>
 
@@ -628,7 +650,7 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
             <button
               type="button"
               onClick={onNavigateToExecution}
-              className="px-3 py-2 min-h-[36px] text-xs font-mono font-medium rounded-lg atlas-glass-subnode text-cyan-300 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="px-3 py-2 min-h-[36px] text-xs font-mono font-medium rounded-lg atlas-glass-subnode text-blue-300 flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <span>Execution Desk</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -646,7 +668,7 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
       {authRequired && (
         <div className="p-6 atlas-glass-panel rounded-xl flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-start gap-3">
-            <Lock className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+            <Lock className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
             <div>
               <h3 className="text-sm font-bold text-slate-100">
                 Operator Authentication Required
@@ -705,15 +727,12 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
 
       {/* Loading Skeleton */}
       {loading && !statusData && !authRequired && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="atlas-glass-panel rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50">
           {Array.from({ length: 4 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="p-4 atlas-kpi-card rounded-xl space-y-2"
-            >
-              <div className="h-3 w-24 bg-cyan-500/10 rounded" />
-              <div className="h-6 w-32 bg-cyan-500/15 rounded" />
-              <div className="h-3 w-36 bg-cyan-500/10 rounded" />
+            <div key={idx} className="p-4 space-y-2">
+              <div className="h-3 w-24 bg-blue-500/10 rounded" />
+              <div className="h-6 w-32 bg-blue-500/15 rounded" />
+              <div className="h-3 w-36 bg-blue-500/10 rounded" />
             </div>
           ))}
         </div>
@@ -722,15 +741,15 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
       {/* Main Dashboard Content */}
       {!authRequired && statusData && summary && (
         <>
-          {/* Summary KPI Strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono">
-            <div className="p-4 atlas-kpi-card rounded-xl space-y-1">
+          {/* Summary KPI Ribbon (Single Elevation, Hairline Divided) */}
+          <div className="atlas-glass-panel rounded-xl overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-700/50 font-mono">
+            <div className="p-4 space-y-1">
               <span className="text-[11px] text-slate-400 block">Overall Connectivity</span>
               <div className="flex items-center gap-2">
                 {overallHealth === 'NOMINAL' ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                 ) : overallHealth === 'PAPER_ONLY' ? (
-                  <ShieldCheck className="w-4 h-4 text-cyan-400 shrink-0" />
+                  <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0" />
                 ) : (
                   <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
                 )}
@@ -739,7 +758,7 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
                     overallHealth === 'NOMINAL'
                       ? 'text-emerald-400'
                       : overallHealth === 'PAPER_ONLY'
-                      ? 'text-cyan-300'
+                      ? 'text-blue-300'
                       : 'text-rose-400'
                   }`}
                 >
@@ -758,7 +777,7 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
               </span>
             </div>
 
-            <div className="p-4 atlas-kpi-card rounded-xl space-y-1 tabular-nums">
+            <div className="p-4 space-y-1 tabular-nums">
               <span className="text-[11px] text-slate-400 block">Enabled Providers</span>
               <div className="text-lg font-bold text-slate-50">
                 {summary.enabledCount}{' '}
@@ -769,12 +788,12 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
               </span>
             </div>
 
-            <div className="p-4 atlas-kpi-card rounded-xl space-y-1 tabular-nums">
+            <div className="p-4 space-y-1 tabular-nums">
               <span className="text-[11px] text-slate-400 block">Verified For Routing</span>
               <div
                 className={`text-lg font-bold ${
                   summary.degradedCount > 0
-                    ? 'text-amber-300'
+                    ? 'text-blue-300'
                     : summary.verifiedCount > 0
                     ? 'text-emerald-400'
                     : 'text-slate-200'
@@ -790,7 +809,7 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
               </span>
             </div>
 
-            <div className="p-4 atlas-kpi-card rounded-xl space-y-1">
+            <div className="p-4 space-y-1">
               <span className="text-[11px] text-slate-400 block">Pre-Route Execution Gate</span>
               <div
                 className={`text-base font-bold ${
@@ -853,246 +872,314 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
             />
           </div>
 
-          {/* Filter Tabs */}
+          {/* Filter Tabs & Search */}
           <div className="flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-1 p-1 atlas-segmented-group rounded-lg text-xs font-mono flex-wrap">
-              <button
-                type="button"
-                onClick={() => setViewScope('ALL')}
-                className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  viewScope === 'ALL'
-                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                }`}
-              >
-                All Uganda-Eligible ({allProviders.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewScope('ENABLED')}
-                className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  viewScope === 'ENABLED'
-                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                }`}
-              >
-                Enabled ({enabledProviders.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewScope('MT5_CMA')}
-                className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  viewScope === 'MT5_CMA'
-                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                }`}
-              >
-                CMA / MT5 &amp; FX
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewScope('CRYPTO_P2P')}
-                className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  viewScope === 'CRYPTO_P2P'
-                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                }`}
-              >
-                Crypto &amp; UGX P2P
-              </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1 p-1 atlas-segmented-group rounded-lg text-xs font-mono flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setViewScope('ALL')}
+                  className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    viewScope === 'ALL'
+                      ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
+                      : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  }`}
+                >
+                  All Uganda-Eligible ({allProviders.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewScope('ENABLED')}
+                  className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    viewScope === 'ENABLED'
+                      ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
+                      : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  }`}
+                >
+                  Enabled ({enabledProviders.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewScope('MT5_CMA')}
+                  className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    viewScope === 'MT5_CMA'
+                      ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
+                      : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  }`}
+                >
+                  CMA / MT5 &amp; FX
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewScope('CRYPTO_P2P')}
+                  className={`px-3 py-1.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    viewScope === 'CRYPTO_P2P'
+                      ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
+                      : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  }`}
+                >
+                  Crypto &amp; UGX P2P
+                </button>
+              </div>
+
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={brokerSearch}
+                  onChange={(e) => setBrokerSearch(e.target.value)}
+                  placeholder="Search venue, host, asset..."
+                  aria-label="Search approved brokers"
+                  className="atlas-input pl-8 pr-3 py-1.5 text-xs font-mono rounded-lg text-slate-100 placeholder:text-slate-500 w-52"
+                />
+              </div>
             </div>
 
             <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
-              <Activity className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-              <span>Endpoint host &amp; masked hint only · Server process.env auto-mapped</span>
+              <Activity className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+              <span>Endpoint host &amp; masked hint only · Click row to inspect</span>
             </div>
           </div>
 
           {/* Empty State when 0 providers in current filter */}
           {displayedProviders.length === 0 ? (
             <div className="p-8 atlas-glass-panel rounded-xl text-center space-y-3">
-              <ShieldCheck className="w-8 h-8 text-cyan-400 mx-auto" />
+              <ShieldCheck className="w-8 h-8 text-blue-400 mx-auto" />
               <div className="text-sm font-bold text-slate-100">
-                No External Broker Providers Currently Enabled
+                {brokerSearch.trim()
+                  ? `No Brokers Matching "${brokerSearch.trim()}"`
+                  : 'No External Broker Providers Currently Enabled'}
               </div>
               <p className="text-xs text-slate-400 max-w-xl mx-auto">
-                Execution Desk is operating in internal Paper Simulation mode with live public feeds. Add server environment secrets for any of the {allProviders.length} Uganda-eligible adapters and they will auto-enable and auto-connect immediately.
+                {brokerSearch.trim()
+                  ? 'Clear your search query or switch category tabs to view all approved Uganda-eligible adapters.'
+                  : `Execution Desk is operating in internal Paper Simulation mode with live public feeds. Add server environment secrets for any of the ${allProviders.length} Uganda-eligible adapters and they will auto-enable and auto-connect immediately.`}
               </p>
               <div className="flex items-center justify-center gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setViewScope('ALL')}
-                  className="px-3.5 py-1.5 text-xs font-mono font-semibold rounded-lg atlas-glass-subnode text-cyan-300"
+                  onClick={() => {
+                    setViewScope('ALL');
+                    setBrokerSearch('');
+                  }}
+                  className="px-3.5 py-1.5 text-xs font-mono font-semibold rounded-lg atlas-glass-subnode text-blue-300"
                 >
-                  View All {allProviders.length} Uganda-Eligible Brokers
+                  Show All {allProviders.length} Uganda-Eligible Brokers
                 </button>
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {displayedProviders.map((provider) => {
-                const visual = getHealthVisual(provider.connectionStatus);
-                const HealthIcon = visual.Icon;
-                const isBusy = busyProviderId === provider.providerId;
-                const isSyncing = syncingAccountId === provider.providerId;
+            <div className="space-y-4">
+              {/* Approved Brokers Matrix Table */}
+              <div className="atlas-glass-panel rounded-xl overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs font-mono tabular-nums">
+                    <thead>
+                      <tr className="border-b border-slate-300/70 dark:border-slate-700/60 text-slate-400 bg-slate-900/50">
+                        <th className="py-2.5 px-4 whitespace-nowrap">Provider</th>
+                        <th className="py-2.5 px-3 whitespace-nowrap">Env &amp; Tier</th>
+                        <th className="py-2.5 px-3 whitespace-nowrap">Status</th>
+                        <th className="py-2.5 px-3 whitespace-nowrap">Credential Posture</th>
+                        <th className="py-2.5 px-3 text-right whitespace-nowrap">Latency</th>
+                        <th className="py-2.5 px-3 whitespace-nowrap">Gate</th>
+                        <th className="py-2.5 px-4 text-right whitespace-nowrap">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
+                      {displayedProviders.map((provider) => {
+                        const visual = getHealthVisual(provider.connectionStatus);
+                        const HealthIcon = visual.Icon;
+                        const isBusy = busyProviderId === provider.providerId;
+                        const isSyncing = syncingAccountId === provider.providerId;
+                        const isSelected = inspectedProvider?.providerId === provider.providerId;
 
+                        return (
+                          <tr
+                            key={provider.providerId}
+                            onClick={() => setSelectedBrokerId(provider.providerId)}
+                            className={`cursor-pointer transition-colors ${
+                              isSelected ? 'bg-blue-500/12' : 'hover:bg-blue-500/5'
+                            }`}
+                          >
+                            <td className="py-2.5 px-4">
+                              <div className="font-bold text-slate-100">{provider.providerId}</div>
+                              <div className="text-[11px] text-slate-400 truncate max-w-[190px] font-sans">
+                                {provider.displayName}
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-3 text-slate-300">
+                              <div>{provider.environmentMode}</div>
+                              <div className="text-[10px] text-blue-300">
+                                {getLicensingTierLabel(provider.licensingTier)}
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <div className={`flex items-center gap-1.5 font-semibold whitespace-nowrap ${visual.textClass}`}>
+                                <HealthIcon className="w-3.5 h-3.5 shrink-0" />
+                                <span>{visual.label}</span>
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-3 max-w-[220px] truncate">
+                              <span className={provider.configured ? 'text-emerald-400' : 'text-blue-300'}>
+                                {provider.configured
+                                  ? `Configured (${provider.maskedCredentialHint ?? '****'})`
+                                  : `Requires ${(provider.missingEnvVars ?? []).join(', ') || 'Server Env'}`}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 text-right text-slate-200 whitespace-nowrap">
+                              {provider.lastLatencyMs !== null ? `${provider.lastLatencyMs}ms` : '—'}
+                            </td>
+                            <td className="py-2.5 px-3 whitespace-nowrap">
+                              <span className={provider.enabled ? 'text-blue-300 font-semibold' : 'text-slate-500'}>
+                                {provider.enabled ? 'ENABLED' : 'DISABLED'}
+                              </span>
+                            </td>
+                            <td
+                              className="py-2.5 px-4 text-right"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    void handleToggleProviderGate(provider.providerId, !provider.enabled)
+                                  }
+                                  className={`px-2.5 py-1 rounded-md border text-[11px] whitespace-nowrap transition-colors disabled:opacity-50 ${
+                                    provider.enabled
+                                      ? 'bg-emerald-950/60 border-emerald-500/45 text-emerald-300 hover:bg-emerald-900/60'
+                                      : 'atlas-glass-subnode text-slate-300'
+                                  }`}
+                                >
+                                  {isBusy ? 'Updating...' : provider.enabled ? 'Disable' : 'Enable'}
+                                </button>
+                                {provider.configured && (
+                                  <button
+                                    type="button"
+                                    disabled={isSyncing}
+                                    onClick={() => void handleSyncAccount(provider.providerId)}
+                                    className="px-2.5 py-1 rounded-md atlas-glass-subnode text-emerald-300 text-[11px] whitespace-nowrap disabled:opacity-50"
+                                  >
+                                    {isSyncing ? 'Syncing...' : 'Account'}
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={isBusy || verifying}
+                                  onClick={() => void handleVerifySingleProvider(provider.providerId)}
+                                  className="px-2.5 py-1 rounded-md atlas-glass-subnode text-blue-300 text-[11px] whitespace-nowrap disabled:opacity-50"
+                                >
+                                  Verify
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Selected Broker Diagnostics & Regulatory Inspector */}
+              {inspectedProvider && (() => {
+                const visual = getHealthVisual(inspectedProvider.connectionStatus);
+                const HealthIcon = visual.Icon;
+                const isBusy = busyProviderId === inspectedProvider.providerId;
                 return (
-                  <div
-                    key={provider.providerId}
-                    className={`p-5 atlas-glass-panel rounded-xl space-y-4 ${
-                      provider.enabled && !provider.verifiedForRouting
-                        ? 'border-amber-500/45'
-                        : provider.verifiedForRouting
-                        ? 'border-emerald-500/40'
-                        : ''
-                    }`}
-                  >
-                    {/* Card Header */}
-                    <div className="flex items-start justify-between gap-3 border-b border-cyan-500/12 pb-3">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-sm font-bold font-mono text-slate-100">
-                            {provider.providerId}
-                          </h3>
-                          <span className="text-xs font-mono text-slate-400">
-                            {provider.environmentMode === 'LIVE' ? 'LIVE REAL MONEY' : 'PAPER / SANDBOX'}
-                          </span>
-                          {provider.licensingTier && (
-                            <span className="text-[11px] font-mono text-cyan-300">
-                              · {getLicensingTierLabel(provider.licensingTier)}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-slate-400 mt-0.5 truncate">
-                          {provider.displayName}
-                        </p>
+                  <div className="atlas-glass-panel rounded-xl overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50 font-mono text-xs">
+                    <div className="p-4 flex items-center justify-between flex-wrap gap-3">
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <span className="text-sm font-bold text-slate-100">
+                          {inspectedProvider.providerId} Diagnostics Inspector
+                        </span>
+                        <span className="text-slate-400">· {inspectedProvider.displayName}</span>
+                        <span className={`inline-flex items-center gap-1 font-semibold ${visual.textClass}`}>
+                          <HealthIcon className="w-3.5 h-3.5" />
+                          <span>{visual.label}</span>
+                        </span>
                       </div>
 
-                      <div className={`flex items-center gap-1.5 text-xs font-mono font-semibold shrink-0 ${visual.textClass}`}>
-                        <HealthIcon className="w-4 h-4 shrink-0" />
-                        <span>{visual.label}</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            void handleToggleProviderGate(
+                              inspectedProvider.providerId,
+                              !inspectedProvider.enabled
+                            )
+                          }
+                          className="px-3 py-1 rounded-lg atlas-glass-subnode text-slate-200 whitespace-nowrap disabled:opacity-50"
+                        >
+                          {inspectedProvider.enabled ? 'Disable Routing Gate' : 'Enable Routing Gate'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy || verifying}
+                          onClick={() => void handleVerifySingleProvider(inspectedProvider.providerId)}
+                          className="px-3 py-1 rounded-lg atlas-btn-primary text-xs whitespace-nowrap disabled:opacity-50"
+                        >
+                          Verify Connectivity
+                        </button>
                       </div>
                     </div>
 
-                    {/* Telemetry & Security Details */}
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs font-mono tabular-nums">
-                      <div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-700/50 tabular-nums">
+                      <div className="p-3.5 space-y-1">
                         <span className="text-[11px] text-slate-500 block">Endpoint Host</span>
-                        <span className="text-slate-200 truncate block">{provider.endpointHost}</span>
+                        <span className="text-slate-200 break-all">{inspectedProvider.endpointHost}</span>
                       </div>
-                      <div>
-                        <span className="text-[11px] text-slate-500 block">Credential Posture</span>
-                        <span className={provider.configured ? 'text-emerald-400' : 'text-amber-300'}>
-                          {provider.configured
-                            ? `Configured (${provider.maskedCredentialHint ?? '****'})`
-                            : `Requires ${(provider.missingEnvVars ?? []).join(', ') || 'Server Env Secrets'}`}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[11px] text-slate-500 block">Routing Gate</span>
-                        <span className={provider.enabled ? 'text-cyan-300' : 'text-slate-400'}>
-                          {provider.enabled ? `ENABLED (${provider.enabledSource})` : 'DISABLED'}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[11px] text-slate-500 block">Latency / Checked</span>
-                        <span className="text-slate-200">
-                          {provider.lastLatencyMs !== null ? `${provider.lastLatencyMs}ms` : '—'}
-                          {provider.lastValidatedAtIso
-                            ? ` · ${new Date(provider.lastValidatedAtIso).toLocaleTimeString()}`
-                            : ' · Pending'}
-                        </span>
-                      </div>
-                      <div>
+                      <div className="p-3.5 space-y-1">
                         <span className="text-[11px] text-slate-500 block">Regulatory Standing</span>
-                        <span className="text-slate-300 truncate block">
-                          {provider.regulatorySummary ?? 'Uganda Eligible Personal'}
+                        <span className="text-slate-300 block">
+                          {inspectedProvider.regulatorySummary ?? 'Uganda Eligible Personal'}
                         </span>
                       </div>
-                      <div>
+                      <div className="p-3.5 space-y-1">
                         <span className="text-[11px] text-slate-500 block">Min Deposit &amp; Rails</span>
-                        <span className="text-slate-300 truncate block">
-                          ${provider.minDepositUsd ?? 0} min ·{' '}
-                          {(provider.fundingRails ?? []).join(', ') || 'Card / Wire / P2P'}
+                        <span className="text-slate-300 block">
+                          ${inspectedProvider.minDepositUsd ?? 0} min ·{' '}
+                          {(inspectedProvider.fundingRails ?? []).join(', ') || 'Card / Wire / P2P'}
                         </span>
                       </div>
-                      <div className="col-span-2">
+                      <div className="p-3.5 space-y-1">
                         <span className="text-[11px] text-slate-500 block">Asset Scope</span>
-                        <span className="text-slate-300">
+                        <span className="text-slate-300 block">
                           {(
-                            provider.assetCategories ??
-                            (provider as unknown as { assetClasses?: string[] }).assetClasses ??
+                            inspectedProvider.assetCategories ??
+                            (inspectedProvider as unknown as { assetClasses?: string[] }).assetClasses ??
                             []
                           ).join(' · ') || 'Multi-Asset'}
                         </span>
                       </div>
                     </div>
 
-                    {/* Diagnostic Status Message (Redacted Server Side) */}
-                    <div className={`p-2.5 rounded border text-xs font-mono leading-relaxed ${visual.surfaceAccentClass} ${visual.borderClass} text-slate-200`}>
-                      {provider.statusDetail}
-                    </div>
-
-                    {/* Footer Controls */}
-                    <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-cyan-500/12 text-xs font-mono">
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() =>
-                          void handleToggleProviderGate(provider.providerId, !provider.enabled)
-                        }
-                        className={`px-3 py-1.5 rounded-lg border whitespace-nowrap shrink-0 transition-colors disabled:opacity-50 ${
-                          provider.enabled
-                            ? 'bg-emerald-950/60 border-emerald-500/45 text-emerald-300 hover:bg-emerald-900/60'
-                            : 'atlas-glass-subnode text-slate-300'
-                        }`}
-                      >
-                        {isBusy
-                          ? 'Updating...'
-                          : provider.enabled
-                          ? 'Disable Gate'
-                          : 'Enable Gate'}
-                      </button>
-
-                      <div className="flex items-center gap-2">
-                        {provider.configured && (
-                          <button
-                            type="button"
-                            disabled={isSyncing}
-                            onClick={() => void handleSyncAccount(provider.providerId)}
-                            className="px-3 py-1.5 rounded-lg atlas-glass-subnode text-emerald-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
-                          >
-                            <Wallet className="w-3.5 h-3.5" />
-                            <span>{isSyncing ? 'Syncing...' : 'Account'}</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          disabled={isBusy || verifying}
-                          onClick={() => void handleVerifySingleProvider(provider.providerId)}
-                          className="px-3 py-1.5 rounded-lg atlas-glass-subnode text-cyan-300 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
-                        >
-                          <RefreshCw className={`w-3.5 h-3.5 ${isBusy ? 'animate-spin' : ''}`} />
-                          <span>Verify</span>
-                        </button>
-                      </div>
+                    <div className="p-3.5 flex items-center justify-between flex-wrap gap-2 text-slate-300 bg-slate-900/35">
+                      <span>{inspectedProvider.statusDetail}</span>
+                      <span className="text-[11px] text-slate-500 tabular-nums">
+                        Source: {inspectedProvider.enabledSource} · Last checked:{' '}
+                        {inspectedProvider.lastValidatedAtIso
+                          ? new Date(inspectedProvider.lastValidatedAtIso).toLocaleTimeString()
+                          : 'Pending'}
+                      </span>
                     </div>
                   </div>
                 );
-              })}
+              })()}
             </div>
           )}
 
           {/* Account Snapshot Drawer */}
           {accountSnapshot && (
             <div className="p-5 atlas-glass-panel-glow rounded-xl space-y-4 font-mono text-xs">
-              <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/12 pb-3">
+              <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Wallet className="w-4 h-4 text-cyan-400 shrink-0" />
+                  <Wallet className="w-4 h-4 text-blue-400 shrink-0" />
                   <span className="font-bold text-slate-100">
                     {accountSnapshot.providerId} Live Account Snapshot
                   </span>
-                  <span className="text-cyan-300">
+                  <span className="text-blue-300">
                     {accountSnapshot.environmentMode} · {accountSnapshot.status}
                     {accountSnapshot.accountHint ? ` (${accountSnapshot.accountHint})` : ''}
                   </span>
@@ -1113,7 +1200,7 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
                   </span>
                   <span className="text-slate-400">
                     Buying Power:{' '}
-                    <strong className="text-cyan-300">
+                    <strong className="text-blue-300">
                       {accountSnapshot.buyingPower.toLocaleString()} {accountSnapshot.currency}
                     </strong>
                   </span>
@@ -1134,36 +1221,36 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
                     Open Broker Positions ({accountSnapshot.openPositions.length})
                   </div>
                   {accountSnapshot.openPositions.length === 0 ? (
-                    <div className="p-3 rounded-lg atlas-recessed-surface text-slate-500">
+                    <div className="py-4 border-t border-slate-300/70 dark:border-slate-700/60 text-slate-500">
                       No open external positions on {accountSnapshot.providerId}.
                     </div>
                   ) : (
-                    <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+                    <div className="overflow-x-auto border-t border-slate-300/70 dark:border-slate-700/60">
                       <table className="w-full text-left text-[11px]">
                         <thead>
-                          <tr className="text-slate-500 border-b border-cyan-500/12">
-                            <th className="py-1.5 px-2">Symbol</th>
-                            <th className="py-1.5 px-2">Side</th>
-                            <th className="py-1.5 px-2 text-right">Qty</th>
-                            <th className="py-1.5 px-2 text-right">Unrealized P&amp;L</th>
+                          <tr className="text-slate-500 border-b border-slate-300/70 dark:border-slate-700/60">
+                            <th className="py-2.5 px-3.5 whitespace-nowrap">Symbol</th>
+                            <th className="py-2.5 px-3.5 whitespace-nowrap">Side</th>
+                            <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Qty</th>
+                            <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Unrealized P&amp;L</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-cyan-500/10">
+                        <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                           {accountSnapshot.openPositions.map((pos) => (
                             <tr key={`${pos.symbol}-${pos.side}`}>
-                              <td className="py-1.5 px-2 font-bold text-slate-200">{pos.symbol}</td>
+                              <td className="py-2.5 px-3.5 font-bold text-slate-200">{pos.symbol}</td>
                               <td
-                                className={`py-1.5 px-2 font-bold ${
+                                className={`py-2.5 px-3.5 font-bold ${
                                   pos.side === 'LONG' ? 'text-emerald-400' : 'text-rose-400'
                                 }`}
                               >
                                 {pos.side}
                               </td>
-                              <td className="py-1.5 px-2 text-right text-slate-300">
+                              <td className="py-2.5 px-3.5 text-right text-slate-300">
                                 {pos.quantity.toLocaleString()}
                               </td>
                               <td
-                                className={`py-1.5 px-2 text-right font-semibold ${
+                                className={`py-2.5 px-3.5 text-right font-semibold ${
                                   pos.unrealizedPnlUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'
                                 }`}
                               >
@@ -1184,37 +1271,37 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
                     Open Broker Orders ({accountSnapshot.openOrders.length})
                   </div>
                   {accountSnapshot.openOrders.length === 0 ? (
-                    <div className="p-3 rounded-lg atlas-recessed-surface text-slate-500">
+                    <div className="py-4 border-t border-slate-300/70 dark:border-slate-700/60 text-slate-500">
                       No open pending orders on {accountSnapshot.providerId}.
                     </div>
                   ) : (
-                    <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+                    <div className="overflow-x-auto border-t border-slate-300/70 dark:border-slate-700/60">
                       <table className="w-full text-left text-[11px]">
                         <thead>
-                          <tr className="text-slate-400 bg-[#050d1e] border-b border-cyan-500/15 uppercase font-sans">
-                            <th className="py-2 px-2.5">Order ID</th>
-                            <th className="py-2 px-2.5">Symbol</th>
-                            <th className="py-2 px-2.5">Side</th>
-                            <th className="py-2 px-2.5 text-right">Qty</th>
-                            <th className="py-2 px-2.5 text-right">Action</th>
+                          <tr className="text-slate-400 bg-slate-500/[0.04] border-b border-slate-300/70 dark:border-slate-700/60 uppercase">
+                            <th className="py-2.5 px-3.5 whitespace-nowrap">Order ID</th>
+                            <th className="py-2.5 px-3.5 whitespace-nowrap">Symbol</th>
+                            <th className="py-2.5 px-3.5 whitespace-nowrap">Side</th>
+                            <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Qty</th>
+                            <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Action</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-cyan-500/10">
+                        <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                           {accountSnapshot.openOrders.map((ord) => (
-                            <tr key={ord.externalOrderId} className="hover:bg-cyan-500/5 transition-colors">
-                              <td className="py-1.5 px-2 text-slate-400">{ord.externalOrderId}</td>
-                              <td className="py-1.5 px-2 font-bold text-slate-200">{ord.symbol}</td>
+                            <tr key={ord.externalOrderId} className="hover:bg-blue-500/5 transition-colors">
+                              <td className="py-2.5 px-3.5 text-slate-400">{ord.externalOrderId}</td>
+                              <td className="py-2.5 px-3.5 font-bold text-slate-200">{ord.symbol}</td>
                               <td
-                                className={`py-1.5 px-2 font-bold ${
+                                className={`py-2.5 px-3.5 font-bold ${
                                   ord.side === 'BUY' ? 'text-emerald-400' : 'text-rose-400'
                                 }`}
                               >
                                 {ord.side} {ord.orderType}
                               </td>
-                              <td className="py-1.5 px-2 text-right text-slate-300">
+                              <td className="py-2.5 px-3.5 text-right text-slate-300">
                                 {ord.quantity}
                               </td>
-                              <td className="py-1.5 px-2 text-right">
+                              <td className="py-2.5 px-3.5 text-right">
                                 <button
                                   type="button"
                                   disabled={cancelingOrderId === ord.externalOrderId}
@@ -1244,6 +1331,9 @@ export const BrokerConnectionDashboard: React.FC<BrokerConnectionDashboardProps>
           )}
         </>
       )}
+
+      {/* Priority #1 Exness Read-Only / Shadow Broker Intelligence & Condition Monitor */}
+      <ExnessConditionMonitorCard />
     </div>
   );
 };

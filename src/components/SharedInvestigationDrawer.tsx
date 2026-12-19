@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -22,6 +22,7 @@ import type {
   InvestigationSubjectKind,
 } from '../domain/architectureGovernanceContracts';
 import { safeParseJson } from '../lib/apiClient';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import type { DeskTab } from '../types/atlas';
 
 interface SharedInvestigationDrawerProps {
@@ -98,14 +99,12 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
     }
   };
 
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  useDialogA11y(open, onClose, closeBtnRef);
+
   useEffect(() => {
     if (!open) return;
     void loadDrawerData();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
   const runFailureSim = async (nodeId: string) => {
@@ -129,19 +128,19 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#020612]/80 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 dark:bg-slate-950/80 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Cross-Cutting Shared Investigation Drawer"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl h-full bg-[#060d1c]/95 backdrop-blur-xl border-l border-cyan-500/20 flex flex-col overflow-hidden shadow-2xl"
+        className="w-full max-w-2xl h-full atlas-glass-panel border-l border-slate-300/70 dark:border-slate-700/60 flex flex-col overflow-hidden shadow-2xl rounded-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-3.5 border-b border-cyan-500/15 bg-[#050d1e]/90 flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs font-mono text-cyan-400">
+            <div className="flex items-center gap-2 text-xs font-mono text-blue-400">
               <Search className="w-3.5 h-3.5 shrink-0" />
               <span>SHARED INVESTIGATION DRAWER · READ-ONLY FORENSICS</span>
             </div>
@@ -154,16 +153,17 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
               type="button"
               onClick={() => void loadDrawerData()}
               disabled={loading}
-              className="atlas-glass-subnode p-2 rounded-lg text-slate-300 hover:text-cyan-300"
+              className="atlas-glass-subnode p-2 rounded-lg text-slate-300 hover:text-blue-300"
               title="Refresh forensic snapshot"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={onClose}
               aria-label="Close Investigation Drawer"
-              className="atlas-glass-subnode p-2 rounded-lg text-slate-300 hover:text-white"
+              className="atlas-glass-subnode p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
             >
               <X className="w-4 h-4" />
             </button>
@@ -171,7 +171,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
         </div>
 
         {/* Mode Switcher */}
-        <div className="px-5 py-2.5 border-b border-cyan-500/15 bg-[#050d1e]/60 flex items-center gap-1.5 overflow-x-auto text-xs font-mono">
+        <div className="px-5 py-2.5 border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] flex items-center gap-1.5 overflow-x-auto text-xs font-mono">
           {MODES.map((m) => (
             <button
               key={m.id}
@@ -179,7 +179,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
               onClick={() => setActiveKind(m.id)}
               className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
                 activeKind === m.id
-                  ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                  ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                   : 'text-slate-400 hover:text-slate-100 border border-transparent'
               }`}
             >
@@ -221,12 +221,12 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
 
               {trace ? (
                 <div className="space-y-3">
-                  <div className="p-3 rounded-lg atlas-recessed-surface flex flex-wrap items-center justify-between gap-2 font-mono">
+                  <div className="p-3 rounded-lg border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] flex flex-wrap items-center justify-between gap-2 font-mono">
                     <div>
                       <span className="text-slate-400">Correlation:</span>{' '}
                       <span className="text-slate-100 font-semibold">{trace.correlationId || 'NONE'}</span>
                     </div>
-                    <div className={trace.completeChain ? 'text-emerald-400' : 'text-amber-300'}>
+                    <div className={trace.completeChain ? 'text-emerald-400' : 'text-blue-300'}>
                       {trace.found
                         ? `${trace.eventCount} events · ${trace.completeChain ? 'COMPLETE' : `${trace.gaps.length} GAP(S) DETECTED`}`
                         : 'NO TRACE EVENTS MATCHED'}
@@ -234,29 +234,29 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
                   </div>
 
                   {trace.gaps.length > 0 && (
-                    <div className="p-3 rounded-lg border border-amber-500/35 bg-amber-950/30 space-y-1">
-                      <div className="font-mono font-semibold text-amber-300 flex items-center gap-1.5">
+                    <div className="p-3 rounded-lg border border-blue-500/35 bg-blue-950/30 space-y-1">
+                      <div className="font-mono font-semibold text-blue-300 flex items-center gap-1.5">
                         <AlertTriangle className="w-3.5 h-3.5" />
                         <span>Explicit Trace Chain Gaps (Rule S14.2)</span>
                       </div>
                       {trace.gaps.map((g, i) => (
-                        <div key={i} className="text-amber-200 font-mono">{g}</div>
+                        <div key={i} className="text-blue-200 font-mono">{g}</div>
                       ))}
                     </div>
                   )}
 
-                  <div className="space-y-2">
+                  <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50">
                     {trace.hops.map((hop) => (
                       <div
                         key={hop.step}
-                        className="p-3 rounded-lg atlas-recessed-surface flex items-start justify-between gap-3"
+                        className="p-3 flex items-start justify-between gap-3"
                       >
                         <div className="space-y-0.5 min-w-0">
                           <div className="font-mono font-semibold text-slate-100 flex items-center gap-2">
                             {hop.present ? (
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                             ) : (
-                              <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                              <AlertTriangle className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                             )}
                             <span>{hop.step}</span>
                           </div>
@@ -286,7 +286,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
                     onClick={() => onSelectSubject({ kind: 'TOPOLOGY_NODE', id: n.nodeId, label: n.name })}
                     className={`atlas-glass-subnode px-2.5 py-1 rounded-lg font-mono text-[11px] whitespace-nowrap shrink-0 ${
                       selectedNode?.nodeId === n.nodeId
-                        ? 'border-cyan-400/50 bg-cyan-500/18 text-cyan-200 font-semibold'
+                        ? 'border-blue-500/50 bg-blue-500/18 text-blue-200 font-semibold'
                         : 'text-slate-300'
                     }`}
                   >
@@ -299,10 +299,10 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
                 <div className="p-4 rounded-xl atlas-glass-panel space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <div className="font-mono text-cyan-400">{selectedNode.planeLabel}</div>
+                      <div className="font-mono text-blue-400">{selectedNode.planeLabel}</div>
                       <div className="text-sm font-semibold text-slate-100">{selectedNode.name}</div>
                     </div>
-                    <span className="font-mono font-semibold text-xs text-cyan-300">
+                    <span className="font-mono font-semibold text-xs text-blue-300">
                       {selectedNode.healthState} · {selectedNode.classification}
                     </span>
                   </div>
@@ -317,7 +317,7 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
                     <button
                       type="button"
                       onClick={() => void runFailureSim(selectedNode.nodeId)}
-                      className="atlas-glass-subnode px-3 py-1.5 rounded-lg border-amber-500/40 text-amber-200 font-mono hover:border-amber-400 whitespace-nowrap shrink-0"
+                      className="atlas-glass-subnode px-3 py-1.5 rounded-lg border-blue-500/40 text-blue-200 font-mono hover:border-blue-400 whitespace-nowrap shrink-0"
                     >
                       Simulate Non-Prod Fault Cascade
                     </button>
@@ -336,14 +336,14 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
               )}
 
               {simResult && (
-                <div className="p-4 rounded-lg border border-amber-500/35 bg-amber-950/20 space-y-2 font-mono">
-                  <div className="font-semibold text-amber-300">
+                <div className="p-4 rounded-lg border border-blue-500/35 bg-blue-950/20 space-y-2 font-mono">
+                  <div className="font-semibold text-blue-300">
                     Isolated Simulation ({simResult.simulationId}) · Live Locked={String(simResult.executionLockedAtL0)}
                   </div>
                   <div className="text-slate-300">{simResult.summary}</div>
                   <div className="space-y-1 pt-1">
                     {simResult.impactedNodes.map((imp) => (
-                      <div key={imp.nodeId} className="flex items-center justify-between text-[11px] text-slate-300 border-t border-cyan-500/12 pt-1">
+                      <div key={imp.nodeId} className="flex items-center justify-between text-[11px] text-slate-300 border-t border-slate-300/70 dark:border-slate-700/60 pt-1">
                         <span>{imp.nodeId} ({imp.resultingState})</span>
                         <span className="text-slate-400 truncate max-w-[320px]">{imp.impactReason}</span>
                       </div>
@@ -359,39 +359,41 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
               <div className="font-mono text-slate-400">
                 Intelligence Contracts & Semantic Heuristic Check (Schema vs Calibration Gate N≥30)
               </div>
-              {auditReport.intelligenceContracts.map((c) => (
-                <div key={c.contractId} className="p-3 rounded-lg atlas-recessed-surface space-y-1">
-                  <div className="flex items-center justify-between font-mono">
-                    <span className="font-semibold text-slate-100">{c.name}</span>
-                    <span className={c.semanticStatus === 'VERIFIED_EMPIRICAL' ? 'text-emerald-400' : 'text-amber-300'}>
-                      {c.semanticStatus}
-                    </span>
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50">
+                {auditReport.intelligenceContracts.map((c) => (
+                  <div key={c.contractId} className="p-3 space-y-1">
+                    <div className="flex items-center justify-between font-mono">
+                      <span className="font-semibold text-slate-100">{c.name}</span>
+                      <span className={c.semanticStatus === 'VERIFIED_EMPIRICAL' ? 'text-emerald-400' : 'text-blue-300'}>
+                        {c.semanticStatus}
+                      </span>
+                    </div>
+                    <div className="text-slate-400 font-mono text-[11px]">
+                      Schema={c.schemaValid ? 'PASS' : 'FAIL'} · Samples N={c.sampleCount ?? 0} · {c.calibrationStatus}
+                    </div>
+                    <div className="text-slate-300">{c.notes}</div>
                   </div>
-                  <div className="text-slate-400 font-mono text-[11px]">
-                    Schema={c.schemaValid ? 'PASS' : 'FAIL'} · Samples N={c.sampleCount ?? 0} · {c.calibrationStatus}
-                  </div>
-                  <div className="text-slate-300">{c.notes}</div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
 
           {(activeKind === 'ENTITY' || activeKind === 'REPO_FILE') && auditReport && (
             <div className="space-y-3">
-              <div className="p-3 rounded-lg atlas-recessed-surface font-mono">
+              <div className="p-3 rounded-lg border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] font-mono">
                 <div className="text-slate-100 font-semibold">
                   Entity Discovery: {auditReport.entityAudit.discoveredSourceCount}/{auditReport.entityAudit.targetEntityCount} Target Entities Corroborated
                 </div>
-                <div className="text-amber-300 mt-1">{auditReport.entityAudit.honestGapNote}</div>
+                <div className="text-blue-300 mt-1">{auditReport.entityAudit.honestGapNote}</div>
               </div>
-              <div className="space-y-1.5">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50">
                 {auditReport.entityAudit.entities.slice(0, 18).map((ent) => (
-                  <div key={ent.entityName} className="p-2.5 rounded-lg atlas-recessed-surface flex items-center justify-between font-mono text-[11px]">
+                  <div key={ent.entityName} className="px-3 py-2 flex items-center justify-between font-mono text-[11px]">
                     <div>
                       <span className="text-slate-100 font-semibold">{ent.entityName}</span>
                       <span className="text-slate-500 ml-2">{ent.ownerDivision}</span>
                     </div>
-                    <span className={ent.implementationState === 'FUNCTIONAL' ? 'text-emerald-400' : 'text-amber-300'}>
+                    <span className={ent.implementationState === 'FUNCTIONAL' ? 'text-emerald-400' : 'text-blue-300'}>
                       {ent.implementationState} · {ent.classification}
                     </span>
                   </div>
@@ -404,37 +406,41 @@ export const SharedInvestigationDrawer: React.FC<SharedInvestigationDrawerProps>
             <div className="space-y-4">
               <div className="space-y-2">
                 <div className="font-mono font-semibold text-slate-300">Architecture Decision Records (ADRs)</div>
-                {auditReport.adrs.map((adr) => (
-                  <div key={adr.adrId} className="p-3 rounded-lg atlas-recessed-surface font-mono space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-100 font-semibold">{adr.adrId} · {adr.title}</span>
-                      <span className={adr.gapFlag === 'OK' ? 'text-emerald-400' : 'text-amber-300'}>
-                        {adr.state} · {adr.gapFlag}
-                      </span>
+                <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50">
+                  {auditReport.adrs.map((adr) => (
+                    <div key={adr.adrId} className="p-3 font-mono space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-100 font-semibold">{adr.adrId} · {adr.title}</span>
+                        <span className={adr.gapFlag === 'OK' ? 'text-emerald-400' : 'text-blue-300'}>
+                          {adr.state} · {adr.gapFlag}
+                        </span>
+                      </div>
+                      <div className="text-slate-400 text-[11px]">{adr.summary}</div>
                     </div>
-                    <div className="text-slate-400 text-[11px]">{adr.summary}</div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
               <div className="space-y-2">
                 <div className="font-mono font-semibold text-slate-300">Operational Runbooks (12 Categories)</div>
-                {auditReport.runbooks.map((rb) => (
-                  <div key={rb.runbookId} className="p-3 rounded-lg atlas-recessed-surface font-mono flex items-center justify-between">
-                    <div>
-                      <div className="text-slate-100 font-semibold">{rb.title}</div>
-                      <div className="text-[11px] text-slate-500">{rb.sourcePath}</div>
+                <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50">
+                  {auditReport.runbooks.map((rb) => (
+                    <div key={rb.runbookId} className="p-3 font-mono flex items-center justify-between">
+                      <div>
+                        <div className="text-slate-100 font-semibold">{rb.title}</div>
+                        <div className="text-[11px] text-slate-500">{rb.sourcePath}</div>
+                      </div>
+                      <span className={rb.dryRunVerified ? 'text-emerald-400' : 'text-blue-300'}>
+                        {rb.implementationState}
+                      </span>
                     </div>
-                    <span className={rb.dryRunVerified ? 'text-emerald-400' : 'text-amber-300'}>
-                      {rb.implementationState}
-                    </span>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
           )}
         </div>
 
-        <div className="px-5 py-3 border-t border-cyan-500/15 bg-[#050d1e]/90 flex items-center justify-between gap-2 text-xs font-mono">
+        <div className="px-5 py-3 border-t border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] flex items-center justify-between gap-2 text-xs font-mono">
           <button
             type="button"
             onClick={() => {

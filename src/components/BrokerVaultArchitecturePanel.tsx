@@ -499,7 +499,7 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <KeyRound className="w-4 h-4 text-cyan-400 shrink-0" />
+            <KeyRound className="w-4 h-4 text-blue-400 shrink-0" />
             <h3 className="text-sm font-bold text-slate-100">
               Broker Credential Vault, Capability Registry &amp; Environment Separation
             </h3>
@@ -512,7 +512,7 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
         <div className="flex items-center gap-2 flex-wrap">
           <span
             className={`text-[11px] font-mono font-semibold ${
-              overview.liveTradingEnabled ? 'text-emerald-400' : 'text-amber-300'
+              overview.liveTradingEnabled ? 'text-emerald-400' : 'text-blue-300'
             }`}
           >
             {overview.liveTradingEnabled ? 'LIVE VAULT UNLOCKED' : 'LIVE CREDENTIALS LOCKED'}
@@ -526,7 +526,7 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
             onClick={() => setShowRegisterForm((v) => !v)}
             className="px-2.5 py-1.5 rounded-lg atlas-glass-subnode text-[11px] font-mono text-slate-100 flex items-center gap-1 whitespace-nowrap shrink-0"
           >
-            <Plus className="w-3.5 h-3.5 text-cyan-400" />
+            <Plus className="w-3.5 h-3.5 text-blue-400" />
             <span>Register Connector</span>
           </button>
           <button
@@ -541,16 +541,16 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
       </div>
 
       {/* Deferral Guard Banner */}
-      <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 flex items-start gap-2.5 text-xs font-mono text-amber-100">
-        <Lock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+      <div className="p-3.5 rounded-xl border border-blue-500/30 bg-blue-500/10 flex items-start gap-2.5 text-xs font-mono text-blue-100">
+        <Lock className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
         <div className="space-y-0.5">
-          <div className="font-semibold text-amber-200">
+          <div className="font-semibold text-blue-200">
             Live Credential Deferral Enforced Across Binance &amp; All Brokers
           </div>
-          <div className="text-[11px] text-amber-200/80">
+          <div className="text-[11px] text-blue-200/80">
             No live trading keys are generated or accepted in{' '}
-            <code className="text-amber-100">LIVE_PRODUCTION</code> while{' '}
-            <code className="text-amber-100">ATLAS_LIVE_TRADING_ENABLED !== &quot;true&quot;</code>.
+            <code className="text-blue-100">LIVE_PRODUCTION</code> while{' '}
+            <code className="text-blue-100">ATLAS_LIVE_TRADING_ENABLED !== &quot;true&quot;</code>.
             Every connector must pass Vault Encryption, Capability Registry, Environment Separation,
             and Risk Guardian ECDSA-P256 authorization in Sandbox/Testnet first.
           </div>
@@ -559,34 +559,34 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
 
       {/* Exness MT5 Priority #1 Readiness Strip */}
       {overview.exnessReadiness && (
-        <div className="p-3 atlas-recessed-surface rounded-lg grid grid-cols-2 md:grid-cols-5 gap-3 text-[11px] font-mono tabular-nums">
-          <div>
+        <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 bg-slate-500/[0.04] text-[11px] font-mono tabular-nums">
+          <div className="p-3">
             <span className="text-slate-400 block">Exness MT5 Server</span>
-            <span className="text-cyan-300 font-semibold">
+            <span className="text-blue-300 font-semibold">
               {overview.exnessReadiness.serverCompatibility.serverName} ({overview.exnessReadiness.serverCompatibility.accountMode})
             </span>
           </div>
-          <div>
+          <div className="p-3">
             <span className="text-slate-400 block">Session &amp; Rollover</span>
             <span className="text-slate-200 font-semibold">
               {overview.exnessReadiness.sessionWindow.statusLabel}
             </span>
           </div>
-          <div>
+          <div className="p-3">
             <span className="text-slate-400 block">Margin / Stop-Out</span>
-            <span className={overview.exnessReadiness.marginAndStopOut.health === 'HEALTHY' ? 'text-emerald-400 font-semibold' : 'text-amber-300 font-semibold'}>
+            <span className={overview.exnessReadiness.marginAndStopOut.health === 'HEALTHY' ? 'text-emerald-400 font-semibold' : 'text-blue-300 font-semibold'}>
               {overview.exnessReadiness.marginAndStopOut.health} (SO {overview.exnessReadiness.marginAndStopOut.stopOutLevelPct}%)
             </span>
           </div>
-          <div>
+          <div className="p-3">
             <span className="text-slate-400 block">Specs &amp; Retcodes</span>
             <span className="text-slate-200">
               {overview.exnessReadiness.instrumentSpecsCount} Specs · 10010/10004/10019 Safe
             </span>
           </div>
-          <div>
+          <div className="p-3">
             <span className="text-slate-400 block">Live Order Gate</span>
-            <span className="text-amber-300 font-semibold">
+            <span className="text-blue-300 font-semibold">
               {overview.exnessReadiness.liveExecutionLocked ? 'READ-ONLY / LOCKED' : 'UNLOCKED'}
             </span>
           </div>
@@ -624,10 +624,10 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
       {showRegisterForm && (
         <form
           onSubmit={handleRegisterConnector}
-          className="p-4 atlas-recessed-surface rounded-lg space-y-3 text-xs font-mono"
+          className="p-4 border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-xl space-y-3 text-xs font-mono"
         >
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 font-bold text-cyan-300">
+            <div className="flex items-center gap-2 font-bold text-blue-300">
               <Layers className="w-4 h-4" />
               <span>Register Extensible Broker Connector</span>
             </div>
@@ -755,28 +755,28 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
       )}
 
       {/* Priority Order & 4-Gate Readiness Table */}
-      <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+      <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl bg-slate-500/[0.04]">
         <table className="w-full text-left text-[11px] font-mono">
           <thead>
-            <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-slate-400 uppercase">
-              <th className="py-2.5 px-3">Order</th>
-              <th className="py-2.5 px-3">Connector &amp; Role</th>
-              <th className="py-2.5 px-3">Capability Registry</th>
-              <th className="py-2.5 px-3">Credential Vault (AES-256-GCM)</th>
-              <th className="py-2.5 px-3">Environment Separation</th>
-              <th className="py-2.5 px-3">Risk Guardian</th>
-              <th className="py-2.5 px-3 text-right">Actions</th>
+            <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-slate-400 uppercase">
+              <th className="py-2.5 px-3 whitespace-nowrap">Order</th>
+              <th className="py-2.5 px-3 whitespace-nowrap">Connector &amp; Role</th>
+              <th className="py-2.5 px-3 whitespace-nowrap">Capability Registry</th>
+              <th className="py-2.5 px-3 whitespace-nowrap">Credential Vault (AES-256-GCM)</th>
+              <th className="py-2.5 px-3 whitespace-nowrap">Environment Separation</th>
+              <th className="py-2.5 px-3 whitespace-nowrap">Risk Guardian</th>
+              <th className="py-2.5 px-3 text-right whitespace-nowrap">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-cyan-500/10">
+          <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
             {overview.connectors.map(({ spec, readiness, sandboxVault }) => {
               const isCore = spec.integrationOrder <= 4;
               return (
                 <tr
                   key={spec.connectorId}
-                  className={`hover:bg-cyan-500/5 transition-colors ${isCore ? 'bg-cyan-500/[0.03]' : ''}`}
+                  className={`hover:bg-blue-500/5 transition-colors ${isCore ? 'bg-slate-500/[0.04]' : ''}`}
                 >
-                  <td className="py-2.5 px-3 tabular-nums font-bold text-cyan-300 whitespace-nowrap">
+                  <td className="py-2.5 px-3 tabular-nums font-bold text-blue-300 whitespace-nowrap">
                     #{String(spec.integrationOrder).padStart(2, '0')}
                   </td>
                   <td className="py-2.5 px-3">
@@ -803,7 +803,7 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
                       </div>
                     ) : readiness.gates.credentialVault.passed ? (
                       <div>
-                        <span className="text-cyan-300 font-semibold">ENV SANDBOX ACTIVE</span>
+                        <span className="text-blue-300 font-semibold">ENV SANDBOX ACTIVE</span>
                         <div className="text-[10px] text-slate-500">Server env credentials</div>
                       </div>
                     ) : (
@@ -815,9 +815,9 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
                   </td>
                   <td className="py-2.5 px-3">
                     <div className="text-slate-200">
-                      <span className="text-cyan-300">PAPER_RESEARCH</span>
+                      <span className="text-blue-300">PAPER_RESEARCH</span>
                       <span className="text-slate-600"> / </span>
-                      <span className="text-amber-300">LIVE (LOCKED)</span>
+                      <span className="text-blue-300">LIVE (LOCKED)</span>
                     </div>
                     <div className="text-[10px] text-slate-500">
                       {readiness.gates.environmentSeparation.isolationVerified
@@ -847,7 +847,7 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
                       <button
                         type="button"
                         onClick={() => openSealDrawer(spec)}
-                        className="px-2 py-1 rounded-md bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 text-[10px] transition-colors"
+                        className="px-2 py-1 rounded-md bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/35 text-blue-200 text-[10px] transition-colors"
                       >
                         {sandboxVault ? 'Update Sandbox' : 'Seal Sandbox'}
                       </button>
@@ -899,7 +899,7 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
           onSubmit={handleSealSandbox}
           className="p-4 rounded-xl atlas-glass-panel-glow space-y-3 text-xs font-mono"
         >
-          <div className="flex items-start justify-between gap-3 border-b border-cyan-500/15 pb-3">
+          <div className="flex items-start justify-between gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
             <div>
               <div className="font-bold text-slate-100">
                 Seal {activeSealSpec.displayName} Sandbox Credentials
@@ -918,18 +918,18 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
           </div>
 
           {/* Environment Separation Selector (Live Locked) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="p-3 rounded-lg atlas-recessed-surface border border-cyan-500/35 text-[11px]">
-              <div className="font-semibold text-cyan-200">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 bg-slate-500/[0.04]">
+            <div className="p-3 text-[11px]">
+              <div className="font-semibold text-blue-200">
                 Target: SANDBOX_PAPER (PAPER_RESEARCH Keyring)
               </div>
               <div className="text-slate-400 truncate mt-0.5">
                 {activeSealSpec.sandboxEnvironment.baseUrl}
               </div>
             </div>
-            <div className="p-3 rounded-lg atlas-recessed-surface text-[11px] opacity-80 flex items-center justify-between gap-2">
+            <div className="p-3 text-[11px] opacity-80 flex items-center justify-between gap-2">
               <div>
-                <div className="font-semibold text-amber-300 flex items-center gap-1">
+                <div className="font-semibold text-blue-300 flex items-center gap-1">
                   <Lock className="w-3 h-3 shrink-0" />
                   <span>LIVE_PRODUCTION (Blocked / Deferred)</span>
                 </div>
@@ -982,7 +982,7 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
       {/* Risk Guardian 8-Step Pre-Flight Inspection Result */}
       {guardianResult && (
         <div className="p-4 rounded-xl atlas-glass-panel space-y-3 text-xs font-mono">
-          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/15 pb-2.5">
+          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
             <div className="flex items-center gap-2 flex-wrap">
               {guardianResult.authorized ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1009,7 +1009,7 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
             </button>
           </div>
           {guardianResult.authorizationPreview && (
-            <div className="text-[11px] text-cyan-300">
+            <div className="text-[11px] text-blue-300">
               Grant Preview: {guardianResult.authorizationPreview.authorizationId} · Alg:{' '}
               {guardianResult.authorizationPreview.signatureAlg} · Key:{' '}
               {guardianResult.authorizationPreview.keyId}
@@ -1019,10 +1019,10 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
             {guardianResult.steps.map((s) => (
               <div
                 key={s.stepId}
-                className={`p-2.5 rounded-lg atlas-recessed-surface border text-[10px] ${
+                className={`p-2.5 rounded-lg border text-[10px] ${
                   s.passed
-                    ? 'border-emerald-500/25 text-slate-300'
-                    : 'border-rose-500/40 text-rose-200'
+                    ? 'border-emerald-500/25 bg-emerald-500/[0.04] text-slate-300'
+                    : 'border-rose-500/40 bg-rose-500/[0.06] text-rose-200'
                 }`}
               >
                 <div className="font-semibold flex items-center justify-between gap-2">
@@ -1041,11 +1041,11 @@ export const BrokerVaultArchitecturePanel: React.FC<BrokerVaultArchitecturePanel
       )}
 
       {/* Environment Isolation Cryptographic Self-Test Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
+      <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-700/50 bg-slate-500/[0.04]">
         {overview.isolationSelfTest.checks.map((chk) => (
           <div
             key={chk.checkId}
-            className="p-3 rounded-lg atlas-recessed-surface text-[10px] font-mono space-y-1"
+            className="p-3 text-[10px] font-mono space-y-1"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-slate-200 font-semibold truncate">{chk.label}</span>

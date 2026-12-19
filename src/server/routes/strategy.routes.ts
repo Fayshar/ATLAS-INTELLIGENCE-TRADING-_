@@ -121,6 +121,8 @@ export function registerStrategyRoutes(app: express.Express, runtime: AtlasRunti
         kellyMultiplier: Number(body.kellyMultiplier ?? 0.35),
         feeBps: Number(body.feeBps ?? 3.5),
         slippageBps: Number(body.slippageBps ?? 2.0),
+        walkForwardSplitPct:
+          body.walkForwardSplitPct !== undefined ? Number(body.walkForwardSplitPct) : undefined,
         seed: typeof body.seed === 'number' ? body.seed : undefined,
         historicalBars: persistedDs?.bars,
         datasetId: persistedDs?.datasetId,

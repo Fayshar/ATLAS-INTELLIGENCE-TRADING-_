@@ -563,9 +563,9 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
 
   const renderRiskAuthSection = () => (
     <div className="p-4 atlas-glass-panel rounded-xl space-y-3">
-      <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 flex-wrap gap-2">
+      <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5 flex-wrap gap-2">
         <div className="flex items-center gap-2">
-          <KeyRound className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+          <KeyRound className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
             9-Step Independent Order Authorization Gate (L0 Paper · Hard-Locked Live)
           </h3>
@@ -584,23 +584,21 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       </div>
 
       {authLoading ? (
-        <div className="p-6 text-center atlas-recessed-surface rounded-lg text-xs font-mono text-slate-600 dark:text-slate-400">
+        <div className="p-6 text-center rounded-lg border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-xs font-mono text-slate-600 dark:text-slate-400">
           Evaluating 9-Step Independent Risk Guardian Gate...
         </div>
       ) : authSteps.length === 0 ? (
-        <div className="p-5 text-center atlas-recessed-surface rounded-lg text-xs font-mono text-slate-600 dark:text-slate-400">
+        <div className="p-5 text-center rounded-lg border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-xs font-mono text-slate-600 dark:text-slate-400">
           Select any TradeCandidate and click &ldquo;Run 9-Step Risk Auth&rdquo; to evaluate sequential risk gates and mint a single-use Execution Gateway token.
         </div>
       ) : (
         <div className="space-y-3 text-xs font-mono">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-x divide-y divide-slate-200 dark:divide-slate-700/50">
             {authSteps.map((step) => (
               <div
                 key={step.stepId}
-                className={`p-2.5 rounded-lg border flex items-start gap-2 ${
-                  step.passed
-                    ? 'atlas-recessed-surface border-emerald-500/35'
-                    : 'bg-rose-500/12 border-rose-500/45'
+                className={`p-2.5 flex items-start gap-2 ${
+                  step.passed ? '' : 'bg-rose-500/12 text-rose-900 dark:text-rose-200'
                 }`}
               >
                 {step.passed ? (
@@ -633,9 +631,9 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
           )}
 
           {authToken && (
-            <div className="p-3 atlas-recessed-surface border-cyan-500/35 rounded-lg space-y-2.5">
+            <div className="p-3 border border-blue-500/25 bg-slate-500/[0.04] rounded-lg space-y-2.5">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2 text-cyan-700 dark:text-cyan-300 font-semibold">
+                <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300 font-semibold">
                   <Lock className="w-3.5 h-3.5" />
                   <span>{authToken.authorizationId}</span>
                 </div>
@@ -759,9 +757,12 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
               </button>
             )}
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3">
             {Array.from({ length: 6 }).map((_, idx) => (
-              <div key={idx} className="h-20 atlas-recessed-surface rounded-xl" />
+              <div
+                key={idx}
+                className="h-20 bg-slate-500/[0.04] border border-slate-300/70 dark:border-slate-700/60 rounded-xl animate-pulse"
+              />
             ))}
           </div>
         </div>
@@ -804,7 +805,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       {/* VIEW 2: MARKET_STATE */}
       {activeView === 'MARKET_STATE' && snapshot && (
         <div className="p-5 atlas-glass-panel rounded-xl space-y-4 text-xs font-mono tabular-nums">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 flex-wrap gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5 flex-wrap gap-2">
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 font-sans">
               MarketStateSnapshot Contract · {snapshot.symbol} ({snapshot.timeframe})
             </h3>
@@ -820,7 +821,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                 : `QUARANTINED (${snapshot.quarantineReason})`}
             </span>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 md:grid-cols-4 divide-x divide-y divide-slate-200 dark:divide-slate-700/50">
             {[
               ['Instrument ID', snapshot.instrumentId],
               ['Asset Class', snapshot.category],
@@ -831,13 +832,13 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
               ['Event Latency', `${snapshot.eventLatencyMs} ms`],
               ['No-New-Entry Gate', snapshot.noNewEntry ? 'BLOCKED' : 'OPEN'],
             ].map(([k, v]) => (
-              <div key={k} className="p-3 atlas-kpi-card rounded-xl">
+              <div key={k} className="p-3">
                 <div className="text-slate-600 dark:text-slate-400 text-[11px]">{k}</div>
                 <div className="text-slate-900 dark:text-slate-100 font-semibold mt-0.5">{v}</div>
               </div>
             ))}
           </div>
-          <div className="p-3 atlas-recessed-surface rounded-lg text-[11px] text-slate-600 dark:text-slate-400">
+          <div className="pt-2.5 border-t border-slate-300/70 dark:border-slate-700/60 text-[11px] text-slate-600 dark:text-slate-400">
             Timestamp UTC: {snapshot.timestampIso} · Completed Pipeline Stages:{' '}
             {snapshot.pipelineStagesCompleted.join(' → ')}
           </div>
@@ -848,7 +849,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       {activeView === 'PIPELINE_9' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div className="lg:col-span-7 p-4 atlas-glass-panel rounded-xl space-y-2.5">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 border-b border-cyan-500/15 pb-2">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
               9-Stage Deterministic ARATE Event Pipeline
             </h3>
             <div className="space-y-2 text-xs font-mono">
@@ -867,7 +868,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                     }`}
                   >
                     <div>
-                      <div className="font-bold text-cyan-700 dark:text-cyan-300">
+                      <div className="font-bold text-blue-700 dark:text-blue-300">
                         {String(st.stageNum).padStart(2, '0')}. {st.label}
                       </div>
                       <div className="text-[11px] text-slate-600 dark:text-slate-400 font-sans mt-0.5">
@@ -890,18 +891,18 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
           </div>
 
           <div className="lg:col-span-5 p-4 atlas-glass-panel rounded-xl space-y-3 text-xs font-mono">
-            <div className="font-bold text-slate-900 dark:text-slate-100 font-sans border-b border-cyan-500/15 pb-2">
+            <div className="font-bold text-slate-900 dark:text-slate-100 font-sans border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
               Stage {activeStageMeta.stageNum} Provenance Drawer
             </div>
-            <div className="text-cyan-700 dark:text-cyan-300 font-bold">{activeStageMeta.label}</div>
-            <div className="p-3 atlas-recessed-surface rounded-lg space-y-1.5">
+            <div className="text-blue-700 dark:text-blue-300 font-bold">{activeStageMeta.label}</div>
+            <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 space-y-1.5">
               <div className="text-slate-600 dark:text-slate-400">Deterministic Logic:</div>
               <div className="text-slate-900 dark:text-slate-200 font-sans leading-relaxed">
                 {activeStageMeta.formulaSummary}
               </div>
             </div>
-            <div className="p-3 atlas-recessed-surface border-amber-500/35 rounded-lg space-y-1.5">
-              <div className="text-amber-700 dark:text-amber-300 font-semibold">
+            <div className="pt-3 border-t border-blue-500/25 space-y-1.5">
+              <div className="text-blue-700 dark:text-blue-300 font-semibold">
                 Fail-Closed Guardrail:
               </div>
               <div className="text-slate-700 dark:text-slate-300 font-sans leading-relaxed">
@@ -915,7 +916,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       {/* VIEW 4: INDICATORS */}
       {activeView === 'INDICATORS' && snapshot && (
         <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 flex-wrap gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5 flex-wrap gap-2">
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
               Open Mathematical Formula Inspector &amp; Incremental vs Batch Parity
             </h3>
@@ -923,7 +924,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
               Incremental Causal O(1) ≡ Batch Reference
             </span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono tabular-nums">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-x divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
             {[
               [
                 'EMA Fast (9)',
@@ -967,10 +968,10 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                 'Coefficient of determination [0, 1]',
               ],
             ].map(([name, val, formula]) => (
-              <div key={name} className="p-3 atlas-recessed-surface rounded-lg space-y-1">
+              <div key={name} className="p-3 space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-600 dark:text-slate-400">{name}</span>
-                  <span className="text-cyan-700 dark:text-cyan-300 font-bold">{val}</span>
+                  <span className="text-blue-700 dark:text-blue-300 font-bold">{val}</span>
                 </div>
                 <div className="text-[11px] text-slate-500">{formula}</div>
               </div>
@@ -982,10 +983,10 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       {/* VIEW 5: TREND_REGIME */}
       {activeView === 'TREND_REGIME' && snapshot && (
         <div className="space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono tabular-nums">
-            <div className="p-4 atlas-kpi-card rounded-xl space-y-2">
+          <div className="atlas-glass-panel rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+            <div className="p-4 space-y-2">
               <div className="text-slate-600 dark:text-slate-400">Active Regime &amp; Hysteresis</div>
-              <div className="text-lg font-bold text-cyan-700 dark:text-cyan-300">
+              <div className="text-lg font-bold text-blue-700 dark:text-blue-300">
                 {snapshot.regime.current}
               </div>
               <div className="text-slate-800 dark:text-slate-200">
@@ -999,7 +1000,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                 </span>
               </div>
             </div>
-            <div className="p-4 atlas-kpi-card rounded-xl space-y-2">
+            <div className="p-4 space-y-2">
               <div className="text-slate-600 dark:text-slate-400">
                 Trend Direction &amp; Exhaustion
               </div>
@@ -1015,7 +1016,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                 <span
                   className={
                     snapshot.trend.exhaustionDetected
-                      ? 'text-amber-700 dark:text-amber-300 font-semibold'
+                      ? 'text-blue-700 dark:text-blue-300 font-semibold'
                       : 'text-emerald-700 dark:text-emerald-400 font-semibold'
                   }
                 >
@@ -1023,11 +1024,11 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                 </span>
               </div>
             </div>
-            <div className="p-4 atlas-kpi-card rounded-xl space-y-2">
+            <div className="p-4 space-y-2">
               <div className="text-slate-600 dark:text-slate-400">
                 Quantitative Volatility &amp; ER
               </div>
-              <div className="text-lg font-bold text-amber-700 dark:text-amber-300">
+              <div className="text-lg font-bold text-blue-700 dark:text-blue-300">
                 GARCH {snapshot.garchAnnualizedVolPct ?? '—'}% ann.
               </div>
               <div className="text-slate-800 dark:text-slate-200">
@@ -1044,21 +1045,21 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
               Canonical 10-Regime Taxonomy Mapping
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs font-mono">
+            <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 divide-x divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
               {CANONICAL_10_REGIME_TAXONOMY.map((r) => (
                 <div
                   key={r.id}
-                  className={`p-2.5 rounded-lg flex items-center justify-between gap-2 ${
+                  className={`p-2.5 flex items-center justify-between gap-2 ${
                     snapshot.regime.current === r.mapped
-                      ? 'atlas-nav-active text-slate-900 dark:text-slate-100'
-                      : 'atlas-recessed-surface text-slate-600 dark:text-slate-400'
+                      ? 'bg-blue-500/[0.08] text-slate-900 dark:text-slate-100'
+                      : 'text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   <div>
                     <div className="font-semibold text-slate-900 dark:text-slate-100">{r.id}</div>
                     <div className="text-[11px] text-slate-500 font-sans">{r.note}</div>
                   </div>
-                  <span className="text-[11px] text-cyan-700 dark:text-cyan-300 shrink-0">
+                  <span className="text-[11px] text-blue-700 dark:text-blue-300 shrink-0">
                     → {r.mapped}
                   </span>
                 </div>
@@ -1071,9 +1072,9 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       {/* VIEW 6: STRUCTURE */}
       {activeView === 'STRUCTURE' && snapshot && (
         <div className="p-5 atlas-glass-panel rounded-xl space-y-4 text-xs font-mono tabular-nums">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 flex-wrap gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5 flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+              <Layers className="w-4 h-4 text-blue-700 dark:text-blue-400" />
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 font-sans">
                 Smart Money Structure (Causal BOS/CHoCH, FVG, OB &amp; institutional_failure_candle)
               </h3>
@@ -1082,26 +1083,26 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
               Zero Lookahead: pivotIndex + R &le; LastClosedBar
             </span>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div className="p-3 atlas-kpi-card rounded-xl">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-slate-200 dark:divide-slate-700/50">
+            <div className="p-3">
               <div className="text-slate-600 dark:text-slate-400">Last Structure Break</div>
-              <div className="text-cyan-700 dark:text-cyan-300 font-bold text-sm mt-0.5">
+              <div className="text-blue-700 dark:text-blue-300 font-bold text-sm mt-0.5">
                 {snapshot.structure.lastBreak}
               </div>
             </div>
-            <div className="p-3 atlas-kpi-card rounded-xl">
+            <div className="p-3">
               <div className="text-slate-600 dark:text-slate-400">Swing High / Low</div>
               <div className="text-slate-900 dark:text-slate-100 font-bold mt-0.5">
                 ${snapshot.structure.swingHigh} / ${snapshot.structure.swingLow}
               </div>
             </div>
-            <div className="p-3 atlas-kpi-card rounded-xl">
+            <div className="p-3">
               <div className="text-slate-600 dark:text-slate-400">Fair Value Gaps (FVG)</div>
               <div className="text-slate-900 dark:text-slate-100 font-bold mt-0.5">
                 {snapshot.structure.fvgCount} active
               </div>
             </div>
-            <div className="p-3 atlas-kpi-card rounded-xl">
+            <div className="p-3">
               <div className="text-slate-600 dark:text-slate-400">
                 MTF Alignment / Displacement
               </div>
@@ -1112,8 +1113,8 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="p-3 atlas-recessed-surface rounded-lg space-y-1">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50">
+            <div className="p-3 space-y-1">
               <div className="text-slate-600 dark:text-slate-400 font-semibold">
                 Order Block / institutional_failure_candle (OB_IFC)
               </div>
@@ -1123,7 +1124,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                   : 'No active institutional_failure_candle zone detected.'}
               </div>
             </div>
-            <div className="p-3 atlas-recessed-surface rounded-lg space-y-1">
+            <div className="p-3 space-y-1">
               <div className="text-slate-600 dark:text-slate-400 font-semibold">
                 Nearest FVG Imbalance Zone
               </div>
@@ -1136,7 +1137,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
           </div>
 
           {snapshot.structure.causalPivots && snapshot.structure.causalPivots.length > 0 && (
-            <div className="p-3 atlas-recessed-surface rounded-lg space-y-2">
+            <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 space-y-2">
               <div className="text-slate-600 dark:text-slate-400">
                 Verified Causal Swing Pivots ({snapshot.structure.causalPivots.length})
               </div>
@@ -1162,8 +1163,8 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       {/* VIEW 7: LIQUIDITY_FLOW */}
       {activeView === 'LIQUIDITY_FLOW' && snapshot && (
         <div className="space-y-4">
-          <div className="p-3.5 bg-amber-500/12 border border-amber-500/35 rounded-xl text-xs font-mono text-amber-900 dark:text-amber-200 flex items-center gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+          <div className="p-3.5 bg-blue-500/12 border border-blue-500/35 rounded-xl text-xs font-mono text-blue-900 dark:text-blue-200 flex items-center gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
             <span>
               ANTI-AUTO-REVERSAL GUARDRAIL: CVD divergence, liquidity sweeps (
               {snapshot.liquidityOrderFlow.liquiditySweep}), and trap signals (
@@ -1171,31 +1172,31 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs font-mono tabular-nums">
-            <div className="p-3 atlas-kpi-card rounded-xl">
+          <div className="atlas-glass-panel rounded-xl overflow-hidden grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+            <div className="p-3">
               <div className="text-slate-600 dark:text-slate-400">CVD / Volume Delta</div>
-              <div className="text-cyan-700 dark:text-cyan-300 font-bold text-sm mt-0.5">
+              <div className="text-blue-700 dark:text-blue-300 font-bold text-sm mt-0.5">
                 {snapshot.liquidityOrderFlow.cumulativeVolumeDelta} (Δ{' '}
                 {snapshot.liquidityOrderFlow.volumeDelta})
               </div>
             </div>
-            <div className="p-3 atlas-kpi-card rounded-xl">
+            <div className="p-3">
               <div className="text-slate-600 dark:text-slate-400">OFI / Volume Anomaly</div>
               <div className="text-slate-900 dark:text-slate-100 font-bold text-sm mt-0.5">
                 {snapshot.liquidityOrderFlow.orderFlowImbalancePct}% ·{' '}
                 {snapshot.liquidityOrderFlow.volumeAnomalyRatio}x
               </div>
             </div>
-            <div className="p-3 atlas-kpi-card rounded-xl">
+            <div className="p-3">
               <div className="text-slate-600 dark:text-slate-400">Absorption / Replenish</div>
               <div className="text-slate-900 dark:text-slate-100 font-bold text-sm mt-0.5">
                 {snapshot.liquidityOrderFlow.absorptionDetected ? 'ABSORBING' : 'CLEAR'} ·{' '}
                 {snapshot.liquidityOrderFlow.replenishmentDetected ? 'REPLENISH' : 'NORMAL'}
               </div>
             </div>
-            <div className="p-3 atlas-kpi-card rounded-xl">
+            <div className="p-3">
               <div className="text-slate-600 dark:text-slate-400">Trap / Liquidity Voids</div>
-              <div className="text-amber-700 dark:text-amber-300 font-bold text-sm mt-0.5">
+              <div className="text-blue-700 dark:text-blue-300 font-bold text-sm mt-0.5">
                 {snapshot.liquidityOrderFlow.trapSignal} ·{' '}
                 {snapshot.liquidityOrderFlow.liquidityVoidCount} voids
               </div>
@@ -1210,7 +1211,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
             freshness={`${snapshot.eventLatencyMs}ms`}
             asOfIso={snapshot.timestampIso}
           >
-            <div className="h-64 w-full min-w-0 atlas-recessed-surface rounded-lg p-2">
+            <div className="h-64 w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={snapshot.liquidityOrderFlow.cvdSeries}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(56, 189, 248, 0.1)" />
@@ -1229,7 +1230,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                   <Area
                     type="monotone"
                     dataKey="cvd"
-                    stroke="#22d3ee"
+                    stroke="#3b82f6"
                     fill="#083344"
                     strokeWidth={2}
                     isAnimationActive={false}
@@ -1244,44 +1245,44 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       {/* VIEW 8: AUCTION_PROFILE */}
       {activeView === 'AUCTION_PROFILE' && snapshot && (
         <div className="p-5 atlas-glass-panel rounded-xl space-y-4 text-xs font-mono tabular-nums">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 font-sans border-b border-cyan-500/15 pb-2">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 font-sans border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
             Auction Market Profile ({snapshot.symbol} · {snapshot.timeframe})
           </h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div className="p-3 atlas-kpi-card rounded-xl">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-slate-200 dark:divide-slate-700/50">
+            <div className="p-3">
               <div className="text-slate-600 dark:text-slate-400">Point of Control (POC)</div>
-              <div className="text-cyan-700 dark:text-cyan-300 font-bold text-base mt-0.5">
+              <div className="text-blue-700 dark:text-blue-300 font-bold text-base mt-0.5">
                 ${snapshot.liquidityOrderFlow.volumeProfile.pocPrice}
               </div>
             </div>
-            <div className="p-3 atlas-kpi-card rounded-xl">
+            <div className="p-3">
               <div className="text-slate-600 dark:text-slate-400">Value Area High (VAH)</div>
               <div className="text-emerald-700 dark:text-emerald-400 font-bold text-base mt-0.5">
                 ${snapshot.liquidityOrderFlow.volumeProfile.valueAreaHigh}
               </div>
             </div>
-            <div className="p-3 atlas-kpi-card rounded-xl">
+            <div className="p-3">
               <div className="text-slate-600 dark:text-slate-400">Value Area Low (VAL)</div>
               <div className="text-rose-700 dark:text-rose-400 font-bold text-base mt-0.5">
                 ${snapshot.liquidityOrderFlow.volumeProfile.valueAreaLow}
               </div>
             </div>
-            <div className="p-3 atlas-kpi-card rounded-xl">
+            <div className="p-3">
               <div className="text-slate-600 dark:text-slate-400">Auction Acceptance</div>
               <div className="text-slate-900 dark:text-slate-100 font-bold text-base mt-0.5">
                 {snapshot.liquidityOrderFlow.volumeProfile.auctionAcceptance}
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="p-3 atlas-recessed-surface rounded-lg">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50">
+            <div className="p-3">
               <div className="text-slate-600 dark:text-slate-400 mb-1">High Volume Nodes (HVN):</div>
               <div className="text-slate-900 dark:text-slate-200">
                 {snapshot.liquidityOrderFlow.volumeProfile.hvnLevels.map((n) => `$${n}`).join(' · ') ||
                   'None'}
               </div>
             </div>
-            <div className="p-3 atlas-recessed-surface rounded-lg">
+            <div className="p-3">
               <div className="text-slate-600 dark:text-slate-400 mb-1">Low Volume Nodes (LVN):</div>
               <div className="text-slate-900 dark:text-slate-200">
                 {snapshot.liquidityOrderFlow.volumeProfile.lvnLevels.map((n) => `$${n}`).join(' · ') ||
@@ -1296,7 +1297,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       {activeView === 'STRATEGY_ORCHESTRATOR' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div className="lg:col-span-7 p-4 atlas-glass-panel rounded-xl space-y-3">
-            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/15 pb-2.5">
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Strategy Orchestrator Evaluation Traces
               </h3>
@@ -1309,7 +1310,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                       onClick={() => setStrategyFilter(f)}
                       className={`px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 transition-colors ${
                         strategyFilter === f
-                          ? 'atlas-nav-active text-cyan-700 dark:text-cyan-300 font-semibold'
+                          ? 'atlas-nav-active text-blue-700 dark:text-blue-300 font-semibold'
                           : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                       }`}
                     >
@@ -1321,7 +1322,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
             </div>
 
             {filteredTraces.length === 0 ? (
-              <div className="p-5 text-center text-xs font-mono text-slate-600 dark:text-slate-400 atlas-recessed-surface rounded-lg">
+              <div className="p-5 text-center text-xs font-mono text-slate-600 dark:text-slate-400 border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-lg">
                 No strategy traces match filter {strategyFilter}.
               </div>
             ) : (
@@ -1345,7 +1346,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                         {tr.reason}
                       </div>
                     </div>
-                    <span className="text-[11px] font-semibold text-cyan-700 dark:text-cyan-300 shrink-0">
+                    <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-300 shrink-0">
                       {tr.outcome}
                     </span>
                   </button>
@@ -1355,19 +1356,19 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
           </div>
 
           <div className="lg:col-span-5 p-4 atlas-glass-panel rounded-xl space-y-3 text-xs font-mono">
-            <div className="font-bold text-slate-900 dark:text-slate-100 font-sans border-b border-cyan-500/15 pb-2">
+            <div className="font-bold text-slate-900 dark:text-slate-100 font-sans border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
               Strategy Trace Inspector Drawer
             </div>
             {selectedTrace ? (
               <div className="space-y-2.5">
-                <div className="text-cyan-700 dark:text-cyan-300 font-bold">
+                <div className="text-blue-700 dark:text-blue-300 font-bold">
                   {selectedTrace.strategyId} (v{selectedTrace.version})
                 </div>
-                <div className="p-2.5 atlas-recessed-surface rounded-lg space-y-1 text-slate-800 dark:text-slate-200">
+                <div className="pt-2.5 border-t border-slate-300/70 dark:border-slate-700/60 space-y-1 text-slate-800 dark:text-slate-200">
                   <div>Eligible: {String(selectedTrace.eligible)}</div>
                   <div>
                     Outcome:{' '}
-                    <span className="text-amber-700 dark:text-amber-300 font-semibold">
+                    <span className="text-blue-700 dark:text-blue-300 font-semibold">
                       {selectedTrace.outcome}
                     </span>
                   </div>
@@ -1398,21 +1399,21 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       {/* VIEW 10: ARBITRATION */}
       {activeView === 'ARBITRATION' && arbitration && (
         <div className="p-5 atlas-glass-panel rounded-xl space-y-4 text-xs font-mono tabular-nums">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 flex-wrap gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5 flex-wrap gap-2">
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 font-sans">
               5-Outcome Adaptive Arbitration &amp; Contradiction Gate
             </h3>
-            <span className="text-cyan-700 dark:text-cyan-300 font-bold">
+            <span className="text-blue-700 dark:text-blue-300 font-bold">
               {arbitration.actionRecommendation} ({arbitration.confidencePct}%) · Hysteresis{' '}
               {arbitration.hysteresisLocked ? 'LOCKED' : 'OPEN'}
             </span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50">
             {arbitration.hypotheses.map((h) => (
-              <div key={h.stance} className="p-3 atlas-recessed-surface rounded-lg space-y-1.5">
+              <div key={h.stance} className="p-3 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-900 dark:text-slate-100">{h.stance}</span>
-                  <span className="text-cyan-700 dark:text-cyan-300 font-bold">{h.score}</span>
+                  <span className="text-blue-700 dark:text-blue-300 font-bold">{h.score}</span>
                 </div>
                 <div className="text-[11px] text-slate-600 dark:text-slate-400">
                   {h.supportingSignals.join(' · ') || 'No dominant support'}
@@ -1421,7 +1422,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
             ))}
           </div>
           {arbitration.abstainReason && (
-            <div className="p-3 bg-amber-500/12 border border-amber-500/35 rounded-lg text-amber-900 dark:text-amber-200">
+            <div className="p-3 bg-blue-500/12 border border-blue-500/35 rounded-lg text-blue-900 dark:text-blue-200">
               Abstention / Deferral Outcome: {arbitration.abstainReason}
             </div>
           )}
@@ -1439,7 +1440,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       {/* VIEW 11: CANDIDATES */}
       {activeView === 'CANDIDATES' && (
         <div className="p-4 atlas-glass-panel rounded-xl space-y-3">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
               Immutable Versioned TradeCandidate Dossiers ({candidates.length})
             </h3>
@@ -1448,15 +1449,15 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
             </span>
           </div>
           {candidates.length === 0 ? (
-            <div className="p-6 text-center atlas-recessed-surface rounded-lg text-xs font-mono text-slate-600 dark:text-slate-400">
+            <div className="p-6 text-center border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-lg text-xs font-mono text-slate-600 dark:text-slate-400">
               No active TradeCandidates emitted for {selectedAsset.symbol}.
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 divide-x divide-y divide-slate-200 dark:divide-slate-700/50">
               {candidates.map((cand) => (
                 <div
                   key={cand.candidateId}
-                  className="p-4 atlas-recessed-surface rounded-lg space-y-2.5 text-xs font-mono"
+                  className="p-4 space-y-2.5 text-xs font-mono"
                 >
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span
@@ -1481,7 +1482,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                     {cand.entryPrice ?? selectedAsset.price} · Stop ${cand.stopPrice} · Targets $
                     {(cand.targetPrices ?? []).join(' / $')}
                   </div>
-                  <div className="text-cyan-700 dark:text-cyan-300">
+                  <div className="text-blue-700 dark:text-blue-300">
                     Gross {cand.expectedGrossEdge} − Fees {cand.estimatedFees} − Slip{' '}
                     {cand.estimatedSlippage} = Net {cand.expectedNetEdge}
                   </div>
@@ -1501,26 +1502,26 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       {/* VIEW 13: EXECUTION_MONITOR (12-State FSM) */}
       {activeView === 'EXECUTION_MONITOR' && (
         <div className="p-5 atlas-glass-panel rounded-xl space-y-4 text-xs font-mono">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 flex-wrap gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5 flex-wrap gap-2">
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 font-sans">
               12-State Fault-Tolerant Execution Order FSM &amp; UNKNOWN Freeze Guard
             </h3>
             <button
               type="button"
               onClick={onNavigateToExecution}
-              className="atlas-glass-subnode px-3 py-1 rounded-lg text-cyan-700 dark:text-cyan-300 whitespace-nowrap shrink-0"
+              className="atlas-glass-subnode px-3 py-1 rounded-lg text-blue-700 dark:text-blue-300 whitespace-nowrap shrink-0"
             >
               Open Full Execution OMS
             </button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 divide-x divide-y divide-slate-200 dark:divide-slate-700/50">
             {ORDER_FSM_12_STATES.map((st, idx) => (
               <div
                 key={st}
-                className={`p-3 rounded-lg border ${
+                className={`p-3 ${
                   st === 'UNKNOWN_PENDING_RECONCILIATION'
-                    ? 'bg-rose-500/12 border-rose-500/45 text-rose-800 dark:text-rose-200'
-                    : 'atlas-recessed-surface text-slate-900 dark:text-slate-200'
+                    ? 'bg-rose-500/12 text-rose-800 dark:text-rose-200'
+                    : 'text-slate-900 dark:text-slate-200'
                 }`}
               >
                 <div className="text-[10px] text-slate-500">STATE {idx + 1}</div>
@@ -1528,7 +1529,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
               </div>
             ))}
           </div>
-          <div className="p-3 bg-amber-500/12 border border-amber-500/35 rounded-lg text-amber-900 dark:text-amber-200">
+          <div className="p-3 bg-blue-500/12 border border-blue-500/35 rounded-lg text-blue-900 dark:text-blue-200">
             Fail-Closed Reconciliation Policy: Any transition into UNKNOWN_PENDING_RECONCILIATION freezes the symbol scope, blocks blind retries, and requires explicit CONFIRM_FILLED / CONFIRM_CANCELLED / ESCALATE_INCIDENT. Live execution remains ATLAS_LIVE_TRADING_ENABLED=false.
           </div>
         </div>
@@ -1537,15 +1538,15 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       {/* VIEW 14: ADAPTIVE_LAB (Shadow Only) */}
       {activeView === 'ADAPTIVE_LAB' && (
         <div className="p-5 atlas-glass-panel rounded-xl space-y-4 text-xs font-mono">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 flex-wrap gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5 flex-wrap gap-2">
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 font-sans">
               Shadow-Only Adaptive Calibration &amp; Statistical Validation Lab
             </h3>
-            <span className="text-amber-700 dark:text-amber-300 font-semibold">
+            <span className="text-blue-700 dark:text-blue-300 font-semibold">
               SHADOW ONLY · ZERO SILENT WEIGHT MUTATION
             </span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 tabular-nums">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 tabular-nums">
             {[
               ['Minimum Sample Gate', 'N ≥ 30', 'Wilson 95% CI required; N < 30 marked UNVERIFIED'],
               [
@@ -1560,9 +1561,9 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                 'Purged walk-forward + CSCV / PBO deflator',
               ],
             ].map(([k, v, d]) => (
-              <div key={k} className="p-3 atlas-kpi-card rounded-xl space-y-1">
+              <div key={k} className="p-3 space-y-1">
                 <div className="text-slate-600 dark:text-slate-400">{k}</div>
-                <div className="text-cyan-700 dark:text-cyan-300 font-bold text-sm">{v}</div>
+                <div className="text-blue-700 dark:text-blue-300 font-bold text-sm">{v}</div>
                 <div className="text-[11px] text-slate-500 font-sans">{d}</div>
               </div>
             ))}
@@ -1573,7 +1574,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       {/* VIEW 15: FORENSICS (6-Tab Replay) */}
       {activeView === 'FORENSICS' && snapshot && (
         <div className="p-5 atlas-glass-panel rounded-xl space-y-4 text-xs font-mono">
-          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/15 pb-2.5">
+          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 font-sans">
               6-Tab Deterministic Forensics &amp; Decision Replay
             </h3>
@@ -1596,7 +1597,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                       label: 'ARATE Forensic Trace',
                     })
                   }
-                  className="atlas-glass-subnode px-2.5 py-1 rounded-lg text-cyan-700 dark:text-cyan-300 flex items-center gap-1 whitespace-nowrap shrink-0"
+                  className="atlas-glass-subnode px-2.5 py-1 rounded-lg text-blue-700 dark:text-blue-300 flex items-center gap-1 whitespace-nowrap shrink-0"
                 >
                   <span>Open Global Trace Drawer</span>
                   <ExternalLink className="w-3 h-3" />
@@ -1613,7 +1614,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                   onClick={() => setForensicsSubTab(ft)}
                   className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     forensicsSubTab === ft
-                      ? 'atlas-nav-active text-cyan-700 dark:text-cyan-300 font-semibold'
+                      ? 'atlas-nav-active text-blue-700 dark:text-blue-300 font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
@@ -1622,7 +1623,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
               )
             )}
           </div>
-          <pre className="p-3 atlas-recessed-surface rounded-lg text-[11px] text-slate-800 dark:text-slate-300 overflow-x-auto max-h-80">
+          <pre className="p-3 border border-slate-300/70 dark:border-slate-700/60 bg-slate-900/[0.04] dark:bg-slate-950/50 rounded-lg text-[11px] text-slate-800 dark:text-slate-300 overflow-x-auto max-h-80">
             {JSON.stringify(forensicsPayload, null, 2)}
           </pre>
         </div>
@@ -1631,12 +1632,12 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       {/* VIEW 16: CONCEPTS (DISCOVERED != VALIDATED) */}
       {activeView === 'CONCEPTS' && (
         <div className="p-4 atlas-glass-panel rounded-xl space-y-4 text-xs font-mono">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 flex-wrap gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5 flex-wrap gap-2">
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 font-sans">
                 Formalized Concept Lifecycle ({filteredConcepts.length}/{concepts.length}) — Enforcing DISCOVERED &ne; VALIDATED
               </h3>
-              <div className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">
+              <div className="text-[11px] text-blue-700 dark:text-blue-300 mt-0.5">
                 Null Reliability Shown Honestly as UNCALIBRATED
               </div>
             </div>
@@ -1648,7 +1649,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                   onClick={() => setConceptFilter(st)}
                   className={`px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 transition-colors ${
                     conceptFilter === st
-                      ? 'atlas-nav-active text-cyan-700 dark:text-cyan-300 font-semibold'
+                      ? 'atlas-nav-active text-blue-700 dark:text-blue-300 font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
@@ -1658,20 +1659,20 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
             </div>
           </div>
           {filteredConcepts.length === 0 ? (
-            <div className="p-5 text-center atlas-recessed-surface rounded-lg text-slate-600 dark:text-slate-400">
+            <div className="p-5 text-center border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-lg text-slate-600 dark:text-slate-400">
               No concepts match lifecycle stage {conceptFilter}.
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 divide-x divide-y divide-slate-200 dark:divide-slate-700/50">
               {filteredConcepts.map((c) => (
-                <div key={c.conceptId} className="p-3 atlas-recessed-surface rounded-lg space-y-1.5">
+                <div key={c.conceptId} className="p-3 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-slate-900 dark:text-slate-100">{c.name}</span>
                     <span
                       className={
                         c.lifecycleStage === 'VALIDATED'
                           ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
-                          : 'text-amber-700 dark:text-amber-300 font-semibold'
+                          : 'text-blue-700 dark:text-blue-300 font-semibold'
                       }
                     >
                       {c.lifecycleStage}
@@ -1697,18 +1698,18 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
       {/* VIEW 17: INTERMARKET */}
       {activeView === 'INTERMARKET' && intermarket && (
         <div className="p-4 atlas-glass-panel rounded-xl space-y-4 text-xs font-mono tabular-nums">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5 flex-wrap gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5 flex-wrap gap-2">
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 font-sans">
               Cross-Asset Intermarket Lead-Lag &amp; Macro Coherence
             </h3>
-            <span className="text-cyan-700 dark:text-cyan-300 font-semibold">
+            <span className="text-blue-700 dark:text-blue-300 font-semibold">
               Macro: {intermarket.macroRegimeBias} · Coherence {intermarket.crossAssetCoherencePct}%
               · Divergences {intermarket.divergenceAlertsCount}
             </span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 divide-x divide-y divide-slate-200 dark:divide-slate-700/50">
             {intermarket.pairs.map((p) => (
-              <div key={p.pairId} className="p-3 atlas-recessed-surface rounded-lg space-y-1">
+              <div key={p.pairId} className="p-3 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-slate-900 dark:text-slate-100">
                     {p.leadSymbol} → {p.lagSymbol}
@@ -1718,7 +1719,7 @@ export const ArateEngineView: React.FC<ArateEngineViewProps> = ({
                       p.correlationState === 'ALIGNED'
                         ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
                         : p.correlationState === 'DIVERGENT'
-                        ? 'text-amber-700 dark:text-amber-300 font-semibold'
+                        ? 'text-blue-700 dark:text-blue-300 font-semibold'
                         : 'text-rose-700 dark:text-rose-400 font-semibold'
                     }
                   >

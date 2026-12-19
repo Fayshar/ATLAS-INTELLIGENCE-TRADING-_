@@ -171,7 +171,7 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
 
   return (
     <section className="atlas-glass-panel rounded-xl p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-500/12 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
         <div>
           <h3 className="text-sm font-bold text-slate-100">
             Authoritative Financial Ledger &amp; Dual-Currency Cash Treasury (USD + UGX)
@@ -192,7 +192,7 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
                 onClick={() => onPeriodChange(p.id)}
                 className={`px-2 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   period === p.id
-                    ? 'bg-cyan-500/18 border border-cyan-400/35 text-cyan-200 font-semibold'
+                    ? 'bg-blue-500/18 border border-blue-500/35 text-blue-200 font-semibold'
                     : 'border border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -237,8 +237,8 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
       )}
 
       {/* Profit Cadence Objective + ATR-Normalized Ratchet Lock */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 text-xs font-mono">
-        <div className="lg:col-span-7 p-3.5 rounded-lg atlas-recessed-surface space-y-2.5 tabular-nums">
+      <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
+        <div className="lg:col-span-7 p-4 space-y-2.5 tabular-nums">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="text-slate-200 font-semibold">
@@ -255,8 +255,8 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
                   : annualObj?.status === 'DRAWDOWN_GUARD'
                   ? 'text-rose-300'
                   : annualObj?.status === 'ON_TRACK_PAPER'
-                  ? 'text-cyan-300'
-                  : 'text-amber-300'
+                  ? 'text-blue-300'
+                  : 'text-blue-300'
               }`}
             >
               {annualObj?.status ?? 'CALIBRATION_WITHHELD'}
@@ -290,12 +290,12 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
               <div className="text-[10px] text-slate-400">
                 Pace vs ${(annualObj?.minTargetUsdPerMinute ?? 0.01).toFixed(2)}/min
               </div>
-              <div className="text-sm font-bold text-cyan-300">
+              <div className="text-sm font-bold text-blue-300">
                 {typeof annualObj?.perMinuteProgressPct === 'number' ? `${annualObj.perMinuteProgressPct}%` : '--'}
               </div>
-              <div className="h-1.5 w-full bg-[#040a16] border border-cyan-500/15 rounded overflow-hidden mt-1">
+              <div className="h-1.5 w-full bg-slate-900/20 dark:bg-slate-950/70 border border-slate-300/70 dark:border-slate-700/60 rounded overflow-hidden mt-1">
                 <div
-                  className="h-full bg-cyan-400 transition-all"
+                  className="h-full bg-blue-400 transition-all"
                   style={{ width: `${Math.min(100, Math.max(0, annualObj?.perMinuteProgressPct ?? 0))}%` }}
                 />
               </div>
@@ -318,7 +318,7 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
                 stretchTargetUsdPerMinute: Number.isFinite(stretchV) ? stretchV : 0.02,
               });
             }}
-            className="flex flex-wrap items-center gap-2 pt-2 border-t border-cyan-500/12 text-[11px]"
+            className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-300/70 dark:border-slate-700/60 text-[11px]"
           >
             <span className="text-slate-400">Target (USD/min):</span>
             <label className="flex items-center gap-1 text-slate-300">
@@ -365,12 +365,12 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
           </form>
         </div>
 
-        <div className="lg:col-span-5 p-3.5 rounded-lg atlas-recessed-surface space-y-2.5 tabular-nums">
+        <div className="lg:col-span-5 p-4 space-y-2.5 tabular-nums">
           <div className="flex items-center justify-between gap-2">
             <div>
               <div className="text-slate-200 font-semibold">ATR-Normalized Ratchet Lock</div>
               <div className="text-[11px] text-slate-400 mt-0.5">
-                Mode: <span className="text-cyan-300">{ratchet?.mode ?? masterCfg.trailMode}</span> · Buffer {ratchet?.confirmationBufferSeconds ?? masterCfg.confirmationBufferSeconds}s
+                Mode: <span className="text-blue-300">{ratchet?.mode ?? masterCfg.trailMode}</span> · Buffer {ratchet?.confirmationBufferSeconds ?? masterCfg.confirmationBufferSeconds}s
               </div>
             </div>
             <button
@@ -385,7 +385,7 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
                   confirmationBufferSeconds: masterCfg.confirmationBufferSeconds,
                 });
               }}
-              className="px-2.5 py-1 rounded-lg atlas-glass-subnode text-cyan-300 text-[11px] font-semibold whitespace-nowrap shrink-0"
+              className="px-2.5 py-1 rounded-lg atlas-glass-subnode text-blue-300 text-[11px] font-semibold whitespace-nowrap shrink-0"
             >
               Switch to {(ratchet?.mode ?? masterCfg.trailMode) === 'ATR_RATCHET' ? 'Fixed Stop' : 'ATR Ratchet'}
             </button>
@@ -404,20 +404,20 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
             </div>
             <div>
               <div className="text-[10px] text-slate-400">Locked Floor</div>
-              <div className="text-xs font-bold text-cyan-300 mt-0.5">+{ratchet?.lockedFloorR ?? 0}R</div>
+              <div className="text-xs font-bold text-blue-300 mt-0.5">+{ratchet?.lockedFloorR ?? 0}R</div>
             </div>
           </div>
 
-          <div className="text-[11px] text-slate-400 pt-1 border-t border-cyan-500/12">
+          <div className="text-[11px] text-slate-400 pt-1 border-t border-slate-300/70 dark:border-slate-700/60">
             {ratchet?.normalizationNote ?? 'Volatility-scaled R-multiple ratchet lock active (fixed USD thresholds disabled).'}
           </div>
         </div>
       </div>
 
       {!isAuthenticated || !fin ? (
-        <div className="p-4 rounded-lg atlas-recessed-surface flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+        <div className="p-4 rounded-xl border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
           <div className="flex items-center gap-2.5 text-slate-300">
-            <Lock className="w-4 h-4 text-cyan-400 shrink-0" />
+            <Lock className="w-4 h-4 text-blue-400 shrink-0" />
             <span>
               Authoritative Financial Ledger (USD + UGX balance, equity, realized/unrealized P&amp;L, margin &amp; costs) requires operator sign-in.
             </span>
@@ -433,15 +433,15 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
       ) : (
         <div className="space-y-4">
           {ledger.dataQualityWarning && (
-            <div className="p-2.5 rounded bg-amber-950/40 border border-amber-700/60 text-xs font-mono text-amber-200">
+            <div className="p-2.5 rounded bg-blue-950/40 border border-blue-700/60 text-xs font-mono text-blue-200">
               {ledger.dataQualityWarning} (Completeness {ledger.completenessPct}%)
             </div>
           )}
 
-          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 md:grid-cols-4 lg:grid-cols-3 2xl:grid-cols-6 divide-x divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
             {[
               { label: 'Balance', usd: fin.balance.usd, ugx: fin.balance.ugx, highlight: 'text-slate-100' },
-              { label: 'Equity', usd: fin.equity.usd, ugx: fin.equity.ugx, highlight: 'text-cyan-300' },
+              { label: 'Equity', usd: fin.equity.usd, ugx: fin.equity.ugx, highlight: 'text-blue-300' },
               { label: 'Realized P&L', usd: fin.realizedPnl.usd, ugx: fin.realizedPnl.ugx, highlight: fin.realizedPnl.usd >= 0 ? 'text-emerald-400' : 'text-rose-400' },
               { label: 'Unrealized / Float P&L', usd: fin.unrealizedPnl.usd, ugx: fin.unrealizedPnl.ugx, highlight: fin.unrealizedPnl.usd >= 0 ? 'text-emerald-400' : 'text-rose-400' },
               { label: 'Net P&L (After Costs)', usd: fin.netPnl.usd, ugx: fin.netPnl.ugx, highlight: fin.netPnl.usd >= 0 ? 'text-emerald-400' : 'text-rose-400' },
@@ -450,10 +450,10 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
               { label: 'Free Margin', usd: fin.freeMargin.usd, ugx: fin.freeMargin.ugx, highlight: 'text-slate-200' },
               { label: 'Gross Exposure', usd: fin.grossExposure.usd, ugx: fin.grossExposure.ugx, highlight: 'text-slate-200' },
               { label: 'Net Exposure', usd: fin.netExposure.usd, ugx: fin.netExposure.ugx, highlight: 'text-slate-200' },
-              { label: 'Capital at Risk', usd: fin.capitalAtRisk.usd, ugx: fin.capitalAtRisk.ugx, highlight: 'text-amber-300' },
+              { label: 'Capital at Risk', usd: fin.capitalAtRisk.usd, ugx: fin.capitalAtRisk.ugx, highlight: 'text-blue-300' },
               { label: `Drawdown (${fin.drawdownPct}%)`, usd: fin.drawdown.usd, ugx: fin.drawdown.ugx, highlight: 'text-rose-300' },
             ].map((m) => (
-              <div key={m.label} className="p-2.5 rounded-xl atlas-kpi-card">
+              <div key={m.label} className="p-3">
                 <div className="text-[11px] text-slate-400 truncate">{m.label}</div>
                 <div className={`text-sm font-bold mt-1 ${m.highlight}`}>{formatUsd(m.usd)}</div>
                 <div className="text-[11px] text-slate-400 mt-0.5">{formatUgx(m.ugx)}</div>
@@ -461,12 +461,12 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 rounded-lg atlas-recessed-surface text-xs font-mono tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 border-y border-slate-300/70 dark:border-slate-700/60 text-xs font-mono tabular-nums">
             <div className="text-slate-300">
               Trading Costs ({period}): Fees {formatUsd(fin.tradingCosts.feesUsd)} ({formatUgx(fin.tradingCosts.feesUgx)}) ·
               Slippage {formatUsd(fin.tradingCosts.slippageUsd)} ·
               Funding {formatUsd(fin.tradingCosts.fundingUsd)} ·
-              Total <span className="text-amber-300 font-semibold">{formatUsd(fin.tradingCosts.totalUsd)} ({formatUgx(fin.tradingCosts.totalUgx)})</span>
+              Total <span className="text-blue-300 font-semibold">{formatUsd(fin.tradingCosts.totalUsd)} ({formatUgx(fin.tradingCosts.totalUgx)})</span>
             </div>
             <div className="text-slate-400">
               Fills in Period: {fin.fillsCountInPeriod} · Open Positions: {fin.openPositionsCount}
@@ -474,14 +474,14 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
           </div>
 
           {ledger.auflcge && (
-            <div className="p-3 rounded-lg atlas-recessed-surface space-y-2 text-xs font-mono tabular-nums">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden text-xs font-mono tabular-nums">
+              <div className="p-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-slate-200 font-semibold">
                   {ledger.auflcge.reconciliation.overallStatus === 'VERIFIED_MATCH' &&
                   ledger.auflcge.summary.chainValid ? (
                     <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                   ) : (
-                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                    <AlertTriangle className="w-4 h-4 text-blue-400 shrink-0" />
                   )}
                   <span>AUFLCGE Double-Entry Journal &amp; 3-Way Reconciliation</span>
                 </div>
@@ -499,32 +499,32 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
                         body: JSON.stringify({}),
                       }).then(() => onRefreshProjection());
                     }}
-                    className="px-2 py-0.5 rounded-lg atlas-glass-subnode text-cyan-300 font-semibold whitespace-nowrap shrink-0"
+                    className="px-2 py-0.5 rounded-lg atlas-glass-subnode text-blue-300 font-semibold whitespace-nowrap shrink-0"
                   >
                     Verify 3-Way Recon
                   </button>
                 </div>
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 text-[11px]">
-                <div className="p-2 rounded-lg bg-[#050c1b]/80 border border-cyan-500/12">
+              <div className="border-t border-slate-300/70 dark:border-slate-700/60 grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-slate-200 dark:divide-slate-700/50 text-[11px]">
+                <div className="p-3">
                   <div className="text-slate-400">Capital + Net Cash Flows</div>
                   <div className="text-slate-100 font-semibold mt-0.5">
                     {formatUsd(ledger.auflcge.summary.openingCapitalUsd)} / {formatUsd(ledger.auflcge.summary.netExternalCashFlowUsd)}
                   </div>
                 </div>
-                <div className="p-2 rounded-lg bg-[#050c1b]/80 border border-cyan-500/12">
+                <div className="p-3">
                   <div className="text-slate-400">Executions (Broker / Paper)</div>
                   <div className="text-slate-100 font-semibold mt-0.5">
                     {ledger.auflcge.summary.brokerConfirmedFillsCount} broker · {ledger.auflcge.summary.paperFillsCount} paper
                   </div>
                 </div>
-                <div className="p-2 rounded-lg bg-[#050c1b]/80 border border-cyan-500/12">
+                <div className="p-3">
                   <div className="text-slate-400">Net Financing / Swaps</div>
-                  <div className={`font-semibold mt-0.5 ${ledger.auflcge.summary.netFinancingUsd >= 0 ? 'text-emerald-300' : 'text-amber-300'}`}>
+                  <div className={`font-semibold mt-0.5 ${ledger.auflcge.summary.netFinancingUsd >= 0 ? 'text-emerald-300' : 'text-blue-300'}`}>
                     {formatUsd(ledger.auflcge.summary.netFinancingUsd)}
                   </div>
                 </div>
-                <div className="p-2 rounded-lg bg-[#050c1b]/80 border border-cyan-500/12">
+                <div className="p-3">
                   <div className="text-slate-400">Conservation Status</div>
                   <div className={ledger.auflcge.reconciliation.internalConservationValid ? 'text-emerald-400 font-semibold mt-0.5' : 'text-rose-400 font-semibold mt-0.5'}>
                     {ledger.auflcge.reconciliation.internalConservationValid ? 'Cash & Equity Conserved' : `${ledger.auflcge.reconciliation.openDriftCount} Open Drift`}
@@ -535,17 +535,17 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
           )}
 
           {/* Cash Treasury Panel */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-2 border-t border-cyan-500/12">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-700/50">
             <form
               onSubmit={(e) => void handleSubmitCashTransaction(e)}
-              className="lg:col-span-5 p-3.5 rounded-lg atlas-recessed-surface border-cyan-500/25 space-y-3 text-xs font-mono"
+              className="lg:col-span-5 p-4 space-y-3 text-xs font-mono"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-cyan-300 font-semibold">
+                <div className="flex items-center gap-2 text-blue-300 font-semibold">
                   <Wallet className="w-4 h-4" />
                   <span>Cash Treasury (Add / Cash Out)</span>
                 </div>
-                <span className="text-[10px] text-amber-300">Direct Human Intervention</span>
+                <span className="text-[10px] text-blue-300">Direct Human Intervention</span>
               </div>
 
               <div className="grid grid-cols-2 gap-1 p-1 atlas-segmented-group rounded-lg">
@@ -572,7 +572,7 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
                   }}
                   className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-md font-semibold transition-colors whitespace-nowrap ${
                     cashType === 'WITHDRAWAL'
-                      ? 'bg-amber-500/20 border border-amber-400/40 text-amber-200'
+                      ? 'bg-blue-500/20 border border-blue-400/40 text-blue-200'
                       : 'border border-transparent text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -608,7 +608,7 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
                               : String(cashLedger.withdrawable.usd)
                           )
                         }
-                        className="text-cyan-400 hover:underline"
+                        className="text-blue-400 hover:underline"
                       >
                         Max: {cashCurrency === 'UGX' ? formatUgx(cashLedger.withdrawable.ugx) : formatUsd(cashLedger.withdrawable.usd)}
                       </button>
@@ -670,7 +670,7 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
                 className={`w-full py-2 px-3 rounded-lg border font-semibold transition-colors disabled:opacity-50 ${
                   cashType === 'DEPOSIT'
                     ? 'bg-emerald-600/20 border-emerald-500/60 text-emerald-200 hover:bg-emerald-600/30'
-                    : 'bg-amber-600/20 border-amber-500/60 text-amber-200 hover:bg-amber-600/30'
+                    : 'bg-blue-600/20 border-blue-500/60 text-blue-200 hover:bg-blue-600/30'
                 }`}
               >
                 {cashSubmitting
@@ -681,9 +681,9 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
               </button>
             </form>
 
-            <div className="lg:col-span-7 p-3.5 rounded-lg atlas-recessed-surface space-y-3 text-xs font-mono">
-              <div className="grid grid-cols-3 gap-2.5 tabular-nums">
-                <div className="p-2 rounded-lg bg-[#050c1b]/80 border border-cyan-500/12">
+            <div className="lg:col-span-7 p-4 space-y-3 text-xs font-mono">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-lg overflow-hidden grid grid-cols-3 divide-x divide-slate-200 dark:divide-slate-700/50 tabular-nums">
+                <div className="p-2.5">
                   <div className="text-[10px] text-slate-400">Total Added (Deposits)</div>
                   <div className="text-emerald-300 font-bold mt-0.5">
                     {formatUsd(cashLedger?.totalDeposited?.usd ?? 0)}
@@ -692,18 +692,18 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
                     {formatUgx(cashLedger?.totalDeposited?.ugx ?? 0)}
                   </div>
                 </div>
-                <div className="p-2 rounded-lg bg-[#050c1b]/80 border border-cyan-500/12">
+                <div className="p-2.5">
                   <div className="text-[10px] text-slate-400">Total Cashed Out</div>
-                  <div className="text-amber-300 font-bold mt-0.5">
+                  <div className="text-blue-300 font-bold mt-0.5">
                     {formatUsd(cashLedger?.totalWithdrawn?.usd ?? 0)}
                   </div>
                   <div className="text-[10px] text-slate-400">
                     {formatUgx(cashLedger?.totalWithdrawn?.ugx ?? 0)}
                   </div>
                 </div>
-                <div className="p-2 rounded-lg bg-[#050c1b]/80 border border-cyan-500/12">
+                <div className="p-2.5">
                   <div className="text-[10px] text-slate-400">Net Cash Flow</div>
-                  <div className="text-cyan-300 font-bold mt-0.5">
+                  <div className="text-blue-300 font-bold mt-0.5">
                     {formatUsd(cashLedger?.netCashFlow?.usd ?? 0)}
                   </div>
                   <div className="text-[10px] text-slate-400">
@@ -712,42 +712,42 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
                 </div>
               </div>
 
-              <div className="overflow-x-auto border border-cyan-500/15 rounded-lg bg-[#040a16]/60">
-                <table className="w-full text-left text-[11px]">
-                  <thead className="bg-[#050d1e] text-slate-400 border-b border-cyan-500/12">
+              <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-lg">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-500/[0.04] text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
                     <tr>
-                      <th className="py-1.5 px-2">Ref / Time (EAT)</th>
-                      <th className="py-1.5 px-2">Type</th>
-                      <th className="py-1.5 px-2">Amount (USD / UGX)</th>
-                      <th className="py-1.5 px-2">Balance After</th>
-                      <th className="py-1.5 px-2">Rail</th>
+                      <th className="py-2.5 px-3.5 whitespace-nowrap">Ref / Time (EAT)</th>
+                      <th className="py-2.5 px-3.5 whitespace-nowrap">Type</th>
+                      <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Amount (USD / UGX)</th>
+                      <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Balance After</th>
+                      <th className="py-2.5 px-3.5 whitespace-nowrap">Rail</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
                     {(cashLedger?.recentTransactions ?? []).length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="py-4 px-3 text-slate-500">
+                        <td colSpan={5} className="py-6 px-3.5 text-center text-slate-500">
                           No manual deposits or cash-outs recorded yet.
                         </td>
                       </tr>
                     ) : (
                       cashLedger.recentTransactions.slice(0, 6).map((tx: CashTransactionRecord) => (
-                        <tr key={tx.transactionId} className="hover:bg-cyan-500/5 transition-colors">
-                          <td className="py-1.5 px-2">
+                        <tr key={tx.transactionId} className="hover:bg-blue-500/5 transition-colors">
+                          <td className="py-2.5 px-3.5 font-mono">
                             <div className="text-slate-200 font-semibold">{tx.transactionId}</div>
                             <div className="text-[10px] text-slate-500">{tx.createdAtEat.slice(11, 19)} EAT</div>
                           </td>
-                          <td className="py-1.5 px-2">
-                            <span className={tx.type === 'DEPOSIT' ? 'text-emerald-300 font-semibold' : 'text-amber-300 font-semibold'}>
+                          <td className="py-2.5 px-3.5 whitespace-nowrap font-mono text-[11px]">
+                            <span className={tx.type === 'DEPOSIT' ? 'text-emerald-300 font-semibold' : 'text-blue-300 font-semibold'}>
                               {tx.type === 'DEPOSIT' ? 'ADD CASH' : 'CASH OUT'}
                             </span>
                           </td>
-                          <td className="py-1.5 px-2">
+                          <td className="py-2.5 px-3.5 text-right font-mono">
                             <div className="text-slate-100">{formatUsd(tx.amountUsd)}</div>
                             <div className="text-[10px] text-slate-400">{formatUgx(tx.amountUgx)}</div>
                           </td>
-                          <td className="py-1.5 px-2 text-cyan-300">{formatUsd(tx.balanceAfterUsd)}</td>
-                          <td className="py-1.5 px-2 text-slate-400">{tx.channel}</td>
+                          <td className="py-2.5 px-3.5 text-right font-mono text-blue-300">{formatUsd(tx.balanceAfterUsd)}</td>
+                          <td className="py-2.5 px-3.5 text-slate-400 whitespace-nowrap">{tx.channel}</td>
                         </tr>
                       ))
                     )}

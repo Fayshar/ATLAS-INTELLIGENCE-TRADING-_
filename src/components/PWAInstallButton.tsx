@@ -120,9 +120,9 @@ export const PWAInstallButton: React.FC = () => {
         type="button"
         onClick={() => void install()}
         title="Install ATLAS Command Centre as a desktop/mobile app"
-        className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-mono font-semibold rounded-lg atlas-glass-subnode border-cyan-400/35 text-cyan-200 hover:text-white transition-colors whitespace-nowrap shrink-0"
+        className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-mono font-semibold rounded-lg atlas-glass-subnode border-blue-500/35 text-blue-200 hover:text-white transition-colors whitespace-nowrap shrink-0"
       >
-        <Download className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+        <Download className="w-3.5 h-3.5 text-blue-300 shrink-0" />
         <span>Install App</span>
       </button>
     );
@@ -134,14 +134,14 @@ export const PWAInstallButton: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-mono rounded-lg atlas-glass-subnode text-cyan-200 hover:text-white transition-colors whitespace-nowrap shrink-0"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-mono rounded-lg atlas-glass-subnode text-blue-200 hover:text-white transition-colors whitespace-nowrap shrink-0"
         >
-          <Smartphone className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+          <Smartphone className="w-3.5 h-3.5 text-blue-300 shrink-0" />
           <span>Install</span>
         </button>
 
         {showIOSGuide && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040814]/80 backdrop-blur-sm p-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
             <div className="w-full max-w-sm rounded-xl atlas-glass-panel p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-slate-100">Install on iPhone / iPad</h3>
@@ -161,7 +161,7 @@ export const PWAInstallButton: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="w-full py-2 text-xs font-semibold rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/30"
+                className="w-full py-2 text-xs font-semibold rounded-lg bg-blue-500/20 border border-blue-500/40 text-blue-200 hover:bg-blue-500/30"
               >
                 Done
               </button>
@@ -182,9 +182,9 @@ export const OfflineIndicator: React.FC = () => {
   return (
     <div
       role="status"
-      className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-lg bg-amber-950/95 border border-amber-500/50 px-3 py-2 text-xs font-mono text-amber-200 shadow-lg backdrop-blur-md"
+      className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-lg bg-blue-950/95 border border-blue-500/50 px-3 py-2 text-xs font-mono text-blue-200 shadow-lg backdrop-blur-md"
     >
-      <WifiOff className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+      <WifiOff className="w-3.5 h-3.5 text-blue-400 shrink-0" />
       <span>Offline Mode — Cached shell active</span>
     </div>
   );

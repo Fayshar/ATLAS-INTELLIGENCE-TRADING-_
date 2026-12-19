@@ -639,7 +639,7 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
           <div className="flex items-start justify-between flex-wrap gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-cyan-300" />
+                <ShieldCheck className="w-5 h-5 text-blue-300" />
                 <h2 className="text-base font-bold text-slate-100 tracking-tight">
                   Operator Identity, Fingerprint &amp; Broker Credential Verification
                 </h2>
@@ -667,20 +667,20 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono pt-2">
-            <div className="p-3.5 rounded-lg atlas-recessed-surface space-y-1">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
+            <div className="p-3.5 space-y-1">
               <div className="text-slate-200 font-bold">1. Personal Identity &amp; Government ID</div>
               <div className="text-slate-400">
                 Full legal name(s), Uganda NIN / Passport / Driving Permit / URA TIN, date of birth, and encrypted vault seal.
               </div>
             </div>
-            <div className="p-3.5 rounded-lg atlas-recessed-surface space-y-1">
+            <div className="p-3.5 space-y-1">
               <div className="text-slate-200 font-bold">2. Fingerprint / Biometric Passkey</div>
               <div className="text-slate-400">
                 Hardware WebAuthn fingerprint / Touch ID / Windows Hello cryptographic verification with TOTP MFA support.
               </div>
             </div>
-            <div className="p-3.5 rounded-lg atlas-recessed-surface space-y-1">
+            <div className="p-3.5 space-y-1">
               <div className="text-slate-200 font-bold">3. Broker API Credentials</div>
               <div className="text-slate-400">
                 Paste Exness, Binance Testnet, IBKR, or OANDA credentials to seal in AES-256-GCM and verify live connection.
@@ -699,11 +699,11 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
   return (
     <div className="space-y-6">
       {/* Header & Overall Readiness Summary */}
-      <div className="p-5 atlas-glass-panel-glow rounded-xl space-y-4">
-        <div className="flex items-start justify-between flex-wrap gap-4">
+      <div className="atlas-glass-panel-glow rounded-xl overflow-hidden">
+        <div className="p-5 flex items-start justify-between flex-wrap gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-cyan-300 shrink-0" />
+              <ShieldCheck className="w-5 h-5 text-blue-300 shrink-0" />
               <h2 className="text-base font-bold text-slate-100 tracking-tight">
                 Identity, Fingerprint &amp; Broker Credential Verification
               </h2>
@@ -716,7 +716,7 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
           <div className="flex items-center gap-2 text-xs font-mono">
             <span className="text-slate-400">{user?.email}</span>
             <span className="text-slate-700">·</span>
-            <span className="text-cyan-300 font-semibold tabular-nums">
+            <span className="text-blue-300 font-semibold tabular-nums">
               {readiness?.completionPct ?? 0}% Verified
             </span>
             <button
@@ -725,21 +725,21 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
               disabled={loading}
               className="atlas-glass-subnode px-2.5 py-1.5 rounded-lg text-slate-200 flex items-center gap-1 whitespace-nowrap shrink-0"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-cyan-300 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-blue-300 ${loading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
             </button>
           </div>
         </div>
 
         {/* 4-Gate Status Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-mono tabular-nums">
-          <div className="p-3 atlas-kpi-card rounded-xl space-y-1">
+        <div className="border-t border-slate-300/70 dark:border-slate-700/60 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+          <div className="px-4 py-3 space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-slate-400">1. Legal Identity / ID</span>
               {identity?.verified ? (
                 <span className="text-emerald-400 font-bold">VERIFIED</span>
               ) : (
-                <span className="text-amber-300 font-bold">REQUIRED</span>
+                <span className="text-blue-300 font-bold">REQUIRED</span>
               )}
             </div>
             <div className="text-slate-200 font-semibold truncate">
@@ -749,15 +749,15 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
             </div>
           </div>
 
-          <div className="p-3 atlas-kpi-card rounded-xl space-y-1">
+          <div className="px-4 py-3 space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-slate-400">2. Fingerprint / Biometric</span>
               {biometric?.verified ? (
                 <span className="text-emerald-400 font-bold">VERIFIED</span>
               ) : (biometric?.registeredCount ?? 0) > 0 ? (
-                <span className="text-cyan-300 font-bold">REGISTERED</span>
+                <span className="text-blue-300 font-bold">REGISTERED</span>
               ) : (
-                <span className="text-amber-300 font-bold">PENDING</span>
+                <span className="text-blue-300 font-bold">PENDING</span>
               )}
             </div>
             <div className="text-slate-200 font-semibold truncate">
@@ -769,15 +769,15 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
             </div>
           </div>
 
-          <div className="p-3 atlas-kpi-card rounded-xl space-y-1">
+          <div className="px-4 py-3 space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-slate-400">3. Broker Sandbox Keys</span>
               {(readiness?.brokerCredentialsVerifiedCount ?? 0) > 0 ? (
                 <span className="text-emerald-400 font-bold">VERIFIED</span>
               ) : (readiness?.brokerCredentialsSealedCount ?? 0) > 0 ? (
-                <span className="text-cyan-300 font-bold">SEALED</span>
+                <span className="text-blue-300 font-bold">SEALED</span>
               ) : (
-                <span className="text-amber-300 font-bold">AWAITING KEYS</span>
+                <span className="text-blue-300 font-bold">AWAITING KEYS</span>
               )}
             </div>
             <div className="text-slate-200 font-semibold">
@@ -786,7 +786,7 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
             </div>
           </div>
 
-          <div className="p-3 atlas-kpi-card rounded-xl space-y-1">
+          <div className="px-4 py-3 space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-slate-400">Overall Posture</span>
               <span
@@ -795,8 +795,8 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
                     ? 'text-emerald-400'
                     : readiness?.tier === 'PARTIAL' ||
                       readiness?.tier === 'VERIFIED_IDENTITY_AND_BIOMETRIC'
-                    ? 'text-cyan-300'
-                    : 'text-amber-300'
+                    ? 'text-blue-300'
+                    : 'text-blue-300'
                 }`}
               >
                 {readiness?.tier?.replace(/_/g, ' ') ?? 'LOADING'}
@@ -818,10 +818,10 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
           onSubmit={handleVerifyIdentity}
           className="lg:col-span-7 p-5 atlas-glass-panel rounded-xl space-y-4"
         >
-          <div className="flex items-start justify-between gap-3 border-b border-cyan-500/15 pb-3">
+          <div className="flex items-start justify-between gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
             <div>
               <div className="flex items-center gap-2">
-                <IdCard className="w-4 h-4 text-cyan-300 shrink-0" />
+                <IdCard className="w-4 h-4 text-blue-300 shrink-0" />
                 <h3 className="text-sm font-bold text-slate-100">
                   1. Personal Identity &amp; Government ID Verification
                 </h3>
@@ -1010,7 +1010,7 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
           </div>
 
           {identity && identity.checks.length > 0 && (
-            <div className="pt-3 border-t border-cyan-500/15 space-y-2">
+            <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 space-y-2">
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="text-slate-300 font-semibold">
                   Server Verification Checks ({identity.maskedIdHint})
@@ -1019,11 +1019,11 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
                   Verified {new Date(identity.verifiedAtIso).toLocaleString()}
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-lg overflow-hidden grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-x divide-slate-200 dark:divide-slate-700/50 text-[11px] font-mono">
                 {identity.checks.map((chk) => (
                   <div
                     key={chk.checkId}
-                    className="p-2.5 rounded-lg atlas-recessed-surface space-y-0.5"
+                    className="p-2.5 space-y-0.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-slate-200 font-semibold">{chk.label}</span>
@@ -1041,7 +1041,7 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
 
         {/* Section 2: Fingerprint / Biometric Passkey Verification (5 cols) */}
         <div className="lg:col-span-5 p-5 atlas-glass-panel rounded-xl space-y-4">
-          <div className="flex items-start justify-between gap-3 border-b border-cyan-500/15 pb-3">
+          <div className="flex items-start justify-between gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
             <div>
               <div className="flex items-center gap-2">
                 <Fingerprint className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1061,11 +1061,11 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
           </div>
 
           {webauthnSupport?.isEmbeddedIframe && (
-            <div className="p-3 rounded-lg atlas-recessed-surface border-amber-500/35 text-[11px] font-mono text-amber-200 space-y-1.5">
-              <div className="font-bold text-amber-300">
+            <div className="p-3 rounded-lg border border-blue-500/35 bg-blue-500/[0.06] text-[11px] font-mono text-blue-200 space-y-1.5">
+              <div className="font-bold text-blue-300">
                 Running Inside Preview Frame
               </div>
-              <div className="text-amber-200/85">
+              <div className="text-blue-200/85">
                 Some embedded iframes restrict hardware fingerprint sensors. If your device biometric prompt is blocked, copy the app URL into a full browser tab or verify with your TOTP Authenticator code below.
               </div>
               <button
@@ -1077,7 +1077,7 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
                     message: 'Copied current app URL to clipboard.',
                   });
                 }}
-                className="atlas-glass-subnode px-2.5 py-1 rounded-md text-cyan-300 inline-flex items-center gap-1.5"
+                className="atlas-glass-subnode px-2.5 py-1 rounded-md text-blue-300 inline-flex items-center gap-1.5"
               >
                 <Copy className="w-3 h-3" />
                 <span>Copy App URL for Full Tab</span>
@@ -1121,7 +1121,7 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
                   name="attMode"
                   checked={attachmentMode === 'platform'}
                   onChange={() => setAttachmentMode('platform')}
-                  className="accent-cyan-400"
+                  className="accent-blue-500"
                 />
                 <span>This Device Fingerprint / Face ID</span>
               </label>
@@ -1131,7 +1131,7 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
                   name="attMode"
                   checked={attachmentMode === 'any'}
                   onChange={() => setAttachmentMode('any')}
-                  className="accent-cyan-400"
+                  className="accent-blue-500"
                 />
                 <span>Any Passkey / USB Key</span>
               </label>
@@ -1158,7 +1158,7 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
                   (biometric?.registeredCount ?? 0) === 0
                 }
                 onClick={() => void handleVerifyFingerprintNow()}
-                className="atlas-glass-subnode px-3 py-2.5 rounded-lg text-cyan-300 font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
+                className="atlas-glass-subnode px-3 py-2.5 rounded-lg text-blue-300 font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 <ShieldCheck className="w-4 h-4 shrink-0" />
                 <span>
@@ -1174,15 +1174,15 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
               Registered Biometric Credentials ({biometric?.registeredCount ?? 0})
             </div>
             {(biometric?.credentials ?? []).length === 0 ? (
-              <div className="p-3 rounded-lg atlas-recessed-surface text-slate-500 text-[11px]">
+              <div className="py-2 text-slate-500 text-[11px]">
                 No device fingerprint or passkey enrolled yet. Click &quot;Register Fingerprint&quot; to bind your biometric sensor.
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-lg divide-y divide-slate-200 dark:divide-slate-700/50">
                 {biometric?.credentials.map((cred) => (
                   <div
                     key={cred.credentialId}
-                    className="p-2.5 rounded-lg atlas-recessed-surface flex items-center justify-between gap-2"
+                    className="px-3 py-2.5 flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
                       <div className="text-slate-100 font-semibold truncate">
@@ -1212,7 +1212,7 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
           </div>
 
           {/* TOTP Authenticator Verification Fallback */}
-          <div className="pt-3 border-t border-cyan-500/15 space-y-2 text-xs font-mono">
+          <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 space-y-2 text-xs font-mono">
             <div className="flex items-center justify-between">
               <span className="text-slate-300 font-semibold">
                 Authenticator App (TOTP 6-Digit) Check
@@ -1221,7 +1221,7 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
                 <button
                   type="button"
                   onClick={() => openAuthModal('SECURITY')}
-                  className="text-cyan-300 hover:underline text-[11px]"
+                  className="text-blue-300 hover:underline text-[11px]"
                 >
                   Enroll TOTP MFA
                 </button>
@@ -1258,10 +1258,10 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
 
       {/* Section 3: Broker API Credentials Paste & Live Check */}
       <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
-        <div className="flex items-start justify-between flex-wrap gap-3 border-b border-cyan-500/15 pb-3">
+        <div className="flex items-start justify-between flex-wrap gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
           <div>
             <div className="flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-cyan-300 shrink-0" />
+              <KeyRound className="w-4 h-4 text-blue-300 shrink-0" />
               <h3 className="text-sm font-bold text-slate-100">
                 3. Broker API Credentials Paste, Encryption &amp; Verification
               </h3>
@@ -1274,7 +1274,7 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
             <button
               type="button"
               onClick={onNavigateToBrokers}
-              className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-xs font-mono text-cyan-300 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-xs font-mono text-blue-300 flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <span>Open Full Broker Architecture</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -1283,16 +1283,16 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
         </div>
 
         {/* Live Lock Policy Banner */}
-        <div className="p-3 rounded-lg atlas-recessed-surface border-amber-500/35 flex items-start gap-2.5 text-xs font-mono text-amber-100">
-          <Lock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+        <div className="p-3 rounded-lg border border-blue-500/35 bg-blue-500/[0.06] flex items-start gap-2.5 text-xs font-mono text-blue-100">
+          <Lock className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
           <div>
-            <span className="font-semibold text-amber-200">
+            <span className="font-semibold text-blue-200">
               {liveTradingEnabled
                 ? 'Live Vault Unlocked'
                 : 'Sandbox / Testnet Verification Active · Live Credentials Locked'}
               :{' '}
             </span>
-            <span className="text-amber-200/80">
+            <span className="text-blue-200/80">
               {selectedConnector?.spec.riskGuardianPolicy.liveCredentialsDeferredNotice ||
                 'Live credentials remain locked until ATLAS_LIVE_TRADING_ENABLED="true". Paste Demo / Sandbox / Testnet credentials below.'}
             </span>
@@ -1339,14 +1339,14 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
                 </select>
               </label>
 
-              <div className="md:col-span-6 p-2.5 rounded-lg atlas-recessed-surface space-y-0.5">
+              <div className="md:col-span-6 px-3 py-2 rounded-lg border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] space-y-0.5">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-400">Vault Status:</span>
                   <span
                     className={
                       selectedConnector.sandboxVault
                         ? 'text-emerald-400 font-bold'
-                        : 'text-amber-300 font-bold'
+                        : 'text-blue-300 font-bold'
                     }
                   >
                     {selectedConnector.sandboxVault
@@ -1431,8 +1431,8 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
             </div>
 
             {brokerVerificationResult && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-2 border-t border-cyan-500/15">
-                <div className="p-3 rounded-lg atlas-recessed-surface space-y-1">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50">
+                <div className="p-3.5 space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">AES-256-GCM Vault</span>
                     {brokerVerificationResult.sealOk ? (
@@ -1444,10 +1444,10 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
                   <div className="text-slate-200">{brokerVerificationResult.sealDetail}</div>
                 </div>
 
-                <div className="p-3 rounded-lg atlas-recessed-surface space-y-1">
+                <div className="p-3.5 space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Broker Connectivity</span>
-                    <span className="text-cyan-300 font-bold tabular-nums">
+                    <span className="text-blue-300 font-bold tabular-nums">
                       {brokerVerificationResult.connectivityStatus ?? 'REGISTRY_ONLY'}
                       {typeof brokerVerificationResult.connectivityLatencyMs === 'number'
                         ? ` · ${brokerVerificationResult.connectivityLatencyMs}ms`
@@ -1460,7 +1460,7 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
                   </div>
                 </div>
 
-                <div className="p-3 rounded-lg atlas-recessed-surface space-y-1">
+                <div className="p-3.5 space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Risk Guardian 8-Step</span>
                     <span
@@ -1475,7 +1475,7 @@ export const VerificationCenter: React.FC<VerificationCenterProps> = ({
                   </div>
                   <div className="text-slate-300">{brokerVerificationResult.guardianDetail}</div>
                   {brokerVerificationResult.authPreviewId && (
-                    <div className="text-[10px] text-cyan-300">
+                    <div className="text-[10px] text-blue-300">
                       Grant: {brokerVerificationResult.authPreviewId}
                     </div>
                   )}

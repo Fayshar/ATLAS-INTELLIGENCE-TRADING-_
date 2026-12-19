@@ -11,7 +11,7 @@ interface ProvenanceBadgeProps {
 
 const TAG_STYLES: Record<EadiProvenanceTag, string> = {
   LIVE: 'text-emerald-400',
-  PAPER: 'text-cyan-300',
+  PAPER: 'text-blue-300',
   SHADOW: 'text-indigo-300',
   SIMULATED: 'text-violet-300',
   SYNTHETIC: 'text-fuchsia-300',

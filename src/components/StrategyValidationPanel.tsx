@@ -175,9 +175,9 @@ export const StrategyValidationPanel: React.FC<StrategyValidationPanelProps> = (
 
       {/* Pillar III: Instrument-Specific Strategy Portfolios */}
       <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/15 pb-3">
+        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
           <div className="flex items-center gap-2">
-            <FlaskConical className="w-4 h-4 text-cyan-400 shrink-0" />
+            <FlaskConical className="w-4 h-4 text-blue-400 shrink-0" />
             <h3 className="text-sm font-semibold text-slate-100">
               Pillar III · Instrument-Specific Strategy Portfolios ({portfolios.length})
             </h3>
@@ -192,20 +192,20 @@ export const StrategyValidationPanel: React.FC<StrategyValidationPanelProps> = (
           </button>
         </div>
 
-        <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+        <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-lg bg-slate-500/[0.04]">
           <table className="w-full text-xs font-mono">
             <thead>
-              <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left">
-                <th className="py-2.5 px-3">Instrument · Class</th>
-                <th className="py-2.5 px-3">Portfolio Strategy</th>
-                <th className="py-2.5 px-3">Stage</th>
-                <th className="py-2.5 px-3 text-right">Allocation</th>
-                <th className="py-2.5 px-3 text-right">Net Edge (Cost-Adj)</th>
-                <th className="py-2.5 px-3 text-right">OOS Sharpe</th>
-                <th className="py-2.5 px-3 text-right">Brier</th>
+              <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left">
+                <th className="py-2.5 px-3 whitespace-nowrap">Instrument · Class</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Portfolio Strategy</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Stage</th>
+                <th className="py-2.5 px-3 text-right whitespace-nowrap">Allocation</th>
+                <th className="py-2.5 px-3 text-right whitespace-nowrap">Net Edge (Cost-Adj)</th>
+                <th className="py-2.5 px-3 text-right whitespace-nowrap">OOS Sharpe</th>
+                <th className="py-2.5 px-3 text-right whitespace-nowrap">Brier</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
               {portfolios.map((p) => (
                 <tr
                   key={p.portfolioId}
@@ -214,7 +214,7 @@ export const StrategyValidationPanel: React.FC<StrategyValidationPanelProps> = (
                     setSelectedStrategyId(p.strategyId);
                   }}
                   className={`cursor-pointer transition-colors ${
-                    selectedSymbol === p.instrumentSymbol ? 'bg-cyan-500/12' : 'hover:bg-cyan-500/5'
+                    selectedSymbol === p.instrumentSymbol ? 'bg-blue-500/12' : 'hover:bg-blue-500/5'
                   }`}
                 >
                   <td className="py-2.5 px-3">
@@ -227,7 +227,7 @@ export const StrategyValidationPanel: React.FC<StrategyValidationPanelProps> = (
                   </td>
                   <td
                     className={`py-2.5 px-3 font-semibold ${
-                      p.lifecycleStage === 'PAPER' ? 'text-emerald-400' : 'text-amber-300'
+                      p.lifecycleStage === 'PAPER' ? 'text-emerald-400' : 'text-blue-300'
                     }`}
                   >
                     {p.lifecycleStage}
@@ -238,7 +238,7 @@ export const StrategyValidationPanel: React.FC<StrategyValidationPanelProps> = (
                   <td className="py-2.5 px-3 text-right text-emerald-400 font-semibold">
                     +{p.expectedNetEdgeBps.toFixed(1)} bps
                   </td>
-                  <td className="py-2.5 px-3 text-right text-cyan-300">{p.sharpeOos.toFixed(2)}</td>
+                  <td className="py-2.5 px-3 text-right text-blue-300">{p.sharpeOos.toFixed(2)}</td>
                   <td className="py-2.5 px-3 text-right text-slate-200">{p.brierScore.toFixed(3)}</td>
                 </tr>
               ))}
@@ -250,7 +250,7 @@ export const StrategyValidationPanel: React.FC<StrategyValidationPanelProps> = (
       {/* Pillar I: Statistical Validation & Brier Calibration Lab + Pillar VII Shadow Submission */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-5 p-5 atlas-glass-panel rounded-xl space-y-4 text-xs font-mono">
-          <div className="border-b border-cyan-500/15 pb-3">
+          <div className="border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
             <h4 className="text-sm font-semibold text-slate-100">
               Pillar I · Statistical Validation &amp; Calibration Runner
             </h4>
@@ -303,7 +303,7 @@ export const StrategyValidationPanel: React.FC<StrategyValidationPanelProps> = (
           </div>
 
           {/* Pillar VII Shadow Proposal Form */}
-          <form onSubmit={handleSubmitShadowProposal} className="pt-4 border-t border-cyan-500/15 space-y-3">
+          <form onSubmit={handleSubmitShadowProposal} className="pt-4 border-t border-slate-300/70 dark:border-slate-700/60 space-y-3">
             <div className="text-slate-200 font-semibold">
               Pillar VII · Submit Shadow Discovery for Guardian Review
             </div>
@@ -323,14 +323,14 @@ export const StrategyValidationPanel: React.FC<StrategyValidationPanelProps> = (
               <span>{submittingProposal ? 'Submitting Shadow Proposal...' : 'Queue Shadow Proposal (Manual Paper Gate)'}</span>
             </button>
             {proposalFeedback && (
-              <div className="text-cyan-300 leading-snug">{proposalFeedback}</div>
+              <div className="text-blue-300 leading-snug">{proposalFeedback}</div>
             )}
           </form>
         </div>
 
         {/* Right Column: Statistical Report & Recharts Calibration Curve */}
         <div className="lg:col-span-7 p-5 atlas-glass-panel rounded-xl space-y-4 min-w-0">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-3 gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-3 gap-2">
             <div className="flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-emerald-400 shrink-0" />
               <h4 className="text-sm font-semibold text-slate-100">
@@ -340,7 +340,7 @@ export const StrategyValidationPanel: React.FC<StrategyValidationPanelProps> = (
             {activeReport && (
               <span
                 className={`text-xs font-mono font-semibold flex items-center gap-1 shrink-0 ${
-                  activeReport.passedStatisticalGate ? 'text-emerald-400' : 'text-amber-300'
+                  activeReport.passedStatisticalGate ? 'text-emerald-400' : 'text-blue-300'
                 }`}
               >
                 {activeReport.passedStatisticalGate ? (
@@ -355,30 +355,30 @@ export const StrategyValidationPanel: React.FC<StrategyValidationPanelProps> = (
 
           {activeReport ? (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs font-mono tabular-nums">
-                <div className="p-3 atlas-kpi-card rounded-xl">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-700/50 bg-slate-500/[0.04] text-xs font-mono tabular-nums">
+                <div className="p-3">
                   <div className="text-slate-400">t-Stat</div>
                   <div className="text-sm font-bold text-slate-100 mt-0.5">{activeReport.tStatistic.toFixed(2)}</div>
                 </div>
-                <div className="p-3 atlas-kpi-card rounded-xl">
+                <div className="p-3">
                   <div className="text-slate-400">p-Value</div>
-                  <div className="text-sm font-bold text-cyan-300 mt-0.5">{activeReport.pValue.toFixed(4)}</div>
+                  <div className="text-sm font-bold text-blue-300 mt-0.5">{activeReport.pValue.toFixed(4)}</div>
                 </div>
-                <div className="p-3 atlas-kpi-card rounded-xl">
+                <div className="p-3">
                   <div className="text-slate-400">Deflated Sharpe</div>
                   <div className="text-sm font-bold text-emerald-400 mt-0.5">{activeReport.deflatedSharpe.toFixed(2)}</div>
                 </div>
-                <div className="p-3 atlas-kpi-card rounded-xl">
+                <div className="p-3">
                   <div className="text-slate-400">OOS Retention</div>
                   <div className="text-sm font-bold text-slate-100 mt-0.5">{activeReport.oosDegradationRatio.toFixed(2)}x</div>
                 </div>
-                <div className="p-3 atlas-kpi-card rounded-xl">
+                <div className="p-3">
                   <div className="text-slate-400">Brier Score</div>
                   <div className="text-sm font-bold text-emerald-400 mt-0.5">{activeReport.brierScore.toFixed(4)}</div>
                 </div>
               </div>
 
-              <div className="h-56 w-full min-w-0 atlas-recessed-surface rounded-lg p-3">
+              <div className="h-56 w-full min-w-0 border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-lg p-3">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={activeReport.calibrationBins}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(56, 189, 248, 0.08)" />
@@ -398,7 +398,7 @@ export const StrategyValidationPanel: React.FC<StrategyValidationPanelProps> = (
                       type="monotone"
                       dataKey="meanPredictedProb"
                       name="Predicted Probability"
-                      stroke="#22d3ee"
+                      stroke="#3b82f6"
                       strokeWidth={2}
                       dot={{ r: 3 }}
                     />
@@ -407,25 +407,25 @@ export const StrategyValidationPanel: React.FC<StrategyValidationPanelProps> = (
               </div>
             </div>
           ) : (
-            <div className="p-8 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-lg">
-              Select a portfolio and run <strong className="text-cyan-300">Validation &amp; Brier Calibration</strong> to inspect out-of-sample calibration bins.
+            <div className="p-8 text-center text-xs font-mono text-slate-400 border-t border-slate-300/70 dark:border-slate-700/60">
+              Select a portfolio and run <strong className="text-blue-300">Validation &amp; Brier Calibration</strong> to inspect out-of-sample calibration bins.
             </div>
           )}
 
           {/* Pillar VII Concept Reliability Summary */}
           {researchLedger && (
-            <div className="pt-3 border-t border-cyan-500/15 space-y-2">
+            <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 space-y-2">
               <div className="flex items-center justify-between text-xs font-mono text-slate-400">
                 <span>Pillar VII · Concept Reliability &amp; Drift</span>
                 <span className="tabular-nums">
                   Pending: {researchLedger.pendingProposalsCount} · Paper Approved: {researchLedger.approvedPaperCount}
                 </span>
               </div>
-              <div className="divide-y divide-cyan-500/10 text-xs font-mono tabular-nums">
+              <div className="divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
                 {researchLedger.conceptReliability.map((c) => (
                   <div key={c.conceptId} className="py-1.5 flex items-center justify-between gap-2">
                     <span className="text-slate-300 truncate">{c.conceptName}</span>
-                    <span className={c.driftState === 'NOMINAL' ? 'text-emerald-400 shrink-0' : 'text-amber-300 shrink-0'}>
+                    <span className={c.driftState === 'NOMINAL' ? 'text-emerald-400 shrink-0' : 'text-blue-300 shrink-0'}>
                       Hit {c.hitRatePct}% · Brier {c.brierScore.toFixed(3)} · {c.driftState}
                     </span>
                   </div>
@@ -442,17 +442,17 @@ export const StrategyValidationPanel: React.FC<StrategyValidationPanelProps> = (
           <div className="text-xs font-mono font-semibold text-slate-300 tabular-nums">
             Recent Statistical Validation Reports ({reports.length}) · Pending Shadow Proposals ({proposals.filter((p) => p.status === 'PENDING_GUARDIAN_REVIEW').length})
           </div>
-          <div className="divide-y divide-cyan-500/10 text-xs font-mono tabular-nums">
+          <div className="divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
             {reports.slice(0, 6).map((r) => (
               <div
                 key={r.reportId}
                 onClick={() => setActiveReport(r)}
-                className="py-2.5 flex items-center justify-between gap-4 cursor-pointer hover:bg-cyan-500/5 px-2.5 rounded-lg transition-colors"
+                className="py-2.5 flex items-center justify-between gap-4 cursor-pointer hover:bg-blue-500/5 px-2.5 rounded-lg transition-colors"
               >
-                <span className="text-cyan-300 font-semibold">{r.reportId}</span>
+                <span className="text-blue-300 font-semibold">{r.reportId}</span>
                 <span className="text-slate-200">{r.instrumentSymbol} · {r.strategyId}</span>
                 <span className="text-slate-400">t={r.tStatistic.toFixed(2)} · p={r.pValue.toFixed(4)}</span>
-                <span className={r.passedStatisticalGate ? 'text-emerald-400' : 'text-amber-300'}>
+                <span className={r.passedStatisticalGate ? 'text-emerald-400' : 'text-blue-300'}>
                   Brier {r.brierScore.toFixed(4)} · {r.passedStatisticalGate ? 'PASSED' : 'REVIEW'}
                 </span>
               </div>

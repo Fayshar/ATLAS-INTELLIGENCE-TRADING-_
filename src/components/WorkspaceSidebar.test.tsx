@@ -2,6 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../contexts/AuthContext.tsx';
+import { NotificationProvider } from '../contexts/NotificationContext.tsx';
 import {
   WORKSPACE_GROUPS,
   WorkspaceSidebar,
@@ -53,65 +54,71 @@ describe('Workspace Navigation & Institutional Consoles', () => {
     }
 
     expect(getScreenBreadcrumb('MARKET_HEATMAP')).toEqual({
-      stageCode: 'SRC',
-      groupLabel: 'Data Sources',
+      stageCode: 'MKT',
+      groupLabel: 'Market Data & Feeds',
       screenLabel: 'Market Heatmap',
     });
     expect(getScreenBreadcrumb('SYSTEM_ADMIN')).toEqual({
-      stageCode: 'OBS',
-      groupLabel: 'Observability & Governance',
+      stageCode: 'OPS',
+      groupLabel: 'Operations & Governance',
       screenLabel: 'Control Plane',
     });
   });
 
-  it('renders WorkspaceSidebar with 6-stage pipeline navigation and unboxed alert counts', () => {
+  it('renders WorkspaceSidebar with 6-group operator workflow navigation and Notifications button', () => {
     const html = renderToStaticMarkup(
       <AuthProvider>
-        <WorkspaceSidebar
-          activeTab="MARKET_HEATMAP"
-          onTabChange={vi.fn()}
-          collapsed={false}
-          onToggleCollapse={vi.fn()}
-          mobileOpen={false}
-          onCloseMobile={vi.fn()}
-          openIncidentsCount={3}
-          dailyPnL={14250.5}
-        />
+        <NotificationProvider>
+          <WorkspaceSidebar
+            activeTab="MARKET_HEATMAP"
+            onTabChange={vi.fn()}
+            collapsed={false}
+            onToggleCollapse={vi.fn()}
+            mobileOpen={false}
+            onCloseMobile={vi.fn()}
+            openIncidentsCount={3}
+            dailyPnL={14250.5}
+          />
+        </NotificationProvider>
       </AuthProvider>
     );
 
-    expect(html).toContain('Data Sources');
-    expect(html).toContain('Ingestion Bus');
-    expect(html).toContain('Feature Store');
-    expect(html).toContain('Model Training');
-    expect(html).toContain('Model Inference');
-    expect(html).toContain('Prediction &amp; Decision');
-    expect(html).toContain('Retraining &amp; Attribution');
-    expect(html).toContain('Observability &amp; Governance');
+    expect(html).toContain('Command Desk');
+    expect(html).toContain('Market Data &amp; Feeds');
+    expect(html).toContain('Signals, Quant &amp; AI');
+    expect(html).toContain('Risk &amp; Execution');
+    expect(html).toContain('Forensics, Drift &amp; Tax');
+    expect(html).toContain('Operations &amp; Governance');
     expect(html).toContain('Market Heatmap');
     expect(html).toContain('Alert Console');
     expect(html).toContain('3 open alerts');
+    expect(html).toContain('Notifications');
+    expect(html).toContain('Open notifications');
     expect(html).toContain('Collapse Sidebar');
   });
 
-  it('renders clean 2-zone Header with contextual pipeline breadcrumb and no version badge clutter', () => {
+  it('renders clean 2-zone Header with contextual pipeline breadcrumb and no notification button clutter', () => {
     const html = renderToStaticMarkup(
       <AuthProvider>
-        <Header
-          activeTab="ALERT_CONSOLE"
-          onTabChange={vi.fn()}
-          killSwitchActive={false}
-          onOpenKillSwitch={vi.fn()}
-          dailyPnL={8120.25}
-          mobileNavOpen={false}
-          onToggleMobileNav={vi.fn()}
-        />
+        <NotificationProvider>
+          <Header
+            activeTab="ALERT_CONSOLE"
+            onTabChange={vi.fn()}
+            killSwitchActive={false}
+            onOpenKillSwitch={vi.fn()}
+            dailyPnL={8120.25}
+            mobileNavOpen={false}
+            onToggleMobileNav={vi.fn()}
+          />
+        </NotificationProvider>
       </AuthProvider>
     );
 
     expect(html).toContain('ATLAS Command Centre');
     expect(html).not.toContain('v2.4-INST');
-    expect(html).toContain('Observability &amp; Governance');
+    expect(html).not.toContain('Open notification box');
+    expect(html).not.toContain('Notification Box');
+    expect(html).toContain('Operations &amp; Governance');
     expect(html).toContain('Alert Console');
     expect(html).toContain('+$8,120.25');
     expect(html).toContain('Kill Switch');

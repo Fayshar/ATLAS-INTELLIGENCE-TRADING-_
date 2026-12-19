@@ -21,7 +21,8 @@ const SQLI_PATTERN =
 const XSS_PATTERN =
   /(<\s*script\b|<\/\s*script\s*>|\bon(error|load|mouseover|focus)\s*=|\bjavascript\s*:)/i;
 const PATH_TRAVERSAL_PATTERN = /(^|[\\/])\.\.([\\/]|$)|%2e%2e|%252e%252e/i;
-const CMD_INJECTION_PATTERN = /(\$\([^)]+\)|`[^`]{2,}`|(\|\||&&|\|)\s*(sh|bash|nc|curl|wget|rm|cat)\b|;\s*(rm\s+-rf|cat\s+\/etc|curl\s+|wget\s+))/i;
+const CMD_INJECTION_PATTERN =
+  /(\$\([^)]+\)|`[^`]{2,}`|\bcat\s+\/etc\/|(\|\||&&|\|)\s*(sh|bash|nc|curl|wget|rm|cat|echo|id|whoami|ls|chmod|chown|python|node|perl)\b|;\s*(rm\s+-rf|cat\s+\/etc|curl\s+|wget\s+|echo\s+|whoami\b|id\b))/i;
 
 export interface WafInspectionResult {
   clean: boolean;

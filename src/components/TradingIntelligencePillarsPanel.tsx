@@ -115,7 +115,7 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
   const verdictColor = (v: GlobalOrchestratorDecision['verdict']) => {
     if (v === 'BUY') return 'text-emerald-400';
     if (v === 'SELL') return 'text-rose-400';
-    if (v === 'NO-TRADE') return 'text-amber-300';
+    if (v === 'NO-TRADE') return 'text-blue-300';
     return 'text-slate-300';
   };
 
@@ -125,7 +125,7 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
       <div className="p-5 atlas-glass-panel-glow rounded-xl flex items-center justify-between flex-wrap gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Layers className="w-4 h-4 text-cyan-400 shrink-0" />
+            <Layers className="w-4 h-4 text-blue-400 shrink-0" />
             <h3 className="text-sm font-semibold text-slate-100">
               7-Pillar Asset-Class, Cross-Market &amp; Global Orchestrator Intelligence
             </h3>
@@ -139,7 +139,7 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
           <button
             type="button"
             onClick={() => setShowRegisterForm((v) => !v)}
-            className="px-3 py-1.5 text-xs font-mono rounded-lg atlas-glass-subnode text-cyan-300 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="px-3 py-1.5 text-xs font-mono rounded-lg atlas-glass-subnode text-blue-300 flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{showRegisterForm ? 'Close Registry Form' : 'Register Instrument'}</span>
@@ -163,7 +163,7 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
       )}
 
       {registerFeedback && (
-        <div className="p-3 atlas-glass-panel rounded-xl text-xs font-mono text-cyan-300">
+        <div className="p-3 atlas-glass-panel rounded-xl text-xs font-mono text-blue-300">
           {registerFeedback}
         </div>
       )}
@@ -227,9 +227,9 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
         <>
           {/* Pillar II: 7 Asset-Class Analytical Engines */}
           <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
-            <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/15 pb-3">
+            <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
               <div className="flex items-center gap-2">
-                <Compass className="w-4 h-4 text-cyan-400 shrink-0" />
+                <Compass className="w-4 h-4 text-blue-400 shrink-0" />
                 <h4 className="text-sm font-semibold text-slate-100">
                   Pillar II · Asset-Class Intelligence ({filteredIntel.length} active instruments)
                 </h4>
@@ -241,7 +241,7 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
                   onClick={() => setSelectedClass('ALL')}
                   className={`px-2.5 py-1.5 text-xs font-mono rounded-md whitespace-nowrap shrink-0 transition-colors ${
                     selectedClass === 'ALL'
-                      ? 'atlas-nav-active text-cyan-300 font-semibold'
+                      ? 'atlas-nav-active text-blue-300 font-semibold'
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -254,7 +254,7 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
                     onClick={() => setSelectedClass(cls)}
                     className={`px-2.5 py-1.5 text-xs font-mono rounded-md whitespace-nowrap shrink-0 transition-colors ${
                       selectedClass === cls
-                        ? 'atlas-nav-active text-cyan-300 font-semibold'
+                        ? 'atlas-nav-active text-blue-300 font-semibold'
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
@@ -264,11 +264,11 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden divide-y md:divide-x divide-slate-200 dark:divide-slate-700/50 bg-slate-500/[0.04]">
               {filteredIntel.map((item) => (
                 <div
                   key={item.symbol}
-                  className="p-4 atlas-recessed-surface rounded-lg space-y-2.5 text-xs font-mono"
+                  className="p-4 space-y-2.5 text-xs font-mono"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div>
@@ -297,11 +297,11 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
                     · Regime {item.regimeLabel}
                   </div>
 
-                  <div className="divide-y divide-cyan-500/10">
+                  <div className="divide-y divide-slate-200 dark:divide-slate-700/50">
                     {item.factors.map((f) => (
                       <div key={f.name} className="py-1.5 flex items-center justify-between gap-3">
                         <span className="text-slate-300">{f.name}</span>
-                        <span className="text-cyan-300 tabular-nums shrink-0">{f.value}</span>
+                        <span className="text-blue-300 tabular-nums shrink-0">{f.value}</span>
                       </div>
                     ))}
                   </div>
@@ -316,9 +316,9 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
 
           {/* Pillar IV: Cross-Market Intelligence & Breakdown Detection */}
           <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
-            <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/15 pb-3">
+            <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
               <div className="flex items-center gap-2">
-                <GitBranch className="w-4 h-4 text-cyan-400 shrink-0" />
+                <GitBranch className="w-4 h-4 text-blue-400 shrink-0" />
                 <h4 className="text-sm font-semibold text-slate-100">
                   Pillar IV · Cross-Market Relationship &amp; Breakdown Monitor
                 </h4>
@@ -339,7 +339,7 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
                     onClick={() => setRegime(r.id)}
                     className={`px-2.5 py-1.5 text-xs font-mono rounded-md whitespace-nowrap shrink-0 transition-colors ${
                       regime === r.id
-                        ? 'atlas-nav-active text-cyan-300 font-semibold'
+                        ? 'atlas-nav-active text-blue-300 font-semibold'
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
@@ -350,7 +350,7 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
             </div>
 
             {overview.crossMarket.breakdownCount > 0 && (
-              <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg text-xs font-mono text-amber-300 flex items-center gap-2">
+              <div className="p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg text-xs font-mono text-blue-300 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>
                   {overview.crossMarket.breakdownCount} structural correlation breakdown(s) detected in {overview.crossMarket.regime} regime — Orchestrator dampens affected directional weights.
@@ -358,25 +358,25 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
               </div>
             )}
 
-            <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+            <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-lg bg-slate-500/[0.04]">
               <table className="w-full text-xs font-mono">
                 <thead>
-                  <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left">
-                    <th className="py-2.5 px-3">Lead → Lag Pair</th>
-                    <th className="py-2.5 px-3">Transmission</th>
-                    <th className="py-2.5 px-3 text-right">Lag</th>
-                    <th className="py-2.5 px-3 text-right">Regime ρ</th>
-                    <th className="py-2.5 px-3 text-right">Divergence Z</th>
-                    <th className="py-2.5 px-3 text-right">State</th>
+                  <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left">
+                    <th className="py-2.5 px-3 whitespace-nowrap">Lead → Lag Pair</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">Transmission</th>
+                    <th className="py-2.5 px-3 text-right whitespace-nowrap">Lag</th>
+                    <th className="py-2.5 px-3 text-right whitespace-nowrap">Regime ρ</th>
+                    <th className="py-2.5 px-3 text-right whitespace-nowrap">Divergence Z</th>
+                    <th className="py-2.5 px-3 text-right whitespace-nowrap">State</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
                   {overview.crossMarket.relationships.map((rel) => (
-                    <tr key={rel.relationshipId} className="hover:bg-cyan-500/5 transition-colors">
+                    <tr key={rel.relationshipId} className="hover:bg-blue-500/5 transition-colors">
                       <td className="py-2.5 px-3 text-slate-100 font-semibold">
                         {rel.leadSymbol} → {rel.lagSymbol}
                         {rel.discoveredAutomatically && (
-                          <span className="text-cyan-400 font-normal"> · Auto-Discovered</span>
+                          <span className="text-blue-400 font-normal"> · Auto-Discovered</span>
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-slate-400">{rel.relationshipType}</td>
@@ -395,7 +395,7 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
                           rel.state === 'BREAKDOWN'
                             ? 'text-rose-400'
                             : rel.state === 'DIVERGENT'
-                            ? 'text-amber-300'
+                            ? 'text-blue-300'
                             : 'text-emerald-400'
                         }`}
                       >
@@ -410,7 +410,7 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
 
           {/* Pillar V: Global Strategy Orchestrator Verdict Matrix */}
           <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
-            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/15 pb-3">
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
               <div className="flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-emerald-400 shrink-0" />
                 <h4 className="text-sm font-semibold text-slate-100">
@@ -422,21 +422,21 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
               </span>
             </div>
 
-            <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+            <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-lg bg-slate-500/[0.04]">
               <table className="w-full text-xs font-mono">
                 <thead>
-                  <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase text-left">
-                    <th className="py-2.5 px-3">Instrument · Class</th>
-                    <th className="py-2.5 px-3">Verdict</th>
-                    <th className="py-2.5 px-3">Winning Sleeve · Stage</th>
-                    <th className="py-2.5 px-3 text-right">Net Edge</th>
-                    <th className="py-2.5 px-3 text-right">Conviction</th>
-                    <th className="py-2.5 px-3">Orchestrator Rationale</th>
+                  <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase text-left">
+                    <th className="py-2.5 px-3 whitespace-nowrap">Instrument · Class</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">Verdict</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">Winning Sleeve · Stage</th>
+                    <th className="py-2.5 px-3 text-right whitespace-nowrap">Net Edge</th>
+                    <th className="py-2.5 px-3 text-right whitespace-nowrap">Conviction</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">Orchestrator Rationale</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
                   {overview.orchestratorDecisions.map((dec) => (
-                    <tr key={dec.instrumentSymbol} className="hover:bg-cyan-500/5 transition-colors">
+                    <tr key={dec.instrumentSymbol} className="hover:bg-blue-500/5 transition-colors">
                       <td className="py-2.5 px-3">
                         <div className="text-slate-100 font-semibold">{dec.instrumentSymbol}</div>
                         <div className="text-slate-500">{ASSET_CLASS_LABELS[dec.assetClass]}</div>
@@ -452,7 +452,7 @@ export const TradingIntelligencePillarsPanel: React.FC<TradingIntelligencePillar
                       </td>
                       <td
                         className={`py-2.5 px-3 text-right font-semibold ${
-                          dec.expectedNetEdgeBps >= 3 ? 'text-emerald-400' : 'text-amber-300'
+                          dec.expectedNetEdgeBps >= 3 ? 'text-emerald-400' : 'text-blue-300'
                         }`}
                       >
                         {dec.expectedNetEdgeBps >= 0 ? '+' : ''}

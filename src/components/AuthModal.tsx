@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth, AuthModalTab } from '../contexts/AuthContext';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import { validatePasswordStrength } from '../domain/authSecurity';
 import {
   CheckCircle2,
@@ -70,6 +71,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
     setActiveTab(authModalTab);
     setFeedback(null);
   }, [authModalTab, authModalOpen]);
+
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  useDialogA11y(authModalOpen, closeAuthModal, closeBtnRef);
 
   if (!authModalOpen) return null;
 
@@ -187,33 +191,43 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#020612]/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg atlas-glass-panel-glow rounded-xl shadow-2xl overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 dark:bg-slate-950/80 backdrop-blur-sm p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="ATLAS Operator Authentication and MFA"
+      onClick={closeAuthModal}
+    >
+      <div
+        className="w-full max-w-lg atlas-glass-panel-glow rounded-xl shadow-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-cyan-500/15 bg-[#040a18]/90">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04]">
           <div className="flex items-center gap-2.5">
-            <Lock className="w-4 h-4 text-cyan-300" />
+            <Lock className="w-4 h-4 text-blue-700 dark:text-blue-300" />
             <div>
-              <h3 className="text-sm font-bold text-slate-100">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 ATLAS Operator Authentication &amp; MFA
               </h3>
-              <p className="text-[11px] font-mono text-slate-400">
+              <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                 Scrypt Salted Credentials · RBAC Governance · RFC 6238 TOTP
               </p>
             </div>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={closeAuthModal}
             aria-label="Close authentication dialog"
-            className="p-1.5 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-white/[0.06] transition-colors"
+            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded-lg hover:bg-slate-500/10 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="grid grid-cols-3 border-b border-cyan-500/15 bg-[#040b1a]/80 text-xs font-medium">
+        <div className="grid grid-cols-3 border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-xs font-medium">
           <button
             type="button"
             onClick={() => {
@@ -222,7 +236,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
             }}
             className={`py-2.5 px-3 font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'SIGN_IN'
-                ? 'text-cyan-300 border-b-2 border-cyan-400 bg-cyan-500/10'
+                ? 'text-blue-300 border-b-2 border-blue-500 bg-blue-500/10'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -233,7 +247,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
             onClick={() => openAuthModal('REGISTER')}
             className={`py-2.5 px-3 font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'REGISTER'
-                ? 'text-cyan-300 border-b-2 border-cyan-400 bg-cyan-500/10'
+                ? 'text-blue-300 border-b-2 border-blue-500 bg-blue-500/10'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -244,7 +258,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
             onClick={() => openAuthModal('SECURITY')}
             className={`py-2.5 px-3 font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'SECURITY'
-                ? 'text-cyan-300 border-b-2 border-cyan-400 bg-cyan-500/10'
+                ? 'text-blue-300 border-b-2 border-blue-500 bg-blue-500/10'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -308,13 +322,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                 <span>{signingIn ? 'Verifying Credentials...' : 'Sign In with ATLAS Credentials'}</span>
               </button>
 
-              <div className="relative py-2">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-cyan-500/15" />
-                </div>
-                <div className="relative flex justify-center text-[11px] font-mono">
-                  <span className="px-2.5 bg-[#091326] text-slate-500">OR</span>
-                </div>
+              <div className="flex items-center gap-3 py-1">
+                <div className="flex-1 border-t border-slate-300/70 dark:border-slate-700/60" />
+                <span className="text-[11px] font-mono text-slate-500">OR</span>
+                <div className="flex-1 border-t border-slate-300/70 dark:border-slate-700/60" />
               </div>
 
               <button
@@ -323,7 +334,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                 onClick={() => void signInWithGoogle()}
                 className="w-full py-2.5 px-4 rounded-lg atlas-glass-subnode text-slate-200 hover:text-white text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                <ShieldCheck className="w-4 h-4 text-cyan-300" />
+                <ShieldCheck className="w-4 h-4 text-blue-300" />
                 <span>Continue with Google Sign-In (Firebase)</span>
               </button>
             </form>
@@ -331,8 +342,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
 
           {activeTab === 'SIGN_IN' && challengeToken && (
             <form onSubmit={handleMfaChallengeSubmit} className="space-y-4">
-              <div className="p-3.5 rounded-xl atlas-recessed-surface border-cyan-500/25 text-xs font-mono text-slate-300 space-y-1">
-                <div className="text-cyan-300 font-bold">Two-Factor Authentication Required</div>
+              <div className="p-3.5 rounded-xl border border-blue-500/25 bg-slate-500/[0.04] text-xs font-mono text-slate-300 space-y-1">
+                <div className="text-blue-300 font-bold">Two-Factor Authentication Required</div>
                 <div>
                   Enter the 6-digit TOTP code from your authenticator app or an 8-character single-use backup recovery code.
                 </div>
@@ -459,7 +470,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
           {activeTab === 'SECURITY' && (
             <div className="space-y-4">
               {!isAuthenticated || !user ? (
-                <div className="p-4 rounded-xl atlas-recessed-surface text-xs font-mono text-slate-400 space-y-2.5">
+                <div className="p-4 rounded-xl border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-xs font-mono text-slate-400 space-y-2.5">
                   <div>Sign in with ATLAS credentials to enroll and manage TOTP Multi-Factor Authentication.</div>
                   <button
                     type="button"
@@ -471,26 +482,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                 </div>
               ) : (
                 <>
-                  <div className="p-3.5 rounded-xl atlas-recessed-surface space-y-1.5 text-xs font-mono">
-                    <div className="flex items-center justify-between">
+                  <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
+                    <div className="px-3.5 py-2 flex items-center justify-between">
                       <span className="text-slate-400">Operator:</span>
                       <span className="text-slate-100 font-semibold">{user.email}</span>
                     </div>
-                    <div className="flex items-center justify-between">
+                    <div className="px-3.5 py-2 flex items-center justify-between">
                       <span className="text-slate-400">RBAC Role:</span>
-                      <span className="text-cyan-400 font-bold">
+                      <span className="text-blue-400 font-bold">
                         {roleLabel} ({operatorRole})
                       </span>
                     </div>
-                    <div className="flex items-center justify-between">
+                    <div className="px-3.5 py-2 flex items-center justify-between">
                       <span className="text-slate-400">TOTP MFA:</span>
                       <span
                         className={`font-bold ${
                           mfaEnabled
                             ? 'text-emerald-400'
                             : authProvider === 'firebase'
-                            ? 'text-cyan-300'
-                            : 'text-amber-400'
+                            ? 'text-blue-300'
+                            : 'text-blue-400'
                         }`}
                       >
                         {mfaEnabled
@@ -509,7 +520,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                         closeAuthModal();
                         onOpenVerificationCenter();
                       }}
-                      className="w-full py-2.5 px-4 rounded-lg atlas-glass-subnode border-cyan-500/30 hover:border-cyan-400/60 text-cyan-200 text-xs font-mono font-semibold flex items-center justify-center gap-2 transition-colors"
+                      className="w-full py-2.5 px-4 rounded-lg atlas-glass-subnode border-blue-500/30 hover:border-blue-500/60 text-blue-200 text-xs font-mono font-semibold flex items-center justify-center gap-2 transition-colors"
                     >
                       <Fingerprint className="w-4 h-4 text-emerald-400" />
                       <span>Open Identity, Fingerprint &amp; Broker Verification Center</span>
@@ -517,7 +528,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                   )}
 
                   {authProvider === 'firebase' && (
-                    <div className="p-3.5 rounded-xl atlas-recessed-surface text-xs font-mono text-slate-400">
+                    <div className="p-3.5 rounded-xl border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-xs font-mono text-slate-400">
                       You are authenticated via Google Sign-In. To manage ATLAS-native RFC 6238 TOTP MFA and backup recovery codes, register or sign in with ATLAS credentials.
                     </div>
                   )}
@@ -525,7 +536,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                   {authProvider === 'atlas_local' && !mfaEnabled && !pendingSecret && (
                     <div className="space-y-3">
                       <p className="text-xs text-slate-300">
-                        TOTP MFA protects session logins and is required before arming <code className="text-cyan-300">GUARDED_LIVE_GATED</code> broker adapters.
+                        TOTP MFA protects session logins and is required before arming <code className="text-blue-300">GUARDED_LIVE_GATED</code> broker adapters.
                       </p>
                       <button
                         type="button"
@@ -540,16 +551,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                   )}
 
                   {authProvider === 'atlas_local' && pendingSecret && pendingOtpUri && (
-                    <form onSubmit={handleConfirmMfa} className="space-y-3 p-3.5 rounded-xl atlas-recessed-surface">
-                      <div className="text-xs font-mono text-cyan-300 font-bold">
+                    <form onSubmit={handleConfirmMfa} className="space-y-3 p-3.5 rounded-xl border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04]">
+                      <div className="text-xs font-mono text-blue-300 font-bold">
                         Step 1: Add Secret to Authenticator App (Google Authenticator / Authy / 1Password)
                       </div>
-                      <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#030714] border border-cyan-500/20 text-xs font-mono">
+                      <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-900/[0.04] dark:bg-slate-950/70 border border-slate-300/70 dark:border-slate-700/60 text-xs font-mono">
                         <span className="text-slate-100 select-all break-all">{pendingSecret}</span>
                         <button
                           type="button"
                           onClick={() => copyText(pendingSecret, 'TOTP Secret')}
-                          className="p-1.5 text-slate-400 hover:text-cyan-300 shrink-0"
+                          className="p-1.5 text-slate-400 hover:text-blue-300 shrink-0"
                           title="Copy Base32 Secret"
                         >
                           <Copy className="w-3.5 h-3.5" />
@@ -560,13 +571,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                         <button
                           type="button"
                           onClick={() => copyText(pendingOtpUri, 'otpauth URI')}
-                          className="text-cyan-400 hover:underline whitespace-nowrap shrink-0"
+                          className="text-blue-400 hover:underline whitespace-nowrap shrink-0"
                         >
                           Copy URI
                         </button>
                       </div>
 
-                      <div className="pt-2 border-t border-cyan-500/15 space-y-2">
+                      <div className="pt-2 border-t border-slate-300/70 dark:border-slate-700/60 space-y-2">
                         <label className="block text-xs font-mono text-slate-300">
                           Step 2: Enter 6-digit code generated by your app
                         </label>
@@ -610,7 +621,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                         {issuedBackupCodes.map((c) => (
                           <div
                             key={c}
-                            className="px-2.5 py-1 rounded-lg bg-[#030714] border border-emerald-500/25 text-slate-100 text-center"
+                            className="px-2.5 py-1 rounded-lg bg-slate-900/[0.04] dark:bg-slate-950/70 border border-emerald-500/25 text-slate-100 text-center"
                           >
                             {c}
                           </div>
@@ -622,7 +633,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
                   {authProvider === 'atlas_local' && mfaEnabled && (
                     <form
                       onSubmit={handleDisableMfa}
-                      className="p-3.5 rounded-xl atlas-recessed-surface space-y-2.5"
+                      className="pt-4 border-t border-slate-300/70 dark:border-slate-700/60 space-y-2.5"
                     >
                       <div className="text-xs font-mono font-semibold text-rose-300">
                         Disable TOTP MFA

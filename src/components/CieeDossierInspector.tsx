@@ -98,10 +98,10 @@ export const CieeDossierInspector: React.FC<CieeDossierInspectorProps> = ({
 
   return (
     <div className="p-5 atlas-glass-panel rounded-xl space-y-5">
-      <div className="flex items-center justify-between flex-wrap gap-3 border-b border-cyan-500/15 pb-3">
+      <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
         <div>
           <div className="flex items-center gap-2">
-            <Layers className="w-4 h-4 text-cyan-400" />
+            <Layers className="w-4 h-4 text-blue-400" />
             <h3 className="text-sm font-semibold text-slate-100">
               CIEE Concept Engine, 5-State Order Block FSM &amp; 4-Way Utility Matrix
             </h3>
@@ -129,7 +129,7 @@ export const CieeDossierInspector: React.FC<CieeDossierInspectorProps> = ({
       </div>
 
       {error && (
-        <div className="p-3 atlas-recessed-surface rounded-lg text-xs font-mono text-amber-300">
+        <div className="px-3.5 py-2.5 border border-blue-500/35 bg-blue-500/[0.08] rounded-lg text-xs font-mono text-blue-300">
           {error}
         </div>
       )}
@@ -137,8 +137,8 @@ export const CieeDossierInspector: React.FC<CieeDossierInspectorProps> = ({
       {dossier && (
         <div className="space-y-5">
           {/* Summary KPI Row */}
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs font-mono tabular-nums">
-            <div className="p-3.5 atlas-kpi-card rounded-xl">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+            <div className="p-3.5">
               <div className="text-slate-400 text-[11px]">4-Way Decision</div>
               <div
                 className={`text-sm font-bold mt-0.5 ${
@@ -146,7 +146,7 @@ export const CieeDossierInspector: React.FC<CieeDossierInspectorProps> = ({
                     ? 'text-emerald-400'
                     : decision?.finalAction === 'SELL'
                     ? 'text-rose-400'
-                    : 'text-amber-300'
+                    : 'text-blue-300'
                 }`}
               >
                 {decision?.finalAction ?? 'WAIT'}
@@ -156,9 +156,9 @@ export const CieeDossierInspector: React.FC<CieeDossierInspectorProps> = ({
               </div>
             </div>
 
-            <div className="p-3.5 atlas-kpi-card rounded-xl">
+            <div className="p-3.5">
               <div className="text-slate-400 text-[11px]">HTF Bias Multiplier</div>
-              <div className="text-sm font-bold text-cyan-300 mt-0.5">
+              <div className="text-sm font-bold text-blue-300 mt-0.5">
                 {dossier.htfBias.htfMultiplier.toFixed(2)}x ({dossier.htfBias.htfTimeframe})
               </div>
               <div className="text-[11px] text-slate-400 mt-0.5 truncate">
@@ -166,7 +166,7 @@ export const CieeDossierInspector: React.FC<CieeDossierInspectorProps> = ({
               </div>
             </div>
 
-            <div className="p-3.5 atlas-kpi-card rounded-xl">
+            <div className="p-3.5">
               <div className="text-slate-400 text-[11px]">HMM Vol Regime</div>
               <div className="text-sm font-bold text-slate-100 mt-0.5">{dossier.volBucket}</div>
               <div className="text-[11px] text-slate-500 mt-0.5">
@@ -174,7 +174,7 @@ export const CieeDossierInspector: React.FC<CieeDossierInspectorProps> = ({
               </div>
             </div>
 
-            <div className="p-3.5 atlas-kpi-card rounded-xl">
+            <div className="p-3.5">
               <div className="text-slate-400 text-[11px]">Detections / OB Zones</div>
               <div className="text-sm font-bold text-slate-100 mt-0.5">
                 {dossier.rawDetections.length} / {dossier.orderBlocks.length}
@@ -184,7 +184,7 @@ export const CieeDossierInspector: React.FC<CieeDossierInspectorProps> = ({
               </div>
             </div>
 
-            <div className="p-3.5 atlas-kpi-card rounded-xl">
+            <div className="p-3.5">
               <div className="text-slate-400 text-[11px]">Dossier Audit Hash</div>
               <div className="text-xs font-semibold text-slate-200 mt-1 truncate">
                 {dossier.inputHash}
@@ -195,9 +195,9 @@ export const CieeDossierInspector: React.FC<CieeDossierInspectorProps> = ({
 
           {/* 4-Way Utility Matrix + 11-Step Trace */}
           {utility && decision && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs font-mono tabular-nums">
-              <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-2.5">
-                <div className="text-slate-300 font-semibold border-b border-cyan-500/15 pb-2">
+            <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+              <div className="p-4 space-y-2.5">
+                <div className="text-slate-300 font-semibold border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
                   4-Way Expected Net Utility (R-Multiples · Theta = {utility.thresholdThetaR.toFixed(2)}R)
                 </div>
                 <div className="grid grid-cols-4 gap-2 pt-1">
@@ -206,8 +206,8 @@ export const CieeDossierInspector: React.FC<CieeDossierInspectorProps> = ({
                       key={act}
                       className={`p-2.5 rounded-lg border ${
                         decision.finalAction === act
-                          ? 'border-cyan-400/50 bg-cyan-500/12 text-cyan-300'
-                          : 'border-cyan-500/15 bg-[#050d1e]/60 text-slate-400'
+                          ? 'border-blue-500/50 bg-blue-500/12 text-blue-300'
+                          : 'border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-slate-400'
                       }`}
                     >
                       <div className="text-[11px]">{act}</div>
@@ -222,13 +222,13 @@ export const CieeDossierInspector: React.FC<CieeDossierInspectorProps> = ({
                 </div>
               </div>
 
-              <div className="p-3.5 atlas-recessed-surface rounded-lg space-y-2.5">
-                <div className="text-slate-300 font-semibold border-b border-cyan-500/15 pb-2">
+              <div className="p-4 space-y-2.5">
+                <div className="text-slate-300 font-semibold border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
                   11-Step Decision Lifecycle Trace
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-40 overflow-y-auto">
                   {decision.steps.map((s) => (
-                    <div key={s.stepNumber} className="p-2 bg-[#050d1e]/70 rounded-md border border-cyan-500/15">
+                    <div key={s.stepNumber} className="p-2 bg-slate-500/[0.04] rounded-md border border-slate-300/70 dark:border-slate-700/60">
                       <div className="flex items-center justify-between text-[11px] gap-1">
                         <span className="text-slate-200 font-semibold truncate">
                           {s.stepNumber}. {s.step}
@@ -238,7 +238,7 @@ export const CieeDossierInspector: React.FC<CieeDossierInspectorProps> = ({
                             s.status === 'PASSED'
                               ? 'text-emerald-400'
                               : s.status === 'GATED_WAIT'
-                              ? 'text-amber-300'
+                              ? 'text-blue-300'
                               : 'text-rose-400'
                           }`}
                         >
@@ -258,26 +258,26 @@ export const CieeDossierInspector: React.FC<CieeDossierInspectorProps> = ({
               5-State Order Block FSM Zones (ATR &gt;= 1.5, RVOL &gt;= 1.2, Max Retests 2)
             </div>
             {dossier.orderBlocks.length === 0 ? (
-              <div className="p-3.5 atlas-recessed-surface rounded-lg text-xs font-mono text-slate-400">
+              <div className="py-4 border-t border-slate-300/70 dark:border-slate-700/60 text-xs font-mono text-slate-400">
                 No qualified impulsive displacement Order Block zones detected inside lookback window.
               </div>
             ) : (
-              <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+              <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
                 <table className="w-full text-left text-xs font-mono tabular-nums">
                   <thead>
-                    <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase">
-                      <th className="py-2.5 px-3">Zone ID</th>
-                      <th className="py-2.5 px-3">Direction</th>
-                      <th className="py-2.5 px-3">FSM State</th>
-                      <th className="py-2.5 px-3 text-right">Band Low / High</th>
-                      <th className="py-2.5 px-3 text-right">Retests</th>
-                      <th className="py-2.5 px-3 text-right">Quality Q</th>
-                      <th className="py-2.5 px-3">Input Hash</th>
+                    <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase">
+                      <th className="py-2.5 px-3 whitespace-nowrap">Zone ID</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Direction</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">FSM State</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">Band Low / High</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">Retests</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">Quality Q</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Input Hash</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-cyan-500/10">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                     {dossier.orderBlocks.slice(0, 8).map((ob) => (
-                      <tr key={ob.obId} className="hover:bg-cyan-500/5 transition-colors">
+                      <tr key={ob.obId} className="hover:bg-blue-500/5 transition-colors">
                         <td className="py-2.5 px-3 text-slate-200">{ob.obId}</td>
                         <td
                           className={`py-2.5 px-3 font-semibold ${
@@ -286,7 +286,7 @@ export const CieeDossierInspector: React.FC<CieeDossierInspectorProps> = ({
                         >
                           {ob.direction}
                         </td>
-                        <td className="py-2.5 px-3 text-cyan-300">{ob.state}</td>
+                        <td className="py-2.5 px-3 text-blue-300">{ob.state}</td>
                         <td className="py-2.5 px-3 text-right text-slate-300">
                           {ob.zoneLow.toFixed(2)} – {ob.zoneHigh.toFixed(2)}
                         </td>
@@ -305,26 +305,26 @@ export const CieeDossierInspector: React.FC<CieeDossierInspectorProps> = ({
 
       {/* 15 CIEE Concept Families Catalog */}
       {families.length > 0 && (
-        <div className="pt-2 border-t border-cyan-500/15 space-y-2">
+        <div className="pt-2 border-t border-slate-300/70 dark:border-slate-700/60 space-y-2">
           <div className="text-xs font-semibold text-slate-300">
             Canonical 15 CIEE Concept Families &amp; Calibration Lifecycle
           </div>
-          <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+          <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
             <table className="w-full text-left text-xs font-mono tabular-nums">
               <thead>
-                <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase">
-                  <th className="py-2.5 px-3">Family ID</th>
-                  <th className="py-2.5 px-3">Name</th>
-                  <th className="py-2.5 px-3">Mechanism</th>
-                  <th className="py-2.5 px-3">Lifecycle Stage</th>
-                  <th className="py-2.5 px-3 text-right">Calibration ECE</th>
-                  <th className="py-2.5 px-3 text-right">Weight Cap</th>
+                <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase">
+                  <th className="py-2.5 px-3 whitespace-nowrap">Family ID</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">Name</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">Mechanism</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">Lifecycle Stage</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Calibration ECE</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Weight Cap</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-cyan-500/10">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                 {families.map((fam) => (
-                  <tr key={fam.familyId} className="hover:bg-cyan-500/5 transition-colors">
-                    <td className="py-2.5 px-3 text-cyan-300 font-semibold">{fam.familyId}</td>
+                  <tr key={fam.familyId} className="hover:bg-blue-500/5 transition-colors">
+                    <td className="py-2.5 px-3 text-blue-300 font-semibold">{fam.familyId}</td>
                     <td className="py-2.5 px-3 text-slate-200">{fam.name}</td>
                     <td className="py-2.5 px-3 text-slate-400">
                       {fam.category} · {fam.description}

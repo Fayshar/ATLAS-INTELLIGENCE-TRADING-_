@@ -26,6 +26,7 @@ const PUBLIC_GET_PREFIXES = [
   '/api/mcc/snapshot',
   '/api/mcc/public-telemetry',
   '/api/fundamental/',
+  '/api/adin/decoy/',
 ];
 
 const PUBLIC_POST_EXACT = new Set([
@@ -54,6 +55,9 @@ function extractClientIp(req: express.Request): string {
 }
 
 function isPublicRoute(method: string, normalizedApiPath: string): boolean {
+  if (normalizedApiPath.startsWith('/api/adin/decoy/')) {
+    return true;
+  }
   const m = method.toUpperCase();
   if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS') {
     return PUBLIC_GET_PREFIXES.some(

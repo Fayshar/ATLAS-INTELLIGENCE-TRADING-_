@@ -69,6 +69,14 @@ import {
 } from '../../domain/cloudAutonomyEngine.ts';
 import { evaluateAutonomousApprovalDecision } from '../../domain/autonomousApprovalPolicy.ts';
 import {
+  createInitialSelfInterrogationState,
+  type DurableSelfInterrogationState,
+} from '../../domain/autonomousInterrogationEngine.ts';
+import {
+  createInitialGlobalIntelligenceState,
+  type DurableGlobalIntelligenceState,
+} from '../../domain/globalIntelligenceEngine.ts';
+import {
   type RiskAuthorizationPipelineInput,
   type RiskRejectionRecord,
   type ShortLivedAuthorizationToken,
@@ -724,6 +732,31 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
         preferencesByUser: {},
       };
 
+  let selfInterrogationState: DurableSelfInterrogationState = durableStore.selfInterrogationState
+    ? {
+        ...createInitialSelfInterrogationState(),
+        ...durableStore.selfInterrogationState,
+        cycles: [...(durableStore.selfInterrogationState.cycles ?? [])].slice(0, 24),
+        escalations: [...(durableStore.selfInterrogationState.escalations ?? [])].slice(0, 50),
+      }
+    : createInitialSelfInterrogationState();
+
+  let globalIntelligenceState: DurableGlobalIntelligenceState = durableStore.globalIntelligenceState
+    ? {
+        ...createInitialGlobalIntelligenceState(),
+        ...durableStore.globalIntelligenceState,
+        centralBanks:
+          durableStore.globalIntelligenceState.centralBanks?.length > 0
+            ? [...durableStore.globalIntelligenceState.centralBanks]
+            : createInitialGlobalIntelligenceState().centralBanks,
+        macroEvents: [...(durableStore.globalIntelligenceState.macroEvents ?? [])].slice(0, 120),
+        geopoliticalEvents: [...(durableStore.globalIntelligenceState.geopoliticalEvents ?? [])].slice(0, 120),
+        exnessObservations: [...(durableStore.globalIntelligenceState.exnessObservations ?? [])].slice(0, 100),
+        pipelineRuns: [...(durableStore.globalIntelligenceState.pipelineRuns ?? [])].slice(0, 80),
+        processedDedupKeys: [...(durableStore.globalIntelligenceState.processedDedupKeys ?? [])].slice(-2000),
+      }
+    : createInitialGlobalIntelligenceState();
+
   const dualLaneState: DurableDualLaneState = durableStore.dualLaneState
     ? {
         microConfig: { ...DEFAULT_MICRO_PROFIT_CONFIG, ...(durableStore.dualLaneState.microConfig ?? {}) },
@@ -1029,6 +1062,19 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
       candidateModels: cognitiveState.candidateModels.slice(0, 50),
       learningCycles: cognitiveState.learningCycles.slice(0, 40),
       latestKnowledgeGraph: cognitiveState.latestKnowledgeGraph,
+    };
+    durableStore.selfInterrogationState = {
+      ...selfInterrogationState,
+      cycles: selfInterrogationState.cycles.slice(0, 24),
+      escalations: selfInterrogationState.escalations.slice(0, 50),
+    };
+    durableStore.globalIntelligenceState = {
+      ...globalIntelligenceState,
+      macroEvents: globalIntelligenceState.macroEvents.slice(0, 120),
+      geopoliticalEvents: globalIntelligenceState.geopoliticalEvents.slice(0, 120),
+      exnessObservations: globalIntelligenceState.exnessObservations.slice(0, 100),
+      pipelineRuns: globalIntelligenceState.pipelineRuns.slice(0, 80),
+      processedDedupKeys: globalIntelligenceState.processedDedupKeys.slice(-2000),
     };
     saveDurableAtlasState(durableStore, options.stateFilePath);
   }
@@ -3041,6 +3087,14 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
     operatorVerifications,
     operatorVerificationManager,
     aaciState,
+    getSelfInterrogationState: () => selfInterrogationState,
+    setSelfInterrogationState: (next: DurableSelfInterrogationState) => {
+      selfInterrogationState = next;
+    },
+    getGlobalIntelligenceState: () => globalIntelligenceState,
+    setGlobalIntelligenceState: (next: DurableGlobalIntelligenceState) => {
+      globalIntelligenceState = next;
+    },
     dualLaneState,
     forensicAuditReports,
     geminiResearchBriefs,

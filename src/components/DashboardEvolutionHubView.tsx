@@ -44,8 +44,8 @@ export const DashboardEvolutionHubView: React.FC<DashboardEvolutionHubViewProps>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
-              <Grid className="w-4 h-4 text-cyan-300 shrink-0" />
-              <span className="text-cyan-300 font-semibold">ATLAS-CIDE-ARCH-001 · CIDE-04</span>
+              <Grid className="w-4 h-4 text-blue-300 shrink-0" />
+              <span className="text-blue-300 font-semibold">ATLAS-CIDE-ARCH-001 · CIDE-04</span>
               <span>·</span>
               <span className="tabular-nums">
                 {summary.totalDashboards} Addressable Views · {summary.coveredDeskTabsCount} Primary Workspaces · PF01–PF16 Modularized
@@ -62,7 +62,7 @@ export const DashboardEvolutionHubView: React.FC<DashboardEvolutionHubViewProps>
               onClick={() => setHubMode('DIRECTORY')}
               className={`px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 border ${
                 hubMode === 'DIRECTORY'
-                  ? 'atlas-nav-active text-cyan-200 font-semibold border-cyan-400/35'
+                  ? 'atlas-nav-active text-blue-200 font-semibold border-blue-500/35'
                   : 'border-transparent text-slate-400 hover:text-slate-100'
               }`}
             >
@@ -74,7 +74,7 @@ export const DashboardEvolutionHubView: React.FC<DashboardEvolutionHubViewProps>
               onClick={() => setHubMode('COGNITIVE_LIVE')}
               className={`px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 border ${
                 hubMode === 'COGNITIVE_LIVE'
-                  ? 'atlas-nav-active text-cyan-200 font-semibold border-cyan-400/35'
+                  ? 'atlas-nav-active text-blue-200 font-semibold border-blue-500/35'
                   : 'border-transparent text-slate-400 hover:text-slate-100'
               }`}
             >
@@ -86,7 +86,7 @@ export const DashboardEvolutionHubView: React.FC<DashboardEvolutionHubViewProps>
               onClick={() => setHubMode('ALGORITHMS_LIVE')}
               className={`px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 border ${
                 hubMode === 'ALGORITHMS_LIVE'
-                  ? 'atlas-nav-active text-cyan-200 font-semibold border-cyan-400/35'
+                  ? 'atlas-nav-active text-blue-200 font-semibold border-blue-500/35'
                   : 'border-transparent text-slate-400 hover:text-slate-100'
               }`}
             >
@@ -100,7 +100,7 @@ export const DashboardEvolutionHubView: React.FC<DashboardEvolutionHubViewProps>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono tabular-nums pt-1">
           <div className="rounded-lg atlas-glass-subnode p-3">
             <div className="text-[11px] text-slate-400">Total Addressable Views</div>
-            <div className="text-base font-bold text-cyan-300 mt-0.5">{summary.totalDashboards}</div>
+            <div className="text-base font-bold text-blue-300 mt-0.5">{summary.totalDashboards}</div>
             <div className="text-[11px] text-slate-500">DASH-001 through DASH-100</div>
           </div>
           <div className="rounded-lg atlas-glass-subnode p-3">
@@ -115,7 +115,7 @@ export const DashboardEvolutionHubView: React.FC<DashboardEvolutionHubViewProps>
           </div>
           <div className="rounded-lg atlas-glass-subnode p-3">
             <div className="text-[11px] text-slate-400">PIDCP Forensic Modules</div>
-            <div className="text-base font-bold text-amber-300 mt-0.5">{summary.forensicModuleCount}</div>
+            <div className="text-base font-bold text-blue-300 mt-0.5">{summary.forensicModuleCount}</div>
             <div className="text-[11px] text-slate-500">Modularized PF01–PF16</div>
           </div>
         </div>
@@ -141,7 +141,7 @@ export const DashboardEvolutionHubView: React.FC<DashboardEvolutionHubViewProps>
                 onClick={() => setDomainFilter('ALL')}
                 className={`atlas-glass-subnode px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                   domainFilter === 'ALL'
-                    ? 'border-cyan-400/50 bg-cyan-500/18 text-cyan-200 font-semibold'
+                    ? 'border-blue-500/50 bg-blue-500/18 text-blue-200 font-semibold'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -158,7 +158,7 @@ export const DashboardEvolutionHubView: React.FC<DashboardEvolutionHubViewProps>
                     onClick={() => setDomainFilter(dom.id)}
                     className={`atlas-glass-subnode px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                       active
-                        ? 'border-cyan-400/50 bg-cyan-500/18 text-cyan-200 font-semibold'
+                        ? 'border-blue-500/50 bg-blue-500/18 text-blue-200 font-semibold'
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
@@ -183,25 +183,25 @@ export const DashboardEvolutionHubView: React.FC<DashboardEvolutionHubViewProps>
 
           {/* Flat High-Density Dashboard Grid */}
           {filteredDashboards.length === 0 ? (
-            <div className="p-8 text-center atlas-recessed-surface rounded-lg text-xs font-mono text-slate-400">
+            <div className="p-8 text-center border-t border-slate-300/70 dark:border-slate-700/60 text-xs font-mono text-slate-400">
               No dashboards match your current domain or search query.
             </div>
           ) : (
-            <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+            <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-lg">
               <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
                 <thead>
-                  <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase">
-                    <th className="py-2.5 px-3 w-24">ID</th>
-                    <th className="py-2.5 px-3">Dashboard Title &amp; Purpose</th>
-                    <th className="py-2.5 px-3 w-44">Domain</th>
-                    <th className="py-2.5 px-3 w-52">Live API Binding</th>
-                    <th className="py-2.5 px-3 w-28 text-right">Launch</th>
+                  <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase">
+                    <th className="py-2.5 px-3 w-24 whitespace-nowrap">ID</th>
+                    <th className="py-2.5 px-3 whitespace-nowrap">Dashboard Title &amp; Purpose</th>
+                    <th className="py-2.5 px-3 w-44 whitespace-nowrap">Domain</th>
+                    <th className="py-2.5 px-3 w-52 whitespace-nowrap">Live API Binding</th>
+                    <th className="py-2.5 px-3 w-28 text-right whitespace-nowrap">Launch</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-cyan-500/10">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                   {filteredDashboards.map((spec) => (
-                    <tr key={spec.dashId} className="hover:bg-cyan-500/5 transition-colors">
-                      <td className="py-2.5 px-3 font-bold text-cyan-300 align-top">
+                    <tr key={spec.dashId} className="hover:bg-blue-500/5 transition-colors">
+                      <td className="py-2.5 px-3 font-bold text-blue-300 align-top">
                         {spec.dashId}
                         <div className="text-[10px] text-slate-500 font-normal">
                           EADI-{String(spec.eadiModuleNumber).padStart(2, '0')}
@@ -233,7 +233,7 @@ export const DashboardEvolutionHubView: React.FC<DashboardEvolutionHubViewProps>
                         <button
                           type="button"
                           onClick={() => onSelectDashboard(spec)}
-                          className="atlas-glass-subnode inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:border-cyan-400/50 text-cyan-300 font-semibold transition-colors whitespace-nowrap shrink-0"
+                          className="atlas-glass-subnode inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:border-blue-500/50 text-blue-300 font-semibold transition-colors whitespace-nowrap shrink-0"
                         >
                           <span>Open</span>
                           <ArrowRight className="w-3 h-3" />

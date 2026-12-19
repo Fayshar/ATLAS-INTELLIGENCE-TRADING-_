@@ -141,7 +141,7 @@ export const RiskGuardianPillarsPanel: React.FC = () => {
   return (
     <div className="space-y-6">
       {feedback && (
-        <div className="p-3 atlas-recessed-surface border border-cyan-500/35 rounded-lg text-xs font-mono text-cyan-300 flex items-center justify-between gap-3">
+        <div className="p-3 bg-blue-500/[0.05] border border-blue-500/35 rounded-lg text-xs font-mono text-blue-300 flex items-center justify-between gap-3">
           <span>{feedback}</span>
           <button
             type="button"
@@ -156,7 +156,7 @@ export const RiskGuardianPillarsPanel: React.FC = () => {
       {/* Pillar VI: Asset-Class Capital Allocation & Correlated Cluster Exposure */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-6 p-4 atlas-glass-panel rounded-xl space-y-4">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-3 flex-wrap gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-3 flex-wrap gap-2">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
               <h3 className="text-sm font-semibold text-slate-100">
@@ -168,7 +168,7 @@ export const RiskGuardianPillarsPanel: React.FC = () => {
               onClick={() => setEditingCaps((v) => !v)}
               className="px-2.5 py-1 text-xs font-mono rounded-md atlas-glass-subnode text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-cyan-400" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-blue-400" />
               <span>{editingCaps ? 'Cancel' : 'Edit Caps'}</span>
             </button>
           </div>
@@ -212,14 +212,14 @@ export const RiskGuardianPillarsPanel: React.FC = () => {
                       ${Math.round(alloc.grossExposureUsd).toLocaleString()} / ${alloc.capUsd.toLocaleString()} ({alloc.utilizationPct}%)
                     </span>
                   </div>
-                  <div className="w-full bg-[#040a16] border border-cyan-500/10 h-1.5 rounded overflow-hidden">
+                  <div className="w-full bg-slate-900/15 dark:bg-slate-950/60 border border-slate-300/70 dark:border-slate-700/60 h-1.5 rounded overflow-hidden">
                     <div
                       className={`h-full rounded transition-all ${
                         alloc.breached
                           ? 'bg-rose-500'
                           : alloc.utilizationPct > 75
-                          ? 'bg-amber-400'
-                          : 'bg-cyan-400'
+                          ? 'bg-blue-400'
+                          : 'bg-blue-400'
                       }`}
                       style={{ width: `${Math.min(100, Math.max(2, alloc.utilizationPct))}%` }}
                     />
@@ -232,7 +232,7 @@ export const RiskGuardianPillarsPanel: React.FC = () => {
 
         {/* Correlated Exposure Clusters */}
         <div className="lg:col-span-6 p-4 atlas-glass-panel rounded-xl space-y-4">
-          <div className="flex items-center justify-between border-b border-cyan-500/15 pb-3">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
             <h3 className="text-sm font-semibold text-slate-100">
               Pillar VI · Correlated Cluster Exposure Monitor
             </h3>
@@ -245,12 +245,12 @@ export const RiskGuardianPillarsPanel: React.FC = () => {
             </span>
           </div>
 
-          <div className="divide-y divide-cyan-500/10 text-xs font-mono tabular-nums">
+          <div className="divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
             {(riskAllocation?.correlatedClusters ?? []).map((cl) => (
               <div key={cl.clusterId} className="py-3 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-200 font-semibold">{cl.clusterName}</span>
-                  <span className={cl.breached ? 'text-rose-400 font-bold' : 'text-cyan-300 font-semibold'}>
+                  <span className={cl.breached ? 'text-rose-400 font-bold' : 'text-blue-300 font-semibold'}>
                     {cl.equityPct}% / {cl.maxRecommendedPct}% equity
                   </span>
                 </div>
@@ -274,7 +274,7 @@ export const RiskGuardianPillarsPanel: React.FC = () => {
 
       {/* Pillar VII -> VI Shadow Promotion Approval Queue */}
       <div className="p-4 atlas-glass-panel rounded-xl space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/15 pb-3">
+        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
           <div>
             <h3 className="text-sm font-semibold text-slate-100">
               Shadow Promotion Approval Queue (Manual Risk Guardian Gate)
@@ -289,11 +289,11 @@ export const RiskGuardianPillarsPanel: React.FC = () => {
         </div>
 
         {proposals.length === 0 ? (
-          <div className="p-6 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-lg">
+          <div className="py-6 text-center text-xs font-mono text-slate-400 border-t border-slate-300/70 dark:border-slate-700/60">
             No shadow discovery proposals queued yet. Submit a validated candidate from Strategy Laboratory.
           </div>
         ) : (
-          <div className="divide-y divide-cyan-500/10 text-xs font-mono">
+          <div className="divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
             {proposals.map((prop) => (
               <div
                 key={prop.proposalId}
@@ -301,7 +301,7 @@ export const RiskGuardianPillarsPanel: React.FC = () => {
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-cyan-300 font-semibold">{prop.proposalId}</span>
+                    <span className="text-blue-300 font-semibold">{prop.proposalId}</span>
                     <span className="text-slate-100 font-semibold">{prop.strategyName}</span>
                     <span className="text-slate-400">
                       · {prop.instrumentSymbol} · {ASSET_CLASS_LABELS[prop.assetClass]}

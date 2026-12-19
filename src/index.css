@@ -2,70 +2,249 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Manrope', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-atlas-accent: #3b82f6;
+  --color-atlas-accent-deep: #2563eb;
+  --color-atlas-positive: #10b981;
+  --color-atlas-positive-deep: #059669;
+  --radius-panel: 0.875rem;
+  --radius-control: 0.5rem;
+  --spacing-panel: 1.5rem;
 }
 
 :root {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   --atlas-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
-  /* Institutional Light Theme Tokens */
-  --atlas-bg-void: #f1f5f9;
+  /* Institutional Light Theme — Crisp Cool Paper, Neutral Slate & Royal Cobalt */
+  --atlas-bg-void: #f4f6f9;
   --atlas-bg-navy: #f8fafc;
-  --atlas-bg-teal: #e2e8f0;
-  --atlas-surface-panel: linear-gradient(165deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 250, 252, 0.98) 100%);
-  --atlas-surface-panel-glow: linear-gradient(165deg, rgba(255, 255, 255, 0.97) 0%, rgba(240, 249, 255, 0.98) 100%);
-  --atlas-surface-subnode: rgba(248, 250, 252, 0.95);
-  --atlas-surface-subnode-hover: #f1f5f9;
-  --atlas-surface-kpi: linear-gradient(165deg, #ffffff 0%, #f8fafc 100%);
-  --atlas-surface-recessed: #f1f5f9;
-  --atlas-surface-segmented: #e2e8f0;
+  --atlas-bg-teal: #edf1f7;
+  --atlas-surface-panel: linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
+  --atlas-surface-panel-glow: linear-gradient(168deg, #ffffff 0%, #f4f7fc 100%);
+  --atlas-surface-subnode: #f5f7fa;
+  --atlas-surface-subnode-hover: #ebeff5;
+  --atlas-surface-segmented: #e9edf3;
   --atlas-surface-input: #ffffff;
   --atlas-surface-input-focus: #ffffff;
-  --atlas-border-hairline: rgba(15, 23, 42, 0.13);
-  --atlas-border-glow: rgba(14, 116, 144, 0.38);
-  --atlas-border-recessed: rgba(100, 116, 139, 0.25);
+  --atlas-border-hairline: rgba(15, 23, 42, 0.1);
+  --atlas-border-strong: rgba(15, 23, 42, 0.18);
+  --atlas-border-glow: rgba(37, 99, 235, 0.28);
+  --atlas-border-recessed: rgba(71, 85, 105, 0.24);
   --atlas-text-primary: #0f172a;
   --atlas-header-bg: rgba(255, 255, 255, 0.9);
-  --atlas-grid-line: rgba(15, 23, 42, 0.045);
-  --atlas-scroll-track: rgba(226, 232, 240, 0.85);
-  --atlas-scroll-thumb: rgba(14, 116, 144, 0.28);
-  --atlas-panel-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.12);
+  --atlas-grid-line: rgba(15, 23, 42, 0.028);
+  --atlas-scroll-track: rgba(226, 232, 240, 0.8);
+  --atlas-scroll-thumb: rgba(100, 116, 139, 0.35);
+  --atlas-panel-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 10px 26px -16px rgba(15, 23, 42, 0.1);
+  --atlas-panel-inset: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --atlas-accent: #2563eb;
+  --atlas-positive: #059669;
+  --atlas-surface-table-head: rgba(244, 246, 250, 0.96);
+  --atlas-table-stripe: rgba(15, 23, 42, 0.018);
+  --atlas-table-hover: rgba(37, 99, 235, 0.05);
+  --atlas-table-divider: rgba(15, 23, 42, 0.08);
+  --atlas-table-head-text: #475569;
+  --atlas-table-body-text: #1e293b;
 }
 
 .dark {
   color-scheme: dark;
-  --atlas-bg-void: #040814;
-  --atlas-bg-navy: #071225;
-  --atlas-bg-teal: #051824;
-  --atlas-surface-panel: linear-gradient(165deg, rgba(12, 22, 42, 0.78) 0%, rgba(7, 14, 28, 0.86) 100%);
-  --atlas-surface-panel-glow: linear-gradient(165deg, rgba(14, 28, 52, 0.85) 0%, rgba(7, 16, 33, 0.92) 100%);
-  --atlas-surface-subnode: rgba(6, 13, 28, 0.72);
-  --atlas-surface-subnode-hover: rgba(11, 24, 48, 0.86);
-  --atlas-surface-kpi: linear-gradient(165deg, rgba(11, 21, 41, 0.82) 0%, rgba(6, 13, 27, 0.9) 100%);
-  --atlas-surface-recessed: rgba(4, 10, 22, 0.65);
-  --atlas-surface-segmented: rgba(4, 10, 22, 0.85);
-  --atlas-surface-input: rgba(4, 10, 22, 0.88);
-  --atlas-surface-input-focus: rgba(6, 15, 32, 0.96);
-  --atlas-border-hairline: rgba(99, 179, 237, 0.15);
-  --atlas-border-glow: rgba(45, 212, 191, 0.32);
-  --atlas-border-recessed: rgba(71, 85, 105, 0.32);
-  --atlas-text-primary: #f1f5f9;
-  --atlas-header-bg: rgba(4, 10, 24, 0.9);
-  --atlas-grid-line: rgba(56, 189, 248, 0.036);
-  --atlas-scroll-track: rgba(5, 11, 24, 0.8);
-  --atlas-scroll-thumb: rgba(56, 189, 248, 0.22);
-  --atlas-panel-shadow: 0 12px 32px -14px rgba(2, 6, 23, 0.75);
+  /* Institutional Dark Theme — Obsidian Slate, Graphite Hairlines & Electric Cobalt */
+  --atlas-bg-void: #080b10;
+  --atlas-bg-navy: #0d121a;
+  --atlas-bg-teal: #090e17;
+  --atlas-surface-panel: linear-gradient(180deg, rgba(17, 22, 31, 0.95) 0%, rgba(12, 16, 23, 0.98) 100%);
+  --atlas-surface-panel-glow: linear-gradient(168deg, rgba(20, 27, 40, 0.97) 0%, rgba(13, 18, 27, 0.99) 100%);
+  --atlas-surface-subnode: rgba(16, 21, 30, 0.9);
+  --atlas-surface-subnode-hover: rgba(26, 34, 48, 0.96);
+  --atlas-surface-segmented: rgba(9, 12, 18, 0.92);
+  --atlas-surface-input: rgba(10, 14, 21, 0.95);
+  --atlas-surface-input-focus: rgba(14, 20, 30, 0.99);
+  --atlas-border-hairline: rgba(148, 163, 184, 0.14);
+  --atlas-border-strong: rgba(148, 163, 184, 0.24);
+  --atlas-border-glow: rgba(59, 130, 246, 0.34);
+  --atlas-border-recessed: rgba(148, 163, 184, 0.22);
+  --atlas-text-primary: #eef2f7;
+  --atlas-header-bg: rgba(9, 12, 18, 0.9);
+  --atlas-grid-line: rgba(148, 163, 184, 0.025);
+  --atlas-scroll-track: rgba(9, 12, 18, 0.85);
+  --atlas-scroll-thumb: rgba(100, 116, 139, 0.35);
+  --atlas-panel-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.03),
+    0 16px 36px -20px rgba(0, 0, 0, 0.78);
+  --atlas-panel-inset: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --atlas-accent: #60a5fa;
+  --atlas-positive: #34d399;
+  --atlas-surface-table-head: rgba(13, 18, 26, 0.97);
+  --atlas-table-stripe: rgba(148, 163, 184, 0.028);
+  --atlas-table-hover: rgba(59, 130, 246, 0.075);
+  --atlas-table-divider: rgba(148, 163, 184, 0.12);
+  --atlas-table-head-text: #94a3b8;
+  --atlas-table-body-text: #e2e8f0;
 }
 
-/* Precision focus rings for keyboard navigation */
+/* Global Card-Containment & Box Integrity */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/* Display & Typographic Hierarchy Utilities */
+.atlas-display-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+}
+
+.atlas-section-title {
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 1.28;
+}
+
+.atlas-kpi-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+}
+
+.atlas-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.65625rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.atlas-table-head {
+  background-color: var(--atlas-surface-table-head);
+  backdrop-filter: blur(8px);
+}
+
+/* Unified Institutional Table System (excludes border-separate heatmap matrices) */
+@layer base {
+  table:not(.border-separate) {
+    width: 100%;
+    border-collapse: collapse;
+    border-spacing: 0;
+    font-variant-numeric: tabular-nums lining-nums;
+    font-size: 0.75rem;
+    line-height: 1.42;
+    color: var(--atlas-table-body-text);
+  }
+
+  table:not(.border-separate) > thead {
+    background-color: var(--atlas-surface-table-head);
+    border-bottom: 1px solid var(--atlas-border-strong);
+  }
+
+  table:not(.border-separate) > thead > tr {
+    border-bottom: 1px solid var(--atlas-border-strong);
+  }
+
+  table:not(.border-separate) > thead th {
+    font-family: var(--font-mono);
+    font-size: 0.65625rem;
+    font-weight: 600;
+    letter-spacing: 0.055em;
+    text-transform: uppercase;
+    line-height: 1.3;
+    color: var(--atlas-table-head-text);
+    vertical-align: bottom;
+    white-space: nowrap;
+    padding: 0.625rem 0.875rem;
+  }
+
+  table:not(.border-separate) > tbody > tr {
+    border-bottom: 1px solid var(--atlas-table-divider);
+    transition: background-color 140ms var(--atlas-ease-out);
+  }
+
+  table:not(.border-separate) > tbody > tr:last-child {
+    border-bottom: 0;
+  }
+
+  table:not(.border-separate) > tbody > tr:nth-child(even) {
+    background-color: var(--atlas-table-stripe);
+  }
+
+  table:not(.border-separate) > tbody > tr:hover {
+    background-color: var(--atlas-table-hover);
+  }
+
+  table:not(.border-separate) > tbody td {
+    padding: 0.625rem 0.875rem;
+    vertical-align: middle;
+    line-height: 1.42;
+  }
+
+  table:not(.border-separate) > thead th:first-child,
+  table:not(.border-separate) > tbody td:first-child {
+    padding-left: 1rem;
+  }
+
+  table:not(.border-separate) > thead th:last-child,
+  table:not(.border-separate) > tbody td:last-child {
+    padding-right: 1rem;
+  }
+
+  table:not(.border-separate) > tfoot > tr {
+    border-top: 1px solid var(--atlas-border-strong);
+    background-color: var(--atlas-surface-table-head);
+    font-weight: 600;
+  }
+
+  table:not(.border-separate) > tfoot td {
+    padding: 0.625rem 0.875rem;
+    vertical-align: middle;
+  }
+}
+
+/* Keep sticky table headers opaque and crisp during scroll */
+table:not(.border-separate) > thead th {
+  font-family: var(--font-mono);
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  vertical-align: bottom;
+}
+
+/* Consistent dark/light table divider hairline override for explicit divide-* utilities */
+table:not(.border-separate) > tbody > tr + tr {
+  border-top: 1px solid var(--atlas-table-divider);
+}
+
+/* Soft horizontal inset for tables inside scrollable bordered wrappers */
+.overflow-x-auto > table:not(.border-separate),
+.overflow-auto > table:not(.border-separate) {
+  min-width: 100%;
+}
+
+[id] {
+  scroll-margin-top: 5.5rem;
+}
+
+/* Precision Cobalt focus rings for keyboard navigation */
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid rgba(34, 211, 238, 0.85);
+  outline: 2px solid rgba(59, 130, 246, 0.85);
   outline-offset: 2px;
 }
 
-/* Custom terminal/fintech scrollbars */
+/* Subtle institutional scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -81,31 +260,31 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(56, 189, 248, 0.48);
+  background: rgba(96, 165, 250, 0.55);
 }
 
-/* Atmospheric institutional workspace backdrop (Dark obsidian or Light slate) */
+/* Atmospheric workspace canvas — deep obsidian with whisper of cobalt & slate */
 .atlas-workspace-bg {
   color: var(--atlas-text-primary);
   background-color: var(--atlas-bg-void);
-  background-image: linear-gradient(155deg, var(--atlas-bg-void) 0%, var(--atlas-bg-navy) 52%, var(--atlas-bg-teal) 100%);
+  background-image: linear-gradient(160deg, var(--atlas-bg-void) 0%, var(--atlas-bg-navy) 52%, var(--atlas-bg-teal) 100%);
   background-attachment: fixed;
 }
 
 .dark .atlas-workspace-bg {
   background-image:
-    radial-gradient(ellipse 68% 55% at 88% 6%, rgba(13, 148, 136, 0.2), transparent 64%),
-    radial-gradient(ellipse 58% 48% at 14% 10%, rgba(79, 70, 229, 0.13), transparent 60%),
-    radial-gradient(ellipse 75% 42% at 50% 98%, rgba(6, 182, 212, 0.1), transparent 68%),
-    linear-gradient(155deg, #040814 0%, #071225 48%, #051824 100%);
+    radial-gradient(ellipse 62% 46% at 82% 0%, rgba(37, 99, 235, 0.14), transparent 64%),
+    radial-gradient(ellipse 52% 44% at 14% 6%, rgba(16, 185, 129, 0.06), transparent 62%),
+    radial-gradient(ellipse 70% 38% at 50% 100%, rgba(30, 58, 138, 0.09), transparent 68%),
+    linear-gradient(160deg, #080b10 0%, #0d121a 52%, #090e17 100%);
 }
 
-/* Precision architectural grid backdrop overlay for workspace viewport */
+/* Faint architectural ledger grid overlay */
 .atlas-hud-grid {
   background-image:
     linear-gradient(to right, var(--atlas-grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--atlas-grid-line) 1px, transparent 1px);
-  background-size: 40px 40px;
+  background-size: 48px 48px;
 }
 
 .atlas-header-surface {
@@ -113,64 +292,59 @@
   border-bottom: 1px solid var(--atlas-border-hairline);
 }
 
-/* Single-elevation panel depth with hairline boundaries */
+/* Single-elevation hairline panel depth with containment guarantees */
 .atlas-glass-panel {
+  min-width: 0;
+  max-width: 100%;
   background: var(--atlas-surface-panel);
   border: 1px solid var(--atlas-border-hairline);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.055),
-    var(--atlas-panel-shadow);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--atlas-panel-inset), var(--atlas-panel-shadow);
   backdrop-filter: blur(14px);
+  transition: border-color 180ms var(--atlas-ease-out);
+  overflow-wrap: break-word;
 }
 
 .atlas-glass-panel-glow {
+  min-width: 0;
+  max-width: 100%;
   background: var(--atlas-surface-panel-glow);
   border: 1px solid var(--atlas-border-glow);
+  border-radius: var(--radius-panel);
   box-shadow:
-    inset 0 1px 0 rgba(165, 243, 252, 0.12),
+    inset 0 1px 0 rgba(96, 165, 250, 0.14),
     var(--atlas-panel-shadow);
   backdrop-filter: blur(16px);
+  overflow-wrap: break-word;
+}
+
+.atlas-glass-panel > *,
+.atlas-glass-panel-glow > * {
+  min-width: 0;
 }
 
 .atlas-glass-subnode {
+  min-width: 0;
   background: var(--atlas-surface-subnode);
   border: 1px solid var(--atlas-border-hairline);
   transition:
     border-color 160ms var(--atlas-ease-out),
     background-color 160ms var(--atlas-ease-out),
     color 160ms var(--atlas-ease-out),
+    box-shadow 160ms var(--atlas-ease-out),
     transform 160ms var(--atlas-ease-out);
 }
 
 .atlas-glass-subnode:hover {
   background: var(--atlas-surface-subnode-hover);
-  border-color: rgba(14, 165, 233, 0.45);
-}
-
-/* KPI Tile — clean hairline surface */
-.atlas-kpi-card {
-  background: var(--atlas-surface-kpi);
-  border: 1px solid var(--atlas-border-hairline);
-  box-shadow: var(--atlas-panel-shadow);
-  transition:
-    border-color 180ms var(--atlas-ease-out),
-    transform 180ms var(--atlas-ease-out);
-}
-
-.atlas-kpi-card:hover {
-  border-color: rgba(14, 165, 233, 0.38);
-}
-
-/* Recessed operational surface */
-.atlas-recessed-surface {
-  background: var(--atlas-surface-recessed);
-  border: 1px solid var(--atlas-border-recessed);
+  border-color: rgba(59, 130, 246, 0.45);
 }
 
 /* Segmented tab / filter containers */
 .atlas-segmented-group {
   background: var(--atlas-surface-segmented);
   border: 1px solid var(--atlas-border-hairline);
+  max-width: 100%;
 }
 
 /* Consistent console form controls */
@@ -183,99 +357,106 @@
 
 .atlas-input:focus {
   outline: none;
-  border-color: rgba(8, 145, 178, 0.78);
+  border-color: rgba(59, 130, 246, 0.8);
   background: var(--atlas-surface-input-focus);
 }
 
-/* Primary Action Button */
+/* Primary Action Button — Crisp Royal Cobalt */
 .atlas-btn-primary {
-  background: linear-gradient(135deg, #0891b2 0%, #0d9488 100%);
-  color: #ffffff;
-  border: 1px solid rgba(45, 212, 191, 0.45);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 18px -6px rgba(6, 182, 212, 0.45);
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #f8fafc;
+  border: 1px solid rgba(96, 165, 250, 0.52);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 18px -8px rgba(29, 78, 216, 0.65);
   transition: filter 160ms var(--atlas-ease-out), transform 160ms var(--atlas-ease-out);
 }
 
 .atlas-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(1.1);
 }
 
 .atlas-btn-primary:active:not(:disabled) {
   transform: translateY(0.5px);
 }
 
+/* Observability bus banner */
 .atlas-observability-bus {
-  background: linear-gradient(90deg, rgba(8, 22, 46, 0.86) 0%, rgba(7, 29, 46, 0.9) 50%, rgba(6, 36, 48, 0.88) 100%);
-  border: 1px solid rgba(45, 212, 191, 0.44);
-  backdrop-filter: blur(16px);
+  background: linear-gradient(90deg, rgba(13, 18, 26, 0.94) 0%, rgba(16, 23, 36, 0.95) 50%, rgba(13, 19, 29, 0.94) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.32);
+  backdrop-filter: blur(14px);
 }
 
 html:not(.dark) .atlas-observability-bus {
-  background: linear-gradient(90deg, #ffffff 0%, #f0f9ff 50%, #ecfeff 100%);
-  border-color: rgba(14, 116, 144, 0.3);
+  background: linear-gradient(90deg, #ffffff 0%, #f5f8fd 50%, #f1f5f9 100%);
+  border-color: rgba(37, 99, 235, 0.26);
 }
 
+/* Active navigation state — crisp cobalt hairline */
 .atlas-nav-active {
-  background: linear-gradient(90deg, rgba(34, 211, 238, 0.14) 0%, rgba(13, 148, 136, 0.08) 100%);
-  border: 1px solid rgba(34, 211, 238, 0.42);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.16) 0%, rgba(37, 99, 235, 0.08) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.42);
 }
 
-/* Command Centre Telemetry Tile Variants — single elevation, hairline borders, dark/light safe */
+html:not(.dark) .atlas-nav-active {
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.11) 0%, rgba(37, 99, 235, 0.05) 100%);
+  border: 1px solid rgba(37, 99, 235, 0.34);
+}
+
+/* Telemetry Tile Variants — single elevation, neutral/semantic borders, dark/light safe */
 .atlas-tile-blue {
-  background: linear-gradient(155deg, rgba(239, 246, 255, 0.95) 0%, rgba(219, 234, 254, 0.9) 100%);
-  border: 1px solid rgba(59, 130, 246, 0.28);
+  background: linear-gradient(155deg, #eff6ff 0%, #e0ecff 100%);
+  border: 1px solid rgba(37, 99, 235, 0.22);
 }
 .dark .atlas-tile-blue {
-  background: linear-gradient(155deg, rgba(16, 39, 71, 0.85) 0%, rgba(10, 24, 48, 0.92) 100%);
-  border-color: rgba(59, 130, 246, 0.36);
+  background: linear-gradient(155deg, rgba(23, 37, 62, 0.85) 0%, rgba(15, 23, 42, 0.92) 100%);
+  border-color: rgba(96, 165, 250, 0.28);
 }
 
 .atlas-tile-emerald {
-  background: linear-gradient(155deg, rgba(236, 253, 245, 0.95) 0%, rgba(209, 250, 229, 0.88) 100%);
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: linear-gradient(155deg, #ecfdf5 0%, #d1fae5 100%);
+  border: 1px solid rgba(5, 150, 105, 0.26);
 }
 .dark .atlas-tile-emerald {
-  background: linear-gradient(155deg, rgba(11, 46, 40, 0.86) 0%, rgba(7, 29, 28, 0.92) 100%);
-  border-color: rgba(16, 185, 129, 0.38);
+  background: linear-gradient(155deg, rgba(16, 40, 34, 0.86) 0%, rgba(11, 26, 22, 0.94) 100%);
+  border-color: rgba(52, 211, 153, 0.32);
 }
 
 .atlas-tile-violet {
-  background: linear-gradient(155deg, rgba(245, 243, 255, 0.95) 0%, rgba(237, 233, 254, 0.9) 100%);
-  border: 1px solid rgba(139, 92, 246, 0.28);
+  background: linear-gradient(155deg, #f5f3ff 0%, #ede9fe 100%);
+  border: 1px solid rgba(109, 40, 217, 0.22);
 }
 .dark .atlas-tile-violet {
-  background: linear-gradient(155deg, rgba(37, 27, 68, 0.85) 0%, rgba(22, 17, 46, 0.92) 100%);
-  border-color: rgba(139, 92, 246, 0.38);
+  background: linear-gradient(155deg, rgba(36, 28, 60, 0.85) 0%, rgba(22, 18, 38, 0.92) 100%);
+  border-color: rgba(167, 139, 250, 0.3);
 }
 
 .atlas-tile-cyan {
-  background: linear-gradient(155deg, rgba(236, 254, 255, 0.95) 0%, rgba(207, 250, 254, 0.88) 100%);
-  border: 1px solid rgba(6, 182, 212, 0.3);
+  background: linear-gradient(155deg, #f0f7ff 0%, #e2eeff 100%);
+  border: 1px solid rgba(37, 99, 235, 0.2);
 }
 .dark .atlas-tile-cyan {
-  background: linear-gradient(155deg, rgba(12, 46, 61, 0.85) 0%, rgba(8, 29, 43, 0.92) 100%);
-  border-color: rgba(6, 182, 212, 0.36);
+  background: linear-gradient(155deg, rgba(18, 30, 48, 0.86) 0%, rgba(13, 21, 34, 0.94) 100%);
+  border-color: rgba(96, 165, 250, 0.28);
 }
 
 .atlas-tile-amber {
-  background: linear-gradient(155deg, rgba(255, 251, 235, 0.95) 0%, rgba(254, 243, 199, 0.88) 100%);
-  border: 1px solid rgba(245, 158, 11, 0.32);
+  background: linear-gradient(155deg, #fffbeb 0%, #fef3c7 100%);
+  border: 1px solid rgba(217, 119, 6, 0.28);
 }
 .dark .atlas-tile-amber {
-  background: linear-gradient(155deg, rgba(56, 38, 14, 0.86) 0%, rgba(36, 24, 10, 0.92) 100%);
-  border-color: rgba(245, 158, 11, 0.4);
+  background: linear-gradient(155deg, rgba(48, 33, 14, 0.85) 0%, rgba(30, 20, 10, 0.92) 100%);
+  border-color: rgba(245, 158, 11, 0.35);
 }
 
 .atlas-tile-rose {
-  background: linear-gradient(155deg, rgba(255, 241, 242, 0.95) 0%, rgba(255, 228, 230, 0.88) 100%);
-  border: 1px solid rgba(244, 63, 94, 0.32);
+  background: linear-gradient(155deg, #fff1f2 0%, #ffe4e6 100%);
+  border: 1px solid rgba(190, 18, 60, 0.25);
 }
 .dark .atlas-tile-rose {
-  background: linear-gradient(155deg, rgba(61, 18, 30, 0.86) 0%, rgba(39, 11, 20, 0.92) 100%);
-  border-color: rgba(244, 63, 94, 0.42);
+  background: linear-gradient(155deg, rgba(56, 19, 28, 0.86) 0%, rgba(35, 12, 18, 0.94) 100%);
+  border-color: rgba(244, 63, 94, 0.35);
 }
 
-/* Light-Theme WCAG Contrast Remapping across dark-authored Tailwind utilities (no !important hacks) */
+/* Complete Light-Theme Surface & Contrast Pairing */
 html:not(.dark) .text-slate-50,
 html:not(.dark) .text-slate-100 {
   color: #0f172a;
@@ -292,11 +473,22 @@ html:not(.dark) .text-slate-400 {
 html:not(.dark) .text-slate-500 {
   color: #64748b;
 }
+html:not(.dark) .text-blue-200,
+html:not(.dark) .text-blue-300,
+html:not(.dark) .text-blue-400 {
+  color: #1d4ed8;
+}
 html:not(.dark) .text-cyan-200,
 html:not(.dark) .text-cyan-300,
 html:not(.dark) .text-cyan-400 {
-  color: #0e7490;
+  color: #1d4ed8;
 }
+html:not(.dark) .text-teal-200,
+html:not(.dark) .text-teal-300,
+html:not(.dark) .text-teal-400 {
+  color: #047857;
+}
+html:not(.dark) .text-emerald-200,
 html:not(.dark) .text-emerald-300,
 html:not(.dark) .text-emerald-400 {
   color: #047857;
@@ -312,14 +504,24 @@ html:not(.dark) .text-rose-400 {
   color: #be123c;
 }
 html:not(.dark) .divide-slate-800\/70 > :not(:last-child),
-html:not(.dark) .divide-slate-800\/80 > :not(:last-child) {
+html:not(.dark) .divide-slate-800\/80 > :not(:last-child),
+html:not(.dark) .divide-slate-700\/60 > :not(:last-child) {
   border-color: rgba(148, 163, 184, 0.35);
 }
-html:not(.dark) .bg-\[\#040814\],
-html:not(.dark) .bg-\[\#040917\]\/80,
-html:not(.dark) .bg-\[\#040b1b\]\/80,
-html:not(.dark) .bg-\[\#050d1e\] {
-  background-color: rgba(255, 255, 255, 0.92);
+html:not(.dark) .bg-slate-950\/60,
+html:not(.dark) .bg-slate-950\/40,
+html:not(.dark) .bg-slate-950\/50,
+html:not(.dark) .bg-slate-900\/60,
+html:not(.dark) .bg-slate-900\/50,
+html:not(.dark) .bg-slate-900\/40 {
+  background-color: rgba(241, 245, 249, 0.9);
+}
+html:not(.dark) .border-slate-700\/70,
+html:not(.dark) .border-slate-700\/60,
+html:not(.dark) .border-slate-800,
+html:not(.dark) .border-slate-800\/70,
+html:not(.dark) .border-slate-800\/80 {
+  border-color: rgba(15, 23, 42, 0.12);
 }
 
 @media (prefers-reduced-motion: reduce) {

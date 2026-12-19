@@ -1,48 +1,10 @@
-import React from 'react';
-import type { DeskTab } from '../../types/atlas';
-import {
-  Activity,
-  BarChart3,
-  BookOpen,
-  Bot,
-  Calculator,
-  Compass,
-  Cpu,
-  Database,
-  FileSearch,
-  FlaskConical,
-  Globe,
-  Handshake,
-  Scale,
-  Search,
-  Settings,
-  ShieldCheck,
-  TrendingUp,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
-
-interface DomainCardItem {
-  id: string;
-  label: string;
-  tab: DeskTab;
-  subViewKey?: string;
-  tone: 'blue' | 'emerald' | 'violet' | 'cyan' | 'amber';
-  icon: LucideIcon;
-  meta: string;
-}
-
-interface CoreModuleItem {
-  id: string;
-  title: string;
-  subtitle: string;
-  tab: DeskTab;
-  subViewKey?: string;
-  tone: 'blue' | 'emerald' | 'violet' | 'cyan' | 'amber';
-  icon: LucideIcon;
-}
+import React, { useMemo, useState } from 'react';
+import type { DeskTab, MarketAsset } from '../../types/atlas';
+import { ArrowDownUp, ArrowUpRight, Search, SlidersHorizontal } from 'lucide-react';
 
 export interface IntelligenceDomainsAndModulesGridProps {
+  assets?: MarketAsset[];
+  onSelectAsset?: (asset: MarketAsset) => void;
   streamStatus: 'CONNECTED' | 'RECONNECTING' | 'OFFLINE';
   selectedSymbol: string;
   dominantRegime: string;
@@ -53,23 +15,21 @@ export interface IntelligenceDomainsAndModulesGridProps {
   onNavigateTab?: (tab: DeskTab, subViewKey?: string) => void;
 }
 
-const TONE_CLASS: Record<DomainCardItem['tone'], string> = {
-  blue: 'atlas-tile-blue',
-  emerald: 'atlas-tile-emerald',
-  violet: 'atlas-tile-violet',
-  cyan: 'atlas-tile-cyan',
-  amber: 'atlas-tile-amber',
-};
+type CategoryFilter = 'ALL' | 'Forex' | 'Equities' | 'Commodities' | 'Crypto' | 'Prediction';
+type SortField = 'symbol' | 'price' | 'change24h' | 'spreadBps';
 
-const ICON_COLOR: Record<DomainCardItem['tone'], string> = {
-  blue: 'text-blue-600 dark:text-blue-400',
-  emerald: 'text-emerald-600 dark:text-emerald-400',
-  violet: 'text-violet-600 dark:text-violet-400',
-  cyan: 'text-cyan-600 dark:text-cyan-400',
-  amber: 'text-amber-600 dark:text-amber-400',
-};
+const CATEGORY_TABS: Array<{ id: CategoryFilter; label: string }> = [
+  { id: 'ALL', label: 'All' },
+  { id: 'Forex', label: 'Forex' },
+  { id: 'Equities', label: 'Stocks' },
+  { id: 'Commodities', label: 'Commodities' },
+  { id: 'Crypto', label: 'Crypto' },
+  { id: 'Prediction', label: 'Macro' },
+];
 
 export const IntelligenceDomainsAndModulesGrid: React.FC<IntelligenceDomainsAndModulesGridProps> = ({
+  assets = [],
+  onSelectAsset,
   streamStatus,
   selectedSymbol,
   dominantRegime,
@@ -79,281 +39,336 @@ export const IntelligenceDomainsAndModulesGrid: React.FC<IntelligenceDomainsAndM
   strategiesCount,
   onNavigateTab,
 }) => {
-  const domains: DomainCardItem[] = [
-    {
-      id: 'DOM-01',
-      label: 'Market Intelligence',
-      tab: 'MARKET_OBSERVATORY',
-      tone: 'blue',
-      icon: TrendingUp,
-      meta: `${selectedSymbol} · ${dominantRegime}`,
-    },
-    {
-      id: 'DOM-02',
-      label: 'Research & Discovery',
-      tab: 'QUANTITATIVE_RESEARCH',
-      tone: 'emerald',
-      icon: Search,
-      meta: 'QRL & Hypothesis Lab',
-    },
-    {
-      id: 'DOM-03',
-      label: 'Relationship Intelligence',
-      tab: 'SHARED_COLLAB',
-      tone: 'violet',
-      icon: Handshake,
-      meta: 'Cross-Asset Topology',
-    },
-    {
-      id: 'DOM-04',
-      label: 'Analytical Intelligence',
-      tab: 'PNL_FORENSICS',
-      tone: 'cyan',
-      icon: Calculator,
-      meta: 'MCDE & PF01–16',
-    },
-    {
-      id: 'DOM-05',
-      label: 'Strategy Intelligence',
-      tab: 'STRATEGY_LAB',
-      tone: 'amber',
-      icon: Compass,
-      meta: `${strategiesCount} Registered`,
-    },
-    {
-      id: 'DOM-06',
-      label: 'Decision Intelligence',
-      tab: 'AI_INTELLIGENCE',
-      subViewKey: 'SUPERVISORY_AACI',
-      tone: 'blue',
-      icon: Scale,
-      meta: `${awaitingApprovalsCount} Queued`,
-    },
-    {
-      id: 'DOM-07',
-      label: 'Risk Guardian Intelligence',
-      tab: 'RISK_CAPITAL',
-      subViewKey: 'SURVIVAL_CEI_GATES',
-      tone: 'emerald',
-      icon: ShieldCheck,
-      meta: 'Sole Capital Authority',
-    },
-    {
-      id: 'DOM-08',
-      label: 'Execution Intelligence',
-      tab: 'EXECUTION_DESK',
-      tone: 'violet',
-      icon: Zap,
-      meta: `${openPositionsCount} Open Lots`,
-    },
-    {
-      id: 'DOM-09',
-      label: 'Portfolio Intelligence',
-      tab: 'URA_LEDGER',
-      tone: 'cyan',
-      icon: Database,
-      meta: 'USD + UGX Ledger',
-    },
-    {
-      id: 'DOM-10',
-      label: 'Learning & Evolution',
-      tab: 'CLOUD_AUTONOMY',
-      tone: 'amber',
-      icon: BookOpen,
-      meta: 'MAS L0–L2 Guarded',
-    },
-    {
-      id: 'DOM-11',
-      label: 'Operational Intelligence',
-      tab: 'SYSTEM_ADMIN',
-      subViewKey: 'SECURITY_FIREWALL',
-      tone: 'blue',
-      icon: Settings,
-      meta: 'USF & Control Plane',
-    },
-    {
-      id: 'DOM-12',
-      label: 'Global Intelligence',
-      tab: 'MARKET_HEATMAP',
-      tone: 'emerald',
-      icon: Globe,
-      meta: 'Multi-Venue Macro',
-    },
-    {
-      id: 'DOM-13',
-      label: 'Economic Intelligence',
-      tab: 'INSTRUMENT_MASTER',
-      tone: 'violet',
-      icon: BarChart3,
-      meta: 'RG-04 Event Feeds',
-    },
-  ];
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('ALL');
+  const [sortField, setSortField] = useState<SortField>('symbol');
+  const [sortAsc, setSortAsc] = useState<boolean>(true);
 
-  const coreModules: CoreModuleItem[] = [
-    {
-      id: 'MOD-AI',
-      title: 'AI Intelligence',
-      subtitle: 'Adaptive Learning & Inference',
-      tab: 'AI_INTELLIGENCE',
-      tone: 'blue',
-      icon: Bot,
-    },
-    {
-      id: 'MOD-PF',
-      title: 'PnL Forensics',
-      subtitle: 'PF01–16 Performance Analysis',
-      tab: 'PNL_FORENSICS',
-      tone: 'emerald',
-      icon: FileSearch,
-    },
-    {
-      id: 'MOD-SL',
-      title: 'Strategy Lab',
-      subtitle: 'Research & Validation',
-      tab: 'STRATEGY_LAB',
-      tone: 'violet',
-      icon: FlaskConical,
-    },
-    {
-      id: 'MOD-QR',
-      title: 'Quant Research',
-      subtitle: 'Modeling & Discovery',
-      tab: 'QUANTITATIVE_RESEARCH',
-      tone: 'cyan',
-      icon: Cpu,
-    },
-    {
-      id: 'MOD-SMS',
-      title: 'SMS Monitor',
-      subtitle: openIncidentsCount > 0 ? `${openIncidentsCount} Alert(s) Active` : 'System Health & Alerts',
-      tab: 'SMS_MONITOR',
-      tone: 'amber',
-      icon: Activity,
-    },
-  ];
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortAsc((prev) => !prev);
+    } else {
+      setSortField(field);
+      setSortAsc(field === 'symbol');
+    }
+  };
 
-  const liveStreamLabel =
-    streamStatus === 'CONNECTED'
-      ? 'Live'
-      : streamStatus === 'RECONNECTING'
-      ? 'Reconnecting'
-      : 'Offline';
+  const filteredAssets = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = assets.filter((asset) => {
+      if (categoryFilter !== 'ALL' && asset.category !== categoryFilter) return false;
+      if (!q) return true;
+      return (
+        asset.symbol.toLowerCase().includes(q) ||
+        asset.name.toLowerCase().includes(q) ||
+        (asset.externalVenue ?? '').toLowerCase().includes(q)
+      );
+    });
+    return [...list].sort((a, b) => {
+      let cmp = 0;
+      if (sortField === 'symbol') {
+        cmp = a.symbol.localeCompare(b.symbol);
+      } else {
+        cmp = a[sortField] - b[sortField];
+      }
+      return sortAsc ? cmp : -cmp;
+    });
+  }, [assets, searchQuery, categoryFilter, sortField, sortAsc]);
+
+  const liveCount = useMemo(
+    () => assets.filter((a) => a.feedSource === 'LIVE_PUBLIC_API').length,
+    [assets]
+  );
 
   return (
-    <div className="space-y-4">
-      {/* ATLAS Intelligence Domains (13) */}
-      <section
-        aria-label="ATLAS Intelligence Domains"
-        className="atlas-glass-panel rounded-xl p-4 sm:p-5 space-y-3.5"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-            ATLAS Intelligence Domains <span className="text-slate-400 font-mono text-xs">(13)</span>
-          </h2>
-          <div className="flex items-center gap-1.5 text-xs font-mono">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                streamStatus === 'CONNECTED'
-                  ? 'bg-emerald-400'
-                  : streamStatus === 'RECONNECTING'
-                  ? 'bg-amber-400'
-                  : 'bg-rose-400'
-              }`}
-              aria-hidden="true"
-            />
+    <section
+      aria-label="Interactive Market Watch and Execution Screener"
+      className="atlas-glass-panel rounded-xl p-5 sm:p-6 flex flex-col justify-between gap-4 h-full"
+    >
+      <div className="space-y-3.5">
+        {/* Header & Context Summary */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-300/70 dark:border-slate-700/60">
+          <div>
+            <h2 className="atlas-section-title text-slate-900 dark:text-slate-50">
+              Live Market Watch &amp; Execution Screener
+            </h2>
+            <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+              Focus {selectedSymbol} · {dominantRegime} · {liveCount}/{assets.length} Live Feeds · {strategiesCount} Strategies
+            </p>
+          </div>
+          <div className="flex items-center gap-3 text-xs font-mono tabular-nums">
             <span
               className={
                 streamStatus === 'CONNECTED'
                   ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
                   : streamStatus === 'RECONNECTING'
-                  ? 'text-amber-600 dark:text-amber-300 font-semibold'
+                  ? 'text-blue-600 dark:text-blue-300 font-semibold'
                   : 'text-rose-600 dark:text-rose-400 font-semibold'
               }
             >
-              {liveStreamLabel}
+              {streamStatus}
             </span>
+            {onNavigateTab && (
+              <button
+                type="button"
+                onClick={() => onNavigateTab('MARKET_HEATMAP')}
+                className="text-blue-700 dark:text-blue-300 hover:underline flex items-center gap-1 font-sans font-medium whitespace-nowrap"
+              >
+                <span>Heatmap</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="space-y-2.5">
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
-            {domains.slice(0, 6).map((dom) => {
-              const Icon = dom.icon;
+        {/* Search + Asset Class Filter Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter symbol, venue, or instrument name..."
+              aria-label="Filter market watchlist"
+              className="w-full pl-8 pr-3 py-1.5 rounded-lg atlas-input text-xs font-mono"
+            />
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Watchlist asset class filter"
+            className="flex items-center gap-0.5 p-0.5 rounded-lg atlas-segmented-group overflow-x-auto text-[11px]"
+          >
+            {CATEGORY_TABS.map((tab) => {
+              const active = categoryFilter === tab.id;
               return (
                 <button
-                  key={dom.id}
+                  key={tab.id}
                   type="button"
-                  onClick={() => onNavigateTab?.(dom.tab, dom.subViewKey)}
-                  title={`${dom.label} — ${dom.meta}`}
-                  className={`${TONE_CLASS[dom.tone]} rounded-lg p-2.5 flex flex-col items-center justify-center text-center gap-1.5 transition-all hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 min-h-[84px]`}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setCategoryFilter(tab.id)}
+                  className={`px-2.5 py-1 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors ${
+                    active
+                      ? 'bg-blue-500/20 text-blue-700 dark:text-blue-200 font-semibold border border-blue-500/35'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
+                  }`}
                 >
-                  <Icon className={`w-5 h-5 ${ICON_COLOR[dom.tone]} shrink-0`} />
-                  <span className="text-[11px] font-semibold leading-tight text-slate-900 dark:text-slate-100 line-clamp-2">
-                    {dom.label}
-                  </span>
+                  {tab.label}
                 </button>
               );
             })}
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2.5">
-            {domains.slice(6).map((dom, idx) => {
-              const Icon = dom.icon;
-              const mobileLast = idx === 6 ? 'col-span-2 sm:col-span-1' : '';
-              return (
-                <button
-                  key={dom.id}
-                  type="button"
-                  onClick={() => onNavigateTab?.(dom.tab, dom.subViewKey)}
-                  title={`${dom.label} — ${dom.meta}`}
-                  className={`${TONE_CLASS[dom.tone]} ${mobileLast} rounded-lg p-2.5 flex flex-col items-center justify-center text-center gap-1.5 transition-all hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 min-h-[84px]`}
-                >
-                  <Icon className={`w-5 h-5 ${ICON_COLOR[dom.tone]} shrink-0`} />
-                  <span className="text-[11px] font-semibold leading-tight text-slate-900 dark:text-slate-100 line-clamp-2">
-                    {dom.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
         </div>
-      </section>
 
-      {/* ATLAS Core Modules (5) */}
-      <section
-        aria-label="ATLAS Core Modules"
-        className="atlas-glass-panel rounded-xl p-4 sm:p-5 space-y-3.5"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-            ATLAS Core Modules <span className="text-slate-400 font-mono text-xs">(5)</span>
-          </h2>
-          <span className="text-[11px] font-mono text-slate-400">
-            Click module to launch workspace
+        {/* Interactive Sortable Screener Table (No Nested Cards) */}
+        {filteredAssets.length === 0 ? (
+          <div className="py-8 px-4 text-center border-y border-slate-300/70 dark:border-slate-700/60 text-xs font-mono text-slate-400 space-y-2">
+            <div>
+              {assets.length === 0
+                ? 'Market instrument feed initializing...'
+                : `No instruments match "${searchQuery || categoryFilter}".`}
+            </div>
+            {(searchQuery || categoryFilter !== 'ALL') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setCategoryFilter('ALL');
+                }}
+                className="text-blue-400 hover:underline font-sans font-medium"
+              >
+                Reset filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto max-h-[360px] overflow-y-auto border-y border-slate-300/70 dark:border-slate-700/60">
+            <table className="w-full text-left text-xs font-mono tabular-nums">
+              <thead className="sticky top-0 z-10 atlas-table-head border-b border-slate-300/70 dark:border-slate-700/60 text-[11px] font-sans text-slate-500 dark:text-slate-400">
+                <tr>
+                  <th className="py-2.5 pr-3 font-semibold whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => handleSort('symbol')}
+                      className="inline-flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-300"
+                    >
+                      <span>Instrument</span>
+                      <ArrowDownUp className="w-3 h-3 opacity-60" />
+                    </button>
+                  </th>
+                  <th className="py-2.5 px-3.5 font-semibold text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => handleSort('price')}
+                      className="inline-flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-300"
+                    >
+                      <span>Last</span>
+                      <ArrowDownUp className="w-3 h-3 opacity-60" />
+                    </button>
+                  </th>
+                  <th className="py-2.5 px-3.5 font-semibold text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => handleSort('change24h')}
+                      className="inline-flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-300"
+                    >
+                      <span>24h</span>
+                      <ArrowDownUp className="w-3 h-3 opacity-60" />
+                    </button>
+                  </th>
+                  <th className="py-2.5 px-3.5 font-semibold text-right hidden sm:table-cell whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => handleSort('spreadBps')}
+                      className="inline-flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-300"
+                    >
+                      <span>Spread</span>
+                      <ArrowDownUp className="w-3 h-3 opacity-60" />
+                    </button>
+                  </th>
+                  <th className="py-2.5 px-3.5 font-semibold hidden md:table-cell whitespace-nowrap">24h Range</th>
+                  <th className="py-2.5 pl-2 font-semibold text-right whitespace-nowrap">Inspect</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
+                {filteredAssets.map((asset) => {
+                  const isSelected = asset.symbol === selectedSymbol;
+                  const rangeSpan = Math.max(1e-9, asset.high24h - asset.low24h);
+                  const rangePosPct = Math.max(
+                    0,
+                    Math.min(100, ((asset.price - asset.low24h) / rangeSpan) * 100)
+                  );
+                  return (
+                    <tr
+                      key={asset.symbol}
+                      onClick={() => onSelectAsset?.(asset)}
+                      className={`cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'bg-blue-500/12 text-slate-900 dark:text-slate-50'
+                          : 'hover:bg-slate-500/10 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      <td className="py-2.5 pr-3">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className={`font-bold ${isSelected ? 'text-blue-700 dark:text-blue-300' : ''}`}>
+                            {asset.symbol}
+                          </span>
+                          <span className="text-[10px] font-sans text-slate-500 dark:text-slate-400 truncate max-w-[140px]">
+                            {asset.name}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          {asset.category} · {asset.externalVenue ?? 'STREAM'}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3.5 text-right font-semibold">
+                        ${asset.price.toFixed(Math.min(4, asset.decimals))}
+                      </td>
+                      <td
+                        className={`py-2.5 px-3.5 text-right font-semibold ${
+                          asset.change24h >= 0
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {asset.change24h >= 0 ? '+' : ''}
+                        {asset.change24h.toFixed(2)}%
+                      </td>
+                      <td className="py-2.5 px-3.5 text-right text-slate-500 dark:text-slate-400 hidden sm:table-cell">
+                        {asset.spreadBps.toFixed(1)} bps
+                      </td>
+                      <td className="py-2.5 px-3.5 hidden md:table-cell min-w-[116px]">
+                        <div className="flex items-center gap-1.5">
+                          <div className="flex-1 h-1.5 rounded-full bg-slate-500/20 overflow-hidden">
+                            <div
+                              className="h-full bg-gradient-to-r from-emerald-600 to-blue-400 rounded-full"
+                              style={{ width: `${rangePosPct.toFixed(0)}%` }}
+                            />
+                          </div>
+                          <span className="text-[10px] text-slate-400 w-7 text-right">
+                            {rangePosPct.toFixed(0)}%
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-2.5 pl-2 text-right">
+                        {onNavigateTab ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onSelectAsset?.(asset);
+                              onNavigateTab('MARKET_OBSERVATORY');
+                            }}
+                            className="px-2 py-1 rounded text-[11px] font-sans font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-500/15 transition-colors whitespace-nowrap"
+                          >
+                            Observatory
+                          </button>
+                        ) : (
+                          <span className="text-[10px] text-slate-400">
+                            {isSelected ? 'Focused' : 'Select'}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Compact Desk Posture Footer Strip (Replaces 18 Screen Cards) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs font-mono tabular-nums">
+        <div className="flex flex-wrap items-center gap-3 text-slate-500 dark:text-slate-400">
+          <span>
+            Positions <strong className="text-slate-900 dark:text-slate-100">{openPositionsCount}</strong>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Approvals{' '}
+            <strong className={awaitingApprovalsCount > 0 ? 'text-blue-500 dark:text-blue-300' : 'text-emerald-600 dark:text-emerald-400'}>
+              {awaitingApprovalsCount}
+            </strong>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Incidents{' '}
+            <strong className={openIncidentsCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}>
+              {openIncidentsCount}
+            </strong>
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-          {coreModules.map((mod) => {
-            const Icon = mod.icon;
-            return (
-              <button
-                key={mod.id}
-                type="button"
-                onClick={() => onNavigateTab?.(mod.tab, mod.subViewKey)}
-                className={`${TONE_CLASS[mod.tone]} rounded-lg p-3.5 flex flex-col items-center justify-center text-center gap-1.5 transition-all hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400`}
-              >
-                <Icon className={`w-5 h-5 ${ICON_COLOR[mod.tone]} shrink-0`} />
-                <span className="text-xs font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                  {mod.title}
-                </span>
-                <span className="text-[10px] text-slate-600 dark:text-slate-300 leading-tight line-clamp-2">
-                  {mod.subtitle}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-    </div>
+        {onNavigateTab && (
+          <div className="flex flex-wrap items-center gap-2 font-sans text-[11px]">
+            <button
+              type="button"
+              onClick={() => onNavigateTab('ARATE_ENGINE')}
+              className="px-2.5 py-1 rounded-md hover:bg-blue-500/10 text-blue-700 dark:text-blue-300 font-medium inline-flex items-center gap-1 whitespace-nowrap"
+            >
+              <SlidersHorizontal className="w-3 h-3" />
+              <span>ARATE Engine</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('STRATEGY_LAB')}
+              className="px-2.5 py-1 rounded-md hover:bg-blue-500/10 text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap"
+            >
+              Strategy Lab
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('EXECUTION_DESK')}
+              className="px-2.5 py-1 rounded-md hover:bg-blue-500/10 text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap"
+            >
+              Execution Desk
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
   );
 };

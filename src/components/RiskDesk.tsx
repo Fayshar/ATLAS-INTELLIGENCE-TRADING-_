@@ -379,11 +379,11 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
   }, [assets, positions, paperFills, portfolioSnapshot.equityUsd, var99Current]);
 
   const getCorrelationCellStyle = (val: number, isDiagonal: boolean) => {
-    if (isDiagonal) return 'bg-slate-800/60 text-slate-300 border-cyan-500/15';
+    if (isDiagonal) return 'bg-slate-800/60 text-slate-300 border-slate-300/70 dark:border-slate-700/60';
     if (val >= 0.7) return 'bg-emerald-500/35 text-emerald-100 border-emerald-500/40';
-    if (val >= 0.35) return 'bg-cyan-500/25 text-cyan-100 border-cyan-500/35';
-    if (val >= 0.1) return 'bg-cyan-950/50 text-cyan-300 border-cyan-500/25';
-    if (val > -0.1) return 'bg-[#060d1b] text-slate-400 border-cyan-500/12';
+    if (val >= 0.35) return 'bg-blue-500/25 text-blue-100 border-blue-500/35';
+    if (val >= 0.1) return 'bg-blue-950/50 text-blue-300 border-blue-500/25';
+    if (val > -0.1) return 'bg-slate-900/[0.04] dark:bg-slate-950/55 text-slate-500 dark:text-slate-400 border-slate-300/70 dark:border-slate-700/60';
     return 'bg-rose-500/25 text-rose-200 border-rose-500/40';
   };
 
@@ -393,23 +393,23 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
     varShareUsd: number;
     leverageVal: number;
   }) => {
-    if (cell.weight === 0) return 'bg-[#040a16] text-slate-600 border-cyan-500/10';
+    if (cell.weight === 0) return 'bg-slate-900/[0.03] dark:bg-slate-950/45 text-slate-500 dark:text-slate-600 border-slate-300/70 dark:border-slate-700/60';
     if (riskHeatMetric === 'PNL') {
       if (cell.pnlValue >= 1500) return 'bg-emerald-500/35 text-emerald-100 border-emerald-500/45';
       if (cell.pnlValue >= 400) return 'bg-emerald-950/70 text-emerald-300 border-emerald-500/30';
-      if (cell.pnlValue > 0) return 'bg-cyan-950/50 text-cyan-300 border-cyan-500/30';
-      if (cell.pnlValue === 0) return 'bg-[#060d1b] text-slate-400 border-cyan-500/12';
+      if (cell.pnlValue > 0) return 'bg-blue-950/50 text-blue-300 border-blue-500/30';
+      if (cell.pnlValue === 0) return 'bg-slate-900/[0.04] dark:bg-slate-950/55 text-slate-500 dark:text-slate-400 border-slate-300/70 dark:border-slate-700/60';
       return 'bg-rose-500/30 text-rose-200 border-rose-500/40';
     }
     if (riskHeatMetric === 'VAR') {
       if (cell.varShareUsd >= 4000) return 'bg-rose-500/35 text-rose-100 border-rose-500/45';
-      if (cell.varShareUsd >= 2200) return 'bg-amber-500/30 text-amber-100 border-amber-500/40';
-      if (cell.varShareUsd >= 900) return 'bg-cyan-950/60 text-cyan-300 border-cyan-500/30';
-      return 'bg-[#060d1b] text-slate-400 border-cyan-500/12';
+      if (cell.varShareUsd >= 2200) return 'bg-blue-500/30 text-blue-100 border-blue-500/40';
+      if (cell.varShareUsd >= 900) return 'bg-blue-950/60 text-blue-300 border-blue-500/30';
+      return 'bg-slate-900/[0.04] dark:bg-slate-950/55 text-slate-500 dark:text-slate-400 border-slate-300/70 dark:border-slate-700/60';
     }
-    if (cell.leverageVal >= 2.5) return 'bg-amber-500/35 text-amber-100 border-amber-500/45';
+    if (cell.leverageVal >= 2.5) return 'bg-blue-500/35 text-blue-100 border-blue-500/45';
     if (cell.leverageVal >= 1.2) return 'bg-indigo-500/30 text-indigo-100 border-indigo-500/40';
-    return 'bg-[#060d1b] text-slate-300 border-cyan-500/12';
+    return 'bg-slate-900/[0.04] dark:bg-slate-950/55 text-slate-600 dark:text-slate-300 border-slate-300/70 dark:border-slate-700/60';
   };
 
   const handleRunStress = async (scenarioId: StressScenarioId) => {
@@ -480,10 +480,10 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
   };
 
   const classColorMap: Record<MarketAsset['category'], string> = {
-    Crypto: 'bg-cyan-400',
+    Crypto: 'bg-blue-400',
     Equities: 'bg-indigo-400',
     Forex: 'bg-purple-400',
-    Commodities: 'bg-amber-400',
+    Commodities: 'bg-blue-400',
     Prediction: 'bg-emerald-400',
   };
 
@@ -530,7 +530,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
             }}
             className="px-3.5 py-2 min-h-[36px] text-xs font-mono font-medium rounded-lg atlas-glass-subnode text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-cyan-400" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-blue-400" />
             <span>{editingLimits ? 'Close Guardrails' : 'Configure Limits'}</span>
           </button>
 
@@ -568,7 +568,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
               onClick={() => setActiveSubTab(tab.id)}
               className={`px-3.5 py-2 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 selected
-                  ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                  ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                   : 'text-slate-400 hover:text-slate-200 border border-transparent'
               }`}
             >
@@ -640,7 +640,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
           onSubmit={handleSaveLimits}
           className="p-5 atlas-glass-panel-glow rounded-xl space-y-4"
         >
-          <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-100">
                 Institutional Risk Guardian Limits
@@ -658,7 +658,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs font-mono">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-3 text-xs font-mono">
             <div>
               <label className="text-slate-400 block mb-1">99% VaR Cap ($)</label>
               <input
@@ -740,7 +740,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
               className={`p-3 rounded-xl ${
                 killSwitchActive
                   ? 'bg-rose-600 text-white'
-                  : 'atlas-recessed-surface text-rose-400'
+                  : 'border border-rose-500/30 bg-rose-500/[0.08] text-rose-400'
               }`}
             >
               <ShieldAlert className="w-6 h-6" />
@@ -772,7 +772,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                   onClick={() => setSafetyCoverOpen(!safetyCoverOpen)}
                   className={`px-3 py-2 text-xs font-mono font-medium rounded-lg border transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                     safetyCoverOpen
-                      ? 'bg-amber-950/80 border-amber-500/60 text-amber-300'
+                      ? 'bg-blue-950/80 border-blue-500/60 text-blue-300'
                       : 'atlas-glass-subnode text-slate-300'
                   }`}
                 >
@@ -791,7 +791,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                   className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
                     safetyCoverOpen
                       ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-900/50 cursor-pointer'
-                      : 'atlas-recessed-surface text-slate-500 cursor-not-allowed'
+                      : 'atlas-glass-subnode opacity-50 text-slate-400 cursor-not-allowed'
                   }`}
                 >
                   <Flame className="w-4 h-4" />
@@ -815,10 +815,13 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
         </div>
       </div>
 
-      {/* Live Pre-Trade Risk Gauges Grid */}
-      <div id="risk-var-envelope" className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* Live Pre-Trade Risk Gauges Strip */}
+      <div
+        id="risk-var-envelope"
+        className="atlas-glass-panel rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50"
+      >
         {/* VaR 99% */}
-        <div className="p-4 atlas-kpi-card rounded-xl space-y-3">
+        <div className="p-4 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono text-slate-400">99% Parametric VaR (1-Day)</span>
             <span
@@ -826,7 +829,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                 portfolioSnapshot.varUtilizationPct > 85
                   ? 'text-rose-400'
                   : portfolioSnapshot.varUtilizationPct > 65
-                  ? 'text-amber-400'
+                  ? 'text-blue-400'
                   : 'text-emerald-400'
               }`}
             >
@@ -841,10 +844,10 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
             </span>
           </div>
 
-          <div className="w-full bg-[#040a16] border border-cyan-500/10 h-2 rounded-full overflow-hidden">
+          <div className="w-full bg-slate-900/20 dark:bg-slate-950/70 border border-slate-300/70 dark:border-slate-700/60 h-2 rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all ${
-                portfolioSnapshot.varUtilizationPct > 85 ? 'bg-rose-400' : 'bg-gradient-to-r from-cyan-500 to-teal-400'
+                portfolioSnapshot.varUtilizationPct > 85 ? 'bg-rose-400' : 'bg-gradient-to-r from-blue-500 to-emerald-500'
               }`}
               style={{ width: `${Math.max(2, parseFloat(varPct))}%` }}
             />
@@ -859,10 +862,10 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
         </div>
 
         {/* Gross Leverage */}
-        <div className="p-4 atlas-kpi-card rounded-xl space-y-3">
+        <div className="p-4 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono text-slate-400">Gross Portfolio Leverage</span>
-            <span className="text-xs font-mono font-bold text-cyan-400 tabular-nums">
+            <span className="text-xs font-mono font-bold text-blue-400 tabular-nums">
               {leveragePct}%
             </span>
           </div>
@@ -874,9 +877,9 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
             </span>
           </div>
 
-          <div className="w-full bg-[#040a16] border border-cyan-500/10 h-2 rounded-full overflow-hidden">
+          <div className="w-full bg-slate-900/20 dark:bg-slate-950/70 border border-slate-300/70 dark:border-slate-700/60 h-2 rounded-full overflow-hidden">
             <div
-              className="bg-gradient-to-r from-indigo-500 to-cyan-400 h-full rounded-full transition-all"
+              className="bg-gradient-to-r from-indigo-500 to-blue-400 h-full rounded-full transition-all"
               style={{ width: `${Math.max(2, parseFloat(leveragePct))}%` }}
             />
           </div>
@@ -892,7 +895,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
         </div>
 
         {/* Daily Drawdown Hard Stop */}
-        <div className="p-4 atlas-kpi-card rounded-xl space-y-3">
+        <div className="p-4 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono text-slate-400">Daily Drawdown Stop</span>
             <span
@@ -900,7 +903,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                 portfolioSnapshot.dailyLossBreached
                   ? 'text-rose-400'
                   : currentDailyLoss > dailyLossLimit * 0.6
-                  ? 'text-amber-400'
+                  ? 'text-blue-400'
                   : 'text-emerald-400'
               }`}
             >
@@ -915,7 +918,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
             </span>
           </div>
 
-          <div className="w-full bg-[#040a16] border border-cyan-500/10 h-2 rounded-full overflow-hidden">
+          <div className="w-full bg-slate-900/20 dark:bg-slate-950/70 border border-slate-300/70 dark:border-slate-700/60 h-2 rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all ${
                 portfolioSnapshot.dailyLossBreached ? 'bg-rose-500' : 'bg-emerald-400'
@@ -944,7 +947,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
 
       {/* Responsive D3 Hourly Bar & Cumulative P&L Progression */}
       <div id="risk-hourly-pnl" className="p-5 atlas-glass-panel rounded-xl space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-4 border-b border-cyan-500/12 pb-3">
+        <div className="flex items-center justify-between flex-wrap gap-4 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
           <div className="flex items-center gap-2.5">
             <TrendingUp className="w-4 h-4 text-emerald-400 shrink-0" />
             <div>
@@ -975,7 +978,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                 </span>
                 {' · '}
                 Best Hour ({bestHour.hour}):{' '}
-                <span className={bestHour.hourlyDelta >= 0 ? 'text-cyan-300' : 'text-rose-400'}>
+                <span className={bestHour.hourlyDelta >= 0 ? 'text-blue-300' : 'text-rose-400'}>
                   {bestHour.hourlyDelta >= 0 ? '+' : '-'}$
                   {Math.abs(bestHour.hourlyDelta).toLocaleString(undefined, {
                     minimumFractionDigits: 2,
@@ -1004,7 +1007,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
               <button
                 type="button"
                 onClick={onNavigateToForensics}
-                className="px-3 py-1.5 rounded-lg atlas-glass-subnode text-cyan-300 text-xs font-mono font-semibold whitespace-nowrap"
+                className="px-3 py-1.5 rounded-lg atlas-glass-subnode text-blue-300 text-xs font-mono font-semibold whitespace-nowrap"
               >
                 Inspect 7D PF01–PF16 Forensics
               </button>
@@ -1015,7 +1018,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                 onClick={() => setPnlChartMode('DELTA')}
                 className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   pnlChartMode === 'DELTA'
-                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                    ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                     : 'text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
@@ -1026,7 +1029,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                 onClick={() => setPnlChartMode('HWM')}
                 className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   pnlChartMode === 'HWM'
-                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                    ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                     : 'text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
@@ -1053,7 +1056,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
               <span>Loss Hour Δ</span>
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block w-2.5 h-2.5 bg-cyan-400 rounded-xs" />
+              <span className="inline-block w-2.5 h-2.5 bg-blue-400 rounded-xs" />
               <span>Live Streaming Hour</span>
             </span>
             <span className="flex items-center gap-1.5">
@@ -1065,7 +1068,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
         </div>
 
         {/* Hairline-separated Daily P&L Drag & Attribution Diagnostic */}
-        <div className="pt-3 border-t border-cyan-500/15 space-y-2.5">
+        <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 space-y-2.5">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-mono tabular-nums">
             <div>
               <span className="text-[11px] text-slate-500 block">Gross Trading P&amp;L (Ex-Fees)</span>
@@ -1083,7 +1086,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
             </div>
             <div>
               <span className="text-[11px] text-slate-500 block">Cumulative Fee &amp; Slippage Drag</span>
-              <span className="font-bold text-amber-400">
+              <span className="font-bold text-blue-400">
                 -${pnlDiagnostic.totalFeesUsd.toLocaleString(undefined, {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
@@ -1130,9 +1133,9 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Heat Map 1 (6 cols): Cross-Asset Correlation Matrix */}
         <div className="lg:col-span-6 p-5 atlas-glass-panel rounded-xl space-y-3">
-          <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3 flex-wrap gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-3 flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <Grid3X3 className="w-4 h-4 text-cyan-400" />
+              <Grid3X3 className="w-4 h-4 text-blue-400" />
               <h3 className="text-sm font-bold text-slate-100">
                 Cross-Asset Correlation Heat Map (30d Rolling)
               </h3>
@@ -1149,7 +1152,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                     <th
                       key={label}
                       className={`p-1 text-center font-semibold transition-colors ${
-                        hoveredCorrCell?.col === cIdx ? 'text-cyan-300' : 'text-slate-400'
+                        hoveredCorrCell?.col === cIdx ? 'text-blue-300' : 'text-slate-400'
                       }`}
                     >
                       {label.replace('/USD', '')}
@@ -1162,7 +1165,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                   <tr key={rowLabel}>
                     <td
                       className={`pr-2 py-1 text-left font-semibold whitespace-nowrap transition-colors ${
-                        hoveredCorrCell?.row === rIdx ? 'text-cyan-300' : 'text-slate-300'
+                        hoveredCorrCell?.row === rIdx ? 'text-blue-300' : 'text-slate-300'
                       }`}
                     >
                       {rowLabel.replace('/USD', '')}
@@ -1178,7 +1181,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                           className={`py-1.5 px-1 text-center rounded border cursor-crosshair transition-transform ${getCorrelationCellStyle(
                             val,
                             rIdx === cIdx
-                          )} ${isHovered ? 'ring-1 ring-cyan-400 scale-[1.03]' : ''}`}
+                          )} ${isHovered ? 'ring-1 ring-blue-400 scale-[1.03]' : ''}`}
                         >
                           {val >= 0 && rIdx !== cIdx ? `+${val.toFixed(2)}` : val.toFixed(2)}
                         </td>
@@ -1190,9 +1193,9 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
             </table>
           </div>
 
-          <div className="pt-2 border-t border-cyan-500/15 flex items-center justify-between text-[11px] font-mono text-slate-400 flex-wrap gap-2">
+          <div className="pt-2 border-t border-slate-300/70 dark:border-slate-700/60 flex items-center justify-between text-[11px] font-mono text-slate-400 flex-wrap gap-2">
             {hoveredCorrCell ? (
-              <span className="text-cyan-300">
+              <span className="text-blue-300">
                 {CORRELATION_LABELS[hoveredCorrCell.row]} ×{' '}
                 {CORRELATION_LABELS[hoveredCorrCell.col]} · ρ ={' '}
                 {liveCorrelationMatrix[hoveredCorrCell.row][hoveredCorrCell.col].toFixed(2)} ·{' '}
@@ -1219,9 +1222,9 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
 
         {/* Heat Map 2 (6 cols): Strategy Book × Asset Class Risk & P&L Intensity */}
         <div className="lg:col-span-6 p-5 atlas-glass-panel rounded-xl space-y-3">
-          <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3 flex-wrap gap-2">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-3 flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <Flame className="w-4 h-4 text-amber-400" />
+              <Flame className="w-4 h-4 text-blue-400" />
               <h3 className="text-sm font-bold text-slate-100">
                 Desk × Asset Risk & P&L Heat Map
               </h3>
@@ -1239,7 +1242,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                   onClick={() => setRiskHeatMetric(tab.id)}
                   className={`px-2 py-0.5 rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     riskHeatMetric === tab.id
-                      ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                      ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                       : 'text-slate-400 hover:text-slate-200 border border-transparent'
                   }`}
                 >
@@ -1258,7 +1261,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                     <th
                       key={col}
                       className={`p-1 text-center font-semibold transition-colors ${
-                        hoveredRiskCell?.col === cIdx ? 'text-cyan-300' : 'text-slate-400'
+                        hoveredRiskCell?.col === cIdx ? 'text-blue-300' : 'text-slate-400'
                       }`}
                     >
                       {col === 'Commodities' ? 'Cmdty' : col === 'Prediction' ? 'Pred' : col}
@@ -1271,7 +1274,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                   <tr key={strategyBooks[rIdx]}>
                     <td
                       className={`pr-2 py-1 text-left font-semibold whitespace-nowrap transition-colors ${
-                        hoveredRiskCell?.row === rIdx ? 'text-cyan-300' : 'text-slate-300'
+                        hoveredRiskCell?.row === rIdx ? 'text-blue-300' : 'text-slate-300'
                       }`}
                     >
                       {strategyBooks[rIdx]}
@@ -1299,7 +1302,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                           onMouseLeave={() => setHoveredRiskCell(null)}
                           className={`py-2 px-1 text-center rounded border cursor-crosshair transition-transform ${getRiskHeatCellStyle(
                             cell
-                          )} ${isHovered ? 'ring-1 ring-cyan-400 scale-[1.03]' : ''}`}
+                          )} ${isHovered ? 'ring-1 ring-blue-400 scale-[1.03]' : ''}`}
                         >
                           {displayText}
                         </td>
@@ -1311,7 +1314,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
             </table>
           </div>
 
-          <div className="pt-2 border-t border-cyan-500/15 flex items-center justify-between text-[11px] font-mono text-slate-400 flex-wrap gap-2">
+          <div className="pt-2 border-t border-slate-300/70 dark:border-slate-700/60 flex items-center justify-between text-[11px] font-mono text-slate-400 flex-wrap gap-2">
             {hoveredRiskCell
               ? (() => {
                   const c = riskHeatMatrix[hoveredRiskCell.row][hoveredRiskCell.col];
@@ -1320,7 +1323,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                       {c.book} × {c.assetClass} · No active capital allocation
                     </span>
                   ) : (
-                    <span className="text-cyan-300">
+                    <span className="text-blue-300">
                       {c.book} × {c.assetClass} · P&L: {c.pnlValue >= 0 ? '+' : '-'}$
                       {Math.abs(c.pnlValue).toLocaleString()} · VaR: $
                       {c.varShareUsd.toLocaleString()} · Lev: {c.leverageVal.toFixed(2)}x
@@ -1337,9 +1340,9 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column (6 cols): Live Asset Class Exposure Breakdown */}
         <div className="lg:col-span-6 p-5 atlas-glass-panel rounded-xl space-y-4">
-          <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
             <div className="flex items-center gap-2">
-              <PieChart className="w-4 h-4 text-cyan-400" />
+              <PieChart className="w-4 h-4 text-blue-400" />
               <h3 className="text-sm font-bold text-slate-100">
                 Live Paper Asset Class Exposure
               </h3>
@@ -1351,7 +1354,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
           </div>
 
           {portfolioSnapshot.exposuresByClass.length === 0 ? (
-            <div className="p-6 text-center text-xs font-mono text-slate-400 atlas-recessed-surface rounded-xl">
+            <div className="py-6 text-center text-xs font-mono text-slate-400">
               All paper positions are currently flat. Submit a paper trade in Execution Desk to build exposure.
             </div>
           ) : (
@@ -1372,7 +1375,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                       </span>
                     </span>
                   </div>
-                  <div className="w-full bg-[#040a16] border border-cyan-500/10 h-1.5 rounded-full overflow-hidden">
+                  <div className="w-full bg-slate-900/20 dark:bg-slate-950/70 border border-slate-300/70 dark:border-slate-700/60 h-1.5 rounded-full overflow-hidden">
                     <div
                       className={`${classColorMap[item.category]} h-full rounded-full transition-all`}
                       style={{ width: `${Math.max(2, item.sharePct)}%` }}
@@ -1386,7 +1389,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
 
         {/* Right Column (6 cols): Live Book Metrics & Server Stress Test */}
         <div className="lg:col-span-6 p-5 atlas-glass-panel rounded-xl space-y-4">
-          <div className="flex items-center justify-between border-b border-cyan-500/12 pb-3">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
             <div className="flex items-center gap-2">
               <Activity className="w-4 h-4 text-emerald-400" />
               <h3 className="text-sm font-bold text-slate-100">
@@ -1396,8 +1399,8 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
             <span className="text-xs font-mono text-emerald-400">{netExposureBias}</span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 text-xs font-mono tabular-nums">
-            <div className="p-3 atlas-recessed-surface rounded-lg">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-lg overflow-hidden grid grid-cols-2 divide-x divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+            <div className="p-3">
               <span className="text-slate-500 block">Net Exposure ($)</span>
               <span className="text-sm font-bold text-slate-100">
                 {portfolioSnapshot.netNotionalUsd >= 0 ? '+' : '-'}$
@@ -1407,7 +1410,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                 Cash: ${Math.round(portfolioSnapshot.cashBalanceUsd).toLocaleString()}
               </span>
             </div>
-            <div className="p-3 atlas-recessed-surface rounded-lg">
+            <div className="p-3">
               <span className="text-slate-500 block">Unrealized P&amp;L</span>
               <span
                 className={`text-sm font-bold ${
@@ -1422,11 +1425,11 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
               </span>
               <span className="text-[10px] text-slate-400 block">Live mark-to-market</span>
             </div>
-            <div className="p-3 atlas-recessed-surface rounded-lg">
+            <div className="p-3">
               <span className="text-slate-500 block">Realized P&amp;L</span>
               <span
                 className={`text-sm font-bold ${
-                  portfolioSnapshot.realizedPnlUsd >= 0 ? 'text-cyan-300' : 'text-rose-400'
+                  portfolioSnapshot.realizedPnlUsd >= 0 ? 'text-blue-300' : 'text-rose-400'
                 }`}
               >
                 {portfolioSnapshot.realizedPnlUsd >= 0 ? '+' : '-'}$
@@ -1437,9 +1440,9 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
               </span>
               <span className="text-[10px] text-slate-400 block">Closed lots attribution</span>
             </div>
-            <div className="p-3 atlas-recessed-surface rounded-lg">
+            <div className="p-3">
               <span className="text-slate-500 block">Total Fees Paid</span>
-              <span className="text-sm font-bold text-amber-400">
+              <span className="text-sm font-bold text-blue-400">
                 -${portfolioSnapshot.totalFeesUsd.toLocaleString(undefined, {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
@@ -1450,7 +1453,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
           </div>
 
           {/* Server Stress Test Runner */}
-          <div className="p-3.5 atlas-recessed-surface rounded-xl space-y-2.5 text-xs font-mono">
+          <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 space-y-2.5 text-xs font-mono">
             <span className="text-slate-400 block">
               Run Tail Stress Shock Against Live Paper Positions:
             </span>
@@ -1468,7 +1471,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                   disabled={runningStressId === sc.id}
                   className={`px-2.5 py-1.5 rounded-lg text-[11px] whitespace-nowrap shrink-0 transition-colors ${
                     stressResult?.scenarioId === sc.id
-                      ? 'atlas-nav-active text-cyan-200 font-semibold'
+                      ? 'atlas-nav-active text-blue-200 font-semibold'
                       : 'atlas-glass-subnode text-slate-300'
                   }`}
                 >
@@ -1478,7 +1481,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
             </div>
 
             {stressResult && (
-              <div className="p-3 atlas-glass-subnode border-cyan-500/20 rounded-lg space-y-2 text-[11px] tabular-nums">
+              <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 space-y-2 text-[11px] tabular-nums">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <span className="font-bold text-slate-100">{stressResult.label}</span>
                   <span
@@ -1493,7 +1496,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                   </span>
                 </div>
                 <p className="text-slate-400 leading-relaxed">{stressResult.description}</p>
-                <div className="flex items-center justify-between flex-wrap gap-2 pt-1 border-t border-cyan-500/12 text-slate-300">
+                <div className="flex items-center justify-between flex-wrap gap-2 text-slate-300">
                   <span>
                     Post-Shock Equity: $
                     {Math.round(stressResult.postShockEquityUsd).toLocaleString()}
@@ -1503,7 +1506,7 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                   </span>
                 </div>
                 {(stressResult.breachesDailyStop || stressResult.breachesVarLimit) && (
-                  <div className="flex items-center gap-1.5 text-amber-300 pt-1">
+                  <div className="flex items-center gap-1.5 text-blue-300 pt-1">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       Breach warning:{' '}
@@ -1537,9 +1540,9 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
 
       {/* Order Authorization Tokens, Rejections & Outbox Ledger */}
       <div id="risk-auth-grants" className="p-5 atlas-glass-panel rounded-xl space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-cyan-500/12 pb-3">
+        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-cyan-400" />
+            <ShieldCheck className="w-4 h-4 text-blue-400" />
             <h3 className="text-sm font-bold text-slate-100">
               Order Authorization Tokens, Rejections &amp; Outbox Audit
             </h3>
@@ -1550,24 +1553,24 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
             disabled={loadingAuthAudit}
             className="px-3 py-1.5 text-xs font-mono rounded-lg atlas-glass-subnode text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
           >
-            <RefreshCw className={`w-3 h-3 text-cyan-400 ${loadingAuthAudit ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3 h-3 text-blue-400 ${loadingAuthAudit ? 'animate-spin' : ''}`} />
             <span>Refresh Audit</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs font-mono">
-          <div className="p-3.5 atlas-recessed-surface rounded-xl space-y-2">
-            <div className="text-slate-300 font-bold">
+        <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
+          <div className="p-3.5 space-y-2">
+            <div className="text-slate-200 font-bold pb-1.5 border-b border-slate-300/70 dark:border-slate-700/60">
               RISK_AUTHORIZATIONS ({authHistory.length})
             </div>
             {authHistory.length === 0 ? (
-              <div className="text-slate-500 text-[11px]">No single-use authorization tokens issued yet.</div>
+              <div className="text-slate-500 text-[11px] py-2">No single-use authorization tokens issued yet.</div>
             ) : (
-              <div className="space-y-1.5 max-h-44 overflow-y-auto">
+              <div className="divide-y divide-slate-200 dark:divide-slate-700/50 max-h-48 overflow-y-auto">
                 {authHistory.slice(0, 8).map((tok) => (
-                  <div key={tok.authorizationId} className="p-2 atlas-glass-subnode rounded-lg">
+                  <div key={tok.authorizationId} className="py-2 first:pt-0 last:pb-0">
                     <div className="flex justify-between text-[11px]">
-                      <span className="text-cyan-300 font-semibold">{tok.authorizationId}</span>
+                      <span className="text-blue-300 font-semibold">{tok.authorizationId}</span>
                       <span className={tok.consumed ? 'text-slate-400' : 'text-emerald-400'}>
                         {tok.consumed ? 'CONSUMED' : 'ACTIVE'}
                       </span>
@@ -1581,18 +1584,18 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
             )}
           </div>
 
-          <div className="p-3.5 atlas-recessed-surface rounded-xl space-y-2">
-            <div className="text-slate-300 font-bold">
+          <div className="p-3.5 space-y-2">
+            <div className="text-slate-200 font-bold pb-1.5 border-b border-slate-300/70 dark:border-slate-700/60">
               RISK_REJECTIONS ({rejHistory.length})
             </div>
             {rejHistory.length === 0 ? (
-              <div className="text-slate-500 text-[11px]">No risk gate rejections recorded in current session.</div>
+              <div className="text-slate-500 text-[11px] py-2">No risk gate rejections recorded in current session.</div>
             ) : (
-              <div className="space-y-1.5 max-h-44 overflow-y-auto">
+              <div className="divide-y divide-slate-200 dark:divide-slate-700/50 max-h-48 overflow-y-auto">
                 {rejHistory.slice(0, 8).map((rej) => (
-                  <div key={rej.rejectionId} className="p-2 bg-rose-950/30 rounded-lg border border-rose-500/25">
+                  <div key={rej.rejectionId} className="py-2 first:pt-0 last:pb-0">
                     <div className="flex justify-between text-[11px]">
-                      <span className="text-rose-300 font-semibold">{rej.failedStep}</span>
+                      <span className="text-rose-400 font-semibold">{rej.failedStep}</span>
                       <span className="text-slate-400">{rej.symbol}</span>
                     </div>
                     <div className="text-[11px] text-slate-400 leading-snug mt-0.5">{rej.reason}</div>
@@ -1602,16 +1605,16 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
             )}
           </div>
 
-          <div className="p-3.5 atlas-recessed-surface rounded-xl space-y-2">
-            <div className="text-slate-300 font-bold">
+          <div className="p-3.5 space-y-2">
+            <div className="text-slate-200 font-bold pb-1.5 border-b border-slate-300/70 dark:border-slate-700/60">
               OUTBOX_EVENTS ({outboxHistory.length})
             </div>
             {outboxHistory.length === 0 ? (
-              <div className="text-slate-500 text-[11px]">No outbox events recorded yet.</div>
+              <div className="text-slate-500 text-[11px] py-2">No outbox events recorded yet.</div>
             ) : (
-              <div className="space-y-1.5 max-h-44 overflow-y-auto">
+              <div className="divide-y divide-slate-200 dark:divide-slate-700/50 max-h-48 overflow-y-auto">
                 {outboxHistory.slice(0, 8).map((ev) => (
-                  <div key={ev.outboxId} className="p-2 atlas-glass-subnode rounded-lg">
+                  <div key={ev.outboxId} className="py-2 first:pt-0 last:pb-0">
                     <div className="flex justify-between text-[11px]">
                       <span className="text-emerald-400 font-semibold">{ev.eventType}</span>
                       <span className="text-slate-500">{ev.status}</span>

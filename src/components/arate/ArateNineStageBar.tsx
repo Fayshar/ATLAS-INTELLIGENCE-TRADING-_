@@ -31,7 +31,7 @@ export const ArateNineStageBar: React.FC<ArateNineStageBarProps> = ({
   return (
     <div
       aria-label="ARATE 9-Stage Pipeline"
-      className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-1.5 pt-3 border-t border-cyan-500/15 text-[11px] font-mono tabular-nums"
+      className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-1.5 pt-3 border-t border-slate-300/70 dark:border-slate-700/60 text-[11px] font-mono tabular-nums"
     >
       {stages.map((st, idx) => {
         const stageKey = snapshot?.pipelineStagesCompleted?.[idx];
@@ -47,13 +47,13 @@ export const ArateNineStageBar: React.FC<ArateNineStageBarProps> = ({
             key={st.stageNum}
             type="button"
             onClick={() => onSelectStage(st.stageNum)}
-            className={`text-left px-2.5 py-2 rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+            className={`text-left px-2.5 py-2 rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
               isQuarantine
                 ? 'bg-rose-500/12 border-rose-500/45 text-rose-700 dark:text-rose-200'
                 : isSelected
-                ? 'atlas-nav-active text-cyan-700 dark:text-cyan-200'
+                ? 'atlas-nav-active text-blue-700 dark:text-blue-200'
                 : isComplete
-                ? 'atlas-recessed-surface border-emerald-500/30 text-slate-900 dark:text-slate-100 hover:border-cyan-400/50'
+                ? 'bg-emerald-500/[0.05] border-emerald-500/30 text-slate-900 dark:text-slate-100 hover:border-blue-500/50'
                 : 'atlas-glass-subnode text-slate-600 dark:text-slate-400'
             }`}
           >

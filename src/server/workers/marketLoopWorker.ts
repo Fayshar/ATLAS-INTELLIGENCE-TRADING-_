@@ -29,6 +29,7 @@ import { evaluateAndEnforceCloudWatchdog } from '../services/cloudAutonomyServic
 import { runAaciSupervisorSweep } from '../../application/useCases/intelligence/EvaluateIntelligence.ts';
 import { listL1CopilotProposals } from '../services/l1CopilotService.ts';
 import { autoApproveNonCashAaciQueue } from '../services/aaciService.ts';
+import { runAutonomousSelfInterrogationCycle } from '../services/autonomousInterrogationService.ts';
 import { startManagedWorker, type ManagedWorkerHandle } from '../../workers/workerRuntime.ts';
 import { flushOutboxPending } from './outboxRelayWorker.ts';
 
@@ -448,6 +449,7 @@ function createMarketLoopTickRunner(runtime: AtlasRuntime): () => void {
         evaluateAndEnforceCloudWatchdog(runtime, { nowMs });
         autoApproveNonCashAaciQueue(runtime, nowMs);
         runtime.evaluateAndPersistDualLanes();
+        runAutonomousSelfInterrogationCycle(runtime, { nowMs });
         void runAaciSupervisorSweep(runtime, {
           nowMs,
           includeAiBriefing: false,

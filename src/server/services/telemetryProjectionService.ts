@@ -31,6 +31,7 @@ import type { AtlasRuntime } from '../state/atlasRuntime.ts';
 import { getAssetOrderBook, getOrBuildCandles, getVenueForAsset } from './marketEngineService.ts';
 import { buildQuantOverview, computeLiveArateSnapshot } from './quantIntelService.ts';
 import { getOrCreateIsolatedReplaySession } from './replayEngineService.ts';
+import { getSelfInterrogationProjection } from './autonomousInterrogationService.ts';
 import { type CeiStressScenarioKey, evaluateAtlasCei } from '../../domain/atlasCeiIntelligence.ts';
 import { INITIAL_STRATEGIES } from '../../data/mockMarketData.ts';
 
@@ -1027,5 +1028,6 @@ export function buildMccProjectionSnapshot(
     benchmarks,
     observabilitySummary,
     readinessGates,
+    autonomousInterrogation: getSelfInterrogationProjection(runtime),
   };
 }

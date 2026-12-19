@@ -61,7 +61,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
 
   return (
     <section className="atlas-glass-panel rounded-xl p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/12 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
         <div>
           <h3 className="text-sm font-bold text-slate-100">
             Automated Risk Guardian Gates (G1–G5), Macro Shock Guard &amp; Replay Engine
@@ -71,7 +71,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
           </p>
         </div>
         <div className="flex items-center gap-2 text-xs font-mono">
-          <span className="text-cyan-300 font-semibold">
+          <span className="text-blue-300 font-semibold">
             {autopilot?.enabled ? 'Autopilot Active' : 'Autopilot Paused'}
           </span>
           <span className="text-slate-600">·</span>
@@ -81,15 +81,15 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs font-mono">
+      <div className="border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
         {/* G1-G5 Gates */}
-        <div className="p-3 rounded-lg atlas-recessed-surface space-y-2.5">
+        <div className="p-3.5 space-y-2.5">
           <div className="text-slate-200 font-semibold">Automated Risk Gates (G1–G5) &amp; Kelly Sizing</div>
           {(risk?.gates ?? []).length === 0 ? (
             <div className="text-[11px] text-slate-500">Sign in to inspect per-gate Risk Guardian live verification metrics.</div>
           ) : (
             (risk?.gates ?? []).map((g: { gateId: string; label: string; passed: boolean; metric: string }) => (
-              <div key={g.gateId} className="flex items-start justify-between gap-2 border-b border-cyan-500/10 pb-1.5">
+              <div key={g.gateId} className="flex items-start justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-1.5">
                 <div>
                   <div className="text-slate-200">{g.gateId}</div>
                   <div className="text-[10px] text-slate-500">{g.metric}</div>
@@ -105,7 +105,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
           {risk?.kellyComparison && (
             <div className="pt-1 text-[11px] tabular-nums space-y-0.5">
               <div className="text-slate-400">
-                Fractional Kelly Limit: <span className="text-cyan-300">{risk.kellyComparison.theoreticalFractionalKellyPct}%</span> (γ={risk.kellyComparison.kellyMultiplier})
+                Fractional Kelly Limit: <span className="text-blue-300">{risk.kellyComparison.theoreticalFractionalKellyPct}%</span> (γ={risk.kellyComparison.kellyMultiplier})
               </div>
               <div className="text-slate-400">
                 Allocated Equity Risk: <span className="text-slate-100 font-semibold">{risk.kellyComparison.actualEquityRiskAllocatedPct}%</span> · CVaR99 {risk.cvar99Pct}%
@@ -115,7 +115,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
         </div>
 
         {/* Dynamic Macro Calendar & Shock Guard */}
-        <div className="p-3 rounded-lg atlas-recessed-surface space-y-2.5">
+        <div className="p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-slate-200 font-semibold">Auto Macro Calendar &amp; Shock Guard</span>
             <span className={macro?.volatilityShockGuardActive || macro?.calendarStatus === 'ACTIVE_EVENT_BLACKOUT' ? 'text-rose-300 font-semibold text-[11px]' : 'text-slate-400 text-[11px]'}>
@@ -126,7 +126,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
             {macro?.nextEvent ? (
               <span>
                 Next Event: <span className="text-slate-200 font-semibold">{macro.nextEvent.title} ({macro.nextEvent.currency})</span>{' '}
-                · <span className={macro.nextEvent.inBlackoutWindow ? 'text-rose-300 font-semibold' : 'text-amber-300 font-semibold'}>{macro.nextEvent.minutesUntilEvent}m</span>
+                · <span className={macro.nextEvent.inBlackoutWindow ? 'text-rose-300 font-semibold' : 'text-blue-300 font-semibold'}>{macro.nextEvent.minutesUntilEvent}m</span>
               </span>
             ) : (
               'Continuous volatility-shock monitoring active.'
@@ -136,7 +136,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
             Shock Guard: {macro?.volatilityShockGuardActive ? macro.shockGuardTriggerReason : `Nominal (Spread <= ${macro?.spreadShockThresholdBps ?? 35} bps, Vol <= ${macro?.volatilityShockMultiplier ?? 2.2}x)`}
           </div>
 
-          <div className="pt-2 border-t border-cyan-500/12 space-y-2">
+          <div className="pt-2 border-t border-slate-300/70 dark:border-slate-700/60 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-slate-300 text-[11px] font-semibold">Quick Blackout Guard</span>
               <button
@@ -157,7 +157,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
                     ],
                   });
                 }}
-                className="px-2 py-1 rounded-lg atlas-glass-subnode hover:border-amber-400/50 text-amber-300 text-[11px] whitespace-nowrap shrink-0"
+                className="px-2 py-1 rounded-lg atlas-glass-subnode hover:border-blue-400/50 text-blue-300 text-[11px] whitespace-nowrap shrink-0"
               >
                 Arm 15m Guard
               </button>
@@ -178,7 +178,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
               />
               <button
                 type="submit"
-                className="px-2.5 py-1 rounded-lg atlas-glass-subnode text-cyan-300 text-[11px] whitespace-nowrap shrink-0"
+                className="px-2.5 py-1 rounded-lg atlas-glass-subnode text-blue-300 text-[11px] whitespace-nowrap shrink-0"
               >
                 Add
               </button>
@@ -187,13 +187,13 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
         </div>
 
         {/* Isolated Replay & Autopilot Diagnostics */}
-        <div className="p-3 rounded-lg atlas-recessed-surface space-y-2.5">
+        <div className="p-3.5 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-slate-200 font-semibold flex items-center gap-1.5">
-              <Bot className="w-3.5 h-3.5 text-cyan-400" />
+              <Bot className="w-3.5 h-3.5 text-blue-400" />
               <span>Isolated Replay ({replay?.speedMultiplier ?? replaySpeed}x)</span>
             </span>
-            <span className="text-[11px] text-cyan-300">{replay?.status ?? 'IDLE'}</span>
+            <span className="text-[11px] text-blue-300">{replay?.status ?? 'IDLE'}</span>
           </div>
           <div className="text-[11px] text-slate-400 tabular-nums">
             Cursor {replay?.cursorIndex ?? 0}/{replay?.totalBars ?? 0} · Equity:{' '}
@@ -210,7 +210,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
                 }}
                 className={`px-2 py-0.5 rounded-md text-[11px] transition-colors whitespace-nowrap shrink-0 ${
                   (replay?.speedMultiplier ?? replaySpeed) === spd
-                    ? 'bg-cyan-500/18 border border-cyan-400/35 text-cyan-200 font-semibold'
+                    ? 'bg-blue-500/18 border border-blue-500/35 text-blue-200 font-semibold'
                     : 'border border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -238,7 +238,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
             <button
               type="button"
               onClick={() => void onDispatchCommand('PauseReplay')}
-              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg atlas-glass-subnode hover:border-amber-400/50 text-amber-300 whitespace-nowrap"
+              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg atlas-glass-subnode hover:border-blue-400/50 text-blue-300 whitespace-nowrap"
             >
               <Pause className="w-3 h-3" />
               <span>Pause</span>
@@ -258,7 +258,7 @@ export const RiskGatesAndMacroPanel: React.FC<RiskGatesAndMacroPanelProps> = ({
               onClick={() => void onDispatchCommand('RunValidationExperiment', { symbol: selectedSymbol })}
               className="flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg atlas-glass-subnode text-slate-200 whitespace-nowrap"
             >
-              <Terminal className="w-3.5 h-3.5 text-cyan-400" />
+              <Terminal className="w-3.5 h-3.5 text-blue-400" />
               <span>Validate Gates</span>
             </button>
             <button

@@ -93,8 +93,8 @@ export const AlgorithmsCrosswalkPanel: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
-              <Layers className="w-4 h-4 text-cyan-300 shrink-0" />
-              <span className="text-cyan-300 font-semibold">
+              <Layers className="w-4 h-4 text-blue-300 shrink-0" />
+              <span className="text-blue-300 font-semibold">
                 {apiData?.kernelVersion ?? 'CIDE-03-UNIFIED-V1'}
               </span>
               <span>·</span>
@@ -123,39 +123,39 @@ export const AlgorithmsCrosswalkPanel: React.FC = () => {
               disabled={loading}
               className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-cyan-300 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-blue-300 ${loading ? 'animate-spin' : ''}`} />
               <span>Sync</span>
             </button>
           </div>
         </div>
 
         {errorMsg && (
-          <div className="p-2.5 rounded-lg border border-amber-500/30 bg-amber-950/20 text-xs font-mono text-amber-200 flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+          <div className="p-2.5 rounded-lg border border-blue-500/30 bg-blue-950/20 text-xs font-mono text-blue-200 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-blue-400 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
       </section>
 
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-mono tabular-nums">
-        <div className="rounded-xl atlas-kpi-card p-3.5">
+      <section className="atlas-glass-panel rounded-xl overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+        <div className="p-3.5">
           <div className="text-[11px] text-slate-400">Algorithm Directories</div>
-          <div className="text-sm font-bold text-cyan-300 mt-1">
+          <div className="text-sm font-bold text-blue-300 mt-1">
             {summary.verifiedPortedCount} / {summary.totalAlgorithmDirectories}
           </div>
           <div className="text-[11px] text-slate-500 mt-1">Verified Ported</div>
         </div>
-        <div className="rounded-xl atlas-kpi-card p-3.5">
+        <div className="p-3.5">
           <div className="text-[11px] text-slate-400">Unified Backtest Engines</div>
           <div className="text-sm font-bold text-emerald-300 mt-1">{enginesUnified.length} / 3</div>
           <div className="text-[11px] text-slate-500 mt-1">Stop-First &amp; Welford Sharpe</div>
         </div>
-        <div className="rounded-xl atlas-kpi-card p-3.5">
+        <div className="p-3.5">
           <div className="text-[11px] text-slate-400">Master Formula Registry</div>
           <div className="text-sm font-bold text-slate-100 mt-1">{formulaCount} equations</div>
           <div className="text-[11px] text-slate-500 mt-1">Crosswalk Missing: {summary.missingFormulaLinks.length}</div>
         </div>
-        <div className="rounded-xl atlas-kpi-card p-3.5">
+        <div className="p-3.5">
           <div className="text-[11px] text-slate-400">Parity Verification</div>
           <div className="text-sm font-bold text-emerald-300 mt-1 flex items-center gap-1">
             <ShieldCheck className="w-4 h-4" />
@@ -169,19 +169,19 @@ export const AlgorithmsCrosswalkPanel: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
             <thead>
-              <tr className="border-b border-cyan-500/15 bg-[#050d1e] text-[11px] text-slate-400 uppercase">
-                <th className="py-2.5 px-3">Algorithms Directory</th>
-                <th className="py-2.5 px-3">Codes</th>
-                <th className="py-2.5 px-3">Blueprint Domain</th>
-                <th className="py-2.5 px-3">Authoritative Modules</th>
-                <th className="py-2.5 px-3">Formulas</th>
-                <th className="py-2.5 px-3">Status</th>
+              <tr className="border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] text-slate-400 uppercase">
+                <th className="py-2.5 px-3 whitespace-nowrap">Algorithms Directory</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Codes</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Blueprint Domain</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Authoritative Modules</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Formulas</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-cyan-500/10">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
               {rows.map((entry) => (
-                <tr key={entry.algorithmDir} className="hover:bg-cyan-500/5 transition-colors">
-                  <td className="py-2.5 px-3 font-semibold text-cyan-300">{entry.algorithmDir}</td>
+                <tr key={entry.algorithmDir} className="hover:bg-blue-500/5 transition-colors">
+                  <td className="py-2.5 px-3 font-semibold text-blue-300">{entry.algorithmDir}</td>
                   <td className="py-2.5 px-3 text-slate-200">{entry.algorithmCodes.join(', ')}</td>
                   <td className="py-2.5 px-3 font-sans text-slate-200">{entry.blueprintDomain}</td>
                   <td className="py-2.5 px-3 text-[11px] text-slate-400">

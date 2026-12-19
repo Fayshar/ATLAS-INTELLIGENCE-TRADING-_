@@ -52,7 +52,7 @@ function stateTextColor(state: NodeHealthState | string): string {
     case 'WARNING':
     case 'CONNECTING':
     case 'AMBER':
-      return 'text-amber-300';
+      return 'text-blue-300';
     case 'CRITICAL':
     case 'HALTED':
     case 'CIRCUIT_TRIPPED':
@@ -170,7 +170,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
       <div className="rounded-xl atlas-glass-panel-glow p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 text-xs font-mono text-cyan-300">
+            <div className="flex items-center gap-2 text-xs font-mono text-blue-300">
               <Layers className="w-4 h-4 shrink-0" />
               <span>EADI-10 · SEVEN-PLANE ARCHITECTURE TOPOLOGY & CONTROL TOWER v1.1</span>
             </div>
@@ -185,13 +185,13 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
               onClick={() => void loadSnapshot()}
               className="atlas-glass-subnode flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-200 whitespace-nowrap shrink-0"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-cyan-300 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-blue-300 ${loading ? 'animate-spin' : ''}`} />
               <span>Re-Probe Planes</span>
             </button>
             <button
               type="button"
               onClick={onTriggerSimulatedCycle}
-              className="atlas-glass-subnode flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-cyan-300 whitespace-nowrap shrink-0"
+              className="atlas-glass-subnode flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-blue-300 whitespace-nowrap shrink-0"
             >
               <Play className="w-3.5 h-3.5" />
               <span>Isolated Cycle Probe</span>
@@ -200,37 +200,37 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
         </div>
 
         {snapshot && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-3 border-t border-cyan-500/15 text-[11px] font-mono tabular-nums">
-            <div className="p-2.5 rounded-lg atlas-recessed-surface">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6 divide-y 2xl:divide-y-0 divide-x divide-slate-200 dark:divide-slate-700/50 mt-3 text-[11px] font-mono tabular-nums">
+            <div className="p-2.5">
               <div className="text-slate-500">1. Kill Switch</div>
               <div className={killSwitchActive || snapshot.safetyControls.killSwitchState !== 'ARMED' ? 'text-rose-400 font-semibold' : 'text-emerald-400 font-semibold'}>
                 {killSwitchActive ? 'TRIGGERED' : snapshot.safetyControls.killSwitchState}
               </div>
             </div>
-            <div className="p-2.5 rounded-lg atlas-recessed-surface">
+            <div className="p-2.5">
               <div className="text-slate-500">2. Live Trading Lock</div>
               <div className="text-emerald-400 font-semibold flex items-center gap-1">
                 <Lock className="w-3 h-3" />
                 <span>HARD-LOCKED (false)</span>
               </div>
             </div>
-            <div className="p-2.5 rounded-lg atlas-recessed-surface">
+            <div className="p-2.5">
               <div className="text-slate-500">3. Operating Mode</div>
-              <div className="text-cyan-300 font-semibold">{snapshot.safetyControls.operatingMode}</div>
+              <div className="text-blue-300 font-semibold">{snapshot.safetyControls.operatingMode}</div>
             </div>
-            <div className="p-2.5 rounded-lg atlas-recessed-surface">
+            <div className="p-2.5">
               <div className="text-slate-500">4. Risk Guardian</div>
               <div className={`${stateTextColor(snapshot.safetyControls.riskGuardianStatus)} font-semibold`}>
                 {snapshot.safetyControls.riskGuardianStatus}
               </div>
             </div>
-            <div className="p-2.5 rounded-lg atlas-recessed-surface">
+            <div className="p-2.5">
               <div className="text-slate-500">5. Exec Gateway</div>
               <div className={`${stateTextColor(snapshot.safetyControls.executionGatewayStatus)} font-semibold`}>
                 {snapshot.safetyControls.executionGatewayStatus}
               </div>
             </div>
-            <div className="p-2.5 rounded-lg atlas-recessed-surface">
+            <div className="p-2.5">
               <div className="text-slate-500">6. Reconciliation</div>
               <div className={`${stateTextColor(snapshot.safetyControls.reconciliationStatus)} font-semibold`}>
                 {snapshot.safetyControls.reconciliationStatus} ({snapshot.safetyControls.uncertainOrdersCount} unk)
@@ -272,7 +272,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                   AGGREGATE CONTROL TOWER SCORE: {snapshot.healthSummary.overallColor} ({snapshot.healthSummary.weightedScorePct}%)
                 </span>
                 {snapshot.healthSummary.overrideTriggered && (
-                  <span className="text-amber-300 text-[11px]">
+                  <span className="text-blue-300 text-[11px]">
                     · Override: {snapshot.healthSummary.overrideReason}
                   </span>
                 )}
@@ -282,12 +282,12 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+            <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-700/50">
               {snapshot.healthSummary.dimensions.map((dim) => (
                 <div
                   key={dim.dimensionId}
                   title={dim.reason}
-                  className="p-2.5 rounded-lg atlas-recessed-surface space-y-0.5 tabular-nums"
+                  className="p-2.5 space-y-0.5 tabular-nums"
                 >
                   <div className="text-[10px] text-slate-400 truncate">{dim.label}</div>
                   <div className={`font-bold ${stateTextColor(dim.state)}`}>
@@ -300,8 +300,8 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
           </div>
 
           {/* S3.2 Scoped KPI Metrics Strip */}
-          <div className="space-y-2">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 font-mono text-xs tabular-nums">
+          <div className="atlas-glass-panel rounded-xl overflow-hidden">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-700/50 font-mono text-xs tabular-nums">
               {snapshot.kpis.map((kpi) => {
                 const isSelected = selectedKpi?.id === kpi.id;
                 return (
@@ -309,10 +309,10 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                     key={kpi.id}
                     type="button"
                     onClick={() => setSelectedKpi(kpi)}
-                    className={`p-3.5 rounded-xl border text-left transition-colors ${
+                    className={`p-3.5 text-left transition-colors ${
                       isSelected
-                        ? 'atlas-glass-panel-glow'
-                        : 'atlas-kpi-card'
+                        ? 'bg-blue-500/10'
+                        : 'hover:bg-slate-500/[0.04]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -333,9 +333,9 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
             </div>
 
             {selectedKpi && (
-              <div className="p-3 rounded-lg atlas-recessed-surface text-[11px] font-mono text-slate-300 flex flex-wrap items-center justify-between gap-2">
+              <div className="px-4 py-2.5 border-t border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] font-mono text-slate-300 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="text-cyan-300 font-semibold">{selectedKpi.label} Provenance:</span>{' '}
+                  <span className="text-blue-300 font-semibold">{selectedKpi.label} Provenance:</span>{' '}
                   Service={selectedKpi.sourceServiceId} · Window={selectedKpi.measurementWindow} · Corr={selectedKpi.correlationId} · Class={selectedKpi.classification}
                 </div>
                 <div className="text-slate-400">{selectedKpi.detail}</div>
@@ -361,7 +361,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                 }}
                 className={`px-3 py-1.5 rounded-md whitespace-nowrap shrink-0 transition-colors border ${
                   activeSubTab === t.id
-                    ? 'atlas-nav-active text-cyan-200 font-semibold border-cyan-400/35'
+                    ? 'atlas-nav-active text-blue-200 font-semibold border-blue-500/35'
                     : 'border-transparent text-slate-400 hover:text-slate-100'
                 }`}
               >
@@ -393,7 +393,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                               onClick={() => setSelectedNode(node)}
                               className={`p-2.5 rounded-lg border text-left font-mono text-xs transition-colors ${
                                 selected
-                                  ? 'border-cyan-400/55 bg-cyan-500/15'
+                                  ? 'border-blue-500/55 bg-blue-500/15'
                                   : 'atlas-glass-subnode'
                               }`}
                             >
@@ -417,7 +417,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
 
               {/* Node & Dependency Inspector Panel */}
               <div className="rounded-xl atlas-glass-panel p-5 space-y-3 text-xs font-mono h-fit">
-                <div className="text-cyan-300 font-semibold">NODE & DEPENDENCY INSPECTOR</div>
+                <div className="text-blue-300 font-semibold">NODE & DEPENDENCY INSPECTOR</div>
                 {selectedNode ? (
                   <>
                     <div>
@@ -426,7 +426,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                         {selectedNode.nodeId} · {selectedNode.planeLabel}
                       </div>
                     </div>
-                    <div className="flex items-center justify-between py-2 border-y border-cyan-500/15">
+                    <div className="flex items-center justify-between py-2 border-y border-slate-300/70 dark:border-slate-700/60">
                       <span>Probed State</span>
                       <span className={`font-bold ${stateTextColor(selectedNode.healthState)}`}>
                         {selectedNode.healthState} ({selectedNode.classification})
@@ -443,7 +443,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onNavigateTab(selectedNode.associatedDesk)}
-                        className="atlas-glass-subnode w-full px-3 py-2 rounded-lg text-cyan-300 flex items-center justify-center gap-1.5"
+                        className="atlas-glass-subnode w-full px-3 py-2 rounded-lg text-blue-300 flex items-center justify-center gap-1.5"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>Open Target Workspace</span>
@@ -454,7 +454,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                           setActiveSubTab('EVENT_TRACE_SIM');
                           void runFailureSimulation(selectedNode.nodeId);
                         }}
-                        className="w-full px-3 py-2 rounded-lg border border-amber-500/35 bg-amber-950/30 text-amber-200 hover:border-amber-400/60"
+                        className="w-full px-3 py-2 rounded-lg border border-blue-500/35 bg-blue-950/30 text-blue-200 hover:border-blue-400/60"
                       >
                         Simulate Non-Prod Fault Propagation
                       </button>
@@ -491,11 +491,11 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                   Cycles: {snapshot.executionLoop.cycleCount} · Stalled: {String(snapshot.executionLoop.stalled)}
                 </span>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50">
                 {snapshot.executionLoop.stages.map((st) => (
-                  <div key={st.stageKey} className="p-3 rounded-lg atlas-recessed-surface space-y-1">
+                  <div key={st.stageKey} className="p-3.5 space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="text-cyan-300 font-semibold">
+                      <span className="text-blue-300 font-semibold">
                         {st.label}
                       </span>
                       <span className={stateTextColor(st.healthState)}>{st.healthState}</span>
@@ -511,27 +511,27 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
           {activeSubTab === 'VENUE_MATRIX' && (
             <div className="overflow-x-auto rounded-xl atlas-glass-panel">
               <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-[#050d1e] border-b border-cyan-500/15 text-slate-400 uppercase text-[11px]">
+                <thead className="bg-slate-500/[0.04] border-b border-slate-300/70 dark:border-slate-700/60 text-slate-400 uppercase text-[11px]">
                   <tr>
-                    <th className="py-2.5 px-3">Venue</th>
-                    <th className="py-2.5 px-3">Market Data (MD)</th>
-                    <th className="py-2.5 px-3">Execution (EX)</th>
-                    <th className="py-2.5 px-3">Execution Authority</th>
-                    <th className="py-2.5 px-3">MD Latency</th>
+                    <th className="py-2.5 px-3.5 whitespace-nowrap">Venue</th>
+                    <th className="py-2.5 px-3.5 whitespace-nowrap">Market Data (MD)</th>
+                    <th className="py-2.5 px-3.5 whitespace-nowrap">Execution (EX)</th>
+                    <th className="py-2.5 px-3.5 whitespace-nowrap">Execution Authority</th>
+                    <th className="py-2.5 px-3.5 text-right whitespace-nowrap">MD Latency</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-cyan-500/10">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
                   {snapshot.venues.map((v) => (
-                    <tr key={v.venueId} className="hover:bg-cyan-500/5 transition-colors">
-                      <td className="py-2.5 px-3 font-semibold text-slate-100">{v.name}</td>
-                      <td className={`py-2.5 px-3 font-semibold ${stateTextColor(v.marketDataState)}`}>
+                    <tr key={v.venueId} className="hover:bg-blue-500/5 transition-colors">
+                      <td className="py-2.5 px-3.5 font-sans font-semibold text-slate-100">{v.name}</td>
+                      <td className={`py-2.5 px-3.5 font-semibold whitespace-nowrap ${stateTextColor(v.marketDataState)}`}>
                         MD: {v.marketDataState}
                       </td>
-                      <td className={`py-2.5 px-3 font-semibold ${stateTextColor(v.executionState)}`}>
+                      <td className={`py-2.5 px-3.5 font-semibold whitespace-nowrap ${stateTextColor(v.executionState)}`}>
                         EX: {v.executionState}
                       </td>
-                      <td className="py-2.5 px-3 text-cyan-300">{v.executionAuthorityLabel}</td>
-                      <td className="py-2.5 px-3 text-slate-400 tabular-nums">
+                      <td className="py-2.5 px-3.5 text-blue-300 whitespace-nowrap">{v.executionAuthorityLabel}</td>
+                      <td className="py-2.5 px-3.5 text-right text-slate-400 tabular-nums whitespace-nowrap">
                         {v.mdLatencyMs !== null ? `${v.mdLatencyMs} ms` : 'UNPROBED'}
                       </td>
                     </tr>
@@ -567,16 +567,18 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                       Corr={eventTrace.correlationId || 'NONE'} · Events={eventTrace.eventCount} · Gaps={eventTrace.gaps.length}
                     </div>
                     {eventTrace.gaps.map((g, i) => (
-                      <div key={i} className="p-2 rounded-lg border border-amber-500/35 bg-amber-950/25 text-amber-200 text-[11px]">
+                      <div key={i} className="p-2 rounded-lg border border-blue-500/35 bg-blue-950/25 text-blue-200 text-[11px]">
                         GAP: {g}
                       </div>
                     ))}
-                    {eventTrace.hops.map((h) => (
-                      <div key={h.step} className="p-2.5 rounded-lg atlas-recessed-surface flex items-center justify-between text-[11px]">
-                        <span className={h.present ? 'text-emerald-400' : 'text-amber-300'}>{h.step}</span>
-                        <span className="text-slate-400 truncate max-w-[260px]">{h.detail}</span>
-                      </div>
-                    ))}
+                    <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-lg overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50">
+                      {eventTrace.hops.map((h) => (
+                        <div key={h.step} className="px-3 py-2 flex items-center justify-between text-[11px]">
+                          <span className={h.present ? 'text-emerald-400' : 'text-blue-300'}>{h.step}</span>
+                          <span className="text-slate-400 truncate max-w-[260px]">{h.detail}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
@@ -590,20 +592,20 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                       type="button"
                       disabled={simBusy}
                       onClick={() => void runFailureSimulation(nid)}
-                      className="px-2.5 py-1.5 rounded-lg border border-amber-500/35 bg-amber-950/25 text-amber-200 hover:border-amber-400/60 text-[11px]"
+                      className="px-2.5 py-1.5 rounded-lg border border-blue-500/35 bg-blue-950/25 text-blue-200 hover:border-blue-400/60 text-[11px]"
                     >
                       Fault: {nid}
                     </button>
                   ))}
                 </div>
                 {simResult && (
-                  <div className="space-y-2 p-3 rounded-lg atlas-recessed-surface border-amber-500/30">
-                    <div className="text-amber-300 font-semibold">
+                  <div className="space-y-2 p-3.5 rounded-lg border border-blue-500/30 bg-slate-500/[0.04]">
+                    <div className="text-blue-300 font-semibold">
                       {simResult.simulationId} · LiveLocked={String(simResult.executionLockedAtL0)}
                     </div>
                     <div className="text-slate-300 text-[11px]">{simResult.summary}</div>
                     {simResult.impactedNodes.map((im) => (
-                      <div key={im.nodeId} className="text-[11px] flex justify-between border-t border-cyan-500/10 pt-1">
+                      <div key={im.nodeId} className="text-[11px] flex justify-between border-t border-slate-300/70 dark:border-slate-700/60 pt-1">
                         <span className={stateTextColor(im.resultingState)}>
                           {im.nodeId}: {im.resultingState}
                         </span>
@@ -624,7 +626,7 @@ export const TopologyView: React.FC<TopologyViewProps> = ({
                   <button
                     type="button"
                     onClick={() => void triggerIntervention('PING_HEALTH_PROBES')}
-                    className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-cyan-200"
+                    className="atlas-glass-subnode px-3 py-1.5 rounded-lg text-blue-200"
                   >
                     Ping Health Probes
                   </button>

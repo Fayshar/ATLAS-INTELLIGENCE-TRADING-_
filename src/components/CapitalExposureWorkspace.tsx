@@ -51,14 +51,14 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
   if (!isAuthenticated || !cei) {
     return (
       <section className="order-4 atlas-glass-panel rounded-xl p-5 space-y-2">
-        <div className="flex items-center justify-between gap-2 border-b border-cyan-500/15 pb-2.5">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-2.5">
           <div className="flex items-center gap-2">
-            <Wallet className="w-4 h-4 text-cyan-400" />
+            <Wallet className="w-4 h-4 text-blue-400" />
             <h2 className="text-sm font-bold text-slate-100 uppercase tracking-wider">
               Region 6B · Capital &amp; Exposure Intelligence (ATLAS-CEI)
             </h2>
           </div>
-          <span className="text-xs font-mono text-amber-300">AUTH REQUIRED FOR PORTFOLIO CEI</span>
+          <span className="text-xs font-mono text-blue-300">AUTH REQUIRED FOR PORTFOLIO CEI</span>
         </div>
         <p className="text-xs font-mono text-slate-400">
           Sign in to inspect capital segregation buckets, hierarchical factor exposure, stress correlation warnings, Capital Survival FSM, and Risk Guardian CEI decision traces.
@@ -73,10 +73,10 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
   return (
     <section className="order-4 atlas-glass-panel rounded-xl p-5 space-y-5">
       {/* Header & Survival Monitor Banner */}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-cyan-500/15 pb-3.5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3.5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Layers className="w-4 h-4 text-cyan-400 shrink-0" />
+            <Layers className="w-4 h-4 text-blue-400 shrink-0" />
             <h2 className="text-sm font-bold text-slate-100 uppercase tracking-wider">
               Region 6B · Capital &amp; Exposure Intelligence (ATLAS-CEI)
             </h2>
@@ -92,7 +92,7 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
               survival.currentState === 'NORMAL'
                 ? 'text-emerald-300'
                 : survival.currentState === 'CAUTION'
-                ? 'text-amber-300'
+                ? 'text-blue-300'
                 : 'text-rose-300'
             }`}
           >
@@ -100,29 +100,29 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
           </span>
           <span className="text-slate-600" aria-hidden="true">·</span>
           <span className="text-slate-300 inline-flex items-center gap-1">
-            <Lock className="w-3 h-3 text-amber-300" />
+            <Lock className="w-3 h-3 text-blue-300" />
             <span>{cei.operatingPosture}</span>
           </span>
         </div>
       </div>
 
       {/* Total Portfolio Risk Budget KPIs */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2.5 text-xs font-mono tabular-nums">
-        <div className="p-3 atlas-kpi-card rounded-xl">
+      <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 divide-x divide-y xl:divide-y-0 divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
+        <div className="p-3">
           <div className="text-[11px] text-slate-400">Account Equity</div>
           <div className="text-slate-100 font-bold mt-0.5">{fmtUsd(budget.equityUsd)}</div>
         </div>
-        <div className="p-3 atlas-kpi-card rounded-xl">
+        <div className="p-3">
           <div className="text-[11px] text-slate-400">Gross / Net Notional</div>
           <div className="text-slate-100 font-semibold mt-0.5">{fmtUsd(budget.grossNotionalUsd)}</div>
           <div className="text-[10px] text-slate-400">Net {fmtUsd(budget.netNotionalUsd)}</div>
         </div>
-        <div className="p-3 atlas-kpi-card rounded-xl">
+        <div className="p-3">
           <div className="text-[11px] text-slate-400">Stop-Defined Risk</div>
-          <div className="text-cyan-300 font-bold mt-0.5">{budget.stopDefinedRiskPct}%</div>
+          <div className="text-blue-300 font-bold mt-0.5">{budget.stopDefinedRiskPct}%</div>
           <div className="text-[10px] text-slate-400">{fmtUsd(budget.stopDefinedRiskUsd)}</div>
         </div>
-        <div className="p-3 atlas-kpi-card rounded-xl">
+        <div className="p-3">
           <div className="text-[11px] text-slate-400">Margin &amp; Liquidity</div>
           <div className="text-slate-100 font-semibold mt-0.5">
             {budget.marginUtilizationPct}% ({budget.marginUtilizationHealth})
@@ -131,18 +131,18 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
             Reserve {budget.liquidityReservePct}% ({fmtUsd(budget.liquidityReserveUsd)})
           </div>
         </div>
-        <div className="p-3 atlas-kpi-card rounded-xl">
+        <div className="p-3">
           <div className="text-[11px] text-slate-400">Portfolio Ann. Vol</div>
           <div className="text-slate-100 font-semibold mt-0.5">{budget.portfolioAnnualizedVolPct}%</div>
         </div>
-        <div className="p-3 atlas-kpi-card rounded-xl">
+        <div className="p-3">
           <div className="text-[11px] text-slate-400">VaR 99% / CVaR 99%</div>
           <div className="text-slate-100 font-semibold mt-0.5">{fmtUsd(budget.var99Usd)}</div>
-          <div className="text-[10px] text-amber-300">
+          <div className="text-[10px] text-blue-300">
             CVaR {fmtUsd(budget.cvar99Usd)} ({budget.cvar99Pct}%)
           </div>
         </div>
-        <div className="p-3 atlas-kpi-card rounded-xl">
+        <div className="p-3">
           <div className="text-[11px] text-slate-400">Worst Stress Loss</div>
           <div className="text-rose-300 font-bold mt-0.5">-{fmtUsd(budget.stressExposureUsd)}</div>
         </div>
@@ -156,20 +156,20 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
           </span>
           <span className="text-slate-400">Experimental models blocked from active trading reserve</span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-2.5">
+        <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 md:grid-cols-3 2xl:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50">
           {cei.capitalSegregation.map((b) => (
-            <div key={b.bucketId} className="p-3 atlas-recessed-surface rounded-lg space-y-1.5 text-xs font-mono">
+            <div key={b.bucketId} className="p-3 space-y-1.5 text-xs font-mono">
               <div className="flex items-center justify-between gap-1">
                 <span className="text-slate-100 font-semibold text-[11px]">{b.label}</span>
-                <span className="text-cyan-300 tabular-nums">{b.targetSharePct}%</span>
+                <span className="text-blue-300 tabular-nums">{b.targetSharePct}%</span>
               </div>
               <div className="text-sm font-bold text-slate-100 tabular-nums">{fmtUsd(b.amountUsd)}</div>
               <div className="text-[10px] text-slate-400 tabular-nums">
                 Utilized: {fmtUsd(b.utilizedUsd)} ({b.utilizationPct}%)
               </div>
-              <div className="w-full h-1 bg-[#050d1e] rounded overflow-hidden">
+              <div className="w-full h-1 bg-slate-900/20 dark:bg-slate-950/70 rounded overflow-hidden">
                 <div
-                  className="h-full bg-cyan-400"
+                  className="h-full bg-blue-400"
                   style={{ width: `${Math.min(100, Math.round(b.utilizationPct))}%` }}
                 />
               </div>
@@ -198,7 +198,7 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
                 onClick={() => setHierarchyTab(t.id)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   hierarchyTab === t.id
-                    ? 'bg-cyan-500/18 text-cyan-200 font-semibold border border-cyan-400/35'
+                    ? 'bg-blue-500/18 text-blue-200 font-semibold border border-blue-500/35'
                     : 'text-slate-400 hover:text-slate-200 border border-transparent'
                 }`}
               >
@@ -206,45 +206,45 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
               </button>
             ))}
           </div>
-          <span className="text-[11px] font-mono text-amber-300">
+          <span className="text-[11px] font-mono text-blue-300">
             {cei.correlationAndConcentration.fullKellyPolicyNote}
           </span>
         </div>
 
-        <div className="overflow-x-auto atlas-recessed-surface rounded-lg">
+        <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl">
           {hierarchyTab === 'FACTOR' && (
             <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-[#050d1e] text-slate-400 border-b border-cyan-500/15">
+              <thead className="bg-slate-500/[0.04] text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
                 <tr>
-                  <th className="py-2 px-2.5">Currency / Macro Risk Factor</th>
-                  <th className="py-2 px-2.5">Gross Exposure</th>
-                  <th className="py-2 px-2.5">Net Exposure</th>
-                  <th className="py-2 px-2.5">% Equity</th>
-                  <th className="py-2 px-2.5">Stop Risk ($)</th>
-                  <th className="py-2 px-2.5">Members &amp; Status</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Currency / Macro Risk Factor</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Gross Exposure</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Net Exposure</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">% Equity</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Stop Risk ($)</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Members &amp; Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
                 {cei.hierarchy.byCurrencyAndFactor.map((f) => (
-                  <tr key={f.factorId} className="hover:bg-cyan-500/5">
-                    <td className="py-2 px-2.5 text-slate-100 font-semibold">{f.label}</td>
-                    <td className="py-2 px-2.5 text-slate-200">{fmtUsd(f.grossExposureUsd)}</td>
-                    <td className="py-2 px-2.5 text-slate-300">{fmtUsd(f.netExposureUsd)}</td>
-                    <td className="py-2 px-2.5 text-cyan-300">{f.equityPct}%</td>
-                    <td className="py-2 px-2.5 text-slate-200">{fmtUsd(f.stopDefinedRiskUsd)}</td>
-                    <td className="py-2 px-2.5">
+                  <tr key={f.factorId} className="hover:bg-blue-500/5">
+                    <td className="py-2.5 px-3.5 font-sans text-slate-100 font-semibold">{f.label}</td>
+                    <td className="py-2.5 px-3.5 text-right text-slate-200">{fmtUsd(f.grossExposureUsd)}</td>
+                    <td className="py-2.5 px-3.5 text-right text-slate-300">{fmtUsd(f.netExposureUsd)}</td>
+                    <td className="py-2.5 px-3.5 text-right text-blue-300">{f.equityPct}%</td>
+                    <td className="py-2.5 px-3.5 text-right text-slate-200">{fmtUsd(f.stopDefinedRiskUsd)}</td>
+                    <td className="py-2.5 px-3.5">
                       <span
                         className={
                           f.concentrationStatus === 'OVERWEIGHT_WARNING'
                             ? 'text-rose-300 font-semibold'
                             : f.concentrationStatus === 'ELEVATED'
-                            ? 'text-amber-300'
+                            ? 'text-blue-300'
                             : 'text-emerald-300'
                         }
                       >
                         {f.concentrationStatus}
                       </span>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-[10px] font-sans text-slate-400">
                         {f.memberSymbols.length > 0 ? f.memberSymbols.join(', ') : 'No open positions'}
                       </div>
                     </td>
@@ -256,35 +256,35 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
 
           {hierarchyTab === 'INSTRUMENT' && (
             <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-[#050d1e] text-slate-400 border-b border-cyan-500/15">
+              <thead className="bg-slate-500/[0.04] text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
                 <tr>
-                  <th className="py-2 px-2.5">Instrument</th>
-                  <th className="py-2 px-2.5">Side &amp; Notional</th>
-                  <th className="py-2 px-2.5">Notional Allocation %</th>
-                  <th className="py-2 px-2.5">Stop-Defined Equity Risk %</th>
-                  <th className="py-2 px-2.5">Vol Contribution %</th>
-                  <th className="py-2 px-2.5">Unrealized PnL</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Instrument</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Side &amp; Notional</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Notional Allocation %</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Stop-Defined Equity Risk %</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Vol Contribution %</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Unrealized PnL</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
                 {cei.hierarchy.byInstrument.map((r) => (
-                  <tr key={r.symbol} className="hover:bg-cyan-500/5">
-                    <td className="py-2 px-2.5">
+                  <tr key={r.symbol} className="hover:bg-blue-500/5">
+                    <td className="py-2.5 px-3.5">
                       <div className="text-slate-100 font-semibold">{r.symbol}</div>
-                      <div className="text-[10px] text-slate-400">{r.assetClass}</div>
+                      <div className="text-[10px] font-sans text-slate-400">{r.assetClass}</div>
                     </td>
-                    <td className="py-2 px-2.5 text-slate-200">
+                    <td className="py-2.5 px-3.5 text-right text-slate-200">
                       <span className={r.side === 'LONG' ? 'text-emerald-300' : 'text-rose-300'}>
                         {r.side}
                       </span>{' '}
                       {fmtUsd(r.grossNotionalUsd)}
                     </td>
-                    <td className="py-2 px-2.5 text-slate-300">{r.equityAllocationPct}%</td>
-                    <td className="py-2 px-2.5 text-cyan-300 font-semibold">
+                    <td className="py-2.5 px-3.5 text-right text-slate-300">{r.equityAllocationPct}%</td>
+                    <td className="py-2.5 px-3.5 text-right text-blue-300 font-semibold">
                       {r.stopDefinedRiskPct}% ({fmtUsd(r.stopDefinedRiskUsd)})
                     </td>
-                    <td className="py-2 px-2.5 text-slate-300">{r.portfolioVolContributionPct}%</td>
-                    <td className={`py-2 px-2.5 ${r.unrealizedPnlUsd >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                    <td className="py-2.5 px-3.5 text-right text-slate-300">{r.portfolioVolContributionPct}%</td>
+                    <td className={`py-2.5 px-3.5 text-right ${r.unrealizedPnlUsd >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
                       {fmtUsd(r.unrealizedPnlUsd)}
                     </td>
                   </tr>
@@ -295,25 +295,25 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
 
           {hierarchyTab === 'ASSET_CLASS' && (
             <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-[#050d1e] text-slate-400 border-b border-cyan-500/15">
+              <thead className="bg-slate-500/[0.04] text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
                 <tr>
-                  <th className="py-2 px-2.5">Asset Class</th>
-                  <th className="py-2 px-2.5">Gross Exposure</th>
-                  <th className="py-2 px-2.5">Risk Budget Cap</th>
-                  <th className="py-2 px-2.5">Utilization %</th>
-                  <th className="py-2 px-2.5">Positions</th>
-                  <th className="py-2 px-2.5">Status</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Asset Class</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Gross Exposure</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Risk Budget Cap</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Utilization %</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Positions</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
                 {cei.hierarchy.byAssetClass.map((a) => (
-                  <tr key={a.assetClass} className="hover:bg-cyan-500/5">
-                    <td className="py-2 px-2.5 text-slate-100 font-semibold">{a.label}</td>
-                    <td className="py-2 px-2.5 text-slate-200">{fmtUsd(a.grossExposureUsd)}</td>
-                    <td className="py-2 px-2.5 text-slate-300">{fmtUsd(a.capUsd)}</td>
-                    <td className="py-2 px-2.5 text-cyan-300">{a.utilizationPct}%</td>
-                    <td className="py-2 px-2.5 text-slate-300">{a.positionsCount}</td>
-                    <td className="py-2 px-2.5">
+                  <tr key={a.assetClass} className="hover:bg-blue-500/5">
+                    <td className="py-2.5 px-3.5 font-sans text-slate-100 font-semibold">{a.label}</td>
+                    <td className="py-2.5 px-3.5 text-right text-slate-200">{fmtUsd(a.grossExposureUsd)}</td>
+                    <td className="py-2.5 px-3.5 text-right text-slate-300">{fmtUsd(a.capUsd)}</td>
+                    <td className="py-2.5 px-3.5 text-right text-blue-300">{a.utilizationPct}%</td>
+                    <td className="py-2.5 px-3.5 text-right text-slate-300">{a.positionsCount}</td>
+                    <td className="py-2.5 px-3.5 whitespace-nowrap">
                       <span className={a.breached ? 'text-rose-300 font-semibold' : 'text-emerald-300'}>
                         {a.breached ? 'CAP BREACHED' : 'WITHIN BUDGET'}
                       </span>
@@ -326,34 +326,34 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
 
           {hierarchyTab === 'STRATEGY' && (
             <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-[#050d1e] text-slate-400 border-b border-cyan-500/15">
+              <thead className="bg-slate-500/[0.04] text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
                 <tr>
-                  <th className="py-2 px-2.5">Strategy</th>
-                  <th className="py-2 px-2.5">8-Stage Lifecycle</th>
-                  <th className="py-2 px-2.5">Allocated Cap</th>
-                  <th className="py-2 px-2.5">Sharpe / MaxDD</th>
-                  <th className="py-2 px-2.5">ROAC % / Efficiency</th>
-                  <th className="py-2 px-2.5">Live Capital</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Strategy</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">8-Stage Lifecycle</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Allocated Cap</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Sharpe / MaxDD</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">ROAC % / Efficiency</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Live Capital</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
                 {cei.hierarchy.byStrategy.map((s) => (
-                  <tr key={s.strategyId} className="hover:bg-cyan-500/5">
-                    <td className="py-2 px-2.5">
+                  <tr key={s.strategyId} className="hover:bg-blue-500/5">
+                    <td className="py-2.5 px-3.5">
                       <div className="text-slate-100 font-semibold">{s.strategyId}</div>
-                      <div className="text-[10px] text-slate-400">{s.strategyName}</div>
+                      <div className="text-[10px] font-sans text-slate-400">{s.strategyName}</div>
                     </td>
-                    <td className="py-2 px-2.5 text-cyan-300">{s.lifecycleStage}</td>
-                    <td className="py-2 px-2.5 text-slate-200">
+                    <td className="py-2.5 px-3.5 text-blue-300 whitespace-nowrap">{s.lifecycleStage}</td>
+                    <td className="py-2.5 px-3.5 text-right text-slate-200">
                       {fmtUsd(s.allocatedCapitalUsd)} ({s.utilizationPct}%)
                     </td>
-                    <td className="py-2 px-2.5 text-slate-300">
+                    <td className="py-2.5 px-3.5 text-right text-slate-300">
                       {s.sharpe} · {s.maxDrawdownPct}% DD
                     </td>
-                    <td className="py-2 px-2.5 text-emerald-300">
+                    <td className="py-2.5 px-3.5 text-right text-emerald-300">
                       +{s.returnOnAllocatedCapitalPct}% · Score {s.capitalEfficiencyScore}
                     </td>
-                    <td className="py-2 px-2.5 text-amber-300">
+                    <td className="py-2.5 px-3.5 text-blue-300 whitespace-nowrap">
                       {s.liveBudgetEligible ? 'ELIGIBLE' : 'PAPER_ONLY'}
                     </td>
                   </tr>
@@ -364,23 +364,23 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
 
           {hierarchyTab === 'SIZING' && (
             <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-[#050d1e] text-slate-400 border-b border-cyan-500/15">
+              <thead className="bg-slate-500/[0.04] text-slate-400 border-b border-slate-300/70 dark:border-slate-700/60">
                 <tr>
-                  <th className="py-2 px-2.5">Sizing Method</th>
-                  <th className="py-2 px-2.5">Stop Risk % Equity</th>
-                  <th className="py-2 px-2.5">Implied Notional Alloc %</th>
-                  <th className="py-2 px-2.5">Max Notional ($)</th>
-                  <th className="py-2 px-2.5">Policy &amp; Survival Safeguard</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Sizing Method</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Stop Risk % Equity</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Implied Notional Alloc %</th>
+                  <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Max Notional ($)</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">Policy &amp; Survival Safeguard</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-cyan-500/10 tabular-nums">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50 tabular-nums">
                 {cei.sizingComparison.map((sz) => (
-                  <tr key={sz.methodId} className="hover:bg-cyan-500/5">
-                    <td className="py-2 px-2.5 text-slate-100 font-semibold">{sz.label}</td>
-                    <td className="py-2 px-2.5 text-cyan-300 font-bold">{sz.recommendedStopRiskPct}%</td>
-                    <td className="py-2 px-2.5 text-slate-300">{sz.impliedNotionalAllocationPct}%</td>
-                    <td className="py-2 px-2.5 text-slate-200">{fmtUsd(sz.recommendedNotionalUsd)}</td>
-                    <td className="py-2 px-2.5 font-sans text-slate-300">{sz.policyNote}</td>
+                  <tr key={sz.methodId} className="hover:bg-blue-500/5">
+                    <td className="py-2.5 px-3.5 font-sans text-slate-100 font-semibold">{sz.label}</td>
+                    <td className="py-2.5 px-3.5 text-right text-blue-300 font-bold">{sz.recommendedStopRiskPct}%</td>
+                    <td className="py-2.5 px-3.5 text-right text-slate-300">{sz.impliedNotionalAllocationPct}%</td>
+                    <td className="py-2.5 px-3.5 text-right text-slate-200">{fmtUsd(sz.recommendedNotionalUsd)}</td>
+                    <td className="py-2.5 px-3.5 font-sans text-slate-300">{sz.policyNote}</td>
                   </tr>
                 ))}
               </tbody>
@@ -390,21 +390,21 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
       </div>
 
       {/* Bottom 3-Column Grid: Correlation Concentration + Survival FSM + Stress & Guardian Trace */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 text-xs font-mono">
+      <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 xl:grid-cols-12 divide-y xl:divide-y-0 xl:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
         {/* Pairwise Correlation & Stress Convergence */}
-        <div className="xl:col-span-4 p-3.5 atlas-recessed-surface rounded-lg space-y-2.5">
-          <div className="flex items-center justify-between border-b border-cyan-500/12 pb-2">
+        <div className="xl:col-span-4 p-4 space-y-2.5">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
             <span className="text-slate-200 font-semibold">Correlation &amp; Concentration Monitor</span>
-            <span className={cei.correlationAndConcentration.anyOverlapWarning ? 'text-amber-300' : 'text-emerald-300'}>
+            <span className={cei.correlationAndConcentration.anyOverlapWarning ? 'text-blue-300' : 'text-emerald-300'}>
               {cei.correlationAndConcentration.anyOverlapWarning ? 'OVERLAP WARNING' : 'DIVERSIFIED'}
             </span>
           </div>
-          <div className="divide-y divide-cyan-500/10 max-h-56 overflow-y-auto pr-1">
+          <div className="divide-y divide-slate-200 dark:divide-slate-700/50 max-h-56 overflow-y-auto pr-1">
             {cei.correlationAndConcentration.pairwiseWarnings.slice(0, 8).map((p) => (
               <div key={p.pairLabel} className="py-2 space-y-0.5">
                 <div className="flex items-center justify-between tabular-nums">
                   <span className="text-slate-100 font-semibold">{p.pairLabel}</span>
-                  <span className={p.overlapWarning ? 'text-rose-300' : 'text-cyan-300'}>
+                  <span className={p.overlapWarning ? 'text-rose-300' : 'text-blue-300'}>
                     ρ {p.rollingCorrelation} → Stress {p.stressCorrelation}
                   </span>
                 </div>
@@ -417,22 +417,22 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
         </div>
 
         {/* Capital Survival Monitor FSM Rules */}
-        <div className="xl:col-span-4 p-3.5 atlas-recessed-surface rounded-lg space-y-2.5">
-          <div className="flex items-center justify-between border-b border-cyan-500/12 pb-2">
+        <div className="xl:col-span-4 p-4 space-y-2.5">
+          <div className="flex items-center justify-between border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
             <span className="text-slate-200 font-semibold">Capital Survival Monitor FSM</span>
             <span className="text-emerald-300 text-[11px]">Exits Always Unlocked</span>
           </div>
           <div className="text-[11px] text-slate-300">
             Active Triggers: {survival.activeTriggers.join(' · ')}
           </div>
-          <div className="space-y-1.5">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-lg overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50">
             {survival.transitionRules.map((tr) => (
               <div
                 key={tr.state}
-                className={`p-2 rounded-lg border text-[11px] ${
+                className={`p-2.5 text-[11px] transition-colors ${
                   tr.state === survival.currentState
-                    ? 'bg-cyan-500/15 border-cyan-400/40 text-slate-100'
-                    : 'bg-[#070f22]/60 border-cyan-500/12 text-slate-400'
+                    ? 'bg-blue-500/12 text-slate-100'
+                    : 'hover:bg-slate-500/[0.04] text-slate-400'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -446,8 +446,8 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
         </div>
 
         {/* Interactive Stress Scenarios & Risk Guardian Trace */}
-        <div className="xl:col-span-4 p-3.5 atlas-recessed-surface rounded-lg space-y-2.5">
-          <div className="flex items-center justify-between gap-2 border-b border-cyan-500/12 pb-2">
+        <div className="xl:col-span-4 p-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-2">
             <span className="text-slate-200 font-semibold flex items-center gap-1.5">
               <TrendingDown className="w-3.5 h-3.5 text-rose-400" />
               <span>CEI Stress &amp; Guardian Trace</span>
@@ -456,21 +456,21 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
               <button
                 type="button"
                 onClick={() => void onSimulateStressScenario(null)}
-                className="text-[11px] text-cyan-300 hover:underline whitespace-nowrap shrink-0"
+                className="text-[11px] text-blue-300 hover:underline whitespace-nowrap shrink-0"
               >
                 Reset Baseline
               </button>
             )}
           </div>
 
-          <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+          <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-lg overflow-hidden divide-y divide-slate-200 dark:divide-slate-700/50 max-h-44 overflow-y-auto">
             {cei.stressScenarios.map((sc) => (
               <div
                 key={sc.scenarioId}
-                className={`p-2 rounded-lg border text-[11px] flex items-center justify-between gap-2 ${
+                className={`p-2.5 text-[11px] flex items-center justify-between gap-2 transition-colors ${
                   activeStressScenario === sc.scenarioId
-                    ? 'bg-rose-950/40 border-rose-500/50'
-                    : 'bg-[#070f22]/60 border-cyan-500/12'
+                    ? 'bg-rose-500/12'
+                    : 'hover:bg-slate-500/[0.04]'
                 }`}
               >
                 <div>
@@ -482,7 +482,7 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
                         sc.riskGuardianAction === 'REJECT'
                           ? 'text-rose-300'
                           : sc.riskGuardianAction === 'REDUCE'
-                          ? 'text-amber-300'
+                          ? 'text-blue-300'
                           : 'text-emerald-300'
                       }
                     >
@@ -495,7 +495,7 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
                     type="button"
                     disabled={stressBusy}
                     onClick={() => void onSimulateStressScenario(sc.scenarioId)}
-                    className="atlas-glass-subnode px-2.5 py-1 rounded-md hover:border-cyan-400/50 text-cyan-300 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-50"
+                    className="atlas-glass-subnode px-2.5 py-1 rounded-md hover:border-blue-500/50 text-blue-300 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-50"
                   >
                     Simulate
                   </button>
@@ -504,11 +504,11 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
             ))}
           </div>
 
-          <div className="pt-2.5 border-t border-cyan-500/12 space-y-1.5">
+          <div className="pt-2.5 border-t border-slate-300/70 dark:border-slate-700/60 space-y-1.5">
             <div className="text-[11px] text-slate-400 font-semibold">
               Risk Guardian Decision Trace (Authorize / Reduce / Reject)
             </div>
-            <div className="divide-y divide-cyan-500/10">
+            <div className="divide-y divide-slate-200 dark:divide-slate-700/50">
               {cei.guardianDecisionTraces.map((tr) => (
                 <div key={tr.traceId} className="py-2 text-[10px] space-y-0.5">
                   <div className="flex items-center justify-between">
@@ -518,7 +518,7 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
                         tr.decision === 'AUTHORIZE'
                           ? 'text-emerald-300'
                           : tr.decision === 'REDUCE'
-                          ? 'text-amber-300'
+                          ? 'text-blue-300'
                           : 'text-rose-300'
                       }`}
                     >

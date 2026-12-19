@@ -20,14 +20,14 @@ export const TelemetryProvenanceBar: React.FC<TelemetryProvenanceBarProps> = ({
     meta.operationalState === 'NOMINAL'
       ? 'text-emerald-400'
       : meta.operationalState === 'GUARDED'
-      ? 'text-amber-300'
+      ? 'text-blue-300'
       : 'text-rose-400';
 
   const connTone =
     meta.connectionStatus === 'CONNECTED'
       ? 'text-emerald-400'
       : meta.connectionStatus === 'RECONNECTING'
-      ? 'text-amber-300'
+      ? 'text-blue-300'
       : 'text-rose-400';
 
   const freshnessText =
@@ -46,7 +46,7 @@ export const TelemetryProvenanceBar: React.FC<TelemetryProvenanceBarProps> = ({
       role="status"
       aria-label="Unified Telemetry Contract Status"
       className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 font-mono text-[11px] tabular-nums ${
-        compact ? 'py-1.5' : 'px-3.5 py-2 rounded-lg atlas-recessed-surface'
+        compact ? 'py-1.5' : 'px-3.5 py-2 rounded-lg border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04]'
       } ${className}`}
     >
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-300 min-w-0">
@@ -76,8 +76,8 @@ export const TelemetryProvenanceBar: React.FC<TelemetryProvenanceBarProps> = ({
               meta.freshnessState === 'LIVE'
                 ? 'text-emerald-400'
                 : meta.freshnessState === 'STALE' || meta.freshnessState === 'UNAVAILABLE'
-                ? 'text-amber-300'
-                : 'text-cyan-300'
+                ? 'text-blue-300'
+                : 'text-blue-300'
             }
           >
             {freshnessText}
@@ -104,7 +104,7 @@ export const TelemetryProvenanceBar: React.FC<TelemetryProvenanceBarProps> = ({
         {meta.degradationReason && (
           <>
             <span aria-hidden="true" className="text-slate-600">·</span>
-            <span className="text-amber-300 truncate max-w-[340px]" title={meta.degradationReason}>
+            <span className="text-blue-300 truncate max-w-[340px]" title={meta.degradationReason}>
               {meta.degradationReason}
             </span>
           </>

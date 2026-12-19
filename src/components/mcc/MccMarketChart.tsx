@@ -26,8 +26,8 @@ interface MccMarketChartProps {
 
 const VALIDITY_STYLES: Record<OverlayValidityStatus, string> = {
   CONFIRMED_OBSERVATION: 'border-emerald-700/60 bg-emerald-950/40 text-emerald-300',
-  PROVISIONAL_CALCULATION: 'border-amber-700/60 bg-amber-950/40 text-amber-300',
-  HYPOTHESIS: 'border-cyan-700/60 bg-cyan-950/40 text-cyan-300',
+  PROVISIONAL_CALCULATION: 'border-blue-700/60 bg-blue-950/40 text-blue-300',
+  HYPOTHESIS: 'border-blue-700/60 bg-blue-950/40 text-blue-300',
 };
 
 const VALIDITY_LABEL: Record<OverlayValidityStatus, string> = {
@@ -148,7 +148,7 @@ export const MccMarketChart: React.FC<MccMarketChartProps> = ({
       </div>
 
       {/* Responsive Non-Overlapping SVG Chart Canvas */}
-      <div ref={containerRef} className="w-full h-[250px] atlas-recessed-surface rounded-lg overflow-hidden">
+      <div ref={containerRef} className="w-full h-[250px] border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-lg overflow-hidden">
         <svg
           width="100%"
           height={chartHeight}
@@ -195,7 +195,7 @@ export const MccMarketChart: React.FC<MccMarketChartProps> = ({
                 ? '#10b981'
                 : ov.validityStatus === 'PROVISIONAL_CALCULATION'
                 ? '#f59e0b'
-                : '#06b6d4';
+                : '#2563eb';
 
             if (ov.category === 'REGIME_BAND' || ov.category === 'HYPOTHESIS_ZONE') {
               return (
@@ -292,7 +292,7 @@ export const MccMarketChart: React.FC<MccMarketChartProps> = ({
       </div>
 
       {/* Synchronized Open Paper Position Strip for Selected Symbol */}
-      <div className="mt-2.5 px-3 py-2 rounded-lg atlas-recessed-surface text-[11px] font-mono tabular-nums flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-2.5 px-3 py-2 border-y border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] font-mono tabular-nums flex flex-wrap items-center justify-between gap-2">
         {(() => {
           const matching = openPositions.filter((p) => p.symbol === symbol && Math.abs(p.quantity) > 0);
           if (matching.length === 0) {
@@ -306,7 +306,7 @@ export const MccMarketChart: React.FC<MccMarketChartProps> = ({
             const side = p.quantity >= 0 ? 'LONG' : 'SHORT';
             return (
               <div key={p.symbol} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-300">
-                <span className="font-semibold text-cyan-300">{p.symbol}</span>
+                <span className="font-semibold text-blue-300">{p.symbol}</span>
                 <span className={side === 'LONG' ? 'text-emerald-300 font-semibold' : 'text-rose-300 font-semibold'}>
                   {side} {Math.abs(p.quantity)}
                 </span>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef, useMemo } from 'react';
 import {
   DeskTab,
   MarketAsset,
@@ -92,47 +92,104 @@ import {
   updateOrderStatus,
 } from './lib/atlasPersistence';
 import { Header } from './components/Header';
-import { WorkspaceSidebar } from './components/WorkspaceSidebar';
+import { WorkspaceSidebar, getScreenBreadcrumb } from './components/WorkspaceSidebar';
 import { AuthModal } from './components/AuthModal';
-import { TopologyView } from './components/TopologyView';
-import { SagaSequenceSimulator } from './components/SagaSequenceSimulator';
-import { InstrumentMasterStudio } from './components/InstrumentMasterStudio';
-import { CodebaseArchitectureView } from './components/CodebaseArchitectureView';
-import { MarketObservatory } from './components/MarketObservatory';
-import { MarketHeatmap } from './components/MarketHeatmap';
-import { ArateEngineView } from './components/ArateEngineView';
-import { AIIntelligenceCentre } from './components/AIIntelligenceCentre';
-import { StrategyLaboratory } from './components/StrategyLaboratory';
-import { QuantitativeResearchLab } from './components/QuantitativeResearchLab';
-import { RiskDesk } from './components/RiskDesk';
-import { ExecutionDesk } from './components/ExecutionDesk';
-import { CloudAutonomyConsole } from './components/CloudAutonomyConsole';
-import { BrokerConnectionDashboard } from './components/BrokerConnectionDashboard';
-import { VerificationCenter } from './components/VerificationCenter';
-import { SystemAdmin } from './components/SystemAdmin';
-import { AlertConsole } from './components/AlertConsole';
 import { AutonomyLevelBanner } from './components/AutonomyLevelBanner';
-import { SmsMonitoringDashboard } from './components/SmsMonitoringDashboard';
-import { UraTaxLedgerView } from './components/UraTaxLedgerView';
 import { MasterCommandCentre } from './components/MasterCommandCentre';
-import { PnLForensicsEngine } from '../ATLAS/divisions/analytical_intelligence/PnLForensicsEngine.tsx';
 import { WorkspaceScreenFrame } from './components/WorkspaceScreenFrame';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { SharedInvestigationDrawer } from './components/SharedInvestigationDrawer';
-import { SharedAuditWorkspace } from './components/SharedAuditWorkspace';
-import { SharedCollaborationWorkspace } from './components/SharedCollaborationWorkspace';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { NotificationBox } from './components/NotificationBox';
+import { WorkspaceErrorBoundary, WorkspaceLoadingState } from './components/WorkspaceBoundary';
+import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
+import { NotificationCenterDrawer } from './components/NotificationCenterDrawer';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import {
   IntelligenceCopilotDrawer,
   type CopilotLaunchContext,
 } from './components/IntelligenceCopilotDrawer';
+import {
+  formatWorkspaceDocumentTitle,
+  parseTabFromHash,
+  resolveChordTab,
+  tabToHash,
+} from './lib/workspaceRouting';
 import type { AutonomyLevel } from './domain/masGovernance';
 import type { DynamicRoadmapProgressSummary } from './domain/phase3Readiness';
 import type { InvestigationRequest } from './domain/architectureGovernanceContracts';
 import type { DashboardSpec } from './domain/dashboardRegistry';
 import { Database, LogIn, AlertTriangle, X } from 'lucide-react';
+
+const TopologyView = lazy(() =>
+  import('./components/TopologyView').then((m) => ({ default: m.TopologyView }))
+);
+const SagaSequenceSimulator = lazy(() =>
+  import('./components/SagaSequenceSimulator').then((m) => ({ default: m.SagaSequenceSimulator }))
+);
+const InstrumentMasterStudio = lazy(() =>
+  import('./components/InstrumentMasterStudio').then((m) => ({ default: m.InstrumentMasterStudio }))
+);
+const CodebaseArchitectureView = lazy(() =>
+  import('./components/CodebaseArchitectureView').then((m) => ({ default: m.CodebaseArchitectureView }))
+);
+const MarketObservatory = lazy(() =>
+  import('./components/MarketObservatory').then((m) => ({ default: m.MarketObservatory }))
+);
+const MarketHeatmap = lazy(() =>
+  import('./components/MarketHeatmap').then((m) => ({ default: m.MarketHeatmap }))
+);
+const ArateEngineView = lazy(() =>
+  import('./components/ArateEngineView').then((m) => ({ default: m.ArateEngineView }))
+);
+const AIIntelligenceCentre = lazy(() =>
+  import('./components/AIIntelligenceCentre').then((m) => ({ default: m.AIIntelligenceCentre }))
+);
+const StrategyLaboratory = lazy(() =>
+  import('./components/StrategyLaboratory').then((m) => ({ default: m.StrategyLaboratory }))
+);
+const QuantitativeResearchLab = lazy(() =>
+  import('./components/QuantitativeResearchLab').then((m) => ({ default: m.QuantitativeResearchLab }))
+);
+const RiskDesk = lazy(() =>
+  import('./components/RiskDesk').then((m) => ({ default: m.RiskDesk }))
+);
+const ExecutionDesk = lazy(() =>
+  import('./components/ExecutionDesk').then((m) => ({ default: m.ExecutionDesk }))
+);
+const CloudAutonomyConsole = lazy(() =>
+  import('./components/CloudAutonomyConsole').then((m) => ({ default: m.CloudAutonomyConsole }))
+);
+const BrokerConnectionDashboard = lazy(() =>
+  import('./components/BrokerConnectionDashboard').then((m) => ({ default: m.BrokerConnectionDashboard }))
+);
+const VerificationCenter = lazy(() =>
+  import('./components/VerificationCenter').then((m) => ({ default: m.VerificationCenter }))
+);
+const SystemAdmin = lazy(() =>
+  import('./components/SystemAdmin').then((m) => ({ default: m.SystemAdmin }))
+);
+const AlertConsole = lazy(() =>
+  import('./components/AlertConsole').then((m) => ({ default: m.AlertConsole }))
+);
+const SmsMonitoringDashboard = lazy(() =>
+  import('./components/SmsMonitoringDashboard').then((m) => ({ default: m.SmsMonitoringDashboard }))
+);
+const UraTaxLedgerView = lazy(() =>
+  import('./components/UraTaxLedgerView').then((m) => ({ default: m.UraTaxLedgerView }))
+);
+const PnLForensicsEngine = lazy(() =>
+  import('../ATLAS/divisions/analytical_intelligence/PnLForensicsEngine.tsx').then((m) => ({
+    default: m.PnLForensicsEngine,
+  }))
+);
+const SharedAuditWorkspace = lazy(() =>
+  import('./components/SharedAuditWorkspace').then((m) => ({ default: m.SharedAuditWorkspace }))
+);
+const SharedCollaborationWorkspace = lazy(() =>
+  import('./components/SharedCollaborationWorkspace').then((m) => ({
+    default: m.SharedCollaborationWorkspace,
+  }))
+);
 
 function mergeById<T extends { id: string }>(primary: T[], fallback: T[]): T[] {
   const seen = new Set(primary.map((item) => item.id));
@@ -163,15 +220,26 @@ function AtlasWorkspace() {
   const [dynamicRoadmapProgress, setDynamicRoadmapProgress] =
     useState<DynamicRoadmapProgressSummary | null>(null);
 
-  const [activeTab, setActiveTab] = useState<DeskTab>('COMMAND_CENTRE');
+  const [activeTab, setActiveTab] = useState<DeskTab>(() => {
+    if (typeof window === 'undefined') return 'COMMAND_CENTRE';
+    return parseTabFromHash(window.location.hash) ?? 'COMMAND_CENTRE';
+  });
   const [dashboardSubViewTrigger, setDashboardSubViewTrigger] = useState<{
     tab: DeskTab;
     key?: string;
     ts: number;
   } | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem('atlas_sidebar_collapsed_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
   const [investigationOpen, setInvestigationOpen] = useState<boolean>(false);
   const [investigationSubject, setInvestigationSubject] = useState<InvestigationRequest | null>(null);
   const [copilotOpen, setCopilotOpen] = useState<boolean>(false);
@@ -1866,10 +1934,82 @@ function AtlasWorkspace() {
   };
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const expectedHash = tabToHash(activeTab);
+    if (window.location.hash !== expectedHash) {
+      window.history.pushState({ tab: activeTab }, '', expectedHash);
+    }
+    document.title = formatWorkspaceDocumentTitle(activeTab, selectedAsset.symbol);
+  }, [activeTab, selectedAsset.symbol]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleHashChange = () => {
+      const parsed = parseTabFromHash(window.location.hash);
+      if (parsed && parsed !== activeTab) {
+        setActiveTab(parsed);
+      }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem('atlas_sidebar_collapsed_v1', sidebarCollapsed ? '1' : '0');
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [sidebarCollapsed]);
+
+  const gChordTimestampRef = useRef<number>(0);
+
+  useEffect(() => {
+    const isEditableTarget = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+    };
+
     const handleGlobalKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        setShortcutsOpen(false);
         setCommandPaletteOpen((prev) => !prev);
+        return;
+      }
+
+      if (e.metaKey || e.ctrlKey || e.altKey || isEditableTarget(e.target)) {
+        return;
+      }
+
+      const now = Date.now();
+      if (now - gChordTimestampRef.current <= 900) {
+        const chordTab = resolveChordTab(e.key);
+        if (chordTab) {
+          e.preventDefault();
+          gChordTimestampRef.current = 0;
+          setActiveTab(chordTab);
+          return;
+        }
+      }
+
+      if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+        e.preventDefault();
+        setCommandPaletteOpen(false);
+        setShortcutsOpen((prev) => !prev);
+        return;
+      }
+
+      if (e.key === '[') {
+        e.preventDefault();
+        setSidebarCollapsed((prev) => !prev);
+        return;
+      }
+
+      if (e.key.toLowerCase() === 'g' && !e.shiftKey) {
+        gChordTimestampRef.current = now;
       }
     };
     window.addEventListener('keydown', handleGlobalKey);
@@ -1976,8 +2116,17 @@ function AtlasWorkspace() {
     });
   };
 
+  const activeBreadcrumb = getScreenBreadcrumb(activeTab);
+
   return (
-    <div className="min-h-screen atlas-workspace-bg text-slate-100 flex flex-col font-sans selection:bg-cyan-400/25 selection:text-cyan-100">
+    <div className="min-h-screen atlas-workspace-bg text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-blue-400/25 selection:text-blue-950 dark:selection:text-blue-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg atlas-btn-primary focus:text-xs focus:font-semibold"
+      >
+        Skip to main workspace
+      </a>
+
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -1989,6 +2138,7 @@ function AtlasWorkspace() {
         onToggleMobileNav={() => setMobileNavOpen((open) => !open)}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         onOpenInvestigation={() => handleOpenInvestigation()}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
         onOpenCopilot={() =>
           openCopilotWithContext({
             mode: 'SYSTEM_BRIEF',
@@ -2004,6 +2154,10 @@ function AtlasWorkspace() {
         onClose={() => setCopilotOpen(false)}
         onNavigateTab={setActiveTab}
       />
+      <NotificationCenterDrawer
+        onNavigateTab={setActiveTab}
+        onInspectWithCopilot={inspectNotificationWithCopilot}
+      />
       <OfflineIndicator />
       <AuthModal onOpenVerificationCenter={() => setActiveTab('VERIFICATION_CENTER')} />
       <CommandPaletteModal
@@ -2013,8 +2167,14 @@ function AtlasWorkspace() {
         onSelectTab={setActiveTab}
         onSelectDashboard={handleSelectDashboard}
         onOpenInvestigation={() => handleOpenInvestigation()}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
         assets={assets}
         onSelectAsset={setSelectedAsset}
+      />
+      <KeyboardShortcutsModal
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+        onSelectTab={setActiveTab}
       />
       <SharedInvestigationDrawer
         open={investigationOpen}
@@ -2048,21 +2208,21 @@ function AtlasWorkspace() {
           />
 
           {authReady && !isAuthenticated && (
-            <div className="border-b border-cyan-500/12 bg-[#040b1b]/80 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-2">
-              <div className="max-w-[1440px] mx-auto flex items-center justify-between flex-wrap gap-3 text-xs">
-                <div className="flex items-center gap-2 text-slate-300">
-                  <Database className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+            <div className="border-b border-slate-300/70 dark:border-slate-700/60 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md px-5 sm:px-7 lg:px-10 py-2.5">
+              <div className="max-w-[1480px] mx-auto flex items-center justify-between flex-wrap gap-3 text-xs">
+                <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                  <Database className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
                   <span>
                     Read-Only Telemetry · Sign in to access Cash Treasury (Add Cash / Cash Out) and Private Ledger.
                   </span>
-                  {authError && <span className="text-rose-400 font-mono">({authError})</span>}
+                  {authError && <span className="text-rose-600 dark:text-rose-400 font-mono">({authError})</span>}
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => openAuthModal('SIGN_IN')}
                     disabled={signingIn}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg atlas-glass-subnode text-cyan-200 hover:text-white font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg atlas-glass-subnode text-blue-800 dark:text-blue-200 font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
                   >
                     <LogIn className="w-3.5 h-3.5 shrink-0" />
                     <span>Sign In / Register</span>
@@ -2073,8 +2233,8 @@ function AtlasWorkspace() {
           )}
 
           {authNotice && (
-            <div className="border-b border-rose-500/25 bg-rose-950/35 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-2">
-              <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 text-xs font-mono text-rose-200">
+            <div className="border-b border-rose-500/25 bg-rose-950/35 backdrop-blur-md px-5 sm:px-7 lg:px-10 py-2.5">
+              <div className="max-w-[1480px] mx-auto flex items-center justify-between gap-3 text-xs font-mono text-rose-200">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                   <span>{authNotice}</span>
@@ -2091,7 +2251,11 @@ function AtlasWorkspace() {
             </div>
           )}
 
-          <main className="flex-1 w-full max-w-[1440px] mx-auto p-4 sm:p-6 lg:p-8 space-y-5">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="flex-1 w-full max-w-[1480px] mx-auto px-5 sm:px-7 lg:px-10 py-6 sm:py-8 space-y-6 focus:outline-none"
+          >
             <WorkspaceScreenFrame
               activeTab={activeTab}
               onTabChange={setActiveTab}
@@ -2109,6 +2273,12 @@ function AtlasWorkspace() {
               streamStatus={streamStatus}
               telemetryMeta={workspaceTelemetryMeta}
             />
+            <WorkspaceErrorBoundary
+              resetKey={activeTab}
+              workspaceLabel={activeBreadcrumb.screenLabel}
+              onReturnCommandCentre={() => setActiveTab('COMMAND_CENTRE')}
+            >
+              <Suspense fallback={<WorkspaceLoadingState label={activeBreadcrumb.screenLabel} />}>
         {activeTab === 'COMMAND_CENTRE' && (
           <MasterCommandCentre
             assets={assets}
@@ -2487,27 +2657,25 @@ function AtlasWorkspace() {
             sloTelemetry={sloTelemetry}
           />
         )}
-          <NotificationBox
-            onNavigateTab={setActiveTab}
-            onInspectWithCopilot={inspectNotificationWithCopilot}
-          />
+              </Suspense>
+            </WorkspaceErrorBoundary>
           </main>
 
-          <footer className="border-t border-cyan-500/15 bg-[#040917]/80 backdrop-blur-md py-3.5 px-4 sm:px-6 lg:px-8 text-xs text-slate-400 flex items-center justify-between flex-wrap gap-4">
+          <footer className="border-t border-slate-300/70 dark:border-slate-700/60 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md py-3.5 px-4 sm:px-6 lg:px-8 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between flex-wrap gap-4">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="text-slate-200 font-semibold">ATLAS Institutional Workspace</span>
+              <span className="text-slate-800 dark:text-slate-200 font-semibold">ATLAS Institutional Workspace</span>
               <span aria-hidden="true">·</span>
               <span>L0 Shadow / Paper · Live Locked (L2 Max)</span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono text-emerald-400 font-semibold">ATLAS_LIVE_TRADING_ENABLED=false</span>
+              <span className="font-mono text-emerald-700 dark:text-emerald-400 font-semibold">ATLAS_LIVE_TRADING_ENABLED=false</span>
             </div>
 
             <div className="flex items-center gap-3 font-mono flex-wrap">
-              <span className="text-emerald-400 font-sans font-medium">
+              <span className="text-emerald-700 dark:text-emerald-400 font-sans font-medium">
                 Human Intervention: Cash Transactions &amp; Approvals Only
               </span>
-              <span aria-hidden="true" className="text-slate-600">·</span>
-              <span className="text-cyan-300/90">
+              <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">·</span>
+              <span className="text-cyan-700 dark:text-blue-300/90">
                 {user ? `Operator · ${roleLabel}` : 'Read-Only Guest'}
               </span>
             </div>

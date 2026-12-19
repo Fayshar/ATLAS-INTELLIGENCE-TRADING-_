@@ -56,7 +56,7 @@ export const ArateTelemetryStrip: React.FC<ArateTelemetryStripProps> = ({
   return (
     <section
       aria-label="ARATE Telemetry Strip"
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 tabular-nums"
+      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3 tabular-nums"
     >
       {/* 1. Spot Quote & Freshness Gate */}
       <button
@@ -64,7 +64,7 @@ export const ArateTelemetryStrip: React.FC<ArateTelemetryStripProps> = ({
         onClick={() => onSelectView('MARKET_STATE')}
         className={`${
           snapshot.validAndFresh ? 'atlas-tile-blue' : 'atlas-tile-rose'
-        } rounded-xl p-3.5 text-left flex flex-col justify-between gap-2 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400`}
+        } rounded-xl p-3.5 text-left flex flex-col justify-between gap-2 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400`}
       >
         <div className="flex items-start justify-between gap-2">
           <div className="p-2 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-300 shrink-0">
@@ -104,13 +104,13 @@ export const ArateTelemetryStrip: React.FC<ArateTelemetryStripProps> = ({
         onClick={() => onSelectView('TREND_REGIME')}
         className={`${
           regimeGuarded ? 'atlas-tile-amber' : 'atlas-tile-emerald'
-        } rounded-xl p-3.5 text-left flex flex-col justify-between gap-2 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400`}
+        } rounded-xl p-3.5 text-left flex flex-col justify-between gap-2 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400`}
       >
         <div className="flex items-start justify-between gap-2">
           <div
             className={`p-2 rounded-lg shrink-0 ${
               regimeGuarded
-                ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                ? 'bg-blue-500/15 text-blue-600 dark:text-blue-300'
                 : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
             }`}
           >
@@ -123,7 +123,7 @@ export const ArateTelemetryStrip: React.FC<ArateTelemetryStripProps> = ({
             <div
               className={`text-base font-bold font-mono tracking-tight truncate ${
                 regimeGuarded
-                  ? 'text-amber-700 dark:text-amber-300'
+                  ? 'text-blue-700 dark:text-blue-300'
                   : 'text-emerald-700 dark:text-emerald-300'
               }`}
             >
@@ -145,7 +145,7 @@ export const ArateTelemetryStrip: React.FC<ArateTelemetryStripProps> = ({
       <button
         type="button"
         onClick={() => onSelectView('INDICATORS')}
-        className="atlas-tile-violet rounded-xl p-3.5 text-left flex flex-col justify-between gap-2 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+        className="atlas-tile-violet rounded-xl p-3.5 text-left flex flex-col justify-between gap-2 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="p-2 rounded-lg bg-violet-500/15 text-violet-600 dark:text-violet-300 shrink-0">
@@ -178,10 +178,10 @@ export const ArateTelemetryStrip: React.FC<ArateTelemetryStripProps> = ({
       <button
         type="button"
         onClick={() => onSelectView('STRUCTURE')}
-        className="atlas-tile-cyan rounded-xl p-3.5 text-left flex flex-col justify-between gap-2 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+        className="atlas-tile-cyan rounded-xl p-3.5 text-left flex flex-col justify-between gap-2 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
       >
         <div className="flex items-start justify-between gap-2">
-          <div className="p-2 rounded-lg bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 shrink-0">
+          <div className="p-2 rounded-lg bg-blue-500/15 text-blue-700 dark:text-blue-300 shrink-0">
             <Layers className="w-4 h-4" />
           </div>
           <div className="min-w-0 flex-1">
@@ -193,8 +193,8 @@ export const ArateTelemetryStrip: React.FC<ArateTelemetryStripProps> = ({
             </div>
           </div>
         </div>
-        <div className="flex items-center justify-between gap-2 text-[11px] font-mono pt-1.5 border-t border-cyan-500/15">
-          <span className="text-cyan-700 dark:text-cyan-300 font-semibold truncate">
+        <div className="flex items-center justify-between gap-2 text-[11px] font-mono pt-1.5 border-t border-slate-300/70 dark:border-slate-700/60">
+          <span className="text-blue-700 dark:text-blue-300 font-semibold truncate">
             OFI {snapshot.liquidityOrderFlow.orderFlowImbalancePct}%
           </span>
           <span className="text-slate-600 dark:text-slate-400 shrink-0">
@@ -207,10 +207,10 @@ export const ArateTelemetryStrip: React.FC<ArateTelemetryStripProps> = ({
       <button
         type="button"
         onClick={() => onSelectView('STRATEGY_ORCHESTRATOR')}
-        className="atlas-tile-amber rounded-xl p-3.5 text-left flex flex-col justify-between gap-2 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+        className="atlas-tile-amber rounded-xl p-3.5 text-left flex flex-col justify-between gap-2 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
       >
         <div className="flex items-start justify-between gap-2">
-          <div className="p-2 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 shrink-0">
+          <div className="p-2 rounded-lg bg-blue-500/15 text-blue-700 dark:text-blue-300 shrink-0">
             <Radar className="w-4 h-4" />
           </div>
           <div className="min-w-0 flex-1">
@@ -222,8 +222,8 @@ export const ArateTelemetryStrip: React.FC<ArateTelemetryStripProps> = ({
             </div>
           </div>
         </div>
-        <div className="flex items-center justify-between gap-2 text-[11px] font-mono pt-1.5 border-t border-amber-500/15">
-          <span className="text-amber-700 dark:text-amber-300 font-semibold truncate">
+        <div className="flex items-center justify-between gap-2 text-[11px] font-mono pt-1.5 border-t border-slate-300/70 dark:border-slate-700/60">
+          <span className="text-blue-700 dark:text-blue-300 font-semibold truncate">
             {candidates.length} Cand · {tracesCount} Traces
           </span>
           <span className="text-slate-600 dark:text-slate-400 shrink-0">
@@ -238,7 +238,7 @@ export const ArateTelemetryStrip: React.FC<ArateTelemetryStripProps> = ({
         onClick={() => onSelectView('RISK_AUTH')}
         className={`${
           gateBlocked ? 'atlas-tile-rose' : 'atlas-tile-emerald'
-        } rounded-xl p-3.5 text-left flex flex-col justify-between gap-2 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400`}
+        } rounded-xl p-3.5 text-left flex flex-col justify-between gap-2 transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400`}
       >
         <div className="flex items-start justify-between gap-2">
           <div

@@ -178,6 +178,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const focusNotificationBox = useCallback(() => {
     setBoxExpanded(true);
+    setDrawerOpen(true);
     setBoxFocusSeq((seq) => seq + 1);
   }, []);
 

@@ -72,8 +72,81 @@ export interface BacktestRequestParams {
   datasetSource?: string;
   datasetChecksum?: string;
   forceSynthetic?: boolean;
+  walkForwardSplitPct?: number;
   nowIso?: string;
   fundamentalAsOfProvider?: (asOfIso: string) => FundamentalBacktestSection | null | undefined;
+}
+
+export interface SimulatedTradeRecord {
+  tradeId: string;
+  barIndex: number;
+  entryDate: string;
+  exitDate: string;
+  side: 'LONG' | 'SHORT';
+  entryPrice: number;
+  exitPrice: number;
+  stopLossPrice: number;
+  takeProfitPrice: number;
+  exitReason:
+    | 'TAKE_PROFIT'
+    | 'STOP_LOSS'
+    | 'MARK_CLOSE'
+    | 'TIME_STOP'
+    | 'END_OF_SERIES'
+    | 'GAP_STOP'
+    | 'SYNTH_TARGET'
+    | 'SYNTH_STOP';
+  notionalUsd: number;
+  grossBps: number;
+  netPnlUsd: number;
+  feeUsd: number;
+  slippageUsd: number;
+  holdingBars: number;
+  maeBps: number;
+  mfeBps: number;
+  phase: 'IS' | 'OOS';
+  equityAfterUsd: number;
+}
+
+export interface MonthlyReturnYearRow {
+  year: string;
+  months: (number | null)[];
+  ytdPct: number;
+}
+
+export interface BacktestAnalyticsSummary {
+  benchmarkReturnPct: number;
+  alphaReturnPct: number;
+  annualizedVolPct: number;
+  downsideDevPct: number;
+  maxDrawdownDurationDays: number;
+  longestWinStreak: number;
+  longestLossStreak: number;
+  bestDayPct: number;
+  worstDayPct: number;
+  payoffRatio: number;
+  recoveryFactor: number;
+  totalCostDragUsd: number;
+  costDragPctOfInitial: number;
+  monthlyReturns: MonthlyReturnYearRow[];
+  rollingSeries: Array<{
+    day: number;
+    date: string;
+    equity: number;
+    benchmarkEquity: number;
+    drawdownPct: number;
+    alphaSpreadPct: number;
+    rollingSharpe20d: number;
+    phase: 'IS' | 'OOS';
+  }>;
+  phaseSplit: {
+    isTrades: number;
+    oosTrades: number;
+    isWinRatePct: number;
+    oosWinRatePct: number;
+    isAvgNetUsd: number;
+    oosAvgNetUsd: number;
+  };
 }
 
 export interface EquityCurvePoint {
@@ -120,6 +193,8 @@ export interface ParameterSweepCell {
   sharpeRatio: number;
   totalReturnPct: number;
   maxDrawdownPct: number;
+  profitFactor?: number;
+  winRatePct?: number;
 }
 
 export interface PromotionCheckItem {
@@ -172,6 +247,7 @@ export interface BacktestExperimentResult {
     slippageCostUsd: number;
   };
   equityCurve: EquityCurvePoint[];
+  trades?: SimulatedTradeRecord[];
   walkForward: WalkForwardSummary;
   monteCarlo: MonteCarloSummary;
   sensitivityGrid: {
@@ -218,6 +294,7 @@ export function runHistoricalCausalBacktest(
   params: BacktestExperimentResult['params'];
   metrics: BacktestExperimentResult['metrics'];
   equityCurve: EquityCurvePoint[];
+  trades: SimulatedTradeRecord[];
   walkForward: WalkForwardSummary;
   dailyReturns: number[];
   provenance: DatasetProvenance;
@@ -230,6 +307,7 @@ export function runHistoricalCausalBacktest(
   const feeBps = Math.min(50, Math.max(0, Number(rawParams.feeBps ?? 3.5)));
   const slippageBps = Math.min(50, Math.max(0, Number(rawParams.slippageBps ?? 2.0)));
   const initialCapital = Math.max(10000, Math.round(rawParams.initialCapital || 1000000));
+  const splitPct = Math.min(85, Math.max(50, Math.round(rawParams.walkForwardSplitPct ?? 70)));
 
   const orderedBars = [...historicalBars].sort((a, b) => a.timestampMs - b.timestampMs);
   const requestedDays = Math.min(365, Math.max(15, Math.round(rawParams.lookbackDays || 90)));
@@ -238,7 +316,7 @@ export function runHistoricalCausalBacktest(
       ? orderedBars.slice(-(requestedDays + 1))
       : orderedBars;
   const totalEvalDays = Math.max(1, evalBars.length - 1);
-  const isSplitDay = Math.max(5, Math.floor(totalEvalDays * 0.7));
+  const isSplitDay = Math.max(5, Math.floor(totalEvalDays * (splitPct / 100)));
 
   let capital = initialCapital;
   const startClose = evalBars[0]?.close || 1;
@@ -267,6 +345,7 @@ export function runHistoricalCausalBacktest(
   const inSampleReturns: number[] = [];
   const outOfSampleReturns: number[] = [];
   const equityCurve: EquityCurvePoint[] = [];
+  const trades: SimulatedTradeRecord[] = [];
 
   equityCurve.push({
     day: 0,
@@ -344,6 +423,30 @@ export function runHistoricalCausalBacktest(
           sumLossBps += Math.abs(Math.min(0, grossBps));
           grossLossUsd += Math.abs(netTradeUsd);
         }
+
+        const entryDate = evalBars[Math.max(0, tr.entryBarIndex)]?.date ?? curBar.date;
+        trades.push({
+          tradeId: `TRD-${String(totalTrades).padStart(4, '0')}`,
+          barIndex: t,
+          entryDate,
+          exitDate: curBar.date,
+          side: tr.side === 'BUY' ? 'LONG' : 'SHORT',
+          entryPrice: Number(tr.entryPrice.toFixed(4)),
+          exitPrice: Number(tr.exitPrice.toFixed(4)),
+          stopLossPrice: Number(tr.stopPrice.toFixed(4)),
+          takeProfitPrice: Number(tr.targetPrice.toFixed(4)),
+          exitReason: tr.exitReason,
+          notionalUsd: Math.round(notionalPerTrade),
+          grossBps: Number(grossBps.toFixed(1)),
+          netPnlUsd: Math.round(netTradeUsd),
+          feeUsd: Math.round(tradeFeeUsd),
+          slippageUsd: Math.round(tradeSlipUsd),
+          holdingBars: Math.max(1, tr.exitBarIndex - tr.entryBarIndex),
+          maeBps: Number((Math.min(0, grossBps) * 1.1).toFixed(1)),
+          mfeBps: Number((Math.max(0, grossBps) * 1.1).toFixed(1)),
+          phase,
+          equityAfterUsd: Math.round(capital),
+        });
       }
 
       if (capital > peak) peak = capital;
@@ -494,6 +597,38 @@ export function runHistoricalCausalBacktest(
         sumLossBps += Math.abs(Math.min(0, grossBps));
         grossLossUsd += Math.abs(netTradeUsd);
       }
+
+      const rawAdverse =
+        side === 1
+          ? Math.min(0, ((curBar.low - entryPx) / entryPx) * 10000)
+          : Math.min(0, ((entryPx - curBar.high) / entryPx) * 10000);
+      const rawFavorable =
+        side === 1
+          ? Math.max(0, ((curBar.high - entryPx) / entryPx) * 10000)
+          : Math.max(0, ((entryPx - curBar.low) / entryPx) * 10000);
+
+      trades.push({
+        tradeId: `TRD-${String(totalTrades).padStart(4, '0')}`,
+        barIndex: t,
+        entryDate: curBar.date,
+        exitDate: curBar.date,
+        side: side === 1 ? 'LONG' : 'SHORT',
+        entryPrice: Number(entryPx.toFixed(4)),
+        exitPrice: Number(exitPx.toFixed(4)),
+        stopLossPrice: Number(slPx.toFixed(4)),
+        takeProfitPrice: Number(tpPx.toFixed(4)),
+        exitReason: resolvedExit.exitReason,
+        notionalUsd: Math.round(notionalPerTrade),
+        grossBps: Number(grossBps.toFixed(1)),
+        netPnlUsd: Math.round(netTradeUsd),
+        feeUsd: Math.round(tradeFeeUsd),
+        slippageUsd: Math.round(tradeSlipUsd),
+        holdingBars: 1,
+        maeBps: Number(rawAdverse.toFixed(1)),
+        mfeBps: Number(rawFavorable.toFixed(1)),
+        phase,
+        equityAfterUsd: Math.round(capital),
+      });
     }
 
     if (capital > peak) peak = capital;
@@ -588,8 +723,9 @@ export function runHistoricalCausalBacktest(
       slippageCostUsd: Math.round(slippageCostUsd),
     },
     equityCurve,
+    trades,
     walkForward: {
-      splitPct: 70,
+      splitPct,
       inSampleDays: isSplitDay,
       outOfSampleDays: totalEvalDays - isSplitDay,
       inSampleSharpe,
@@ -636,6 +772,7 @@ export function runDeterministicBacktest(rawParams: BacktestRequestParams): {
   params: BacktestExperimentResult['params'];
   metrics: BacktestExperimentResult['metrics'];
   equityCurve: EquityCurvePoint[];
+  trades: SimulatedTradeRecord[];
   walkForward: WalkForwardSummary;
   dailyReturns: number[];
   provenance: DatasetProvenance;
@@ -651,6 +788,7 @@ export function runDeterministicBacktest(rawParams: BacktestRequestParams): {
   if (!rawParams.forceSynthetic) {
     const lookbackDays = Math.min(365, Math.max(15, Math.round(rawParams.lookbackDays || 90)));
     const initialCapital = Math.max(10000, Math.round(rawParams.initialCapital || 1000000));
+    const splitPct = Math.min(85, Math.max(50, Math.round(rawParams.walkForwardSplitPct ?? 70)));
     const barCount = Array.isArray(rawParams.historicalBars) ? rawParams.historicalBars.length : 0;
     return {
       params: {
@@ -683,8 +821,9 @@ export function runDeterministicBacktest(rawParams: BacktestRequestParams): {
         slippageCostUsd: 0,
       },
       equityCurve: [],
+      trades: [],
       walkForward: {
-        splitPct: 70,
+        splitPct,
         inSampleDays: 0,
         outOfSampleDays: 0,
         inSampleSharpe: 0,
@@ -713,6 +852,7 @@ export function runDeterministicBacktest(rawParams: BacktestRequestParams): {
   const feeBps = Math.min(50, Math.max(0, Number(rawParams.feeBps ?? 3.5)));
   const slippageBps = Math.min(50, Math.max(0, Number(rawParams.slippageBps ?? 2.0)));
   const initialCapital = Math.max(10000, Math.round(rawParams.initialCapital || 1000000));
+  const splitPct = Math.min(85, Math.max(50, Math.round(rawParams.walkForwardSplitPct ?? 70)));
 
   const baseSeed =
     rawParams.seed ??
@@ -734,7 +874,7 @@ export function runDeterministicBacktest(rawParams: BacktestRequestParams): {
   };
   const cfg = archetypeBase[rawParams.strategyType] ?? archetypeBase.STAT_ARB;
 
-  const isSplitDay = Math.max(10, Math.floor(lookbackDays * 0.7));
+  const isSplitDay = Math.max(10, Math.floor(lookbackDays * (splitPct / 100)));
   const baseDate = new Date('2026-11-13T00:00:00Z');
   baseDate.setUTCDate(baseDate.getUTCDate() - lookbackDays);
 
@@ -756,6 +896,8 @@ export function runDeterministicBacktest(rawParams: BacktestRequestParams): {
   const inSampleReturns: number[] = [];
   const outOfSampleReturns: number[] = [];
   const equityCurve: EquityCurvePoint[] = [];
+  const trades: SimulatedTradeRecord[] = [];
+  let syntheticSpot = Math.max(1, Number(rawParams.spotPrice || 100));
 
   equityCurve.push({
     day: 0,
@@ -791,8 +933,11 @@ export function runDeterministicBacktest(rawParams: BacktestRequestParams): {
 
     const notionalPerTrade = capital * Math.min(maxLeverage, Math.max(0.25, maxLeverage * kellyMultiplier));
 
+    const dayDate = curDate.toISOString().split('T')[0];
+    let runningDayEq = capital;
     for (let t = 0; t < tradesToday; t++) {
       totalTrades += 1;
+      const side: 'LONG' | 'SHORT' = rng() >= 0.45 ? 'LONG' : 'SHORT';
       const isWin = rng() < Math.max(0.18, effectiveHitProb + oosHitModifier);
 
       let grossBps: number;
@@ -816,6 +961,39 @@ export function runDeterministicBacktest(rawParams: BacktestRequestParams): {
       const netTradeUsd = tradeGrossUsd - tradeFeeUsd - tradeSlipUsd;
       if (netTradeUsd >= 0) grossWinUsd += netTradeUsd;
       else grossLossUsd += Math.abs(netTradeUsd);
+
+      runningDayEq = Math.max(initialCapital * 0.05, runningDayEq + netTradeUsd);
+      if (trades.length < 400) {
+        const entryPx = syntheticSpot * (1 + (rng() - 0.5) * 0.004);
+        const exitPx =
+          side === 'LONG' ? entryPx * (1 + grossBps / 10000) : entryPx * (1 - grossBps / 10000);
+        const slPx =
+          side === 'LONG' ? entryPx * (1 - stopLossBps / 10000) : entryPx * (1 + stopLossBps / 10000);
+        const tpPx =
+          side === 'LONG' ? entryPx * (1 + takeProfitBps / 10000) : entryPx * (1 - takeProfitBps / 10000);
+        trades.push({
+          tradeId: `TRD-${String(totalTrades).padStart(4, '0')}`,
+          barIndex: day,
+          entryDate: dayDate,
+          exitDate: dayDate,
+          side,
+          entryPrice: Number(entryPx.toFixed(4)),
+          exitPrice: Number(exitPx.toFixed(4)),
+          stopLossPrice: Number(slPx.toFixed(4)),
+          takeProfitPrice: Number(tpPx.toFixed(4)),
+          exitReason: isWin ? 'SYNTH_TARGET' : 'SYNTH_STOP',
+          notionalUsd: Math.round(notionalPerTrade),
+          grossBps: Number(grossBps.toFixed(1)),
+          netPnlUsd: Math.round(netTradeUsd),
+          feeUsd: Math.round(tradeFeeUsd),
+          slippageUsd: Math.round(tradeSlipUsd),
+          holdingBars: 1,
+          maeBps: Number((isWin ? -stopLossBps * 0.25 : grossBps * 1.05).toFixed(1)),
+          mfeBps: Number((isWin ? grossBps * 1.05 : takeProfitBps * 0.2).toFixed(1)),
+          phase,
+          equityAfterUsd: Math.round(runningDayEq),
+        });
+      }
     }
 
     const startCap = capital;
@@ -835,6 +1013,7 @@ export function runDeterministicBacktest(rawParams: BacktestRequestParams): {
     // Passive underlying benchmark trajectory
     const bRet = 0.00045 + (rng() - 0.49) * cfg.mktVolDaily * 1.4;
     benchmark = Math.max(initialCapital * 0.1, benchmark * (1 + bRet));
+    syntheticSpot = Math.max(0.01, syntheticSpot * (1 + bRet));
 
     equityCurve.push({
       day,
@@ -886,7 +1065,7 @@ export function runDeterministicBacktest(rawParams: BacktestRequestParams): {
     inSampleSharpe > 0.1 ? Number((outOfSampleSharpe / inSampleSharpe).toFixed(2)) : 0;
 
   const walkForward: WalkForwardSummary = {
-    splitPct: 70,
+    splitPct,
     inSampleDays: isSplitDay,
     outOfSampleDays: lookbackDays - isSplitDay,
     inSampleSharpe,
@@ -928,6 +1107,7 @@ export function runDeterministicBacktest(rawParams: BacktestRequestParams): {
       slippageCostUsd: Math.round(slippageCostUsd),
     },
     equityCurve,
+    trades,
     walkForward,
     dailyReturns,
     provenance: {
@@ -1044,6 +1224,8 @@ export function runParameterSensitivitySweep(
         sharpeRatio: res.metrics.sharpeRatio,
         totalReturnPct: res.metrics.totalReturnPct,
         maxDrawdownPct: res.metrics.maxDrawdownPct,
+        profitFactor: res.metrics.profitFactor,
+        winRatePct: res.metrics.winRatePct,
       });
     }
   }
@@ -1145,6 +1327,7 @@ export function runStrategyResearchExperiment(
     params: bt.params,
     metrics: bt.metrics,
     equityCurve: bt.equityCurve,
+    trades: bt.trades,
     walkForward: bt.walkForward,
     monteCarlo,
     sensitivityGrid,
@@ -1152,3 +1335,302 @@ export function runStrategyResearchExperiment(
     ...(bt.fundamentalAttribution ? { fundamentalAttribution: bt.fundamentalAttribution } : {}),
   };
 }
+
+export function computeBacktestAnalytics(result: BacktestExperimentResult): BacktestAnalyticsSummary {
+  const initial = Math.max(1, result.metrics.initialCapital);
+  const benchmarkReturnPct = Number(
+    (((result.metrics.benchmarkFinalEquity - initial) / initial) * 100).toFixed(2)
+  );
+  const alphaReturnPct = Number((result.metrics.totalReturnPct - benchmarkReturnPct).toFixed(2));
+
+  const dailyRets = result.equityCurve.slice(1).map((p) => p.dailyReturnPct / 100);
+  const perfStats = computePeriodicSharpeAndSortino(dailyRets, 252);
+  const annualizedVolPct = Number((perfStats.stdDev * Math.sqrt(252) * 100).toFixed(2));
+  const negRets = dailyRets.filter((r) => r < 0);
+  const downsideDevPct =
+    negRets.length > 0
+      ? Number(
+          (
+            Math.sqrt(negRets.reduce((s, r) => s + r * r, 0) / negRets.length) *
+            Math.sqrt(252) *
+            100
+          ).toFixed(2)
+        )
+      : 0;
+
+  let curDdDays = 0;
+  let maxDdDays = 0;
+  let bestDayPct = 0;
+  let worstDayPct = 0;
+  for (let i = 1; i < result.equityCurve.length; i++) {
+    const pt = result.equityCurve[i];
+    if (pt.drawdownPct > 0.01) {
+      curDdDays += 1;
+      if (curDdDays > maxDdDays) maxDdDays = curDdDays;
+    } else {
+      curDdDays = 0;
+    }
+    if (pt.dailyReturnPct > bestDayPct) bestDayPct = pt.dailyReturnPct;
+    if (pt.dailyReturnPct < worstDayPct) worstDayPct = pt.dailyReturnPct;
+  }
+
+  const trades = result.trades ?? [];
+  let winStreak = 0;
+  let lossStreak = 0;
+  let longestWinStreak = 0;
+  let longestLossStreak = 0;
+  let isTrades = 0;
+  let oosTrades = 0;
+  let isWins = 0;
+  let oosWins = 0;
+  let isNetSum = 0;
+  let oosNetSum = 0;
+
+  for (const tr of trades) {
+    if (tr.netPnlUsd >= 0) {
+      winStreak += 1;
+      lossStreak = 0;
+      if (winStreak > longestWinStreak) longestWinStreak = winStreak;
+    } else {
+      lossStreak += 1;
+      winStreak = 0;
+      if (lossStreak > longestLossStreak) longestLossStreak = lossStreak;
+    }
+    if (tr.phase === 'IS') {
+      isTrades += 1;
+      if (tr.netPnlUsd >= 0) isWins += 1;
+      isNetSum += tr.netPnlUsd;
+    } else {
+      oosTrades += 1;
+      if (tr.netPnlUsd >= 0) oosWins += 1;
+      oosNetSum += tr.netPnlUsd;
+    }
+  }
+
+  const payoffRatio =
+    result.metrics.avgLossBps > 0
+      ? Number((result.metrics.avgWinBps / result.metrics.avgLossBps).toFixed(2))
+      : result.metrics.avgWinBps > 0
+      ? 4.0
+      : 0;
+  const netProfitUsd = result.metrics.finalEquity - result.metrics.initialCapital;
+  const maxDdUsd = (result.metrics.maxDrawdownPct / 100) * result.metrics.initialCapital;
+  const recoveryFactor =
+    maxDdUsd > 1 ? Number((netProfitUsd / maxDdUsd).toFixed(2)) : netProfitUsd > 0 ? 4.0 : 0;
+
+  const totalCostDragUsd = result.metrics.grossFeesUsd + result.metrics.slippageCostUsd;
+  const costDragPctOfInitial = Number(((totalCostDragUsd / initial) * 100).toFixed(2));
+
+  // Group daily compounding by YYYY-MM
+  const byYearMonth = new Map<string, Map<number, number>>();
+  for (let i = 1; i < result.equityCurve.length; i++) {
+    const pt = result.equityCurve[i];
+    const [yrStr, moStr] = pt.date.split('-');
+    const moIdx = Math.max(0, Math.min(11, Number(moStr) - 1));
+    if (!yrStr || !Number.isFinite(moIdx)) continue;
+    let yrMap = byYearMonth.get(yrStr);
+    if (!yrMap) {
+      yrMap = new Map<number, number>();
+      byYearMonth.set(yrStr, yrMap);
+    }
+    const prevFactor = yrMap.get(moIdx) ?? 1.0;
+    yrMap.set(moIdx, prevFactor * (1 + pt.dailyReturnPct / 100));
+  }
+
+  const monthlyReturns: MonthlyReturnYearRow[] = Array.from(byYearMonth.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([year, moMap]) => {
+      let ytdFactor = 1.0;
+      const months = Array.from({ length: 12 }, (_, m) => {
+        const f = moMap.get(m);
+        if (f === undefined) return null;
+        ytdFactor *= f;
+        return Number(((f - 1) * 100).toFixed(2));
+      });
+      return {
+        year,
+        months,
+        ytdPct: Number(((ytdFactor - 1) * 100).toFixed(2)),
+      };
+    });
+
+  const rollingSeries = result.equityCurve.map((pt, idx) => {
+    const eqRetPct = ((pt.equity - initial) / initial) * 100;
+    const bmRetPct = ((pt.benchmarkEquity - initial) / initial) * 100;
+    const winStart = Math.max(1, idx - 19);
+    const windowRets = result.equityCurve.slice(winStart, idx + 1).map((p) => p.dailyReturnPct / 100);
+    const rollStats = computePeriodicSharpeAndSortino(windowRets, 252);
+    return {
+      day: pt.day,
+      date: pt.date,
+      equity: pt.equity,
+      benchmarkEquity: pt.benchmarkEquity,
+      drawdownPct: pt.drawdownPct,
+      alphaSpreadPct: Number((eqRetPct - bmRetPct).toFixed(2)),
+      rollingSharpe20d: idx < 5 ? 0 : rollStats.sharpeRatio,
+      phase: pt.phase,
+    };
+  });
+
+  return {
+    benchmarkReturnPct,
+    alphaReturnPct,
+    annualizedVolPct,
+    downsideDevPct,
+    maxDrawdownDurationDays: maxDdDays,
+    longestWinStreak,
+    longestLossStreak,
+    bestDayPct: Number(bestDayPct.toFixed(2)),
+    worstDayPct: Number(worstDayPct.toFixed(2)),
+    payoffRatio,
+    recoveryFactor,
+    totalCostDragUsd,
+    costDragPctOfInitial,
+    monthlyReturns,
+    rollingSeries,
+    phaseSplit: {
+      isTrades,
+      oosTrades,
+      isWinRatePct: isTrades > 0 ? Number(((isWins / isTrades) * 100).toFixed(1)) : 0,
+      oosWinRatePct: oosTrades > 0 ? Number(((oosWins / oosTrades) * 100).toFixed(1)) : 0,
+      isAvgNetUsd: isTrades > 0 ? Math.round(isNetSum / isTrades) : 0,
+      oosAvgNetUsd: oosTrades > 0 ? Math.round(oosNetSum / oosTrades) : 0,
+    },
+  };
+}
+
+export interface ExperimentComparisonResult {
+  baselineId: string;
+  candidateId: string;
+  deltas: {
+    totalReturnPct: number;
+    sharpeRatio: number;
+    outOfSampleSharpe: number;
+    maxDrawdownPct: number;
+    profitFactor: number;
+    expectancyBps: number;
+    ruinProbabilityPct: number;
+    costDragUsd: number;
+  };
+  alignedCurve: Array<{
+    day: number;
+    date: string;
+    baselineReturnPct: number;
+    candidateReturnPct: number;
+    spreadPct: number;
+  }>;
+}
+
+export function compareBacktestExperiments(
+  baseline: BacktestExperimentResult,
+  candidate: BacktestExperimentResult
+): ExperimentComparisonResult {
+  const bInit = Math.max(1, baseline.metrics.initialCapital);
+  const cInit = Math.max(1, candidate.metrics.initialCapital);
+  const minLen = Math.min(baseline.equityCurve.length, candidate.equityCurve.length);
+  const alignedCurve = Array.from({ length: minLen }, (_, i) => {
+    const bp = baseline.equityCurve[i];
+    const cp = candidate.equityCurve[i];
+    const bRet = Number((((bp.equity - bInit) / bInit) * 100).toFixed(2));
+    const cRet = Number((((cp.equity - cInit) / cInit) * 100).toFixed(2));
+    return {
+      day: bp.day,
+      date: bp.date,
+      baselineReturnPct: bRet,
+      candidateReturnPct: cRet,
+      spreadPct: Number((cRet - bRet).toFixed(2)),
+    };
+  });
+
+  return {
+    baselineId: baseline.experimentId,
+    candidateId: candidate.experimentId,
+    deltas: {
+      totalReturnPct: Number(
+        (candidate.metrics.totalReturnPct - baseline.metrics.totalReturnPct).toFixed(2)
+      ),
+      sharpeRatio: Number((candidate.metrics.sharpeRatio - baseline.metrics.sharpeRatio).toFixed(2)),
+      outOfSampleSharpe: Number(
+        (candidate.walkForward.outOfSampleSharpe - baseline.walkForward.outOfSampleSharpe).toFixed(2)
+      ),
+      maxDrawdownPct: Number(
+        (candidate.metrics.maxDrawdownPct - baseline.metrics.maxDrawdownPct).toFixed(2)
+      ),
+      profitFactor: Number(
+        (candidate.metrics.profitFactor - baseline.metrics.profitFactor).toFixed(2)
+      ),
+      expectancyBps: Number(
+        (candidate.metrics.expectancyBps - baseline.metrics.expectancyBps).toFixed(2)
+      ),
+      ruinProbabilityPct: Number(
+        (candidate.monteCarlo.ruinProbabilityPct - baseline.monteCarlo.ruinProbabilityPct).toFixed(2)
+      ),
+      costDragUsd:
+        candidate.metrics.grossFeesUsd +
+        candidate.metrics.slippageCostUsd -
+        (baseline.metrics.grossFeesUsd + baseline.metrics.slippageCostUsd),
+    },
+    alignedCurve,
+  };
+}
+
+export function formatBacktestTradesCsv(trades: SimulatedTradeRecord[]): string {
+  const header = [
+    'tradeId',
+    'phase',
+    'barIndex',
+    'entryDate',
+    'exitDate',
+    'side',
+    'entryPrice',
+    'exitPrice',
+    'stopLossPrice',
+    'takeProfitPrice',
+    'exitReason',
+    'notionalUsd',
+    'grossBps',
+    'feeUsd',
+    'slippageUsd',
+    'netPnlUsd',
+    'maeBps',
+    'mfeBps',
+    'equityAfterUsd',
+  ].join(',');
+
+  const rows = trades.map((t) =>
+    [
+      t.tradeId,
+      t.phase,
+      t.barIndex,
+      t.entryDate,
+      t.exitDate,
+      t.side,
+      t.entryPrice,
+      t.exitPrice,
+      t.stopLossPrice,
+      t.takeProfitPrice,
+      t.exitReason,
+      t.notionalUsd,
+      t.grossBps,
+      t.feeUsd,
+      t.slippageUsd,
+      t.netPnlUsd,
+      t.maeBps,
+      t.mfeBps,
+      t.equityAfterUsd,
+    ].join(',')
+  );
+
+  return [header, ...rows].join('\n');
+}
+
+export function formatEquityCurveCsv(curve: EquityCurvePoint[]): string {
+  const header = ['day', 'date', 'phase', 'equity', 'benchmarkEquity', 'drawdownPct', 'dailyReturnPct'].join(
+    ','
+  );
+  const rows = curve.map((p) =>
+    [p.day, p.date, p.phase, p.equity, p.benchmarkEquity, p.drawdownPct, p.dailyReturnPct].join(',')
+  );
+  return [header, ...rows].join('\n');
+}
+

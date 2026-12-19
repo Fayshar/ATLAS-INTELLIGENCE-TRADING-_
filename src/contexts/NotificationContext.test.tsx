@@ -50,6 +50,9 @@ describe('NotificationProvider, NotificationBox & IntelligenceCopilotDrawer', ()
     expect(html).toContain('push:false');
     expect(html).toContain('Notification Box');
     expect(html).toContain('In-Box Only · No Screen Popups');
+    expect(html).toContain('<table');
+    expect(html).toContain('Event &amp; Details');
+    expect(html).toContain('Severity');
     expect(html).toContain('Notification Box is empty');
     expect(html).toContain('ATLAS Intelligence Copilot');
   });

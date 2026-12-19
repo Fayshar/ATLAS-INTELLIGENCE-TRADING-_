@@ -29,6 +29,29 @@ import type {
   AaciSupervisorBriefing,
   AaciSupervisorHealthSummary,
 } from '../domain/intelligenceEngines/aaci/aaciOutputs';
+import type {
+  AdaptiveLearningMemory,
+  OwnerEscalationItem,
+  SelfInterrogationCycleRecord,
+} from '../domain/autonomousInterrogationEngine';
+
+export interface SelfInterrogationClientProjection {
+  latestCycle: SelfInterrogationCycleRecord | null;
+  recentCycles: SelfInterrogationCycleRecord[];
+  pendingEscalations: OwnerEscalationItem[];
+  resolvedEscalations: OwnerEscalationItem[];
+  learningMemory: AdaptiveLearningMemory;
+  lastCycleAtUtc: string | null;
+  lastVerificationSummary: string;
+  hardLockInvariants: {
+    liveTradingEnabled: false;
+    liveTradingLockBadge: string;
+    noSelfPromotion: true;
+    noSafetyLockRemoval: true;
+    riskGuardianIndependent: true;
+    interventionPolicy: string;
+  };
+}
 
 export interface AaciSupervisorReport {
   summary: AaciSupervisorHealthSummary;
@@ -56,6 +79,7 @@ export interface AaciStatusSnapshot {
   commands: AaciCommandOutcomeRecord[];
   feedbackMetrics: AaciFeedbackMetrics | null;
   componentRegistry: AaciComponentRegistryEntry[];
+  selfInterrogation?: SelfInterrogationClientProjection | null;
 }
 
 export interface UseMccTelemetryOptions {
@@ -112,6 +136,9 @@ export function useMccTelemetry({
   const [ceiStressBusy, setCeiStressBusy] = useState<boolean>(false);
   const [supervisorReport, setSupervisorReport] = useState<AaciSupervisorReport | null>(null);
   const [supervisorBusy, setSupervisorBusy] = useState<boolean>(false);
+  const [interrogationBusy, setInterrogationBusy] = useState<boolean>(false);
+  const [selfInterrogationOverride, setSelfInterrogationOverride] =
+    useState<SelfInterrogationClientProjection | null>(null);
 
   const fetchProjection = useCallback(async () => {
     try {
@@ -158,7 +185,12 @@ export function useMccTelemetry({
               commands: (aaciJson.commands as AaciCommandOutcomeRecord[]) ?? [],
               feedbackMetrics: (aaciJson.feedbackMetrics as AaciFeedbackMetrics | null) ?? null,
               componentRegistry: (aaciJson.componentRegistry as AaciComponentRegistryEntry[]) ?? [],
+              selfInterrogation:
+                (aaciJson.selfInterrogation as SelfInterrogationClientProjection | null) ?? null,
             });
+            if (aaciJson.selfInterrogation) {
+              setSelfInterrogationOverride(null);
+            }
           }
         }
         if (supRes && supRes.ok) {
@@ -536,16 +568,80 @@ export function useMccTelemetry({
     [isAuthenticated, openAuthModal, symbol]
   );
 
+  const handleRunInterrogationCycle = useCallback(async () => {
+    if (!isAuthenticated) {
+      openAuthModal('SIGN_IN');
+      return null;
+    }
+    setInterrogationBusy(true);
+    try {
+      const res = await authorizedFetch('/api/aaci/interrogation/cycle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ symbol, timeframe }),
+      });
+      const data = await safeParseJson<{
+        success?: boolean;
+        interrogation?: SelfInterrogationClientProjection;
+      }>(res);
+      if (res.ok && data.success && data.interrogation) {
+        setSelfInterrogationOverride(data.interrogation);
+        await fetchProjection();
+        return data.interrogation;
+      }
+      return null;
+    } finally {
+      setInterrogationBusy(false);
+    }
+  }, [isAuthenticated, openAuthModal, symbol, timeframe, fetchProjection]);
+
+  const handleResolveEscalation = useCallback(
+    async (escalationId: string, decision: 'ACKNOWLEDGE' | 'RESOLVE', note?: string) => {
+      if (!isAuthenticated) {
+        openAuthModal('SIGN_IN');
+        return;
+      }
+      setInterrogationBusy(true);
+      try {
+        const res = await authorizedFetch(
+          `/api/aaci/escalations/${encodeURIComponent(escalationId)}/resolve`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ decision, note }),
+          }
+        );
+        const data = await safeParseJson<{
+          success?: boolean;
+          interrogation?: SelfInterrogationClientProjection;
+        }>(res);
+        if (res.ok && data.success && data.interrogation) {
+          setSelfInterrogationOverride(data.interrogation);
+          await fetchProjection();
+        }
+      } finally {
+        setInterrogationBusy(false);
+      }
+    },
+    [isAuthenticated, openAuthModal, fetchProjection]
+  );
+
   const masterCfg: MasterScreenObjectiveConfig =
     projection?.masterScreenConfig ?? DEFAULT_MASTER_SCREEN_OBJECTIVE_CONFIG;
   const effectiveDensity: AaciDensityMode =
     aaciStatus?.interfaceState?.effectiveDensity ?? 'STANDARD';
   const effectiveCei: AtlasCeiSnapshot | null =
     ceiOverride ?? projection?.riskGuardian?.capitalExposureIntelligence ?? null;
+  const selfInterrogation: SelfInterrogationClientProjection | null =
+    selfInterrogationOverride ??
+    aaciStatus?.selfInterrogation ??
+    projection?.autonomousInterrogation ??
+    null;
 
   return {
     projection,
     aaciStatus,
+    selfInterrogation,
     effectiveDensity,
     effectiveCei,
     loading,
@@ -560,6 +656,7 @@ export function useMccTelemetry({
     ceiStressBusy,
     supervisorReport,
     supervisorBusy,
+    interrogationBusy,
     fetchProjection,
     dispatchCommand,
     handleRunBenchmarkSweep,
@@ -573,5 +670,7 @@ export function useMccTelemetry({
     handleSetDensityPreference,
     handleSimulateCeiStress,
     handleRunSupervisorSweep,
+    handleRunInterrogationCycle,
+    handleResolveEscalation,
   };
 }

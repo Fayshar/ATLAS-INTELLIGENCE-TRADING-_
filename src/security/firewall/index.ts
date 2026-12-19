@@ -27,6 +27,8 @@ import { MFAEnforcer } from './identity/MFAEnforcer.ts';
 import { RBACEngine } from './identity/RBACEngine.ts';
 import { ServiceIdentityVerifier } from './identity/ServiceIdentityVerifier.ts';
 import { AnomalyDetection } from './monitoring/AnomalyDetection.ts';
+import { AtlasPenetrationTester } from './monitoring/AtlasPenetrationTester.ts';
+import { AdinDeceptionNetwork } from './deception/AdinDeceptionNetwork.ts';
 import { type AuditAppendFn, ForensicLogger } from './monitoring/ForensicLogger.ts';
 import { SecurityEventCollector } from './monitoring/SecurityEventCollector.ts';
 import { ThreatDetectionEngine } from './monitoring/ThreatDetectionEngine.ts';
@@ -98,6 +100,20 @@ export function createUnifiedSecurityFirewall(options: CreateUsfOptions) {
     forensicLogger
   );
   threatContainment.bindRecoveryController(recoveryController);
+
+  const penetrationTester = new AtlasPenetrationTester({
+    policyVersionManager,
+    recoveryController,
+    forensicLogger,
+    storageBaseDir: options.storageBaseDir,
+  });
+
+  const adin = new AdinDeceptionNetwork({
+    threatDetection,
+    threatContainment,
+    ipReputation,
+    forensicLogger,
+  });
 
   const promptDetector = new PromptInjectionDetector();
   const toolPermissionGuard = new ToolPermissionGuard();
@@ -191,6 +207,8 @@ export function createUnifiedSecurityFirewall(options: CreateUsfOptions) {
       stateTransitions: recoveryController.getTransitions().slice(0, 20),
       pendingRecoveries: recoveryController.getPendingRecoveries(),
       encryptionStatus: encryptionEnforcer.getKeyRingStatus(),
+      penetrationTestingSummary: penetrationTester.getStatusSummary(),
+      adinSummary: adin.getOverviewSnapshot(),
       timestamp: new Date().toISOString(),
     };
   };
@@ -238,6 +256,8 @@ export function createUnifiedSecurityFirewall(options: CreateUsfOptions) {
     financialOperationGuard,
     firewallEngine,
     apiGatewayMiddleware,
+    penetrationTester,
+    adin,
     getTelemetrySnapshot,
   };
 }

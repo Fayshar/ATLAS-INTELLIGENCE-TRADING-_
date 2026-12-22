@@ -6,11 +6,16 @@
 import {
   AUTONOMY_LEVEL_ORDER,
   type AutonomyLevel,
+  proposeAdministrativeAction,
 } from '../../domain/masGovernance.ts';
 import {
   OPERATIONAL_RUNBOOK_CATALOG,
   type DynamicRoadmapProgressSummary,
 } from '../../domain/phase3Readiness.ts';
+import { evaluateL3MicroSlicePreflight } from '../../domain/l3SupervisedLive.ts';
+import { evaluateL3ReadinessChecklist } from './l3SupervisedLiveService.ts';
+import { buildCausalDecisionScorecard } from './causalScorecardService.ts';
+import { runAutonomousSelfInterrogationCycle } from './autonomousInterrogationService.ts';
 import type { AtlasRuntime } from '../state/atlasRuntime.ts';
 import { flushOutboxPending } from '../workers/outboxRelayWorker.ts';
 import {
@@ -50,7 +55,9 @@ export interface AutonomousProgressionStepResult {
 function broadcastProgressionUpdate(
   runtime: AtlasRuntime,
   nowMs: number,
-  result: AutonomousProgressionStepResult
+  result: AutonomousProgressionStepResult,
+  l3Checklist?: ReturnType<typeof evaluateL3ReadinessChecklist>,
+  causalScorecard?: ReturnType<typeof buildCausalDecisionScorecard>
 ) {
   const mas = runtime.getMasGovernanceState();
   runtime.broadcastMarketMessage(
@@ -61,6 +68,8 @@ function broadcastProgressionUpdate(
         mas.liveTradingEnabled && process.env.ATLAS_LIVE_TRADING_ENABLED === 'true',
       activeTradingMode: runtime.systemState.activeTradingMode,
       l1CopilotSummary: listL1CopilotProposals(runtime, nowMs),
+      l3Checklist: l3Checklist ?? null,
+      causalScorecard: causalScorecard ?? null,
       dynamicRoadmapProgress: result.dynamicRoadmapProgress,
       lastAutoProgressionNote: result.note,
       actionsTaken: result.actionsTaken,
@@ -71,6 +80,9 @@ function broadcastProgressionUpdate(
 }
 
 const activeProgressionRuntimes = new WeakSet<AtlasRuntime>();
+const lastAutoReconcileMsByRuntime = new WeakMap<AtlasRuntime, number>();
+const lastL3PreflightMsByRuntime = new WeakMap<AtlasRuntime, number>();
+const lastInterrogationMsByRuntime = new WeakMap<AtlasRuntime, number>();
 
 /**
  * Executes bounded 24/7 non-cash progression across Paper tiers (L0 -> L1 -> L2),
@@ -255,18 +267,178 @@ export async function stepAutonomousProgression(
       }
     }
 
+    let latestL3Checklist: ReturnType<typeof evaluateL3ReadinessChecklist> | undefined;
+    const selfEvolutionActive =
+      autoPolicyActive && runtime.cloudAutonomyState.selfEvolutionEnabled !== false;
+
+    if (selfEvolutionActive) {
+      // Self-healing: if reconciliation drift or uncertain symbols appear, sweep autonomously (60s cooldown)
+      const brokersSummary = runtime.getBrokerOverviewPayload().summary;
+      const lastReconMs = lastAutoReconcileMsByRuntime.get(runtime) ?? 0;
+      if (
+        (brokersSummary.openDriftCount > 0 || brokersSummary.uncertainSymbolsCount > 0) &&
+        nowMs - lastReconMs >= 60_000
+      ) {
+        lastAutoReconcileMsByRuntime.set(runtime, nowMs);
+        const recon = runtime.runFullFinancialReconciliation({
+          actorId: 'sys:atlas-self-evolution',
+          actorRole: 'ADMIN',
+        });
+        runtime.cloudAutonomyState.autoDriftReconciliationsCount =
+          (runtime.cloudAutonomyState.autoDriftReconciliationsCount ?? 0) + 1;
+        actionsTaken.push(
+          `Auto-reconciled broker/ledger drift (${recon.report.overallStatus}, openDrift=${recon.report.openDriftCount})`
+        );
+      }
+
+      // Autonomous Self-Interrogation: attend to ATLAS's own questions, anomalies & learning memory on a 5m cadence or when drift appears
+      const lastInterrogationMs = lastInterrogationMsByRuntime.get(runtime) ?? 0;
+      const shouldInterrogate =
+        brokersSummary.openDriftCount > 0 ||
+        brokersSummary.uncertainSymbolsCount > 0 ||
+        nowMs - lastInterrogationMs >= 300_000;
+      if (shouldInterrogate) {
+        lastInterrogationMsByRuntime.set(runtime, nowMs);
+        try {
+          const interr = runAutonomousSelfInterrogationCycle(runtime, {
+            nowMs,
+            actorEmail: 'sys:atlas-self-evolution',
+          });
+          if (interr.cycle.autoResolvedCount > 0 || interr.newEscalations.length > 0) {
+            actionsTaken.push(
+              `Self-interrogation: ${interr.cycle.probesEvaluated} probes · ${interr.cycle.autoResolvedCount} resolved · ${interr.newEscalations.length} escalated`
+            );
+          }
+        } catch {
+          // Non-blocking: self-interrogation must never halt autonomous supervision
+        }
+      }
+
+      // Step C: Continuous L3 Readiness Evaluation, Dry-Run Shadow Preflight & Pending Proposal Staging
+      const levelNowIdx = AUTONOMY_LEVEL_ORDER.indexOf(
+        runtime.getMasGovernanceState().autonomyLevel
+      );
+      if (levelNowIdx >= AUTONOMY_LEVEL_ORDER.indexOf('L2_GUARDED_PAPER_AUTO')) {
+        const l3Checklist = evaluateL3ReadinessChecklist(runtime);
+        latestL3Checklist = l3Checklist;
+        const readinessPct = Math.round(
+          (l3Checklist.passedCount / Math.max(1, l3Checklist.totalCount)) * 100
+        );
+        const prevReadinessPct = runtime.cloudAutonomyState.lastL3ReadinessPct ?? -1;
+        runtime.cloudAutonomyState.lastL3ReadinessPct = readinessPct;
+        runtime.cloudAutonomyState.lastL3ReadinessAtUtc = new Date(nowMs).toISOString();
+
+        const lastPreflightMs = lastL3PreflightMsByRuntime.get(runtime) ?? 0;
+        if (prevReadinessPct !== readinessPct || nowMs - lastPreflightMs >= 300_000) {
+          lastL3PreflightMsByRuntime.set(runtime, nowMs);
+          const dryRun = evaluateL3MicroSlicePreflight({
+            symbol: 'MES',
+            side: 'BUY',
+            quantity: 1,
+            entryPrice: 50,
+            stopPrice: 44,
+            takeProfitPrice: 65,
+            atr14: 4,
+            estimatedFeeUsd: 0.25,
+            providerId: 'IBKR',
+            orderType: 'LIMIT',
+            postOnly: true,
+            currentOpenLivePositionsCount: 0,
+            currentDailyLiveLossUsd: 0,
+            ibkrVerified:
+              l3Checklist.items.find((i) => i.id === 'L3_LIVE_BROKER_VAULT_SEALED')?.passed ??
+              false,
+            checklist: l3Checklist,
+          });
+          runtime.cloudAutonomyState.lastL3PreflightVerdict = dryRun.verdict;
+          runtime.cloudAutonomyState.lastL3PreflightSummary = dryRun.summary;
+          if (prevReadinessPct !== readinessPct) {
+            actionsTaken.push(
+              `L3 readiness evolved to ${readinessPct}% (${l3Checklist.passedCount}/${l3Checklist.totalCount} gates · preflight=${dryRun.verdict})`
+            );
+          }
+        }
+
+        // Auto-stage a PENDING (non-executed) MAS promotion proposal when 100% of internal & quant gates pass.
+        // Live execution remains strictly locked behind human dual-control + step-up MFA + env flag.
+        const nonExternalItems = l3Checklist.items.filter(
+          (i) => i.category !== 'EXTERNAL_LOCK'
+        );
+        const allNonExternalPassed =
+          nonExternalItems.length > 0 && nonExternalItems.every((i) => i.passed);
+        const masNow = runtime.getMasGovernanceState();
+        const existingPendingL3Proposal = masNow.actions.some(
+          (a) =>
+            a.actionType === 'AUTONOMY_CHANGE' &&
+            a.status === 'PENDING' &&
+            String(a.payload?.targetAutonomyLevel ?? '') === 'L3_SUPERVISED_LIVE'
+        );
+        if (allNonExternalPassed && !existingPendingL3Proposal) {
+          const staged = proposeAdministrativeAction(masNow, {
+            moduleId: 'GOVERNANCE_POLICY',
+            actionType: 'AUTONOMY_CHANGE',
+            summary:
+              '[AUTO-STAGED] L3 Supervised Live: 100% of internal & quant gates passed — awaiting human dual-control MFA and external unlock.',
+            payload: {
+              targetAutonomyLevel: 'L3_SUPERVISED_LIVE',
+              readinessPct,
+              passedCount: l3Checklist.passedCount,
+              totalCount: l3Checklist.totalCount,
+              stagedBySelfEvolution: true,
+            },
+            requesterUid: 'sys:atlas-self-evolution',
+            requesterEmail: 'evolution@atlas.autonomous',
+            requesterRole: 'ADMIN',
+            nowIso: new Date(nowMs).toISOString(),
+          });
+          runtime.setMasGovernanceState(staged.state);
+          runtime.cloudAutonomyState.l3ReadinessProposalStagedAtUtc = new Date(nowMs).toISOString();
+          runtime.appendServerAudit({
+            actor: 'ATLAS_SELF_EVOLUTION',
+            action: 'L3_PROMOTION_PROPOSAL_AUTO_STAGED',
+            details: `${staged.action.actionId}: 100% internal & quant gates passed (${l3Checklist.passedCount}/${l3Checklist.totalCount} total). Awaiting human dual-control MFA + external live unlock.`,
+            plane: 'P2_CONTROL_PLANE',
+          });
+          actionsTaken.push(
+            `Auto-staged pending L3 promotion proposal ${staged.action.actionId} (human MFA + external unlock required)`
+          );
+          stepsExecuted += 1;
+        }
+      }
+    }
+
+    let latestCausalScorecard: ReturnType<typeof buildCausalDecisionScorecard> | undefined;
+    try {
+      latestCausalScorecard = buildCausalDecisionScorecard(runtime);
+      runtime.cloudAutonomyState.lastCausalExpectancyUsd =
+        latestCausalScorecard.decisions.closedTradesCount > 0
+          ? latestCausalScorecard.decisions.netExpectancyUsd
+          : null;
+      runtime.cloudAutonomyState.lastCausalCalibrationStatus =
+        latestCausalScorecard.calibration.status;
+      runtime.cloudAutonomyState.lastCausalRecommendation =
+        latestCausalScorecard.recommendations[0] ?? null;
+    } catch {
+      // Non-blocking: scorecard computation must never halt the autonomous loop
+    }
+
     const currentLevel = runtime.getMasGovernanceState().autonomyLevel;
     const levelIdx = AUTONOMY_LEVEL_ORDER.indexOf(currentLevel);
     runtime.cloudAutonomyState.autoProgressionStepsCompleted += stepsExecuted;
     runtime.cloudAutonomyState.lastAutoProgressionAtUtc = new Date(nowMs).toISOString();
 
+    const l3PctSuffix =
+      latestL3Checklist !== undefined
+        ? ` · L3 readiness ${Math.round((latestL3Checklist.passedCount / Math.max(1, latestL3Checklist.totalCount)) * 100)}% (${latestL3Checklist.passedCount}/${latestL3Checklist.totalCount})`
+        : '';
+
     const note = !autoPolicyActive
       ? `Auto-progression paused by operator at ${currentLevel} (${levelIdx}/5).`
       : currentLevel === 'L2_GUARDED_PAPER_AUTO' && !envLiveTradingEnabled
-      ? `24/7 Guarded Paper Autonomous active at ${currentLevel} (${levelIdx}/5) · CASH_TRANSACTIONS_ONLY firewall active (L3+ live locked by env).`
+      ? `24/7 Self-Evolution active at ${currentLevel} (${levelIdx}/5)${l3PctSuffix} · CASH_TRANSACTIONS_ONLY firewall active (L3+ live locked by env).`
       : actionsTaken.length > 0
       ? `24/7 Autonomy (${currentLevel}): ${actionsTaken.join(' · ')}`
-      : `24/7 Autonomy nominal at ${currentLevel} (${levelIdx}/5) · CASH_TRANSACTIONS_ONLY firewall active.`;
+      : `24/7 Autonomy nominal at ${currentLevel} (${levelIdx}/5)${l3PctSuffix} · CASH_TRANSACTIONS_ONLY firewall active.`;
 
     runtime.cloudAutonomyState.lastAutoProgressionNote = note;
     runtime.persistServerState();
@@ -285,7 +457,7 @@ export async function stepAutonomousProgression(
       dynamicRoadmapProgress: dyn,
     };
 
-    broadcastProgressionUpdate(runtime, nowMs, result);
+    broadcastProgressionUpdate(runtime, nowMs, result, latestL3Checklist, latestCausalScorecard);
     return result;
   } finally {
     activeProgressionRuntimes.delete(runtime);

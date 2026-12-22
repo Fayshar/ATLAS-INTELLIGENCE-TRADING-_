@@ -12,6 +12,7 @@ import { authorizedFetch, safeParseJson } from '../lib/apiClient';
 import { useMccTelemetry } from '../hooks/useMccTelemetry';
 import { MccMarketChart } from './mcc/MccMarketChart';
 import { SoiSmcWorkspacePanel } from './SoiSmcWorkspacePanel';
+import { AtlasCandleChart } from './charts/AtlasCandleChart';
 import { Layers, Activity, Radio, RefreshCw } from 'lucide-react';
 
 interface MarketObservatoryProps {
@@ -58,7 +59,6 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
   const [sortBy, setSortBy] = useState<'symbol' | 'price' | 'change24h' | 'spreadBps'>('symbol');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [selectedBookLevel, setSelectedBookLevel] = useState<{ side: 'BUY' | 'SELL'; price: number; size: number } | null>(null);
-  const [hoveredCandle, setHoveredCandle] = useState<Candle | null>(null);
   const [chartMode, setChartMode] = useState<
     'CANDLESTICKS' | 'FOOTPRINT' | 'DEPTH_WALK' | 'TICK_SPREAD' | 'STRUCTURE_SOI'
   >('CANDLESTICKS');
@@ -153,37 +153,7 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
     }
   };
 
-  const chartHeight = 280;
-  const chartWidth = 720;
-  const paddingY = 24;
-  const paddingX = 48;
-
-  const minPrice = useMemo(() => {
-    if (!candles.length) return selectedAsset.price * 0.98;
-    return Math.min(...candles.map((c) => c.low));
-  }, [candles, selectedAsset.price]);
-
-  const maxPrice = useMemo(() => {
-    if (!candles.length) return selectedAsset.price * 1.02;
-    return Math.max(...candles.map((c) => c.high));
-  }, [candles, selectedAsset.price]);
-
-  const priceRange = maxPrice - minPrice || 1;
-
-  const getY = (val: number) => {
-    return chartHeight - paddingY - ((val - minPrice) / priceRange) * (chartHeight - paddingY * 2);
-  };
-
-  const candleWidth = useMemo(() => {
-    if (!candles.length) return 8;
-    const availableWidth = chartWidth - paddingX - 16;
-    return Math.max(4, Math.min(14, (availableWidth / candles.length) * 0.65));
-  }, [candles.length, chartWidth, paddingX]);
-
-  const maxVolume = useMemo(() => {
-    if (!candles.length) return 100;
-    return Math.max(...candles.map((c) => c.volume));
-  }, [candles]);
+  // Candlestick layout, overlays, and anatomy calculations handled by AtlasCandleChart
 
   const topAsk = orderBook.asks[0]?.price || selectedAsset.price;
   const topBid = orderBook.bids[0]?.price || selectedAsset.price;
@@ -497,133 +467,15 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
           </div>
 
           {chartMode === 'CANDLESTICKS' && (
-            <>
-              {/* Candle Hover Inspector Strip */}
-              <div className="h-5 text-xs font-mono text-slate-400 flex items-center gap-4 tabular-nums overflow-x-auto">
-                {hoveredCandle ? (
-                  <>
-                    <span>
-                      Time: <span className="text-slate-200">{hoveredCandle.time}</span>
-                    </span>
-                    <span>
-                      O: <span className="text-slate-200">${hoveredCandle.open}</span>
-                    </span>
-                    <span>
-                      H: <span className="text-slate-200">${hoveredCandle.high}</span>
-                    </span>
-                    <span>
-                      L: <span className="text-slate-200">${hoveredCandle.low}</span>
-                    </span>
-                    <span>
-                      C:{' '}
-                      <span
-                        className={
-                          hoveredCandle.close >= hoveredCandle.open
-                            ? 'text-emerald-400'
-                            : 'text-rose-400'
-                        }
-                      >
-                        ${hoveredCandle.close}
-                      </span>
-                    </span>
-                    <span>
-                      Vol: <span className="text-slate-200">{hoveredCandle.volume}</span>
-                    </span>
-                  </>
-                ) : (
-                  <span>
-                    Showing {timeframe} OHLCV bars from Historical Store · Hover any candle to inspect OHLCV
-                  </span>
-                )}
-              </div>
-
-              {/* SVG Candlestick Canvas */}
-              <div className="relative overflow-x-auto border-t border-slate-300/70 dark:border-slate-700/60 pt-3">
-                <svg
-                  viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-                  className="w-full h-[280px] overflow-visible select-none"
-                >
-                  {[0, 0.25, 0.5, 0.75, 1].map((pct, idx) => {
-                    const y = paddingY + pct * (chartHeight - paddingY * 2);
-                    const priceLabel = (maxPrice - pct * priceRange).toFixed(selectedAsset.decimals);
-                    return (
-                      <g key={idx}>
-                        <line
-                          x1={0}
-                          y1={y}
-                          x2={chartWidth - paddingX}
-                          y2={y}
-                          stroke="rgba(51, 65, 85, 0.3)"
-                          strokeDasharray="3 3"
-                        />
-                        <text
-                          x={chartWidth - paddingX + 8}
-                          y={y + 4}
-                          fill="#64748b"
-                          fontSize="10"
-                          fontFamily="JetBrains Mono, monospace"
-                        >
-                          ${priceLabel}
-                        </text>
-                      </g>
-                    );
-                  })}
-
-                  {candles.map((c, i) => {
-                    const x = paddingX / 2 + (i * (chartWidth - paddingX - 16)) / candles.length;
-                    const volHeight = (c.volume / (maxVolume || 1)) * 40;
-                    const isBull = c.close >= c.open;
-                    return (
-                      <rect
-                        key={`vol-${i}`}
-                        x={x - candleWidth / 2}
-                        y={chartHeight - volHeight - 4}
-                        width={candleWidth}
-                        height={volHeight}
-                        fill={isBull ? 'rgba(16, 185, 129, 0.2)' : 'rgba(244, 63, 94, 0.2)'}
-                      />
-                    );
-                  })}
-
-                  {candles.map((c, i) => {
-                    const x = paddingX / 2 + (i * (chartWidth - paddingX - 16)) / candles.length;
-                    const yOpen = getY(c.open);
-                    const yClose = getY(c.close);
-                    const yHigh = getY(c.high);
-                    const yLow = getY(c.low);
-                    const isBull = c.close >= c.open;
-                    const bodyY = Math.min(yOpen, yClose);
-                    const bodyHeight = Math.max(2, Math.abs(yClose - yOpen));
-
-                    return (
-                      <g
-                        key={`candle-${i}`}
-                        onMouseEnter={() => setHoveredCandle(c)}
-                        onMouseLeave={() => setHoveredCandle(null)}
-                        className="cursor-crosshair"
-                      >
-                        <line
-                          x1={x}
-                          y1={yHigh}
-                          x2={x}
-                          y2={yLow}
-                          stroke={isBull ? '#10b981' : '#f43f5e'}
-                          strokeWidth={1.2}
-                        />
-                        <rect
-                          x={x - candleWidth / 2}
-                          y={bodyY}
-                          width={candleWidth}
-                          height={bodyHeight}
-                          fill={isBull ? '#10b981' : '#f43f5e'}
-                          rx={0.5}
-                        />
-                      </g>
-                    );
-                  })}
-                </svg>
-              </div>
-            </>
+            <AtlasCandleChart
+              symbol={selectedAsset.symbol}
+              timeframe={timeframe}
+              candles={candles}
+              decimals={selectedAsset.decimals}
+              lastPrice={selectedAsset.price}
+              variant="full"
+              height={320}
+            />
           )}
 
           {chartMode === 'FOOTPRINT' && <FootprintOrderFlowChart snapshot={microSnapshot} />}
@@ -721,19 +573,30 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                           key={`ask-${idx}`}
                           type="button"
                           onClick={() => setSelectedBookLevel({ side: 'SELL', price: ask.price, size: ask.size })}
-                          className="relative w-full text-left flex items-center justify-between px-2 py-0.5 rounded text-rose-400 hover:bg-blue-500/8 cursor-pointer"
+                          className="relative w-full text-left flex items-center justify-between px-2 py-0.5 rounded text-[var(--status-red)] hover:bg-[var(--bg-elevated)] cursor-pointer overflow-hidden"
                         >
-                          <div
-                            className="absolute right-0 top-0 bottom-0 bg-rose-950/40 rounded-r"
-                            style={{ width: `${barWidth}%` }}
-                          />
+                          <svg
+                            viewBox="0 0 100 10"
+                            preserveAspectRatio="none"
+                            className="absolute inset-0 w-full h-full pointer-events-none"
+                            aria-hidden="true"
+                          >
+                            <rect
+                              x={100 - barWidth}
+                              y="0"
+                              width={barWidth}
+                              height="10"
+                              fill="var(--status-red)"
+                              fillOpacity="0.14"
+                            />
+                          </svg>
                           <span className="relative z-10 tabular-nums">
                             ${ask.price.toFixed(selectedAsset.decimals)}
                           </span>
-                          <span className="relative z-10 tabular-nums text-slate-300">
+                          <span className="relative z-10 tabular-nums text-[var(--text-primary)]">
                             {ask.size.toFixed(3)}
                           </span>
-                          <span className="relative z-10 tabular-nums text-slate-500 text-[11px]">
+                          <span className="relative z-10 tabular-nums text-[var(--text-muted)] text-[11px]">
                             {ask.total.toFixed(2)}
                           </span>
                         </button>
@@ -741,12 +604,12 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                     })}
                 </div>
 
-                <div className="py-1.5 px-2 my-1 border-y border-slate-300/70 dark:border-slate-700/60 flex items-center justify-between text-slate-300 font-bold text-[11px] tabular-nums">
-                  <span className="text-slate-400">Mid Price</span>
-                  <span className="text-slate-100">
+                <div className="py-1.5 px-2 my-1 border-y border-[var(--border-subtle)] flex items-center justify-between font-bold text-[11px] tabular-nums">
+                  <span className="text-[var(--text-muted)]">Mid Price</span>
+                  <span className="text-[var(--text-primary)]">
                     ${selectedAsset.price.toFixed(selectedAsset.decimals)}
                   </span>
-                  <span className="text-slate-500 font-normal">
+                  <span className="text-[var(--text-secondary)] font-normal">
                     ±${spreadDollars.toFixed(selectedAsset.decimals)}
                   </span>
                 </div>
@@ -759,19 +622,30 @@ export const MarketObservatory: React.FC<MarketObservatoryProps> = ({
                         key={`bid-${idx}`}
                         type="button"
                         onClick={() => setSelectedBookLevel({ side: 'BUY', price: bid.price, size: bid.size })}
-                        className="relative w-full text-left flex items-center justify-between px-2 py-0.5 rounded text-emerald-400 hover:bg-blue-500/8 cursor-pointer"
+                        className="relative w-full text-left flex items-center justify-between px-2 py-0.5 rounded text-[var(--status-green)] hover:bg-[var(--bg-elevated)] cursor-pointer overflow-hidden"
                       >
-                        <div
-                          className="absolute right-0 top-0 bottom-0 bg-emerald-950/40 rounded-r"
-                          style={{ width: `${barWidth}%` }}
-                        />
+                        <svg
+                          viewBox="0 0 100 10"
+                          preserveAspectRatio="none"
+                          className="absolute inset-0 w-full h-full pointer-events-none"
+                          aria-hidden="true"
+                        >
+                          <rect
+                            x={100 - barWidth}
+                            y="0"
+                            width={barWidth}
+                            height="10"
+                            fill="var(--status-green)"
+                            fillOpacity="0.14"
+                          />
+                        </svg>
                         <span className="relative z-10 tabular-nums">
                           ${bid.price.toFixed(selectedAsset.decimals)}
                         </span>
-                        <span className="relative z-10 tabular-nums text-slate-300">
+                        <span className="relative z-10 tabular-nums text-[var(--text-primary)]">
                           {bid.size.toFixed(3)}
                         </span>
-                        <span className="relative z-10 tabular-nums text-slate-500 text-[11px]">
+                        <span className="relative z-10 tabular-nums text-[var(--text-muted)] text-[11px]">
                           {bid.total.toFixed(2)}
                         </span>
                       </button>

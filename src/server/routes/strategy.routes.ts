@@ -15,6 +15,11 @@ import type { AtlasRuntime, AuthedRequest } from '../state/atlasRuntime.ts';
 import { computeLiveArateSnapshot } from '../services/quantIntelService.ts';
 import { asyncRoute } from '../middleware/asyncHandler.ts';
 import { generatePidcpForensicReport } from '../../../ATLAS/divisions/analytical_intelligence/PnLForensicsEngine.ts';
+import {
+  getDnaEvolutionLabState,
+  resetDnaEvolutionLab,
+  stepDnaEvolutionLab,
+} from '../services/dnaEvolutionService.ts';
 
 export function registerStrategyRoutes(app: express.Express, runtime: AtlasRuntime) {
   app.get(
@@ -437,6 +442,71 @@ export function registerStrategyRoutes(app: express.Express, runtime: AtlasRunti
       return res.json({
         success: true,
         report,
+        auditRecord,
+      });
+    }
+  );
+
+  // Shadow-Only Probabilistic DNA Evolution Lab (zero live strategy mutation or order authority)
+  app.get('/api/strategy/evolution', (_req, res) => {
+    const payload = getDnaEvolutionLabState(runtime);
+    return res.json({
+      success: true,
+      ...payload,
+    });
+  });
+
+  app.post(
+    '/api/strategy/evolution/step',
+    runtime.requirePermission('STRATEGY_BACKTEST') as express.RequestHandler,
+    (req: AuthedRequest, res) => {
+      const principal = req.principal!;
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const result = stepDnaEvolutionLab(runtime, {
+        steps: typeof body.steps === 'number' ? body.steps : 1,
+        asset: typeof body.asset === 'string' ? body.asset : undefined,
+        strategyType: typeof body.strategyType === 'string' ? (body.strategyType as Strategy['type']) : undefined,
+        populationSize: typeof body.populationSize === 'number' ? body.populationSize : undefined,
+        mutationRate: typeof body.mutationRate === 'number' ? body.mutationRate : undefined,
+        dsrMinThreshold: typeof body.dsrMinThreshold === 'number' ? body.dsrMinThreshold : undefined,
+        pboMaxThreshold: typeof body.pboMaxThreshold === 'number' ? body.pboMaxThreshold : undefined,
+        seed: typeof body.seed === 'number' ? body.seed : undefined,
+        resetIfConfigChanged: Boolean(body.resetIfConfigChanged),
+      });
+
+      const latestGen = result.state.generations[result.state.generations.length - 1];
+      const auditRecord = runtime.appendServerAudit({
+        actor: `${principal.role} (${principal.email})`,
+        action: 'DNA_EVOLUTION_SHADOW_STEP',
+        details: `SHADOW_ONLY Gen ${latestGen.generation} (${result.state.config.asset} ${result.state.config.strategyType}): K=${result.state.cumulativeTrialsK}, SR*₀=${latestGen.srStar0Benchmark.toFixed(3)}, Best DSR ${(latestGen.bestDsr * 100).toFixed(1)}%, PBO ${(latestGen.bestPbo * 100).toFixed(1)}%, Passed ${latestGen.passedCount}/${latestGen.populationSize}`,
+        plane: 'P3_INTELLIGENCE',
+      });
+
+      return res.json({
+        success: true,
+        shadowOnlyLocked: true,
+        liveTradingLocked: true,
+        ...result,
+        auditRecord,
+      });
+    }
+  );
+
+  app.post(
+    '/api/strategy/evolution/reset',
+    runtime.requirePermission('STRATEGY_BACKTEST') as express.RequestHandler,
+    (req: AuthedRequest, res) => {
+      const principal = req.principal!;
+      resetDnaEvolutionLab(runtime);
+      const auditRecord = runtime.appendServerAudit({
+        actor: `${principal.role} (${principal.email})`,
+        action: 'DNA_EVOLUTION_SHADOW_RESET',
+        details: 'Reset shadow-only Probabilistic DNA Evolution Lab to generation 0.',
+        plane: 'P3_INTELLIGENCE',
+      });
+      return res.json({
+        success: true,
+        shadowOnlyLocked: true,
         auditRecord,
       });
     }

@@ -8,6 +8,7 @@ export * from './aaciInvariants.ts';
 
 import type { AaciContextSnapshot, AaciPredictiveAlert } from '../../aaciContracts.ts';
 import { formatDualTimestamps } from '../../mccTelemetry.ts';
+import { computeHealthBanner, type AuditSeverityLevel } from '../../stateConsistencyInvariants.ts';
 import type { AaciSupervisorSweepInput } from './aaciInputs.ts';
 import type {
   AaciSupervisorAnomaly,
@@ -243,7 +244,15 @@ export function buildAaciSupervisorHealthSummary(
     ? 'DEGRADED'
     : 'NOMINAL';
 
-  const postureScore = Math.max(0, Math.min(100, Math.round(100 - penalty)));
+  const worstSeverity: AuditSeverityLevel = anomalies.some((a) => a.severity === 'CRITICAL') || overallStatus === 'CRITICAL'
+    ? 'CRITICAL'
+    : anomalies.some((a) => a.severity === 'WARNING') || overallStatus === 'DEGRADED'
+    ? 'HIGH'
+    : 'NONE';
+
+  const rawScore = Math.max(0, Math.min(100, Math.round(100 - penalty)));
+  const banner = computeHealthBanner(worstSeverity, rawScore);
+  const postureScore = banner.postureScore;
   const telemetryFacts = [
     `Overall Posture: ${overallStatus} (${postureScore}/100) · Mode=${input.operatingMode}`,
     `Autopilot: ${input.autopilotEnabled ? 'ENABLED' : 'PAUSED'} · Cycles=${input.autopilotCycles}, Buys=${input.autopilotBuysTotal}, Sells=${input.autopilotSellsTotal}, SignalExits=${input.autopilotSignalExitsTotal}`,

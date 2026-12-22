@@ -13,6 +13,7 @@ import {
   executeControlTowerIntervention,
   simulateArchitectureFailure,
 } from '../services/controlTowerService.ts';
+import { buildLiveVsieCanonicalGraph } from '../services/vsieGraphService.ts';
 import type { NodeHealthState } from '../../domain/architectureGovernanceContracts.ts';
 
 export function registerArchitectureAuditRoutes(app: express.Express, runtime: AtlasRuntime) {
@@ -39,6 +40,7 @@ export function registerArchitectureAuditRoutes(app: express.Express, runtime: A
 
   app.post(
     '/api/architecture/import-rules/verify',
+    runtime.requireAuth as unknown as express.RequestHandler,
     (_req, res) => {
       const evalResult = evaluateImportArchitectureRules(true);
       return res.json({
@@ -88,6 +90,18 @@ export function registerArchitectureAuditRoutes(app: express.Express, runtime: A
     });
   });
 
+  // Canonical Read-Only VSIE Graph (V1.1 Spec — grounded in live repository audit & runtime state)
+  app.get('/api/architecture/vsie-graph', (req, res) => {
+    const refresh = req.query.refresh === 'true' || req.query.refresh === '1';
+    const graph = buildLiveVsieCanonicalGraph(runtime, refresh);
+    return res.json({
+      success: true,
+      readOnlyPresentation: true,
+      liveTradingLocked: true,
+      graph,
+    });
+  });
+
   // Event Trace Explorer with explicit gap detection
   app.get('/api/architecture/event-trace', (req, res) => {
     const correlationId =
@@ -102,7 +116,10 @@ export function registerArchitectureAuditRoutes(app: express.Express, runtime: A
   });
 
   // Isolated Non-Prod Failure Propagation Simulation (pure simulation, zero side effects)
-  app.post('/api/architecture/simulate-failure', (req, res) => {
+  app.post(
+    '/api/architecture/simulate-failure',
+    runtime.requireAuth as unknown as express.RequestHandler,
+    (req, res) => {
     const body = req.body ?? {};
     const targetNodeId =
       typeof body.targetNodeId === 'string' && body.targetNodeId.trim()

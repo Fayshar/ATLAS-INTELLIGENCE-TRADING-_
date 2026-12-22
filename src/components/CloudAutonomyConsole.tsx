@@ -34,6 +34,11 @@ import type {
   ReleaseGateResult,
   evaluateUgandaComplianceStatus,
 } from '../domain/phase3Readiness';
+import type { L3ReadinessChecklist } from '../domain/l3SupervisedLive';
+import type { CausalDecisionScorecard } from '../domain/causalDecisionScorecard';
+import { L3SupervisedLivePanel } from './cloud/L3SupervisedLivePanel';
+import { CausalDecisionScorecardPanel } from './cloud/CausalDecisionScorecardPanel';
+import { AutonomyLadderDiagram } from './charts/AtlasSystemDiagrams';
 
 interface McdeOverviewRow {
   symbol: string;
@@ -190,6 +195,8 @@ export const CloudAutonomyConsole: React.FC = () => {
   const [overview, setOverview] = useState<CloudAutonomyOverviewPayload | null>(null);
   const [l0Checklist, setL0Checklist] = useState<L0ReadinessChecklist | null>(null);
   const [l1Checklist, setL1Checklist] = useState<L1ReadinessChecklist | null>(null);
+  const [l3Checklist, setL3Checklist] = useState<L3ReadinessChecklist | null>(null);
+  const [causalScorecard, setCausalScorecard] = useState<CausalDecisionScorecard | null>(null);
   const [l0TotpCode, setL0TotpCode] = useState('');
   const [l1TotpCode, setL1TotpCode] = useState('');
   const [loading, setLoading] = useState(true);
@@ -235,6 +242,8 @@ export const CloudAutonomyConsole: React.FC = () => {
         overview?: CloudAutonomyOverviewPayload;
         l0Checklist?: L0ReadinessChecklist;
         l1Checklist?: L1ReadinessChecklist;
+        l3Checklist?: L3ReadinessChecklist;
+        causalScorecard?: CausalDecisionScorecard;
         reason?: string;
       }>(res);
       if (!res.ok || !data?.overview) {
@@ -243,6 +252,8 @@ export const CloudAutonomyConsole: React.FC = () => {
         setOverview(data.overview);
         if (data.l0Checklist) setL0Checklist(data.l0Checklist);
         if (data.l1Checklist) setL1Checklist(data.l1Checklist);
+        if (data.l3Checklist) setL3Checklist(data.l3Checklist);
+        if (data.causalScorecard) setCausalScorecard(data.causalScorecard);
         setErrorMsg(null);
       }
     } catch (err) {
@@ -325,9 +336,17 @@ export const CloudAutonomyConsole: React.FC = () => {
         activeTradingMode?: 'MANUAL' | 'ASSISTED' | 'AUTO';
         dynamicRoadmapProgress?: DynamicRoadmapProgressSummary;
         l1CopilotSummary?: CloudAutonomyOverviewPayload['l1CopilotSummary'];
+        l3Checklist?: L3ReadinessChecklist | null;
+        causalScorecard?: CausalDecisionScorecard | null;
         lastAutoProgressionNote?: string;
       }>).detail;
       if (!detail) return;
+      if (detail.l3Checklist) {
+        setL3Checklist(detail.l3Checklist);
+      }
+      if (detail.causalScorecard) {
+        setCausalScorecard(detail.causalScorecard);
+      }
       setOverview((prev) => {
         if (!prev) return prev;
         return {
@@ -492,6 +511,43 @@ export const CloudAutonomyConsole: React.FC = () => {
       setErrorMsg(null);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Promotion request failed.');
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  const handleCheckL3PromotionGate = async () => {
+    setActionBusy('PROMOTE_L3');
+    setStatusNotice(null);
+    try {
+      const res = await authorizedFetch('/api/cloud/autonomy/promote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          targetLevel: 'L3_SUPERVISED_LIVE',
+          allowSoloOwnerPaperProgression: false,
+        }),
+      });
+      const data = await safeParseJson<{
+        success?: boolean;
+        reason?: string;
+        overview?: CloudAutonomyOverviewPayload;
+        adr?: { adrId?: string };
+      }>(res);
+      if (data?.overview) setOverview(data.overview);
+      const l3Res = await authorizedFetch('/api/cloud/autonomy/l3-readiness');
+      if (l3Res.ok) {
+        const l3Data = await safeParseJson<{ checklist?: L3ReadinessChecklist }>(l3Res);
+        if (l3Data?.checklist) setL3Checklist(l3Data.checklist);
+      }
+      if (!res.ok) {
+        setErrorMsg(data?.reason ?? 'L3 promotion remains fail-closed pending required gates.');
+        return;
+      }
+      setStatusNotice(`L3 promotion approved via ${data?.adr?.adrId ?? 'ADR'}.`);
+      setErrorMsg(null);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'L3 promotion gate check failed.');
     } finally {
       setActionBusy(null);
     }
@@ -1702,6 +1758,50 @@ export const CloudAutonomyConsole: React.FC = () => {
             </div>
           )}
 
+          {/* L3 Supervised Live Micro-Capital Readiness & Dry-Run Preflight */}
+          <L3SupervisedLivePanel
+            checklist={l3Checklist}
+            selfEvolution={{
+              enabled:
+                overview.cloudAutonomyState.autoProgressLevelsAndPhases &&
+                overview.cloudAutonomyState.selfEvolutionEnabled !== false,
+              readinessPct:
+                overview.cloudAutonomyState.lastL3ReadinessPct ??
+                (l3Checklist
+                  ? Math.round(
+                      (l3Checklist.passedCount / Math.max(1, l3Checklist.totalCount)) * 100
+                    )
+                  : 0),
+              lastCheckedAtUtc: overview.cloudAutonomyState.lastL3ReadinessAtUtc ?? null,
+              lastPreflightVerdict: overview.cloudAutonomyState.lastL3PreflightVerdict ?? null,
+              proposalStagedAtUtc:
+                overview.cloudAutonomyState.l3ReadinessProposalStagedAtUtc ?? null,
+              autoDriftReconciliationsCount:
+                overview.cloudAutonomyState.autoDriftReconciliationsCount ?? 0,
+            }}
+            isAuthenticated={isAuthenticated}
+            onChecklistUpdated={setL3Checklist}
+            onStatusMessage={(msg) => {
+              setStatusNotice(msg);
+              setErrorMsg(null);
+            }}
+            onErrorMessage={(msg) => setErrorMsg(msg)}
+            onAttemptPromotion={handleCheckL3PromotionGate}
+            promotionBusy={actionBusy === 'PROMOTE_L3'}
+          />
+
+          {/* 5-Pillar Causal Attribution & Decision Scorecard */}
+          <CausalDecisionScorecardPanel
+            scorecard={causalScorecard}
+            isAuthenticated={isAuthenticated}
+            onScorecardUpdated={setCausalScorecard}
+            onStatusMessage={(msg) => {
+              setStatusNotice(msg);
+              setErrorMsg(null);
+            }}
+            onErrorMessage={(msg) => setErrorMsg(msg)}
+          />
+
           {/* Progressive Autonomy Ladder L0-L5 */}
           <div className="atlas-glass-panel rounded-xl overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-300/70 dark:border-slate-700/60 flex items-center justify-between">
@@ -1712,6 +1812,10 @@ export const CloudAutonomyConsole: React.FC = () => {
                 EAT {overview.serverTimeEatIso}
               </span>
             </div>
+            <AutonomyLadderDiagram
+              currentLevel={overview.autonomyLevel}
+              liveTradingLocked={overview.posture.liveExecutionLocked}
+            />
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs font-mono">
                 <thead>

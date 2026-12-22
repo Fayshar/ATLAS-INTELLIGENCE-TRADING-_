@@ -23,6 +23,11 @@ import { evaluateVenueExecutionPolicy } from '../../domain/phase3Readiness.ts';
 import { verifyStepUpMfaForPrincipal } from '../../lib/serverAuth.ts';
 import { validateOrderRequestPayload } from '../../domain/riskInvariants.ts';
 import {
+  DEFAULT_RESERVE_FLOOR_PCT,
+  computeReserveAdjustedWithdrawable,
+  reconcileEquityDelta,
+} from '../../domain/stateConsistencyInvariants.ts';
+import {
   type TradeDecisionV1,
   buildMarketSnapshotRef,
   buildOmsExecutionEventV1,
@@ -1268,9 +1273,45 @@ export function registerRiskAndPaperRoutes(app: express.Express, runtime: AtlasR
     '/api/paper/portfolio',
     runtime.requirePermission('PORTFOLIO_READ') as express.RequestHandler,
     (_req, res) => {
+      const portfolio = runtime.getPaperPortfolioPayload();
+      const totalFeesUsd = portfolio.snapshot.totalFeesUsd;
+      const equityDeltaUsd = Number(
+        (portfolio.snapshot.equityUsd - runtime.paperTradingState.initialCapitalUsd).toFixed(2)
+      );
+      let pnlAncestry: {
+        reconciled: boolean;
+        explainedUsd: number;
+        driftUsd: number;
+        contributingFillIds: string[];
+        error: string | null;
+      };
+      try {
+        const rec = reconcileEquityDelta({
+          equityDeltaUsd,
+          fills: portfolio.fills.map((f) => ({ id: f.fillId, realizedPnl: f.realizedPnlDeltaUsd })),
+          mtmUsd: portfolio.snapshot.unrealizedPnlUsd,
+          feesUsd: totalFeesUsd,
+        });
+        pnlAncestry = { reconciled: true, ...rec, error: null };
+      } catch (err) {
+        pnlAncestry = {
+          reconciled: false,
+          explainedUsd: 0,
+          driftUsd: equityDeltaUsd,
+          contributingFillIds: portfolio.fills.map((f) => f.fillId),
+          error: err instanceof Error ? err.message : 'Unexplained P&L drift',
+        };
+      }
+      const reserveAdjustedWithdrawable = computeReserveAdjustedWithdrawable({
+        equityUsd: portfolio.snapshot.equityUsd,
+        reserveFloorPct: DEFAULT_RESERVE_FLOOR_PCT,
+        lockedMarginUsd: portfolio.snapshot.marginUsedUsd,
+      });
       return res.json({
         success: true,
-        ...runtime.getPaperPortfolioPayload(),
+        ...portfolio,
+        pnlAncestry,
+        reserveAdjustedWithdrawable,
         serverTime: new Date().toISOString(),
       });
     }

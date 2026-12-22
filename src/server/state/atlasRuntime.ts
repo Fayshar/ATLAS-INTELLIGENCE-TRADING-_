@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { WebSocket } from 'ws';
-import { INITIAL_ASSETS } from '../../data/mockMarketData.ts';
+import { REFERENCE_INSTRUMENT_UNIVERSE as INITIAL_ASSETS } from '../../data/referenceCatalog.ts';
 import type { Candle, MarketAsset, Order, OrderBookEntry, PlaneId, TradeTick } from '../../types/atlas.ts';
 import {
   GENESIS_AUDIT_HASH,
@@ -16,7 +16,6 @@ import {
   PaperFillRecord,
   PaperRiskLimits,
   StoredPositionLot,
-  applyFillToPositionLot,
   markPositionsAndComputeRisk,
 } from '../../domain/paperTradingEngine.ts';
 import {
@@ -33,7 +32,6 @@ import {
   type AuflcgeLedgerEntry,
   type AuflcgeReconciliationReport,
   type BrokerStatementSnapshot,
-  appendAuflcgeEntry,
   bootstrapAuflcgeEntriesFromLegacyState,
   computeOvernightSwapPosting,
   createCorrectionReversalEntry,
@@ -60,14 +58,12 @@ import type { MarketRegime, MarketStateSnapshot } from '../../domain/arateEngine
 import type { AdaptiveArbitrationDecision } from '../../domain/adaptiveIntelligence.ts';
 import type { TradeCandidate } from '../../domain/strategyOrchestrator.ts';
 import type { McdeDecompositionSnapshot } from '../../domain/mcdeEngine.ts';
-import { runAnalyticalMcdePipeline } from '../../../ATLAS/divisions/analytical_intelligence/MathematicalCandleDecompositionEngine.ts';
 import {
   createInitialCloudAutonomyState,
   isLiveAutonomyLevel,
   type CloudAutonomyDurableState,
   type L1CopilotProposal,
 } from '../../domain/cloudAutonomyEngine.ts';
-import { evaluateAutonomousApprovalDecision } from '../../domain/autonomousApprovalPolicy.ts';
 import {
   createInitialSelfInterrogationState,
   type DurableSelfInterrogationState,
@@ -77,26 +73,15 @@ import {
   type DurableGlobalIntelligenceState,
 } from '../../domain/globalIntelligenceEngine.ts';
 import {
-  type RiskAuthorizationPipelineInput,
   type RiskRejectionRecord,
   type ShortLivedAuthorizationToken,
-  evaluateRiskAuthorizationPipeline,
-  revokeAuthorizationToken,
-  verifyAndConsumeAuthorizationToken,
 } from '../../domain/riskAuthorization.ts';
 import {
   type KillSwitchFsmSnapshot,
-  beginKillSwitchRecoveryFsm,
-  completeKillSwitchRecoveryFsm,
   createInitialKillSwitchSnapshot,
   triggerKillSwitchFsm,
 } from '../../domain/killSwitchFsm.ts';
-import {
-  type ExecutionOrderFsmRecord,
-  type ExecutionOrderState12,
-  createOrderFsmRecord,
-  transitionOrderState,
-} from '../../domain/orderLifecycleFsm.ts';
+import type { ExecutionOrderFsmRecord } from '../../domain/orderLifecycleFsm.ts';
 import type { AtlasEventEnvelope, AtlasEventType, MccEventOutcome, OutboxEventRecord } from '../../domain/eventOutboxCatalog.ts';
 import {
   type AutopilotStatusSummary,
@@ -112,7 +97,6 @@ import {
   type MccCommandRecord,
   type MccOperatingMode,
   type MccSignedCheckpoint,
-  validateAndComputeCashTransaction,
   validateEventAgainstRegistry,
 } from '../../domain/mccTelemetry.ts';
 import type { ChaosDrillResult } from '../../domain/productionValidation.ts';
@@ -220,30 +204,27 @@ import {
 } from '../../domain/fundamentalEvents.ts';
 import { analyzeAssetFundamentals } from '../../domain/fundamentalAnalyzers.ts';
 import type { FundamentalEventRiskWindowV1 } from '../../domain/contracts.ts';
-import { createUnifiedSecurityFirewall } from '../../security/firewall/index.ts';
 
-export type AuthedRequest = express.Request & { principal?: AuthenticatedPrincipal };
+import {
+  type AtlasRuntimeOptions,
+  type AuthedRequest,
+  DEFAULT_SEEDED_FILLS,
+  MAX_AUDIT_LEDGER,
+  MAX_AUTH_HISTORY,
+  MAX_DECISIONS_HISTORY,
+  MAX_EVENT_LOG,
+  MAX_EXECUTION_EVENTS,
+  MAX_IDEMPOTENCY_ENTRIES,
+  MAX_PROCESSED_EVENT_IDS,
+  type WsTicketRecord,
+} from './atlasRuntimeConstants.ts';
+import { createAuflcgeLedgerOps } from './auflcgeLedgerOps.ts';
+import { createPaperFillOps } from './paperFillOps.ts';
+import { createRiskAndKillSwitchOps } from './riskAndKillSwitchOps.ts';
+import { createOrderFsmAndCashOps } from './orderFsmAndCashOps.ts';
 
-export const DEFAULT_SEEDED_FILLS: PaperFillRecord[] = [];
-
-export const MAX_IDEMPOTENCY_ENTRIES = 500;
-const MAX_AUDIT_LEDGER = 250;
-const MAX_EVENT_LOG = 400;
-const MAX_AUTH_HISTORY = 40;
-const MAX_DECISIONS_HISTORY = 120;
-const MAX_EXECUTION_EVENTS = 200;
-const MAX_PROCESSED_EVENT_IDS = 1500;
-
-export interface WsTicketRecord {
-  ticket: string;
-  principal: AuthenticatedPrincipal;
-  expiresAtMs: number;
-}
-
-export interface AtlasRuntimeOptions {
-  rootDir: string;
-  stateFilePath?: string;
-}
+export type { AtlasRuntimeOptions, AuthedRequest, WsTicketRecord };
+export { DEFAULT_SEEDED_FILLS, MAX_IDEMPOTENCY_ENTRIES };
 
 export function createAtlasRuntime(options: AtlasRuntimeOptions) {
   const serverStartedAt = Date.now();
@@ -1614,205 +1595,17 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
     };
   }
 
-  function recordPaperFill(params: {
-    orderId: string;
-    asset: MarketAsset;
-    side: 'BUY' | 'SELL';
-    type: Order['type'];
-    quantity: number;
-    executedPrice: number;
-    feeBps: number;
-    feeUsd: number;
-    slippageBps: number;
-    venue: string;
-    executionMode: Order['executionMode'];
-    decisionId?: string;
-    authorizationId?: string;
-    correlationId?: string;
-    strategyId?: string;
-    regime?: string;
-    stopPrice?: number;
-    takeProfitPrice?: number;
-    exitReason?: PaperFillRecord['exitReason'];
-    realizedR?: number;
-    otherFeesUsd?: number;
-    brokerExecutionId?: string;
-    brokerOrderId?: string;
-    provenance?: 'PAPER_SIM' | 'BROKER_CONFIRMED';
-    isPartialFill?: boolean;
-    leavesQty?: number;
-    actorId?: string;
-    idempotencyKey?: string;
-    occurredAtMs?: number;
-  }): PaperFillRecord {
-    const existingIdx = paperTradingState.lots.findIndex((l) => l.symbol === params.asset.symbol);
-    const existingLot = existingIdx >= 0 ? paperTradingState.lots[existingIdx] : undefined;
-    const occurredMs =
-      typeof params.occurredAtMs === 'number' && Number.isFinite(params.occurredAtMs)
-        ? params.occurredAtMs
-        : Date.now();
-    const now = new Date(occurredMs);
-    const nowIso = now.toISOString();
-    const otherFeesUsd =
-      typeof params.otherFeesUsd === 'number' && Number.isFinite(params.otherFeesUsd)
-        ? Number(params.otherFeesUsd.toFixed(2))
-        : 0;
-    const totalLotFeeUsd = Number((params.feeUsd + otherFeesUsd).toFixed(2));
-
-    const activeSnapshot = arateSnapshotsBySymbol[params.asset.symbol];
-    const effectiveRegime = params.regime ?? activeSnapshot?.regime.current ?? existingLot?.regime;
-    const effectiveStrategy = params.strategyId ?? existingLot?.strategyId;
-
-    const { nextLot, realizedPnlDeltaUsd } = applyFillToPositionLot(existingLot, {
-      symbol: params.asset.symbol,
-      category: params.asset.category,
-      side: params.side,
-      quantity: params.quantity,
-      executedPrice: params.executedPrice,
-      feeUsd: totalLotFeeUsd,
-      strategyId: effectiveStrategy,
-      regime: effectiveRegime,
-      stopPrice: params.stopPrice,
-      takeProfitPrice: params.takeProfitPrice,
-      occurredAtIso: nowIso,
-    });
-
-    if (existingIdx >= 0) {
-      paperTradingState.lots[existingIdx] = nextLot;
-    } else {
-      paperTradingState.lots.push(nextLot);
-    }
-
-    let computedRealizedR = params.realizedR;
-    if (
-      computedRealizedR === undefined &&
-      existingLot &&
-      Math.abs(existingLot.quantity) > 1e-10 &&
-      Math.abs(realizedPnlDeltaUsd) > 0 &&
-      typeof existingLot.stopPrice === 'number' &&
-      Math.abs(existingLot.avgEntryPrice - existingLot.stopPrice) > 1e-9
-    ) {
-      const unitSign = existingLot.quantity > 0 ? 1 : -1;
-      const riskPerUnit = Math.abs(existingLot.avgEntryPrice - existingLot.stopPrice);
-      computedRealizedR = Number(
-        (((params.executedPrice - existingLot.avgEntryPrice) * unitSign) / riskPerUnit).toFixed(3)
-      );
-    }
-
-    const notionalUsd = Number((params.quantity * params.executedPrice).toFixed(2));
-    const fillRecord: PaperFillRecord = {
-      fillId: `FILL-${Date.now().toString().slice(-6)}-${Math.floor(Math.random() * 89 + 10)}`,
-      orderId: params.orderId,
-      symbol: params.asset.symbol,
-      side: params.side,
-      type: params.type,
-      quantity: params.quantity,
-      executedPrice: params.executedPrice,
-      notionalUsd,
-      feeBps: params.feeBps,
-      feeUsd: params.feeUsd,
-      slippageBps: params.slippageBps,
-      realizedPnlDeltaUsd,
-      venue: params.venue,
-      executionMode: params.executionMode,
-      timestamp: now.toLocaleTimeString(),
-      occurredAtIso: nowIso,
-      decisionId: params.decisionId,
-      authorizationId: params.authorizationId,
-      correlationId: params.correlationId,
-      strategyId: effectiveStrategy,
-      regime: effectiveRegime,
-      stopPrice: params.stopPrice ?? existingLot?.stopPrice,
-      takeProfitPrice: params.takeProfitPrice ?? existingLot?.takeProfitPrice,
-      exitReason: params.exitReason,
-      realizedR: computedRealizedR,
-    };
-
-    paperTradingState.fills = [fillRecord, ...paperTradingState.fills.slice(0, 49)];
-
-    const fxRate = getCurrentFxUsdUgxRate();
-    const slippageMemoUsd = Number(((notionalUsd * (params.slippageBps ?? 0)) / 10_000).toFixed(2));
-    const auflcgeResult = appendAuflcgeEntry(auflcgeEntries, {
-      idempotencyKey: params.idempotencyKey ?? `AUF-FILL-${fillRecord.fillId}`,
-      correlationId: params.correlationId ?? `CORR-${params.orderId}`,
-      accountId: 'PAPER-CORE-01',
-      entryType:
-        params.provenance === 'BROKER_CONFIRMED'
-          ? 'BROKER_CONFIRMED_FILL'
-          : 'PAPER_EXECUTION_FILL',
-      provenance: params.provenance ?? 'PAPER_SIM',
-      symbol: params.asset.symbol,
-      venue: params.venue,
-      orderId: params.orderId,
-      fillId: fillRecord.fillId,
-      brokerExecutionId: params.brokerExecutionId,
-      brokerOrderId: params.brokerOrderId,
-      side: params.side,
-      quantity: params.quantity,
-      executedPrice: params.executedPrice,
-      notionalUsd,
-      isPartialFill: params.isPartialFill,
-      leavesQty: params.leavesQty,
-      grossRealizedPnlUsd: realizedPnlDeltaUsd,
-      commissionUsd: params.feeUsd,
-      otherFeesUsd,
-      slippageMemoUsd,
-      fxUsdUgxRate: fxRate,
-      description: `${params.provenance === 'BROKER_CONFIRMED' ? 'Broker-confirmed' : 'Paper'} ${params.isPartialFill ? 'partial ' : ''}fill ${params.side} ${params.quantity} ${params.asset.symbol} @ ${params.executedPrice}`,
-      actorId: params.actorId ?? (params.provenance === 'BROKER_CONFIRMED' ? params.venue : 'PAPER_OMS'),
-      occurredAtMs: occurredMs,
-    });
-    auflcgeEntries = auflcgeResult.entries;
-
-    recordEventAndOutbox(
-      'FILL_RECORDED',
-      'FILL',
-      fillRecord.fillId,
-      {
-        orderId: params.orderId,
-        symbol: params.asset.symbol,
-        side: params.side,
-        quantity: params.quantity,
-        executedPrice: params.executedPrice,
-        realizedPnlDeltaUsd,
-        feeUsd: params.feeUsd,
-        otherFeesUsd,
-        brokerExecutionId: params.brokerExecutionId,
-        isPartialFill: params.isPartialFill,
-        auflcgeEntryId: auflcgeResult.entry.entryId,
-        strategyId: effectiveStrategy,
-        regime: effectiveRegime,
-        exitReason: params.exitReason,
-        authorizationId: params.authorizationId,
-        decisionId: params.decisionId,
-      },
-      {
-        sourceModule: 'OMS',
-        correlationId: params.correlationId,
-        canonicalSymbol: params.asset.symbol,
-      }
-    );
-    const dualFill = formatDualTimestamps(occurredMs);
-    appendLedgerArchiveRecord(
-      {
-        kind: 'FILL',
-        recordedAtUtc: dualFill.utcIso,
-        recordedAtEat: dualFill.eatIso,
-        payload: { ...fillRecord, otherFeesUsd, brokerExecutionId: params.brokerExecutionId },
-      },
-      options.stateFilePath
-    );
-    appendLedgerArchiveRecord(
-      {
-        kind: 'AUFLCGE_JOURNAL',
-        recordedAtUtc: dualFill.utcIso,
-        recordedAtEat: dualFill.eatIso,
-        payload: { ...auflcgeResult.entry },
-      },
-      options.stateFilePath
-    );
-    return fillRecord;
-  }
+  const { recordPaperFill } = createPaperFillOps({
+    stateFilePath: options.stateFilePath,
+    paperTradingState,
+    arateSnapshotsBySymbol,
+    getAuflcgeEntries: () => auflcgeEntries,
+    setAuflcgeEntries: (next) => {
+      auflcgeEntries = next;
+    },
+    recordEventAndOutbox,
+    getCurrentFxUsdUgxRate,
+  });
 
   function broadcastMarketMessage(
     payload: Record<string, unknown>,
@@ -1864,1082 +1657,94 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
   };
 
   const { requireAuth, requirePermission } = createAuthMiddleware(authAccessors);
-  const usf = createUnifiedSecurityFirewall({
+  const {
+    usf,
+    authorizeRiskPipeline,
+    verifyAndConsumeRiskToken,
+    rotateRiskKey,
+    triggerKillSwitchSafely,
+    beginKillSwitchRecoverySafely,
+    completeKillSwitchRecoverySafely,
+  } = createRiskAndKillSwitchOps({
     authAccessors,
-    auditSink: (entry) => appendServerAudit(entry),
-    storageBaseDir: runtimeDataDir,
-    onRevokeActorSessions: (actorEmail) => {
-      for (const sock of Array.from(wsClients)) {
-        const p = wsClientAuth.get(sock);
-        if (p && p.email.toLowerCase() === actorEmail.toLowerCase()) {
-          try {
-            sock.close(4001, 'SESSION_QUARANTINED');
-          } catch {
-            // Ignore socket close error
-          }
-          wsClients.delete(sock);
-          wsClientAuth.delete(sock);
-        }
-      }
+    runtimeDataDir,
+    riskSigner,
+    liveRiskSigner,
+    executionVerifier,
+    getKillSwitchFsm: () => killSwitchFsm,
+    setKillSwitchFsm: (next) => {
+      killSwitchFsm = next;
     },
+    systemState,
+    paperTradingState,
+    marketInfraState,
+    mcdeSnapshotsBySymbol,
+    issuedAuthorizationsMap,
+    configuredMacroEvents,
+    fundamentalStore,
+    wsClients,
+    wsClientAuth,
+    persistServerState,
+    appendServerAudit,
+    recordEventAndOutbox,
+    syncPaperRiskToSystemState,
+    getBrokerOverviewPayload,
   });
   syncPaperRiskToSystemState();
 
-  function authorizeRiskPipeline(
-    input: Omit<RiskAuthorizationPipelineInput, 'signer' | 'nonce' | 'killSwitchActive'> & {
-      killSwitchActive?: boolean;
-    }
-  ) {
-    let resolvedMcdeEnvelope = input.mcdeEnvelope;
-    if (resolvedMcdeEnvelope === undefined) {
-      const tf = input.timeframe ?? '15M';
-      const cachedCandles =
-        marketInfraState.candlesCache.get(`${input.symbol}::${tf}`) ??
-        marketInfraState.candlesCache.get(`${input.symbol}::15M`) ??
-        marketInfraState.candlesCache.get(`${input.symbol}::1H`);
-      if (cachedCandles && cachedCandles.length >= 3) {
-        const mcdeReport = runAnalyticalMcdePipeline(cachedCandles, {
-          symbol: input.symbol,
-          timeframe: tf,
-        });
-        mcdeSnapshotsBySymbol[input.symbol] = mcdeReport.baseSnapshot;
-        resolvedMcdeEnvelope = mcdeReport.riskGuardianEnvelope;
-      } else if (mcdeSnapshotsBySymbol[input.symbol]) {
-        resolvedMcdeEnvelope = mcdeSnapshotsBySymbol[input.symbol].riskGuardianEnvelope;
-      }
-    }
-
-    const combinedEventWindows: FundamentalEventRiskWindowV1[] =
-      input.activeEventWindows !== undefined
-        ? [...input.activeEventWindows]
-        : [
-            ...fundamentalStore.getEventWindows(),
-            ...configuredMacroEvents.map((ev) => buildEventRiskWindowFromMacroEvent(ev)),
-          ];
-
-    const livePaperState = syncPaperRiskToSystemState();
-
-    return evaluateRiskAuthorizationPipeline({
-      ...input,
-      openPositions: input.openPositions ?? livePaperState.positions,
-      maxFactorClusterPct: input.maxFactorClusterPct ?? 55,
-      maxDrawdownPct: input.maxDrawdownPct ?? 4.5,
-      mcdeEnvelope: resolvedMcdeEnvelope,
-      activeEventWindows: combinedEventWindows,
-      liveTradingEnabled:
-        input.liveTradingEnabled ?? process.env.ATLAS_LIVE_TRADING_ENABLED === 'true',
-      killSwitchActive:
-        input.killSwitchActive ??
-        (killSwitchFsm.state !== 'ARMED' || systemState.killSwitchActive),
-      nonce:
-        input.targetEnvironment === 'LIVE_PRODUCTION'
-          ? liveRiskSigner.issueNonce()
-          : riskSigner.issueNonce(),
-      signer: (fields) =>
-        input.targetEnvironment === 'LIVE_PRODUCTION'
-          ? liveRiskSigner.sign(fields)
-          : riskSigner.sign(fields),
-    });
-  }
-
-  function verifyAndConsumeRiskToken(params: {
-    token: ShortLivedAuthorizationToken;
-    symbol: string;
-    side: 'BUY' | 'SELL';
-    quantity: number;
-    actorId?: string;
-    price?: number;
-    maxPriceDriftPct?: number;
-    killSwitchActive?: boolean;
-    nowMs?: number;
-    requireAsymmetricSig?: boolean;
-    expectedScope?: SigningScope;
-  }) {
-    return verifyAndConsumeAuthorizationToken({
-      ...params,
-      killSwitchActive:
-        params.killSwitchActive ??
-        (killSwitchFsm.state !== 'ARMED' || systemState.killSwitchActive),
-      requireAsymmetricSig: params.requireAsymmetricSig ?? true,
-      verifier: (fields, sig) =>
-        executionVerifier.verifySignature(fields, sig, {
-          keyId: params.token.keyId,
-          expectedScope: params.expectedScope ?? 'PAPER_RESEARCH',
-        }),
-      isNonceUsed: (nonce) => executionVerifier.isNonceUsed(nonce),
-      onConsumeNonce: (nonce) => {
-        executionVerifier.consumeNonce(nonce);
-      },
-    });
-  }
-
-  function rotateRiskKey(scope: SigningScope) {
-    const signer = scope === 'LIVE_PRODUCTION' ? liveRiskSigner : riskSigner;
-    const rotated = signer.rotateKey();
-    executionVerifier.registerPublicKey({
-      keyId: rotated.keyId,
-      publicKeyPem: rotated.publicKeyPem,
-      scope,
-      retirePriorActiveInScope: true,
-    });
-    return rotated;
-  }
-
-  function triggerKillSwitchSafely(params: {
-    actor: string;
-    reason: string;
-    nowIso?: string;
-  }) {
-    const nowIso = params.nowIso ?? new Date().toISOString();
-    const preservedWorkingOrderIds = paperTradingState.workingOrders.map((o) => o.id);
-    const revokedAuthorizationIds: string[] = [];
-
-    for (const token of issuedAuthorizationsMap.values()) {
-      if (token.grantState === 'GRANTED' && revokeAuthorizationToken(token, params.reason, nowIso)) {
-        revokedAuthorizationIds.push(token.authorizationId);
-      }
-    }
-
-    killSwitchFsm = triggerKillSwitchFsm(killSwitchFsm, {
-      actor: params.actor,
-      reason: params.reason,
-      nowIso,
-      existingWorkingOrderIds: preservedWorkingOrderIds,
-      activeUnconsumedAuthIds: revokedAuthorizationIds,
-    });
-
-    systemState.killSwitchActive = true;
-    systemState.circuitBreakerActive = true;
-    systemState.circuitBreakerTriggeredAt = killSwitchFsm.triggeredAtIso ?? nowIso;
-
-    recordEventAndOutbox('KILL_SWITCH_TRIGGERED', 'RISK_CONTROL', 'GLOBAL', {
-      actor: params.actor,
-      reason: params.reason,
-      preservedWorkingOrderCount: preservedWorkingOrderIds.length,
-      revokedAuthorizationsCount: revokedAuthorizationIds.length,
-      killSwitchState: killSwitchFsm.state,
-    });
-
-    persistServerState();
-    return {
-      killSwitchFsm,
-      preservedWorkingOrderIds,
-      revokedAuthorizationIds,
-    };
-  }
-
-  function beginKillSwitchRecoverySafely(params: {
-    actor: string;
-    reason: string;
-    nowIso?: string;
-  }) {
-    const nowIso = params.nowIso ?? new Date().toISOString();
-    const brokers = getBrokerOverviewPayload();
-    const reconciliationVerified =
-      brokers.summary.openDriftCount === 0 && brokers.summary.uncertainSymbolsCount === 0;
-    const transition = beginKillSwitchRecoveryFsm(killSwitchFsm, {
-      actor: params.actor,
-      reason: params.reason,
-      reconciliationVerified,
-      nowIso,
-    });
-    if (transition.ok) {
-      killSwitchFsm = transition.snapshot;
-      persistServerState();
-    }
-    return {
-      ...transition,
-      reconciliationSummary: {
-        openDriftCount: brokers.summary.openDriftCount,
-        uncertainSymbolsCount: brokers.summary.uncertainSymbolsCount,
-        reconciliationVerified,
-      },
-    };
-  }
-
-  function completeKillSwitchRecoverySafely(params: {
-    actor: string;
-    reason: string;
-    mfaVerified: boolean;
-    nowIso?: string;
-  }) {
-    const nowIso = params.nowIso ?? new Date().toISOString();
-    const brokers = getBrokerOverviewPayload();
-    const reconciliationVerified =
-      brokers.summary.openDriftCount === 0 && brokers.summary.uncertainSymbolsCount === 0;
-    const transition = completeKillSwitchRecoveryFsm(killSwitchFsm, {
-      actor: params.actor,
-      reason: params.reason,
-      mfaVerified: params.mfaVerified,
-      reconciliationVerified,
-      openDriftCount: brokers.summary.openDriftCount,
-      uncertainSymbolsCount: brokers.summary.uncertainSymbolsCount,
-      nowIso,
-    });
-    if (transition.ok) {
-      killSwitchFsm = transition.snapshot;
-      systemState.killSwitchActive = false;
-      systemState.circuitBreakerActive = false;
-      systemState.circuitBreakerTriggeredAt = null;
-      recordEventAndOutbox('KILL_SWITCH_RESET', 'RISK_CONTROL', 'GLOBAL', {
-        actor: params.actor,
-        reason: params.reason,
-        killSwitchState: killSwitchFsm.state,
-      });
-      persistServerState();
-    }
-    return transition;
-  }
-
-  function initOrderFsm(params: {
-    orderId: string;
-    symbol: string;
-    orderedQty: number;
-    nowIso?: string;
-  }): ExecutionOrderFsmRecord {
-    const record = createOrderFsmRecord({
-      orderId: params.orderId,
-      symbol: params.symbol,
-      orderedQty: params.orderedQty,
-      nowIso: params.nowIso ?? new Date().toISOString(),
-    });
-    orderFsmMap.set(params.orderId, record);
-    return record;
-  }
-
-  function advanceOrderFsm(
-    orderId: string,
-    nextState: ExecutionOrderState12,
-    params: {
-      reason: string;
-      nowIso?: string;
-      filledQty?: number;
-      reconciledByVenueQuery?: boolean;
-    }
-  ) {
-    const current = orderFsmMap.get(orderId);
-    if (!current) {
-      return {
-        ok: false,
-        record: undefined,
-        errorCode: 'ORDER_FSM_NOT_FOUND' as const,
-        error: `Order ${orderId} not registered in 12-state Order FSM.`,
-      };
-    }
-    const res = transitionOrderState(current, nextState, {
-      reason: params.reason,
-      nowIso: params.nowIso ?? new Date().toISOString(),
-      filledQty: params.filledQty,
-      reconciledByVenueQuery: params.reconciledByVenueQuery,
-    });
-    if (res.ok) {
-      orderFsmMap.set(orderId, res.record);
-    }
-    return res;
-  }
-
-  function isSymbolHaltedByUnknownOrder(symbol: string): boolean {
-    for (const rec of orderFsmMap.values()) {
-      if (rec.symbol === symbol && rec.haltNewOrdersForSymbol) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  function executeCashTransaction(params: {
-    type: CashTransactionType;
-    currency: CashTransactionCurrency;
-    amount: number;
-    channel?: CashTransactionChannel;
-    actorId: string;
-    actorRole: string;
-    referenceNote?: string;
-    idempotencyKey?: string;
-    autonomousApproval?: boolean;
-    requestOrigin?: string;
-  }) {
-    const cashFirewall = evaluateAutonomousApprovalDecision({
-      actionDomain: params.type === 'DEPOSIT' ? 'CASH_DEPOSIT' : 'CASH_WITHDRAWAL',
-      actorId: params.actorId,
-      actorRole: params.actorRole,
-      requestOrigin: params.requestOrigin,
-      autonomousApproval: params.autonomousApproval,
-    });
-    if (!cashFirewall.allowed) {
-      appendServerAudit({
-        actor: `${params.actorRole} (${params.actorId})`,
-        action: 'CASH_AUTONOMOUS_BLOCKED',
-        details: `${cashFirewall.errorCode}: ${cashFirewall.reason}`,
-        plane: 'P5_DATA_PLANE',
-      });
-      return {
-        ok: false as const,
-        statusCode: 403 as const,
-        errorCode: cashFirewall.errorCode ?? 'CASH_TRANSACTION_REQUIRES_HUMAN_APPROVAL',
-        reason: cashFirewall.reason,
-        withdrawableUsd: undefined,
-      };
-    }
-
-    const idempotencyKey =
-      (params.idempotencyKey ?? '').trim() ||
-      `CASH-${params.type}-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`;
-
-    const existing = cashTransactions.find((tx) => tx.idempotencyKey === idempotencyKey);
-    if (existing) {
-      return {
-        ok: true as const,
-        deduplicated: true,
-        transaction: existing,
-        paperPortfolio: getPaperPortfolioPayload(),
-      };
-    }
-
-    const ugxAsset = marketInfraState.assets.find((a) => a.symbol === 'USD/UGX');
-    const fxUsdUgxRate = ugxAsset && ugxAsset.price > 100 ? ugxAsset.price : 3720;
-    const { snapshot } = syncPaperRiskToSystemState();
-
-    const validation = validateAndComputeCashTransaction({
-      type: params.type,
-      currency: params.currency,
-      amount: params.amount,
-      fxUsdUgxRate,
-      initialCapitalUsd: paperTradingState.initialCapitalUsd,
-      snapshot,
-    });
-
-    if (!validation.ok) {
-      appendServerAudit({
-        actor: `${params.actorRole} (${params.actorId})`,
-        action: `CASH_${params.type}_REJECTED`,
-        details: `${validation.errorCode}: ${validation.reason}`,
-        plane: 'P5_DATA_PLANE',
-      });
-      return {
-        ok: false as const,
-        errorCode: validation.errorCode,
-        reason: validation.reason,
-        withdrawableUsd: validation.withdrawableUsd,
-      };
-    }
-
-    const nowCashMs = Date.now();
-    const dualNow = formatDualTimestamps(nowCashMs);
-    const txId = `CASH-${params.type === 'DEPOSIT' ? 'DEP' : 'WDR'}-${nowCashMs.toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`;
-
-    paperTradingState.initialCapitalUsd = validation.nextInitialCapitalUsd;
-    paperTradingState.dailyBaselineEquityUsd +=
-      params.type === 'DEPOSIT' ? validation.amountUsd : -validation.amountUsd;
-
-    const record: CashTransactionRecord = {
-      transactionId: txId,
-      idempotencyKey,
-      type: params.type,
-      currency: params.currency,
-      requestedAmount: params.amount,
-      amountUsd: validation.amountUsd,
-      amountUgx: validation.amountUgx,
-      fxUsdUgxRate,
-      channel: params.channel ?? 'BANK_WIRE',
-      actorId: params.actorId,
-      actorRole: params.actorRole,
-      referenceNote:
-        (params.referenceNote ?? '').trim() ||
-        (params.type === 'DEPOSIT' ? 'Treasury cash deposit' : 'Treasury cash withdrawal'),
-      balanceBeforeUsd: validation.balanceBeforeUsd,
-      balanceAfterUsd: validation.balanceAfterUsd,
-      withdrawableBeforeUsd: validation.withdrawableBeforeUsd,
-      status: 'SETTLED',
-      createdAtUtc: dualNow.utcIso,
-      createdAtEat: dualNow.eatIso,
-    };
-
-    const corrId = `CORR-${txId}`;
-    const cashAuflcge = appendAuflcgeEntry(auflcgeEntries, {
-      idempotencyKey: `AUF-CASH-${txId}`,
-      correlationId: corrId,
-      accountId: 'PAPER-CORE-01',
-      entryType: params.type === 'DEPOSIT' ? 'DEPOSIT' : 'WITHDRAWAL',
-      provenance: 'TREASURY',
-      transactionId: txId,
-      cashFlowUsd: params.type === 'DEPOSIT' ? validation.amountUsd : -validation.amountUsd,
-      fxUsdUgxRate,
-      description: `${params.type} $${validation.amountUsd.toFixed(2)} (${params.currency}) via ${record.channel}`,
-      actorId: params.actorId,
-      occurredAtMs: nowCashMs,
-    });
-    auflcgeEntries = cashAuflcge.entries;
-    appendLedgerArchiveRecord(
-      {
-        kind: 'AUFLCGE_JOURNAL',
-        recordedAtUtc: dualNow.utcIso,
-        recordedAtEat: dualNow.eatIso,
-        payload: { ...cashAuflcge.entry },
-      },
-      options.stateFilePath
-    );
-
-    const postPortfolio = getPaperPortfolioPayload();
-
-    cashTransactions.unshift(record);
-    if (cashTransactions.length > 200) {
-      cashTransactions.length = 200;
-    }
-
-    recordEventAndOutbox(
-      'BalanceUpdated',
-      'TREASURY_ACCOUNT',
-      'PAPER-CORE-01',
-      {
-        accountId: 'PAPER-CORE-01',
-        transactionId: txId,
-        transactionType: params.type,
-        currency: params.currency,
-        amountUsd: validation.amountUsd,
-        amountUgx: validation.amountUgx,
-        balanceUsd: validation.balanceAfterUsd,
-      },
-      {
-        sourceModule: 'PERFORMANCE_ATTRIBUTION',
-        producerComponent: 'CashTreasuryController',
-        correlationId: corrId,
-        actorId: params.actorId,
-        accountId: 'PAPER-CORE-01',
-      }
-    );
-
-    recordEventAndOutbox(
-      'FinancialSnapshotUpdated',
-      'TREASURY_ACCOUNT',
-      'PAPER-CORE-01',
-      {
-        equityUsd: postPortfolio.snapshot.equityUsd,
-        equityUgx: Math.round(postPortfolio.snapshot.equityUsd * fxUsdUgxRate),
-        transactionId: txId,
-      },
-      {
-        sourceModule: 'PERFORMANCE_ATTRIBUTION',
-        producerComponent: 'CashTreasuryController',
-        correlationId: corrId,
-        actorId: params.actorId,
-        accountId: 'PAPER-CORE-01',
-      }
-    );
-
-    appendServerAudit({
-      actor: `${params.actorRole} (${params.actorId})`,
-      action: params.type === 'DEPOSIT' ? 'CASH_DEPOSIT_SETTLED' : 'CASH_WITHDRAWAL_SETTLED',
-      details: `${txId} ${params.type} $${validation.amountUsd.toFixed(2)} (UGX ${validation.amountUgx.toLocaleString()}) via ${record.channel} · Balance $${validation.balanceBeforeUsd.toFixed(2)} -> $${validation.balanceAfterUsd.toFixed(2)}`,
-      plane: 'P5_DATA_PLANE',
-    });
-
-    broadcastMarketMessage(
-      {
-        type: 'PAPER_PORTFOLIO_UPDATE',
-        ...postPortfolio,
-        cashTransaction: record,
-      },
-      'AUTHENTICATED_PRIVATE'
-    );
-
-    return {
-      ok: true as const,
-      deduplicated: false,
-      transaction: record,
-      auflcgeEntry: cashAuflcge.entry,
-      paperPortfolio: postPortfolio,
-    };
-  }
-
-  function getAuflcgeStatePayload() {
-    const { positions, snapshot } = syncPaperRiskToSystemState();
-    const fx = getCurrentFxUsdUgxRate();
-    const summary = summarizeAuflcgeLedger({
-      entries: auflcgeEntries,
-      unrealizedMtmUsd: snapshot.unrealizedPnlUsd,
-      fxUsdUgxRate: fx,
-    });
-    const reconciliation = reconcileAuflcgeThreeWay({
-      entries: auflcgeEntries,
-      lots: paperTradingState.lots,
-      positions,
-      snapshot,
-      externalStatement: latestBrokerStatement,
-    });
-    return {
-      summary,
-      reconciliation,
-      entries: [...auflcgeEntries].reverse(),
-      latestStatement: latestBrokerStatement,
-      recentReports: reconciliationReports.slice(0, 10),
-    };
-  }
-
-  function recordBrokerConfirmedExecution(params: {
-    symbol: string;
-    side: 'BUY' | 'SELL';
-    quantity: number;
-    executedPrice: number;
-    adapterId?: BrokerAdapterId;
-    brokerExecutionId: string;
-    brokerOrderId?: string;
-    orderId?: string;
-    feeUsd: number;
-    otherFeesUsd?: number;
-    slippageBps?: number;
-    isPartialFill?: boolean;
-    leavesQty?: number;
-    strategyId?: string;
-    actorId: string;
-    actorRole: string;
-    idempotencyKey?: string;
-    occurredAtMs?: number;
-  }) {
-    const idemp =
-      (params.idempotencyKey ?? '').trim() || `BRK-EXEC-${params.brokerExecutionId}`;
-    const existingByKey = auflcgeEntries.find(
-      (e) =>
-        e.idempotencyKey === `AUF-EXEC-${idemp}` ||
-        e.brokerExecutionId === params.brokerExecutionId
-    );
-    if (existingByKey) {
-      return {
-        ok: true as const,
-        deduplicated: true,
-        entry: existingByKey,
-        fill: paperTradingState.fills.find((f) => f.fillId === existingByKey.fillId) ?? null,
-        portfolio: getPaperPortfolioPayload(),
-      };
-    }
-
-    const asset = marketInfraState.assets.find(
-      (a) => a.symbol.toUpperCase() === params.symbol.trim().toUpperCase()
-    );
-    if (!asset) {
-      return {
-        ok: false as const,
-        statusCode: 404 as const,
-        errorCode: 'ASSET_NOT_FOUND',
-        reason: `Instrument ${params.symbol} not registered in canonical market infrastructure.`,
-      };
-    }
-
-    const adapterId = params.adapterId ?? resolveAdapterIdForSymbol(asset.symbol);
-    const orderId = params.orderId?.trim() || params.brokerOrderId?.trim() || `BRK-ORD-${params.brokerExecutionId}`;
-    const notionalUsd = Number((params.quantity * params.executedPrice).toFixed(2));
-    const feeBps = notionalUsd > 0 ? Number(((params.feeUsd / notionalUsd) * 10_000).toFixed(4)) : 0;
-    const corrId = `CORR-${params.brokerExecutionId}`;
-
-    const fill = recordPaperFill({
-      orderId,
-      asset,
-      side: params.side,
-      type: 'LIMIT',
-      quantity: params.quantity,
-      executedPrice: params.executedPrice,
-      feeBps,
-      feeUsd: Number(params.feeUsd.toFixed(2)),
-      otherFeesUsd: params.otherFeesUsd ?? 0,
-      slippageBps: params.slippageBps ?? 0,
-      venue: adapterId,
-      executionMode: 'ASSISTED',
-      correlationId: corrId,
-      strategyId: params.strategyId ?? 'BROKER_EXECUTION_CONFIRMED',
-      brokerExecutionId: params.brokerExecutionId,
-      brokerOrderId: params.brokerOrderId ?? orderId,
-      provenance: 'BROKER_CONFIRMED',
-      isPartialFill: params.isPartialFill,
-      leavesQty: params.leavesQty,
-      actorId: params.actorId,
-      idempotencyKey: `AUF-EXEC-${idemp}`,
-      occurredAtMs: params.occurredAtMs,
-    });
-
-    const entry = auflcgeEntries[auflcgeEntries.length - 1];
-    const postPortfolio = getPaperPortfolioPayload();
-
-    recordEventAndOutbox(
-      params.isPartialFill ? 'OrderPartiallyFilled' : 'OrderFilled',
-      'ORDER',
-      orderId,
-      {
-        orderId,
-        brokerExecutionId: params.brokerExecutionId,
-        symbol: asset.symbol,
-        executedPrice: params.executedPrice,
-        filledQuantity: params.quantity,
-        leavesQty: params.leavesQty ?? 0,
-      },
-      {
-        sourceModule: 'EXECUTION_GATEWAY',
-        producerComponent: 'BrokerExecutionIngestor',
-        correlationId: corrId,
-        actorId: params.actorId,
-        canonicalSymbol: asset.symbol,
-      }
-    );
-
-    if (Math.abs(fill.realizedPnlDeltaUsd) > 1e-6) {
-      recordEventAndOutbox(
-        'RealizedPnlUpdated',
-        'TREASURY_ACCOUNT',
-        'PAPER-CORE-01',
-        {
-          realizedPnlUsd: postPortfolio.snapshot.realizedPnlUsd,
-          deltaUsd: fill.realizedPnlDeltaUsd,
-          symbol: asset.symbol,
-        },
-        {
-          sourceModule: 'PERFORMANCE_ATTRIBUTION',
-          correlationId: corrId,
-          canonicalSymbol: asset.symbol,
-        }
-      );
-    }
-
-    recordEventAndOutbox(
-      'TradingCostRecorded',
-      'TREASURY_ACCOUNT',
-      'PAPER-CORE-01',
-      {
-        feeUsd: Number((params.feeUsd + (params.otherFeesUsd ?? 0)).toFixed(2)),
-        slippageUsd: entry.slippageMemoUsd,
-        symbol: asset.symbol,
-      },
-      {
-        sourceModule: 'PERFORMANCE_ATTRIBUTION',
-        correlationId: corrId,
-        canonicalSymbol: asset.symbol,
-      }
-    );
-
-    appendServerAudit({
-      actor: `${params.actorRole} (${params.actorId})`,
-      action: 'BROKER_EXECUTION_CONFIRMED',
-      details: `${entry.entryId} ${params.brokerExecutionId}: ${params.side} ${params.quantity} ${asset.symbol} @ $${params.executedPrice} (${adapterId}, fees=$${(params.feeUsd + (params.otherFeesUsd ?? 0)).toFixed(2)}, realized=$${fill.realizedPnlDeltaUsd.toFixed(2)})`,
-      plane: 'P4_EXECUTION',
-    });
-
-    broadcastMarketMessage(
-      {
-        type: 'PAPER_PORTFOLIO_UPDATE',
-        ...postPortfolio,
-      },
-      'AUTHENTICATED_PRIVATE'
-    );
-
-    return {
-      ok: true as const,
-      deduplicated: false,
-      entry,
-      fill,
-      portfolio: postPortfolio,
-    };
-  }
-
-  function recordFinancingSwapPosting(params: {
-    symbol: string;
-    financingUsd?: number;
-    annualFinancingRatePct?: number;
-    daysHeld?: number;
-    forceTripleSwap?: boolean;
-    venue?: string;
-    description?: string;
-    actorId: string;
-    actorRole: string;
-    idempotencyKey?: string;
-    occurredAtMs?: number;
-  }) {
-    const idemp =
-      (params.idempotencyKey ?? '').trim() ||
-      `FIN-${params.symbol.replace(/[^A-Z0-9]/gi, '')}-${Date.now().toString(36).toUpperCase()}`;
-    const existing = auflcgeEntries.find((e) => e.idempotencyKey === `AUF-FIN-${idemp}`);
-    if (existing) {
-      return {
-        ok: true as const,
-        deduplicated: true,
-        entry: existing,
-        swapCalculation: null,
-        portfolio: getPaperPortfolioPayload(),
-      };
-    }
-
-    const asset = marketInfraState.assets.find(
-      (a) => a.symbol.toUpperCase() === params.symbol.trim().toUpperCase()
-    );
-    const { positions } = syncPaperRiskToSystemState();
-    const pos = positions.find((p) => p.symbol.toUpperCase() === params.symbol.trim().toUpperCase());
-    const tsMs =
-      typeof params.occurredAtMs === 'number' && Number.isFinite(params.occurredAtMs)
-        ? params.occurredAtMs
-        : Date.now();
-    const dual = formatDualTimestamps(tsMs);
-
-    let financingUsd =
-      typeof params.financingUsd === 'number' && Number.isFinite(params.financingUsd)
-        ? Number(params.financingUsd.toFixed(2))
-        : 0;
-    let swapCalculation: ReturnType<typeof computeOvernightSwapPosting> | null = null;
-
-    if (typeof params.annualFinancingRatePct === 'number' && Number.isFinite(params.annualFinancingRatePct)) {
-      const qty = pos ? Math.abs(pos.quantity) : 1;
-      const markPrice = pos?.markPrice ?? asset?.price ?? 1;
-      swapCalculation = computeOvernightSwapPosting({
-        symbol: asset?.symbol ?? params.symbol,
-        assetClass: asset?.category ?? pos?.category ?? 'FOREX',
-        quantity: qty,
-        markPrice,
-        annualFinancingRatePct: params.annualFinancingRatePct,
-        daysHeld: params.daysHeld ?? 1,
-        utcMs: tsMs,
-        forceTripleSwap: params.forceTripleSwap,
-      });
-      if (params.financingUsd === undefined) {
-        financingUsd = swapCalculation.financingUsd;
-      }
-    }
-
-    const fxRate = getCurrentFxUsdUgxRate();
-    const corrId = `CORR-${idemp}`;
-    const appended = appendAuflcgeEntry(auflcgeEntries, {
-      idempotencyKey: `AUF-FIN-${idemp}`,
-      correlationId: corrId,
-      accountId: 'PAPER-CORE-01',
-      entryType: 'FINANCING_SWAP',
-      provenance: 'FINANCING_ENGINE',
-      symbol: asset?.symbol ?? params.symbol,
-      venue: params.venue ?? resolveAdapterIdForSymbol(asset?.symbol ?? params.symbol),
-      notionalUsd: swapCalculation?.notionalUsd,
-      financingUsd,
-      fxUsdUgxRate: fxRate,
-      swapMultiplier: swapCalculation?.multiplier,
-      swapRateBps: swapCalculation?.dailyRateBps,
-      description:
-        (params.description ?? '').trim() ||
-        `Overnight swap/carry ${asset?.symbol ?? params.symbol} (x${swapCalculation?.multiplier ?? 1}): $${financingUsd.toFixed(2)}`,
-      actorId: params.actorId,
-      occurredAtMs: tsMs,
-    });
-    auflcgeEntries = appended.entries;
-
-    appendLedgerArchiveRecord(
-      {
-        kind: 'AUFLCGE_JOURNAL',
-        recordedAtUtc: dual.utcIso,
-        recordedAtEat: dual.eatIso,
-        payload: { ...appended.entry },
-      },
-      options.stateFilePath
-    );
-
-    const postPortfolio = getPaperPortfolioPayload();
-    recordEventAndOutbox(
-      'TradingCostRecorded',
-      'TREASURY_ACCOUNT',
-      'PAPER-CORE-01',
-      {
-        feeUsd: 0,
-        slippageUsd: 0,
-        fundingUsd: Number((-financingUsd).toFixed(2)),
-        financingUsd,
-        symbol: asset?.symbol ?? params.symbol,
-      },
-      {
-        sourceModule: 'PERFORMANCE_ATTRIBUTION',
-        correlationId: corrId,
-        actorId: params.actorId,
-        canonicalSymbol: asset?.symbol ?? params.symbol,
-      }
-    );
-    recordEventAndOutbox(
-      'BalanceUpdated',
-      'TREASURY_ACCOUNT',
-      'PAPER-CORE-01',
-      {
-        accountId: 'PAPER-CORE-01',
-        balanceUsd: postPortfolio.snapshot.cashBalanceUsd,
-        financingUsd,
-      },
-      {
-        sourceModule: 'PERFORMANCE_ATTRIBUTION',
-        correlationId: corrId,
-        actorId: params.actorId,
-      }
-    );
-
-    appendServerAudit({
-      actor: `${params.actorRole} (${params.actorId})`,
-      action: 'FINANCING_SWAP_POSTED',
-      details: `${appended.entry.entryId} ${asset?.symbol ?? params.symbol}: financing=$${financingUsd.toFixed(2)} (multiplier=${swapCalculation?.multiplier ?? 1})`,
-      plane: 'P5_DATA_PLANE',
-    });
-
-    broadcastMarketMessage(
-      {
-        type: 'PAPER_PORTFOLIO_UPDATE',
-        ...postPortfolio,
-      },
-      'AUTHENTICATED_PRIVATE'
-    );
-
-    return {
-      ok: true as const,
-      deduplicated: false,
-      entry: appended.entry,
-      swapCalculation,
-      portfolio: postPortfolio,
-    };
-  }
-
-  function recordLedgerCorrectionReversal(params: {
-    supersedesEntryId: string;
-    correctionKind: AuflcgeCorrectionKind;
-    reason: string;
-    actorId: string;
-    actorRole: string;
-    idempotencyKey: string;
-    grossRealizedPnlDeltaUsd?: number;
-    commissionDeltaUsd?: number;
-    otherFeesDeltaUsd?: number;
-    financingDeltaUsd?: number;
-    correctionDeltaUsd?: number;
-    occurredAtMs?: number;
-  }) {
-    const fx = getCurrentFxUsdUgxRate();
-    const res = createCorrectionReversalEntry(auflcgeEntries, {
-      supersedesEntryId: params.supersedesEntryId,
-      correctionKind: params.correctionKind,
-      reason: params.reason,
-      actorId: params.actorId,
-      idempotencyKey: params.idempotencyKey,
-      grossRealizedPnlDeltaUsd: params.grossRealizedPnlDeltaUsd,
-      commissionDeltaUsd: params.commissionDeltaUsd,
-      otherFeesDeltaUsd: params.otherFeesDeltaUsd,
-      financingDeltaUsd: params.financingDeltaUsd,
-      correctionDeltaUsd: params.correctionDeltaUsd,
-      fxUsdUgxRate: fx,
-      occurredAtMs: params.occurredAtMs,
-    });
-
-    if (!res.ok) {
-      return {
-        ok: false as const,
-        statusCode: res.error === 'TARGET_ENTRY_NOT_FOUND' ? (404 as const) : (400 as const),
-        errorCode: res.error,
-        reason: res.reason,
-      };
-    }
-
-    if (res.deduplicated) {
-      return {
-        ok: true as const,
-        deduplicated: true,
-        entry: res.entry,
-        portfolio: getPaperPortfolioPayload(),
-      };
-    }
-
-    auflcgeEntries = res.entries;
-    // Conserve lot-to-journal alignment if realized P&L or fees were reversed/amended
-    const feeDelta = Number((res.entry.commissionUsd + res.entry.otherFeesUsd).toFixed(2));
-    const realizedDelta = Number(res.entry.grossRealizedPnlUsd.toFixed(2));
-    if (Math.abs(feeDelta) > 0 || Math.abs(realizedDelta) > 0) {
-      const sym = res.entry.symbol ?? 'PORTFOLIO';
-      const lotIdx = paperTradingState.lots.findIndex(
-        (l) => l.symbol.toUpperCase() === sym.toUpperCase()
-      );
-      if (lotIdx >= 0) {
-        paperTradingState.lots[lotIdx] = {
-          ...paperTradingState.lots[lotIdx],
-          realizedPnlUsd: Number(
-            (paperTradingState.lots[lotIdx].realizedPnlUsd + realizedDelta).toFixed(2)
-          ),
-          totalFeesUsd: Number(
-            (paperTradingState.lots[lotIdx].totalFeesUsd + feeDelta).toFixed(2)
-          ),
-        };
-      } else {
-        const assetMatch = marketInfraState.assets.find(
-          (a) => a.symbol.toUpperCase() === sym.toUpperCase()
-        );
-        paperTradingState.lots.push({
-          symbol: sym,
-          category: assetMatch?.category ?? 'Forex',
-          quantity: 0,
-          avgEntryPrice: 0,
-          realizedPnlUsd: realizedDelta,
-          totalFeesUsd: feeDelta,
-        });
-      }
-    }
-
-    const dual = formatDualTimestamps(Date.parse(res.entry.occurredAtUtc) || Date.now());
-    appendLedgerArchiveRecord(
-      {
-        kind: 'AUFLCGE_JOURNAL',
-        recordedAtUtc: dual.utcIso,
-        recordedAtEat: dual.eatIso,
-        payload: { ...res.entry },
-      },
-      options.stateFilePath
-    );
-
-    const postPortfolio = getPaperPortfolioPayload();
-    recordEventAndOutbox(
-      'BalanceUpdated',
-      'TREASURY_ACCOUNT',
-      'PAPER-CORE-01',
-      {
-        accountId: 'PAPER-CORE-01',
-        balanceUsd: postPortfolio.snapshot.cashBalanceUsd,
-        correctionEntryId: res.entry.entryId,
-        supersedesEntryId: res.entry.supersedesEntryId,
-      },
-      {
-        sourceModule: 'PERFORMANCE_ATTRIBUTION',
-        correlationId: res.entry.correlationId,
-        actorId: params.actorId,
-        canonicalSymbol: res.entry.symbol,
-      }
-    );
-
-    appendServerAudit({
-      actor: `${params.actorRole} (${params.actorId})`,
-      action: 'AUFLCGE_CORRECTION_REVERSAL_POSTED',
-      details: `${res.entry.entryId} [${params.correctionKind}] supersedes ${params.supersedesEntryId} (${params.reason}) -> netCashImpact=$${res.entry.netCashImpactUsd.toFixed(2)}`,
-      plane: 'P5_DATA_PLANE',
-    });
-
-    broadcastMarketMessage(
-      {
-        type: 'PAPER_PORTFOLIO_UPDATE',
-        ...postPortfolio,
-      },
-      'AUTHENTICATED_PRIVATE'
-    );
-
-    return {
-      ok: true as const,
-      deduplicated: false,
-      entry: res.entry,
-      portfolio: postPortfolio,
-    };
-  }
-
-  function runFullFinancialReconciliation(params: {
-    externalStatement?: BrokerStatementSnapshot | null;
-    actorId: string;
-    actorRole: string;
-  }) {
-    if (params.externalStatement !== undefined) {
-      latestBrokerStatement = params.externalStatement;
-    }
-    const { positions, snapshot } = syncPaperRiskToSystemState();
-    const nowIso = new Date().toISOString();
-    const sweep = runBrokerReconciliationSweep(
-      positions,
-      brokerIntegrationState.adapters,
-      brokerIntegrationState.reconciliations,
-      nowIso,
-      latestBrokerStatement
-    );
-    brokerIntegrationState.adapters = sweep.reconciledAdapters;
-    brokerIntegrationState.reconciliations = sweep.items;
-
-    const report = reconcileAuflcgeThreeWay({
-      entries: auflcgeEntries,
-      lots: paperTradingState.lots,
-      positions,
-      snapshot,
-      externalStatement: latestBrokerStatement,
-    });
-    reconciliationReports.unshift(report);
-    if (reconciliationReports.length > 30) {
-      reconciliationReports.length = 30;
-    }
-
-    const dual = formatDualTimestamps(Date.now());
-    appendLedgerArchiveRecord(
-      {
-        kind: 'RECONCILIATION_SNAPSHOT',
-        recordedAtUtc: dual.utcIso,
-        recordedAtEat: dual.eatIso,
-        payload: { ...report },
-      },
-      options.stateFilePath
-    );
-
-    recordEventAndOutbox('RECONCILIATION_COMPLETED', 'BROKER_RECONCILIATION', report.reconciliationId, {
-      reconciliationId: report.reconciliationId,
-      overallStatus: report.overallStatus,
-      openDriftCount: report.openDriftCount,
-      completenessPct: report.completenessPct,
-      actor: params.actorId,
-    });
-    recordEventAndOutbox('ReconciliationCompleted', 'FINANCIAL_LEDGER', report.reconciliationId, {
-      openDriftCount: report.openDriftCount,
-      completenessPct: report.completenessPct,
-      overallStatus: report.overallStatus,
-    });
-    if (report.overallStatus === 'VARIANCE_OPEN') {
-      recordEventAndOutbox(
-        'FinancialDataQualityWarning',
-        'FINANCIAL_LEDGER',
-        report.reconciliationId,
-        {
-          warning: `AUFLCGE 3-way reconciliation variance open (${report.openDriftCount} failed check/position drift item(s))`,
-          openDriftCount: report.openDriftCount,
-        },
-        { severity: 'WARNING' }
-      );
-    }
-
-    const auditRecord = appendServerAudit({
-      actor: `${params.actorRole} (${params.actorId})`,
-      action: 'AUFLCGE_THREE_WAY_RECONCILIATION',
-      details: `${report.reconciliationId}: status=${report.overallStatus}, completeness=${report.completenessPct}%, openDrift=${report.openDriftCount}${report.statementId ? `, stmt=${report.statementId}` : ''}`,
-      plane: 'P4_EXECUTION',
-    });
-
-    const brokers = getBrokerOverviewPayload();
-    broadcastMarketMessage(
-      {
-        type: 'BROKER_STATE_UPDATE',
-        ...brokers,
-      },
-      'AUTHENTICATED_PRIVATE'
-    );
-
-    return {
-      report,
-      sweep,
-      brokers,
-      auditRecord,
-    };
-  }
-
-  function resetAuflcgeLedgerForPaperReset(actorId: string) {
-    latestBrokerStatement = null;
-    reconciliationReports.length = 0;
-    auflcgeEntries = bootstrapAuflcgeEntriesFromLegacyState({
-      initialCapitalUsd: paperTradingState.initialCapitalUsd,
-      lots: paperTradingState.lots,
-      fills: paperTradingState.fills,
-      cashTransactions: [],
-      fxUsdUgxRate: getCurrentFxUsdUgxRate(),
-    });
-    const dual = formatDualTimestamps(Date.now());
-    appendLedgerArchiveRecord(
-      {
-        kind: 'AUFLCGE_JOURNAL',
-        recordedAtUtc: dual.utcIso,
-        recordedAtEat: dual.eatIso,
-        payload: { event: 'PAPER_RESET_BASELINE', actorId, entriesCount: auflcgeEntries.length },
-      },
-      options.stateFilePath
-    );
-  }
+  const {
+    initOrderFsm,
+    advanceOrderFsm,
+    isSymbolHaltedByUnknownOrder,
+    executeCashTransaction,
+  } = createOrderFsmAndCashOps({
+    stateFilePath: options.stateFilePath,
+    orderFsmMap,
+    paperTradingState,
+    marketInfraState,
+    cashTransactions,
+    getAuflcgeEntries: () => auflcgeEntries,
+    setAuflcgeEntries: (next) => {
+      auflcgeEntries = next;
+    },
+    appendServerAudit,
+    recordEventAndOutbox,
+    syncPaperRiskToSystemState,
+    getPaperPortfolioPayload,
+    broadcastMarketMessage,
+  });
+
+  const {
+    getAuflcgeStatePayload,
+    recordBrokerConfirmedExecution,
+    recordFinancingSwapPosting,
+    recordLedgerCorrectionReversal,
+    runFullFinancialReconciliation,
+    resetAuflcgeLedgerForPaperReset,
+  } = createAuflcgeLedgerOps({
+    stateFilePath: options.stateFilePath ?? resolvedStateFilePath,
+    getAuflcgeEntries: () => auflcgeEntries,
+    setAuflcgeEntries: (next) => {
+      auflcgeEntries = next;
+    },
+    getLatestBrokerStatement: () => latestBrokerStatement,
+    setLatestBrokerStatement: (next) => {
+      latestBrokerStatement = next;
+    },
+    reconciliationReports,
+    paperTradingState,
+    brokerIntegrationState,
+    marketInfraState,
+    cashTransactions,
+    appendServerAudit,
+    recordEventAndOutbox,
+    getCurrentFxUsdUgxRate,
+    syncPaperRiskToSystemState,
+    getPaperPortfolioPayload,
+    getBrokerOverviewPayload,
+    recordPaperFill,
+    broadcastMarketMessage,
+  });
 
   function getFundamentalOverviewPayload(params?: {
     symbol?: string;

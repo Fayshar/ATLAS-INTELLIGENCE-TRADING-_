@@ -29,6 +29,7 @@ import {
 import { formatUsd } from '../lib/formatters';
 import { useAuth } from '../contexts/AuthContext';
 import { useMccTelemetry } from '../hooks/useMccTelemetry';
+import { MccOosAndSupervisorSection } from './mcc/MccOosAndSupervisorSection';
 import { TelemetryProvenanceBar } from './TelemetryProvenanceBar';
 import { CommandTelemetryStrip } from './mcc/CommandTelemetryStrip';
 import { IntelligenceDomainsAndModulesGrid } from './mcc/IntelligenceDomainsAndModulesGrid';
@@ -39,6 +40,13 @@ import {
   deriveUnifiedTelemetryMeta,
   evaluateInterfaceIntelligence,
 } from '../domain/interfaceIntelligence';
+import {
+  computeHealthBanner,
+  computeReserveAdjustedWithdrawable,
+  DEFAULT_RESERVE_FLOOR_PCT,
+  evaluateFreshnessGate,
+  type AuditSeverityLevel,
+} from '../domain/stateConsistencyInvariants';
 import { getMasterRoadmapProgressSummary } from '../domain/architectureSpecsCatalog';
 import {
   Activity,
@@ -169,6 +177,7 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
 
   // Command Center Local Control States
   const [nlInput, setNlInput] = useState<string>('');
+  const [execQueueFilter, setExecQueueFilter] = useState<'ALL' | 'COMMANDS' | 'RECOMMENDATIONS' | 'INCIDENTS'>('ALL');
   const [commandBanner, setCommandBanner] = useState<{
     kind: 'OK' | 'ERR';
     message: string;
@@ -277,21 +286,68 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
   const consolidatedEquityUgx = fin?.equity?.ugx ?? Math.round(consolidatedEquityUsd * fxUgxRate);
   const netPnlUsd = fin?.netPnl?.usd ?? fin?.netPnlUsd ?? dailyPnL;
   const netPnlUgx = fin?.netPnl?.ugx ?? Math.round(netPnlUsd * fxUgxRate);
-  const withdrawableCashUsd =
+  const rawWithdrawableCashUsd =
     proj?.financialLedger?.cashLedger?.withdrawable?.usd ??
     Math.max(0, portfolioSnapshot?.freeMarginUsd ?? 0);
-  const withdrawableCashUgx =
-    proj?.financialLedger?.cashLedger?.withdrawable?.ugx ??
-    Math.round(withdrawableCashUsd * fxUgxRate);
+  const reserveAdjustment = useMemo(
+    () =>
+      computeReserveAdjustedWithdrawable({
+        equityUsd: consolidatedEquityUsd,
+        reserveFloorPct: DEFAULT_RESERVE_FLOOR_PCT,
+        pendingWithdrawalsUsd: 0,
+        lockedMarginUsd: Math.max(0, consolidatedEquityUsd - rawWithdrawableCashUsd),
+      }),
+    [consolidatedEquityUsd, rawWithdrawableCashUsd]
+  );
+  const withdrawableCashUsd = reserveAdjustment.withdrawableUsd;
+  const withdrawableCashUgx = Math.round(withdrawableCashUsd * fxUgxRate);
   const ledgerCompletenessPct = proj?.financialLedger?.completenessPct ?? 100;
   const passedGates = (risk?.gates ?? []).filter((g: { passed: boolean }) => g.passed).length;
   const totalGates = Math.max(5, (risk?.gates ?? []).length);
 
+  // Wave 1 #3: Enforce freshness gate — archived HISTORICAL_DATASET or paused replay yields 0% live health
+  const liveAssetIds = assets
+    .filter((a) => a.feedSource === 'LIVE_PUBLIC_API')
+    .map((a) => a.symbol);
+  const freshnessGate = useMemo(
+    () =>
+      evaluateFreshnessGate({
+        feedSource:
+          strip?.feedConnectors?.some((c: { source?: string }) => c.source === 'LIVE_PUBLIC_API')
+            ? 'LIVE_PUBLIC_API'
+            : selectedAsset.feedSource ?? 'SIMULATED',
+        replayPaused: Boolean(replay?.paused),
+        liveFeedIds: liveAssetIds,
+        totalFeeds: Math.max(1, assets.length),
+      }),
+    [assets.length, liveAssetIds, replay?.paused, selectedAsset.feedSource, strip?.feedConnectors]
+  );
+
+  // Wave 2 #9: Banner monotonicity — active HIGH/CRITICAL incidents cap posture score & block NOMINAL
+  const worstActiveSeverity: AuditSeverityLevel = useMemo(() => {
+    if (serverKsTripped || openIncidents.some((i) => i.severity === 'CRITICAL')) return 'CRITICAL';
+    if (openIncidents.some((i) => i.severity === 'WARNING')) return 'HIGH';
+    if (decomposedHealth.overallSystemState === 'HALTED') return 'CRITICAL';
+    if (decomposedHealth.overallSystemState === 'DEGRADED') return 'HIGH';
+    return 'NONE';
+  }, [decomposedHealth.overallSystemState, openIncidents, serverKsTripped]);
+
+  const effectiveHealthBanner = useMemo(
+    () =>
+      computeHealthBanner(
+        worstActiveSeverity,
+        supervisorSummary?.postureScore ?? (decomposedHealth.overallSystemState === 'NOMINAL' ? 100 : 70)
+      ),
+    [decomposedHealth.overallSystemState, supervisorSummary?.postureScore, worstActiveSeverity]
+  );
+
   const effectiveStreamStats = streamStats ?? {
-    connectedVenues: strip?.feedConnectors?.length ?? assets.length,
+    connectedVenues: freshnessGate.liveFeedCount,
     totalVenues: Math.max(1, strip?.feedConnectors?.length ?? assets.length),
     ingestionRateMsgSec: Number(proj?.benchmarks?.ingestionRateMsgSec ?? 0),
-    dataQualityScore: strip?.marketDataHealth === 'DEGRADED' ? 75 : 100,
+    dataQualityScore: freshnessGate.isLive
+      ? (strip?.marketDataHealth === 'DEGRADED' ? 75 : freshnessGate.dataHealthPct)
+      : 0,
   };
 
   const openDriftCount = brokerReconciliations.filter((r) => r.status === 'OPEN').length;
@@ -661,6 +717,15 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
     await mcc.handleAaciQuery(nlInput.trim());
   };
 
+  const runQuickIntent = async (prompt: string) => {
+    setNlInput(prompt);
+    if (!isAuthenticated) {
+      openAuthModal('SIGN_IN');
+      return;
+    }
+    await mcc.handleAaciQuery(prompt);
+  };
+
   const dominantRegime =
     proj?.marketState?.volatility?.regime ??
     marketIntel?.regime ??
@@ -790,55 +855,69 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
       {exceptionalPriorityConditions.length > 0 && (
         <section
           aria-label="Interface Intelligence Priority Conditions"
-          className="atlas-glass-panel rounded-xl p-4 space-y-2.5"
+          className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] overflow-hidden"
         >
-          <div className="flex items-center justify-between gap-2 text-xs pb-2 border-b border-slate-300/70 dark:border-slate-700/60">
-            <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-100">
-              <AlertTriangle className="w-4 h-4 text-blue-500 dark:text-blue-300 shrink-0" />
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/45">
+            <div className="flex items-center gap-2.5 text-xs font-semibold text-[var(--text-primary)]">
+              <span className="w-6 h-6 rounded-md border border-[var(--status-amber)]/35 bg-[var(--status-amber)]/10 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-3.5 h-3.5 text-[var(--status-amber)]" />
+              </span>
               <span>Exceptional Safeguard Alerts ({exceptionalPriorityConditions.length} Active)</span>
             </div>
-            <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
               Owner attention queue · Routine checks automated internally
             </span>
           </div>
-          <div className="divide-y divide-slate-200 dark:divide-slate-700/50 text-xs">
-            {exceptionalPriorityConditions.slice(0, 6).map((cond) => (
-              <div
-                key={cond.id}
-                className="py-2.5 flex flex-wrap items-center justify-between gap-3"
-              >
-                <div className="min-w-0 space-y-0.5 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                    <span
-                      className={`font-bold ${
-                        cond.severity === 'CRITICAL'
-                          ? 'text-rose-400'
-                          : cond.severity === 'HIGH'
-                          ? 'text-blue-300'
-                          : cond.severity === 'MEDIUM'
-                          ? 'text-blue-300'
-                          : 'text-slate-300'
-                      }`}
-                    >
-                      {cond.severity} · {cond.category.replace(/_/g, ' ')}
-                    </span>
-                    <span className="text-slate-500">·</span>
-                    <span className="font-sans font-semibold text-slate-100">{cond.title}</span>
+          <div className="divide-y divide-[var(--border-subtle)] text-xs">
+            {exceptionalPriorityConditions.slice(0, 6).map((cond) => {
+              const isCritical = cond.severity === 'CRITICAL';
+              const isHigh = cond.severity === 'HIGH';
+              const accentClass = isCritical
+                ? 'border-l-[var(--status-red)]'
+                : isHigh
+                ? 'border-l-[var(--status-amber)]'
+                : 'border-l-[var(--accent-cyan)]';
+              const badgeClass = isCritical
+                ? 'border-[var(--status-red)]/35 bg-[var(--status-red)]/10 text-[var(--status-red)]'
+                : isHigh
+                ? 'border-[var(--status-amber)]/35 bg-[var(--status-amber)]/10 text-[var(--status-amber)]'
+                : 'border-[var(--accent-cyan)]/35 bg-[var(--accent-cyan)]/10 text-[var(--accent-cyan)]';
+
+              return (
+                <div
+                  key={cond.id}
+                  className={`px-4 py-3 border-l-2 ${accentClass} flex flex-wrap items-center justify-between gap-3 hover:bg-[var(--bg-elevated)]/35 transition-colors`}
+                >
+                  <div className="min-w-0 space-y-1 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded border font-mono text-[10px] font-semibold uppercase tracking-wide ${badgeClass}`}
+                      >
+                        {cond.severity}
+                      </span>
+                      <span className="font-mono text-[10px] uppercase tracking-wide text-[var(--text-muted)]">
+                        {cond.category.replace(/_/g, ' ')}
+                      </span>
+                      <span className="text-[var(--text-muted)]">·</span>
+                      <span className="font-semibold text-[var(--text-primary)]">{cond.title}</span>
+                    </div>
+                    <div className="font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
+                      {cond.evidence}
+                    </div>
                   </div>
-                  <div className="font-mono text-[11px] text-slate-400 tabular-nums">{cond.evidence}</div>
+                  {onNavigateTab && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigateTab(cond.target.tab, cond.target.subViewKey)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-[var(--accent-cyan)]/60 text-[11px] font-medium text-[var(--accent-cyan)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>{cond.target.actionLabel}</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  )}
                 </div>
-                {onNavigateTab && (
-                  <button
-                    type="button"
-                    onClick={() => onNavigateTab(cond.target.tab, cond.target.subViewKey)}
-                    className="text-[11px] font-medium text-blue-300 hover:text-blue-200 flex items-center gap-1 whitespace-nowrap shrink-0"
-                  >
-                    <span>{cond.target.actionLabel}</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -846,38 +925,41 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
       {/* ZONE 1: Sovereign Command Strip & Global Controls */}
       <section
         aria-label="Sovereign Command Strip"
-        className="atlas-glass-panel-glow rounded-xl p-5 sm:p-6 space-y-4"
+        className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-4 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.65)]"
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1.5 min-w-0">
-            <div className="flex items-center gap-2.5 text-xs font-mono text-slate-400 flex-wrap">
-              <Terminal className="w-4 h-4 text-blue-300 shrink-0" />
-              <h1 className="text-sm font-bold tracking-wide text-slate-100 font-sans">
-                ATLAS SOVEREIGN COMMAND &amp; CONTROL PANEL
-              </h1>
-              <span aria-hidden="true" className="text-slate-600">·</span>
-              <span className="text-blue-300 font-sans font-medium">
-                Intelligence · Discipline · Performance
-              </span>
-              <span aria-hidden="true" className="text-slate-600">·</span>
-              <span
-                className={`font-semibold ${
-                  decomposedHealth.overallSystemState === 'NOMINAL' && !serverKsTripped
-                    ? 'text-emerald-400'
-                    : 'text-blue-300'
-                }`}
-              >
-                SYSTEM {serverKsTripped ? 'HALTED' : decomposedHealth.overallSystemState}
-              </span>
-              <span aria-hidden="true" className="text-slate-600">·</span>
-              <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold">
-                <Lock className="w-3 h-3 shrink-0" />
-                <span>ATLAS_LIVE_TRADING_ENABLED=false</span>
-              </span>
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-lg border border-[var(--accent-cyan)]/35 bg-[var(--accent-cyan)]/10 flex items-center justify-center shrink-0 mt-0.5">
+              <Terminal className="w-4 h-4 text-[var(--accent-cyan)]" />
             </div>
-            <p className="text-xs text-slate-300 leading-relaxed max-w-3xl">
-              Central executive authority across Execution, Risk Guardian, Treasury, Data Plane, Strategy, and AACI Supervisory Intelligence.
-            </p>
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center gap-2 text-xs font-mono text-[var(--text-secondary)] flex-wrap">
+                <h1 className="text-[14px] sm:text-[15px] font-semibold tracking-[-0.01em] text-[var(--text-primary)] font-display">
+                  ATLAS SOVEREIGN COMMAND &amp; CONTROL PANEL
+                </h1>
+                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                <span
+                  className={`font-semibold text-[11px] ${
+                    decomposedHealth.overallSystemState === 'NOMINAL' && !serverKsTripped
+                      ? 'text-[var(--status-green)]'
+                      : 'text-[var(--accent-cyan)]'
+                  }`}
+                >
+                  SYSTEM {serverKsTripped ? 'HALTED' : decomposedHealth.overallSystemState}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab?.('RISK_CAPITAL', 'SURVIVAL_CEI_GATES')}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--status-green)]/35 bg-[var(--status-green)]/10 text-[var(--status-green)] font-semibold text-[10px] hover:bg-[var(--status-green)]/18 transition-colors"
+                >
+                  <Lock className="w-2.5 h-2.5 shrink-0" />
+                  <span>ATLAS_LIVE_TRADING_ENABLED=false</span>
+                </button>
+              </div>
+              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed max-w-3xl">
+                Central executive authority across Execution, Risk Guardian, Treasury, Data Plane, Strategy &amp; AACI Supervisory Intelligence.
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 text-xs shrink-0">
@@ -963,62 +1045,99 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
           </div>
         </div>
 
-        {/* Status Bar & Natural-Language Command Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-3.5 border-t border-slate-300/70 dark:border-slate-700/60 text-xs font-mono tabular-nums">
-          <div className="flex flex-wrap items-center gap-3 text-slate-300">
-            <span>
-              Critical Health{' '}
-              <strong
-                className={
-                  decomposedHealth.overallSystemState === 'NOMINAL'
-                    ? 'text-emerald-400'
-                    : 'text-blue-300'
-                }
+        {/* Interactive Status Strip & Natural-Language Command Bar */}
+        <div className="space-y-3 pt-3.5 border-t border-[var(--border-subtle)] text-xs font-mono tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <button
+                type="button"
+                onClick={() => onNavigateTab?.('AUDIT_GOVERNANCE')}
+                className="px-2.5 py-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-shell)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] transition-colors"
               >
-                {decomposedHealth.overallSystemState}
-              </strong>
-            </span>
-            <span aria-hidden="true" className="text-slate-600">·</span>
-            <span>
-              Stream{' '}
-              <strong className={streamStatus === 'CONNECTED' ? 'text-emerald-400' : 'text-blue-300'}>
-                {streamStatus}
-              </strong>
-            </span>
-            <span aria-hidden="true" className="text-slate-600">·</span>
-            <span>
-              Macro{' '}
-              <strong className={macro?.restrictionActive ? 'text-rose-400' : 'text-slate-200'}>
-                {macroCountdown ?? 'No blackout window active'}
-              </strong>
-            </span>
-            <span aria-hidden="true" className="text-slate-600">·</span>
-            <span>
-              Open Incidents{' '}
-              <strong className={openIncidents.length > 0 ? 'text-blue-300' : 'text-emerald-400'}>
-                {openIncidents.length}
-              </strong>
-            </span>
+                Health{' '}
+                <strong
+                  className={
+                    effectiveHealthBanner.status === 'NOMINAL'
+                      ? 'text-[var(--status-green)]'
+                      : worstActiveSeverity === 'CRITICAL'
+                      ? 'text-[var(--status-red)]'
+                      : 'text-[var(--status-amber)]'
+                  }
+                >
+                  {effectiveHealthBanner.status} {effectiveHealthBanner.postureScore}/100
+                </strong>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateTab?.('BROKER_DASHBOARD')}
+                className="px-2.5 py-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-shell)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] transition-colors"
+              >
+                Stream{' '}
+                <strong className={streamStatus === 'CONNECTED' ? 'text-[var(--status-green)]' : 'text-[var(--status-amber)]'}>
+                  {streamStatus}
+                </strong>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateTab?.('MARKET_OBSERVATORY')}
+                className="px-2.5 py-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-shell)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] transition-colors"
+              >
+                Macro{' '}
+                <strong className={macro?.restrictionActive ? 'text-[var(--status-red)]' : 'text-[var(--text-primary)]'}>
+                  {macroCountdown ?? 'Clear'}
+                </strong>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateTab?.('ALERT_CONSOLE')}
+                className="px-2.5 py-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-shell)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] transition-colors"
+              >
+                Incidents{' '}
+                <strong className={openIncidents.length > 0 ? 'text-[var(--status-amber)]' : 'text-[var(--status-green)]'}>
+                  {openIncidents.length}
+                </strong>
+              </button>
+            </div>
+
+            <form onSubmit={(e) => void handleNlSubmit(e)} className="flex items-center gap-2 flex-1 min-w-[260px] max-w-xl">
+              <input
+                type="text"
+                value={nlInput}
+                onChange={(e) => setNlInput(e.target.value)}
+                placeholder="Ask or command: Why is ATLAS blocked?"
+                aria-label="Command centre natural language query"
+                className="flex-1 px-3 py-1.5 rounded-lg atlas-input text-[11px] font-mono placeholder:text-[var(--text-muted)]"
+              />
+              <button
+                type="submit"
+                disabled={mcc.nlBusy || !nlInput.trim()}
+                className="px-3.5 py-1.5 rounded-lg border border-[var(--accent-cyan)]/50 bg-[var(--accent-cyan)]/12 hover:bg-[var(--accent-cyan)]/20 text-[var(--accent-cyan)] text-[11px] font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors"
+              >
+                <CornerDownLeft className="w-3.5 h-3.5 shrink-0" />
+                <span>{mcc.nlBusy ? 'Dispatching...' : 'Issue Intent'}</span>
+              </button>
+            </form>
           </div>
 
-          <form onSubmit={(e) => void handleNlSubmit(e)} className="flex items-center gap-2 flex-1 min-w-[260px] max-w-xl">
-            <input
-              type="text"
-              value={nlInput}
-              onChange={(e) => setNlInput(e.target.value)}
-              placeholder="Issue natural-language command or ask: Why is ATLAS blocked?"
-              aria-label="Command centre natural language query"
-              className="flex-1 px-3.5 py-2 rounded-lg atlas-input text-xs font-mono placeholder:text-slate-500"
-            />
-            <button
-              type="submit"
-              disabled={mcc.nlBusy || !nlInput.trim()}
-              className="px-4 py-2 rounded-lg atlas-btn-primary text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
-            >
-              <CornerDownLeft className="w-3.5 h-3.5 shrink-0" />
-              <span>{mcc.nlBusy ? 'Dispatching...' : 'Issue Intent'}</span>
-            </button>
-          </form>
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+            <span className="text-[var(--text-muted)] mr-1">Quick prompts:</span>
+            {[
+              'Why is ATLAS blocked?',
+              'Summarize risk gates',
+              'Check broker sync',
+              "Review today's PnL",
+            ].map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                disabled={mcc.nlBusy}
+                onClick={() => void runQuickIntent(prompt)}
+                className="px-2 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-shell)] hover:border-[var(--accent-cyan)]/50 text-[var(--text-secondary)] hover:text-[var(--accent-cyan)] transition-colors disabled:opacity-50"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Inline NL Response & Staged Command Proposal */}
@@ -1170,7 +1289,7 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
 
       {/* ZONE 2C: System Health Gauges, Live Activity Feed, Active Workspaces & Quick Actions */}
       <CommandBottomCockpitRow
-        dataHealthPct={effectiveStreamStats.dataQualityScore}
+        dataHealthPct={freshnessGate.isLive ? effectiveStreamStats.dataQualityScore : 0}
         wsConnectedPct={wsConnectedPct}
         reconStatusPct={reconStatusPct}
         readinessPct={roadmapSummary.overallProgressPct}
@@ -1189,24 +1308,24 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
         {/* LEFT (7 cols): Direct Command & Execution Bus */}
         <section
           aria-label="App-Wide Command & Control Bus"
-          className="xl:col-span-7 atlas-glass-panel rounded-xl p-5 sm:p-6 space-y-5 flex flex-col justify-between"
+          className="xl:col-span-7 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-5 flex flex-col justify-between"
         >
-          <div className="space-y-5">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3.5">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
               <div>
-                <h2 className="text-base font-bold text-slate-100 tracking-tight">
+                <h2 className="font-display text-[15px] font-semibold text-[var(--text-primary)] tracking-[-0.015em]">
                   Direct Order Ticket &amp; System Command Bus
                 </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Execute simulated/paper orders through Risk Guardian or trigger server-verified infrastructure commands.
+                <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                  Execute paper orders through Risk Guardian or trigger server-verified infrastructure commands.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => void mcc.fetchProjection()}
-                className="px-3 py-1.5 rounded-lg atlas-glass-subnode text-xs font-medium text-slate-200 hover:text-blue-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-shell)] hover:border-[var(--border-strong)] text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
               >
-                <RefreshCw className={`w-3.5 h-3.5 text-blue-300 ${mcc.loading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 text-[var(--accent-cyan)] ${mcc.loading ? 'animate-spin' : ''}`} />
                 <span>Sync Bus</span>
               </button>
             </div>
@@ -1298,11 +1417,45 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
                 <button
                   type="submit"
                   disabled={busyAction === 'QUICK_ORDER' || serverKsTripped}
-                  className="py-2 px-3.5 rounded-lg atlas-btn-primary font-sans font-semibold whitespace-nowrap shrink-0 disabled:opacity-50"
+                  className="py-2 px-3.5 rounded-lg border border-[var(--accent-cyan)]/50 bg-[var(--accent-cyan)]/12 hover:bg-[var(--accent-cyan)]/20 text-[var(--accent-cyan)] font-mono font-semibold whitespace-nowrap shrink-0 disabled:opacity-50 transition-colors"
                 >
                   {busyAction === 'QUICK_ORDER' ? 'Routing...' : 'Submit Paper Order'}
                 </button>
               </div>
+
+              {(() => {
+                const qty = Math.max(0, Number(orderQtyInput) || 0);
+                const refPrice = orderType === 'MARKET' ? selectedAsset.price : Math.max(0, Number(orderPriceInput) || 0);
+                const estNotional = qty * refPrice;
+                const cap = Math.max(1, riskLimits?.singleTicketLimitUsd ?? 250000);
+                const capPct = Math.max(0, Math.min(100, (estNotional / cap) * 100));
+                const overCap = estNotional > cap;
+                return (
+                  <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-shell)] px-3 py-2 space-y-1 tabular-nums">
+                    <div className="flex items-center justify-between text-[10px]">
+                      <span className="text-[var(--text-secondary)]">
+                        Est. Notional:{' '}
+                        <strong className={overCap ? 'text-[var(--status-red)]' : 'text-[var(--text-primary)]'}>
+                          {formatUsd(estNotional)}
+                        </strong>
+                      </span>
+                      <span className={overCap ? 'text-[var(--status-red)] font-semibold' : 'text-[var(--text-muted)]'}>
+                        {capPct.toFixed(1)}% of ticket cap{overCap ? ' (EXCEEDS CAP)' : ''}
+                      </span>
+                    </div>
+                    <svg viewBox="0 0 100 3.5" preserveAspectRatio="none" className="w-full h-1.5 rounded-full overflow-hidden">
+                      <rect x="0" y="0" width="100" height="3.5" className="fill-slate-300/40 dark:fill-slate-800" />
+                      <rect
+                        x="0"
+                        y="0"
+                        width={capPct}
+                        height="3.5"
+                        className={overCap ? 'fill-rose-500' : capPct >= 75 ? 'fill-amber-500' : 'fill-cyan-400'}
+                      />
+                    </svg>
+                  </div>
+                );
+              })()}
             </form>
 
             {/* Quick Open Position / Working Order Flatten Bar if any exist */}
@@ -1478,30 +1631,55 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
         {/* RIGHT (5 cols): Unified Executive Decision Queue */}
         <section
           aria-label="Executive Decision Queue"
-          className="xl:col-span-5 atlas-glass-panel rounded-xl p-5 sm:p-6 space-y-4 flex flex-col justify-between"
+          className="xl:col-span-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-4 flex flex-col justify-between"
         >
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3.5">
+          <div className="space-y-3.5">
+            <div className="flex items-start justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
               <div>
-                <h2 className="text-base font-bold text-slate-100 tracking-tight">
+                <h2 className="font-display text-[15px] font-semibold text-[var(--text-primary)] tracking-[-0.015em]">
                   Executive Decision &amp; Approval Queue
                 </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Pending AACI proposals, safety recommendations, and live incidents awaiting command authority.
+                <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                  Staged AACI proposals, safety recommendations &amp; live incidents awaiting authority.
                 </p>
               </div>
-              <span className="text-xs font-mono text-blue-300 font-semibold tabular-nums shrink-0">
+              <span className="px-2 py-0.5 rounded border border-[var(--accent-cyan)]/35 bg-[var(--accent-cyan)]/10 text-[10px] font-mono text-[var(--accent-cyan)] font-semibold tabular-nums shrink-0">
                 {awaitingCommands.length + pendingRecs.length + openIncidents.length} Actionable
               </span>
             </div>
 
+            {/* Interactive Queue Filter Tabs */}
+            <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-shell)] font-mono text-[10px]">
+              {(
+                [
+                  { id: 'ALL', label: `All (${awaitingCommands.length + pendingRecs.length + openIncidents.length})` },
+                  { id: 'COMMANDS', label: `Commands (${awaitingCommands.length})` },
+                  { id: 'RECOMMENDATIONS', label: `Recs (${pendingRecs.length})` },
+                  { id: 'INCIDENTS', label: `Incidents (${openIncidents.length})` },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setExecQueueFilter(tab.id)}
+                  className={`px-2 py-1 rounded-md transition-colors whitespace-nowrap ${
+                    execQueueFilter === tab.id
+                      ? 'bg-[var(--bg-elevated)] text-[var(--accent-cyan)] font-semibold border border-[var(--border-strong)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
             {!isAuthenticated && (
-              <div className="py-2.5 border-b border-slate-300/70 dark:border-slate-700/60 flex items-center justify-between gap-3 text-xs text-slate-300">
+              <div className="py-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 text-xs text-[var(--text-secondary)]">
                 <span>Sign in to authorize staged proposals and issue commands.</span>
                 <button
                   type="button"
                   onClick={() => openAuthModal('SIGN_IN')}
-                  className="px-3 py-1.5 rounded-lg atlas-btn-primary font-semibold whitespace-nowrap shrink-0"
+                  className="px-3 py-1.5 rounded-lg border border-[var(--accent-cyan)]/50 bg-[var(--accent-cyan)]/12 text-[var(--accent-cyan)] font-semibold whitespace-nowrap shrink-0"
                 >
                   Sign In
                 </button>
@@ -1509,9 +1687,9 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
             )}
 
             {/* Staged Commands */}
-            {awaitingCommands.length > 0 && (
+            {(execQueueFilter === 'ALL' || execQueueFilter === 'COMMANDS') && awaitingCommands.length > 0 && (
               <div className="space-y-2 text-xs">
-                <div className="text-blue-300 font-semibold">
+                <div className="text-[var(--accent-cyan)] font-mono text-[11px] font-semibold">
                   Staged AACI Commands ({awaitingCommands.length})
                 </div>
                 <div className="divide-y divide-slate-200 dark:divide-slate-700/50 border-y border-blue-500/25">
@@ -1558,9 +1736,9 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
             )}
 
             {/* Recommendations */}
-            {pendingRecs.length > 0 && (
+            {(execQueueFilter === 'ALL' || execQueueFilter === 'RECOMMENDATIONS') && pendingRecs.length > 0 && (
               <div className="space-y-2 text-xs">
-                <div className="text-blue-300 font-semibold">
+                <div className="text-[var(--accent-cyan)] font-mono text-[11px] font-semibold">
                   Safety-Ranked Recommendations ({pendingRecs.length})
                 </div>
                 <div className="divide-y divide-slate-200 dark:divide-slate-700/50 border-y border-slate-300/70 dark:border-slate-700/60">
@@ -1598,9 +1776,10 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
             )}
 
             {/* Open Incidents */}
+            {(execQueueFilter === 'ALL' || execQueueFilter === 'INCIDENTS') && (
             <div className="space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-slate-200 font-semibold">
+                <span className="text-[var(--text-primary)] font-mono text-[11px] font-semibold">
                   Active Operational Incidents ({openIncidents.length})
                 </span>
                 {onNavigateTab && (
@@ -1668,6 +1847,7 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
                 </div>
               )}
             </div>
+            )}
           </div>
 
           {/* Direct Authority Jumps */}
@@ -1695,451 +1875,39 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
       </div>
 
       {/* ZONE 3B: Live Positions & SL/TP, OOS Statistical Evidence (N>=30), Risk Vetoes & Supervisor Health */}
-      <section aria-label="Live Paper Positions and Protective Brackets" className="atlas-glass-panel rounded-xl p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
-          <div>
-            <h2 className="text-base font-bold text-slate-100 tracking-tight">
-              Live Paper Positions &amp; Protective Brackets
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Real-time autonomous and manual paper lots with Risk-authorized Stop-Loss and Take-Profit levels.
-            </p>
-          </div>
-          <div className="flex items-center gap-3 text-xs font-mono tabular-nums text-slate-300">
-            <span>
-              Open <strong className="text-blue-300">{liveOpenPositions.length}</strong>
-            </span>
-            <span aria-hidden="true" className="text-slate-600">·</span>
-            <span>
-              Working Orders <strong className="text-slate-100">{workingOrders.length}</strong>
-            </span>
-            <span aria-hidden="true" className="text-slate-600">·</span>
-            <span>
-              Fills <strong className="text-slate-100">{proj?.strategyIntelligence?.recentFillsCount ?? 0}</strong>
-            </span>
-          </div>
-        </div>
+      <MccOosAndSupervisorSection
+        mcc={mcc}
+        proj={proj}
+        strip={strip}
+        math={math}
+        marketIntel={marketIntel}
+        risk={risk}
+        autopilot={autopilot}
+        supervisorSummary={supervisorSummary}
+        effectiveHealthBanner={effectiveHealthBanner}
+        liveOpenPositions={liveOpenPositions}
+        riskVetoes={riskVetoes}
+        assets={assets}
+        workingOrders={workingOrders}
+        isAuthenticated={isAuthenticated}
+        openAuthModal={openAuthModal}
+        onSelectAsset={onSelectAsset}
+        onClosePosition={onClosePosition}
+        onNavigateTab={onNavigateTab}
+      />
 
-        {liveOpenPositions.length === 0 ? (
-          <div className="py-3 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums">
-            <span>
-              No open paper positions. {workingOrders.length} working order(s) staged · Autopilot cycles{' '}
-              {autopilot?.cycleCount ?? 0} ({autopilot?.enabled ? 'ACTIVE' : 'STANDBY'}).
-            </span>
-            {onNavigateTab && (
-              <button
-                type="button"
-                onClick={() => onNavigateTab('EXECUTION_DESK')}
-                className="text-blue-300 hover:text-blue-200 font-sans font-medium flex items-center gap-1"
-              >
-                <span>Inspect Execution Desk</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono tabular-nums">
-              <thead>
-                <tr className="border-b border-slate-300/70 dark:border-slate-700/60 text-[11px] text-slate-400">
-                  <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Symbol</th>
-                  <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Side</th>
-                  <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Qty</th>
-                  <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Entry</th>
-                  <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Mark</th>
-                  <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Stop-Loss</th>
-                  <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Take-Profit</th>
-                  <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Unrealized P&amp;L</th>
-                  {onClosePosition && <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Action</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
-                {liveOpenPositions.map((pos: {
-                  symbol: string;
-                  quantity: number;
-                  avgEntryPrice: number;
-                  markPrice: number;
-                  unrealizedPnlUsd: number;
-                  unrealizedPnlPct: number;
-                  stopPrice?: number | null;
-                  takeProfitPrice?: number | null;
-                  strategyId?: string | null;
-                  regime?: string | null;
-                }) => {
-                  const isLong = pos.quantity >= 0;
-                  const assetMeta = assets.find((a) => a.symbol === pos.symbol);
-                  const dec = Math.min(4, assetMeta?.decimals ?? 2);
-                  return (
-                    <tr
-                      key={pos.symbol}
-                      onClick={() => assetMeta && onSelectAsset(assetMeta)}
-                      className="hover:bg-slate-500/10 cursor-pointer transition-colors"
-                    >
-                      <td className="py-2.5 px-3">
-                        <div className="font-semibold text-slate-100">{pos.symbol}</div>
-                        {pos.strategyId && (
-                          <div className="text-[10px] text-slate-500 font-sans truncate max-w-[160px]">
-                            {pos.strategyId}{pos.regime ? ` · ${pos.regime}` : ''}
-                          </div>
-                        )}
-                      </td>
-                      <td className={`py-2.5 px-3 font-semibold ${isLong ? 'text-emerald-400' : 'text-rose-400'}`}>
-                        {isLong ? 'LONG' : 'SHORT'}
-                      </td>
-                      <td className="py-2.5 px-3 text-right text-slate-200">
-                        {Math.abs(pos.quantity).toLocaleString(undefined, { maximumFractionDigits: 4 })}
-                      </td>
-                      <td className="py-2.5 px-3 text-right text-slate-200">
-                        ${pos.avgEntryPrice.toFixed(dec)}
-                      </td>
-                      <td className="py-2.5 px-3 text-right text-slate-100">
-                        ${pos.markPrice.toFixed(dec)}
-                      </td>
-                      <td className="py-2.5 px-3 text-right text-blue-300">
-                        {typeof pos.stopPrice === 'number' && pos.stopPrice > 0 ? `$${pos.stopPrice.toFixed(dec)}` : '—'}
-                      </td>
-                      <td className="py-2.5 px-3 text-right text-blue-300">
-                        {typeof pos.takeProfitPrice === 'number' && pos.takeProfitPrice > 0
-                          ? `$${pos.takeProfitPrice.toFixed(dec)}`
-                          : '—'}
-                      </td>
-                      <td
-                        className={`py-2.5 px-3 text-right font-semibold ${
-                          pos.unrealizedPnlUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                        }`}
-                      >
-                        {pos.unrealizedPnlUsd >= 0 ? '+' : ''}
-                        {formatUsd(pos.unrealizedPnlUsd)} ({pos.unrealizedPnlPct >= 0 ? '+' : ''}
-                        {pos.unrealizedPnlPct.toFixed(2)}%)
-                      </td>
-                      {onClosePosition && (
-                        <td className="py-2.5 px-3 text-right">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void onClosePosition(pos.symbol);
-                            }}
-                            className="px-2.5 py-1 rounded-md border border-rose-500/35 text-rose-300 hover:bg-rose-500/15 font-sans font-medium whitespace-nowrap"
-                          >
-                            Close
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <div id="mcc-zone-evidence" className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-        {/* OOS Evidence (N >= 30) & Risk Guardian Vetoes */}
-        <section
-          aria-label="Out-of-Sample Statistical Evidence and Risk Vetoes"
-          className="xl:col-span-7 atlas-glass-panel rounded-xl p-5 sm:p-6 space-y-4 flex flex-col justify-between"
-        >
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
-              <div>
-                <h2 className="text-base font-bold text-slate-100 tracking-tight">
-                  OOS Evidence (N &ge; 30) &amp; Risk Guardian Vetoes
-                </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Empirical live-feed validation metrics, 5-gate posture, and deterministic order vetoes.
-                </p>
-              </div>
-              <span
-                className={`text-xs font-mono font-semibold tabular-nums ${
-                  math?.calibration?.calibrationGatePassed ? 'text-emerald-400' : 'text-blue-300'
-                }`}
-              >
-                {math?.calibration?.calibrationGatePassed ? 'GATES CALIBRATED' : 'CALIBRATION GUARDED'}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-slate-200 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-700/60 rounded-lg overflow-hidden text-xs font-mono tabular-nums">
-              <div className="min-w-0 p-3 bg-white dark:bg-[#0e131d]">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-sans">OOS Sample N</div>
-                <div
-                  className={`font-bold mt-1 ${
-                    (math?.sampleSize ?? 0) >= 30 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
-                  }`}
-                >
-                  N = {math?.sampleSize ?? 0}
-                </div>
-              </div>
-              <div className="min-w-0 p-3 bg-white dark:bg-[#0e131d]">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-sans">Feed Source</div>
-                <div
-                  className={`font-bold mt-1 break-words ${
-                    math?.dataSource === 'LIVE_PUBLIC_API' || math?.dataSource === 'PAPER_FILLS_EMPIRICAL'
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-blue-700 dark:text-blue-400'
-                  }`}
-                  title={String(math?.dataSource ?? marketIntel?.feedSource ?? 'UNKNOWN')}
-                >
-                  {math?.dataSource ?? marketIntel?.feedSource ?? '—'}
-                </div>
-              </div>
-              <div className="min-w-0 p-3 bg-white dark:bg-[#0e131d]">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-sans">Autonomy Tier</div>
-                <div className="font-bold text-blue-700 dark:text-blue-400 mt-1 break-words" title={String(strip?.autonomyLevel ?? '')}>
-                  {strip?.autonomyLevel ?? 'L0_SHADOW_PAPER'}
-                </div>
-              </div>
-              <div className="min-w-0 p-3 bg-white dark:bg-[#0e131d]">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-sans">Calib ECE</div>
-                <div
-                  className={`font-bold mt-1 ${
-                    (math?.calibration?.ece ?? 1) <= 0.05 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
-                  }`}
-                >
-                  {math?.calibration?.ece != null ? Number(math.calibration.ece).toFixed(4) : '—'}
-                </div>
-              </div>
-              <div className="min-w-0 p-3 bg-white dark:bg-[#0e131d]">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-sans">Deflated Sharpe</div>
-                <div className="font-bold text-slate-900 dark:text-slate-100 mt-1">
-                  {math?.deflatedSharpe != null ? Number(math.deflatedSharpe).toFixed(3) : '—'}
-                </div>
-              </div>
-              <div className="min-w-0 p-3 bg-white dark:bg-[#0e131d]">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-sans">Max PSI (&le;0.25)</div>
-                <div
-                  className={`font-bold mt-1 ${
-                    (math?.maxFeatureDriftPsi ?? 0) <= 0.25 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
-                  }`}
-                >
-                  {math?.maxFeatureDriftPsi != null
-                    ? Number(math.maxFeatureDriftPsi).toFixed(3)
-                    : proj?.observabilitySummary?.maxFeatureDriftPsi ?? '—'}
-                </div>
-              </div>
-            </div>
-
-            {Array.isArray(risk?.gates) && risk.gates.length > 0 && (
-              <div className="divide-y divide-slate-200 dark:divide-slate-700/50 border-b border-slate-300/70 dark:border-slate-700/60 text-xs font-mono tabular-nums">
-                {risk.gates.map((g: { gateId: string; label: string; passed: boolean; metric: string }) => (
-                  <div
-                    key={g.gateId}
-                    className="py-2 flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0 flex items-center gap-2">
-                      <span className="text-slate-200 font-sans font-medium truncate">{g.label}</span>
-                      <span className="text-[10px] text-slate-500 truncate">{g.metric}</span>
-                    </div>
-                    <span className={`font-bold shrink-0 ${g.passed ? 'text-emerald-400' : 'text-rose-400'}`}>
-                      {g.passed ? 'PASS' : 'VETO'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-200 font-semibold">
-                  Recent Risk Guardian Vetoes ({riskVetoes.length})
-                </span>
-                <span className="text-[11px] font-mono text-slate-400 tabular-nums">
-                  {math?.liveAssetsCount ?? assets.filter((a) => a.feedSource === 'LIVE_PUBLIC_API').length}/
-                  {math?.totalAssetsCount ?? assets.length} Live Feeds
-                </span>
-              </div>
-
-              {!isAuthenticated ? (
-                <div className="py-2.5 border-t border-slate-300/70 dark:border-slate-700/60 text-slate-400 flex items-center justify-between gap-2">
-                  <span>Sign in to inspect Risk Guardian veto audit records.</span>
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal('SIGN_IN')}
-                    className="text-blue-300 hover:text-blue-200 font-semibold whitespace-nowrap"
-                  >
-                    Sign In
-                  </button>
-                </div>
-              ) : riskVetoes.length === 0 ? (
-                <div className="py-2.5 border-t border-slate-300/70 dark:border-slate-700/60 text-slate-400 flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>Zero Risk Guardian order vetoes in recent authorization window.</span>
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-200 dark:divide-slate-700/50 border-t border-slate-300/70 dark:border-slate-700/60 font-mono">
-                  {riskVetoes.slice(0, 4).map((veto: {
-                    rejectionId: string;
-                    symbol: string;
-                    side: string;
-                    failedStep: string;
-                    reason: string;
-                    timestampIso: string;
-                  }) => (
-                    <div key={veto.rejectionId} className="py-2 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-rose-400 font-semibold truncate">
-                          {veto.symbol} {veto.side} · {veto.failedStep}
-                        </span>
-                        <span className="text-[10px] text-slate-500 shrink-0 tabular-nums">
-                          {veto.timestampIso ? veto.timestampIso.slice(11, 19) + 'Z' : ''}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-300 font-sans leading-snug">{veto.reason}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* AACI Supervisor Health */}
-        <section
-          aria-label="AACI Supervisor Health"
-          className="xl:col-span-5 atlas-glass-panel rounded-xl p-5 sm:p-6 space-y-4 flex flex-col justify-between"
-        >
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
-              <div>
-                <h2 className="text-base font-bold text-slate-100 tracking-tight">
-                  AACI Supervisor Health
-                </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Multi-plane diagnostic sweep across execution, risk, feeds, and infrastructure.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={mcc.supervisorBusy}
-                onClick={() => void mcc.handleRunSupervisorSweep(false)}
-                className="px-3 py-1.5 rounded-lg border border-blue-500/25 text-xs font-medium text-blue-200 hover:bg-blue-500/10 flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${mcc.supervisorBusy ? 'animate-spin' : ''}`} />
-                <span>{mcc.supervisorBusy ? 'Sweeping...' : 'Run Sweep'}</span>
-              </button>
-            </div>
-
-            {!isAuthenticated ? (
-              <div className="py-3 text-xs text-slate-300 flex items-center justify-between gap-3">
-                <span>Sign in to view multi-plane AACI supervisor posture and trigger health sweeps.</span>
-                <button
-                  type="button"
-                  onClick={() => openAuthModal('SIGN_IN')}
-                  className="px-3 py-1.5 rounded-lg atlas-btn-primary font-semibold whitespace-nowrap shrink-0"
-                >
-                  Sign In
-                </button>
-              </div>
-            ) : !supervisorSummary ? (
-              <div className="py-3 text-xs text-slate-400 flex items-center justify-between gap-2">
-                <span>No supervisor sweep cached yet. Run a deterministic multi-plane sweep.</span>
-              </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-3 border-y border-slate-300/70 dark:border-slate-700/60 divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono tabular-nums">
-                  <div className="py-2 pr-2">
-                    <div className="text-[10px] text-slate-400 font-sans">Supervisor</div>
-                    <div
-                      className={`font-bold mt-0.5 ${
-                        supervisorSummary.overallStatus === 'NOMINAL'
-                          ? 'text-emerald-400'
-                          : supervisorSummary.overallStatus === 'DEGRADED'
-                          ? 'text-blue-300'
-                          : 'text-rose-400'
-                      }`}
-                    >
-                      {supervisorSummary.overallStatus}
-                    </div>
-                  </div>
-                  <div className="py-2 px-3">
-                    <div className="text-[10px] text-slate-400 font-sans">Posture Score</div>
-                    <div className="font-bold text-slate-100 mt-0.5">
-                      {supervisorSummary.postureScore}/100
-                    </div>
-                  </div>
-                  <div className="py-2 pl-3">
-                    <div className="text-[10px] text-slate-400 font-sans">Probes / Alerts</div>
-                    <div
-                      className={`font-bold mt-0.5 ${
-                        mcc.supervisorReport?.probesHealthy ? 'text-emerald-400' : 'text-blue-300'
-                      }`}
-                    >
-                      {mcc.supervisorReport?.probesHealthy ? 'OK' : 'DEGRADED'} ·{' '}
-                      {mcc.supervisorReport?.activeAlertsCount ?? 0} Alert(s)
-                    </div>
-                  </div>
-                </div>
-
-                <div className="divide-y divide-slate-200 dark:divide-slate-700/50 text-xs">
-                  {supervisorSummary.planes.slice(0, 7).map((plane) => (
-                    <div key={plane.plane} className="py-2 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-mono font-semibold text-slate-200 truncate">
-                          {plane.plane.replace(/_/g, ' ')}
-                        </div>
-                        <div className="text-[11px] text-slate-400 truncate">{plane.summary}</div>
-                      </div>
-                      <span
-                        className={`font-mono text-[11px] font-bold shrink-0 ${
-                          plane.status === 'NOMINAL'
-                            ? 'text-emerald-400'
-                            : plane.status === 'DEGRADED'
-                            ? 'text-blue-300'
-                            : 'text-rose-400'
-                        }`}
-                      >
-                        {plane.status}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                {supervisorSummary.anomalies.length > 0 && (
-                  <div className="divide-y divide-slate-200 dark:divide-slate-700/50 border-t border-blue-500/25 text-xs">
-                    {supervisorSummary.anomalies.slice(0, 3).map((anom) => (
-                      <div key={anom.code} className="py-2.5 space-y-1">
-                        <div className="flex items-center justify-between gap-2 font-mono">
-                          <span
-                            className={`font-semibold truncate ${
-                              anom.severity === 'CRITICAL' ? 'text-rose-400' : 'text-blue-300'
-                            }`}
-                          >
-                            {anom.severity} · {anom.code}
-                          </span>
-                          <span className="text-[10px] text-slate-500 shrink-0">{anom.plane}</span>
-                        </div>
-                        <p className="text-[11px] text-slate-300 leading-snug">{anom.message}</p>
-                        <p className="text-[10px] text-blue-300 leading-snug">{anom.recommendedAction}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          {supervisorSummary && (
-            <div className="pt-3 border-t border-slate-300/70 dark:border-slate-700/60 text-[11px] font-mono text-slate-400 flex items-center justify-between gap-2 tabular-nums">
-              <span className="truncate">Captured {supervisorSummary.capturedAtEat}</span>
-              <span className="shrink-0 text-slate-500">Advisory Only</span>
-            </div>
-          )}
-        </section>
-      </div>
-
-      {/* ZONE 4: Plane Telemetry Summary Table & Command Outcome Ledger (Zero Screen Launcher Cards) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+      {/* ZONE 4: Plane Telemetry Summary Table & Command Outcome Ledger */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         <section
           aria-label="Operational Plane Posture Summary"
-          className="xl:col-span-8 atlas-glass-panel rounded-xl p-5 sm:p-6 space-y-4"
+          className="xl:col-span-8 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-3.5"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
             <div>
-              <h2 className="text-base font-bold text-slate-100 tracking-tight">
+              <h2 className="font-display text-[15px] font-semibold text-[var(--text-primary)] tracking-[-0.015em]">
                 Operational Plane Posture Summary
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
                 Live posture across core operational subsystems; click any row to inspect the workspace.
               </p>
             </div>
@@ -2148,24 +1916,24 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs font-mono tabular-nums">
               <thead>
-                <tr className="border-b border-slate-300/70 dark:border-slate-700/60 text-[11px] text-slate-400">
-                  <th className="py-2.5 px-3.5 font-semibold whitespace-nowrap">Operational Subsystem</th>
-                  <th className="py-2.5 px-3.5 font-semibold whitespace-nowrap">State</th>
-                  <th className="py-2.5 px-3.5 font-semibold whitespace-nowrap">Live Metric</th>
-                  <th className="py-2.5 px-3.5 font-semibold text-right whitespace-nowrap">Drill-Down</th>
+                <tr>
+                  <th>Operational Subsystem</th>
+                  <th>State</th>
+                  <th>Live Metric</th>
+                  <th className="text-right">Drill-Down</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
+              <tbody>
                 {divisionAnswers.map((item) => (
                   <tr
                     key={item.division}
                     onClick={() => onNavigateTab?.(item.tab, item.subView)}
-                    className="cursor-pointer hover:bg-slate-500/10 transition-colors"
+                    className="cursor-pointer"
                   >
-                    <td className="py-2.5 px-3.5 font-sans font-semibold text-slate-100">{item.division}</td>
-                    <td className={`py-2.5 px-3.5 font-bold whitespace-nowrap ${item.statusTone}`}>{item.status}</td>
-                    <td className="py-2.5 px-3.5 text-slate-400">{item.metric}</td>
-                    <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
+                    <td className="font-sans font-semibold text-[var(--text-primary)]">{item.division}</td>
+                    <td className={`font-semibold whitespace-nowrap ${item.statusTone}`}>{item.status}</td>
+                    <td className="text-[var(--text-secondary)]">{item.metric}</td>
+                    <td className="text-right whitespace-nowrap">
                       {onNavigateTab && (
                         <button
                           type="button"
@@ -2173,7 +1941,7 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
                             e.stopPropagation();
                             onNavigateTab(item.tab, item.subView);
                           }}
-                          className="text-[11px] font-sans font-medium text-blue-300 hover:text-blue-200 inline-flex items-center gap-1 whitespace-nowrap"
+                          className="text-[11px] font-mono font-medium text-[var(--accent-cyan)] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
                         >
                           <span>{item.cta}</span>
                           <ArrowRight className="w-3 h-3" />
@@ -2189,18 +1957,18 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
 
         <section
           aria-label="Recent Command Execution Ledger"
-          className="xl:col-span-4 atlas-glass-panel rounded-xl p-5 sm:p-6 space-y-4"
+          className="xl:col-span-4 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-3.5"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
             <div className="flex items-center gap-2">
-              <Bot className="w-4 h-4 text-blue-300 shrink-0" />
-              <h2 className="text-base font-bold text-slate-100 tracking-tight">Recent Command Ledger</h2>
+              <Bot className="w-4 h-4 text-[var(--accent-cyan)] shrink-0" />
+              <h2 className="font-display text-[15px] font-semibold text-[var(--text-primary)] tracking-[-0.015em]">Recent Command Ledger</h2>
             </div>
             {onOpenInvestigation && (
               <button
                 type="button"
                 onClick={() => onOpenInvestigation({ kind: 'EVENT_TRACE', id: '' })}
-                className="text-xs font-medium text-blue-300 hover:text-blue-200 whitespace-nowrap"
+                className="text-[11px] font-mono font-medium text-[var(--accent-cyan)] hover:underline whitespace-nowrap"
               >
                 Forensic Trace
               </button>
@@ -2208,29 +1976,29 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
           </div>
 
           {allCommandHistory.length === 0 ? (
-            <div className="py-3 text-xs text-slate-400 leading-relaxed">
+            <div className="py-3 text-xs text-[var(--text-muted)] leading-relaxed">
               No commands issued in current window. Any action dispatched above records a server-verified audit outcome here.
             </div>
           ) : (
-            <div className="divide-y divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
+            <div className="divide-y divide-[var(--border-subtle)] text-xs font-mono">
               {allCommandHistory.map((cmd) => (
                 <div
                   key={cmd.commandId}
                   className="py-2.5 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="text-slate-100 font-semibold truncate">{cmd.commandType}</div>
-                    <div className="text-[10px] text-slate-500 truncate mt-0.5">
+                    <div className="text-[var(--text-primary)] font-semibold truncate">{cmd.commandType}</div>
+                    <div className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
                       {cmd.actorRole} · {cmd.acceptedAtEat}
                     </div>
                   </div>
                   <span
-                    className={`text-[11px] font-semibold shrink-0 flex items-center gap-1 ${
+                    className={`text-[10px] font-semibold shrink-0 flex items-center gap-1 ${
                       cmd.state === 'COMMAND_COMPLETED'
-                        ? 'text-emerald-400'
+                        ? 'text-[var(--status-green)]'
                         : cmd.state === 'COMMAND_REJECTED'
-                        ? 'text-rose-400'
-                        : 'text-blue-300'
+                          ? 'text-[var(--status-red)]'
+                          : 'text-[var(--accent-cyan)]'
                     }`}
                   >
                     {cmd.state === 'COMMAND_COMPLETED' ? (

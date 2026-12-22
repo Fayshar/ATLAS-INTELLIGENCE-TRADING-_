@@ -1,7 +1,7 @@
 # Security Summary
 
-**Reviewed Files**: 22
-**Issues Resolved**: 8
+**Reviewed Files**: 36
+**Issues Resolved**: 11
 
 ### Issues Resolved
 | Area | File | Line | What Was Happening | Impact | Status | How It Was Fixed |
@@ -14,6 +14,9 @@
 | Separation-of-Duties Identity Binding | `src/lib/serverAuth.ts` | 1360 | Promotion endpoints read `requesterUid` directly from request bodies, allowing a non-OWNER actor to supply a fictitious ID alongside their own identity during dual-control evaluation. | High | Fixed | Added `resolvePromotionRequester` across Cloud Autonomy and Phase 3 promotion routes to lock matching identity claims to `principal.uid` and map registered user emails to canonical stored UIDs. |
 | Runbook Verification Gate & CORS Preflight | `src/server/services/productionService.ts` | 1091 | `POST /phase3/runbooks/:runbookId/verify` recorded `passed: true` without verifying prerequisites, while CORS preflight omitted `X-Requested-With` needed by SPA CSRF headers. | Medium | Fixed | Replaced blind pass-through with `verifyOperationalRunbookWithChecks` returning HTTP `422 RUNBOOK_CHECK_FAILED` if drills/health fail, and added `X-Requested-With` to `Access-Control-Allow-Headers` in `apiRateLimiter.ts`. |
 | Unbounded Force-Scan Disk I/O | `src/server/services/repositoryAuditService.ts` | 150 | Repeated `forceRefresh=true` requests on workspace scan routes could trigger repeated recursive directory walks. | Low | Fixed | Added a 1500ms cooldown reuse window in `getWorkspaceScan` while preserving live refresh behavior. |
+| Decoy Trap Caller-IP Spoofing | `src/server/routes/security.routes.ts` | 198 | The unauthenticated decoy honeypot route read the raw `X-Forwarded-For` header before triggering automatic IP blocking, allowing a caller to frame and lock out another IP address. | High | Fixed | Switched to Express trust-proxy resolution (`req.ip || req.socket?.remoteAddress || '0.0.0.0'`). |
+| Deployment Approval Identity Check | `firestore.rules` | 862 | Admin approvals on `/Atlas/deployments/{deploymentId}` checked `approverId != ownerId` without confirming `approverId` was present and matched the signed-in admin. | Medium | Fixed | Required `'approverId' in incoming()` and `incoming().approverId == request.auth.uid` on approval updates; validated cleanly with rules linter. |
+| Sensitive API Cache Control | `src/server/middleware/apiRateLimiter.ts` | 59 | `/api/security` and `/api/ledger` responses were omitted from the `no-store` cache header list. | Low | Fixed | Added `/api/security` and `/api/ledger` to the `Cache-Control: no-store` prefix list. |
 
 ### Safeguards Verified
 | Area | File | How It's Protected |
@@ -100,3 +103,29 @@ The L1 Co-Pilot decision handler recalculates directional bounds, ATR stop dista
 
 #### Conclusion
 **Fix Verified** - Verified by automated integration tests confirming rate-limit enforcement under header rotation, requester UID binding, and `422` runbook rejection prior to Chaos readiness.
+
+---
+
+### 4. Blocking Spoofed IP Lockouts on ADIN Decoys & Binding Deployment Approvers
+
+#### Summary
+| Field | Value |
+|---|---|
+| Issue Type | Trusted IP Resolution, Dual-Control Rules Binding & Response Caching |
+| Impact | High |
+| Affected File | `src/server/routes/security.routes.ts:198`, `firestore.rules:862`, `src/server/middleware/apiRateLimiter.ts:59` |
+| Test Scenario | Send repeated requests to `/api/adin/decoy/admin-console` with a forged `X-Forwarded-For` header, attempt an admin deployment approval with a mismatched or missing `approverId`, and request `/api/security/firewall/telemetry` or `/api/ledger/auflcge`. |
+
+#### How It Was Fixed
+The ADIN decoy route now derives the caller address from Express's verified proxy resolution (`req.ip`) rather than raw client headers. Firestore deployment approval rules now require `approverId` to exist and equal `request.auth.uid`. Security and ledger API routes now emit `Cache-Control: no-store`.
+
+#### Step-by-Step Trace
+| Step | What Happens in the Code | Outcome |
+|---|---|---|
+| 1 | Forged `X-Forwarded-For` hits `ALL /api/adin/decoy/:slug` (`src/server/routes/security.routes.ts:198`). | Raw header is ignored; `req.ip` resolves the verified peer address |
+| 2 | Deployment approval reaches `firestore.rules:862` with missing or mismatched `approverId`. | Denied unless `'approverId' in incoming()` and `incoming().approverId == request.auth.uid && incoming().approverId != existing().ownerId` |
+| 3 | Request hits `/api/security/*` or `/api/ledger/*` (`src/server/middleware/apiRateLimiter.ts:59`). | Response includes `Cache-Control: no-store, no-cache, must-revalidate, private` |
+
+#### Conclusion
+**Fix Verified** - Verified via `eslint firestore.rules`, `adin-deception.test.ts` (passing), `tsc --noEmit`, and production build.
+

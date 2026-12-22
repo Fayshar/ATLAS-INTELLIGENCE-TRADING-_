@@ -936,15 +936,23 @@ function AtlasWorkspace() {
           } else if (msg.type === 'RISK_BREACH') {
             setKillSwitchActive(true);
             if (msg.paperPortfolio) applyPaperPortfolioPayload(msg.paperPortfolio);
+            const transitionId =
+              typeof msg.transitionId === 'string'
+                ? msg.transitionId
+                : typeof msg.killSwitchFsm?.lastTransitionId === 'string'
+                ? msg.killSwitchFsm.lastTransitionId
+                : null;
+            const configuredLimit = riskLimitsRef.current.dailyLossLimitUsd;
+            const baseReason =
+              typeof msg.reason === 'string'
+                ? msg.reason
+                : `Daily loss limit ($${configuredLimit.toLocaleString()}) breached — automatic risk circuit breaker engaged.`;
             const inc: SystemIncident = {
               id: `INC-${Date.now().toString().slice(-6)}`,
               plane: 'P3_INTELLIGENCE',
               severity: 'CRITICAL',
               title: 'Daily Drawdown Hard Stop Breached — Kill Switch Auto-Tripped',
-              message:
-                typeof msg.reason === 'string'
-                  ? msg.reason
-                  : 'Automatic post-trade risk circuit breaker engaged.',
+              message: transitionId ? `${baseReason} [transitionId=${transitionId}]` : baseReason,
               timestamp: new Date().toLocaleTimeString(),
               resolved: false,
               acknowledged: false,
@@ -2119,7 +2127,7 @@ function AtlasWorkspace() {
   const activeBreadcrumb = getScreenBreadcrumb(activeTab);
 
   return (
-    <div className="min-h-screen atlas-workspace-bg text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-blue-400/25 selection:text-blue-950 dark:selection:text-blue-100">
+    <div className="min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)] flex flex-col font-sans selection:bg-cyan-400/20 selection:text-cyan-950 dark:selection:text-cyan-100">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg atlas-btn-primary focus:text-xs focus:font-semibold"

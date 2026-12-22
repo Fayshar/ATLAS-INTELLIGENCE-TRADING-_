@@ -110,6 +110,16 @@ export interface CloudAutonomyDurableState {
   totalAutoDemotions: number;
   mcdeQuarantineCount: number;
   mcdeExhaustionVetoCount: number;
+  selfEvolutionEnabled?: boolean;
+  lastL3ReadinessPct?: number;
+  lastL3ReadinessAtUtc?: string | null;
+  lastL3PreflightVerdict?: string | null;
+  lastL3PreflightSummary?: string | null;
+  l3ReadinessProposalStagedAtUtc?: string | null;
+  autoDriftReconciliationsCount?: number;
+  lastCausalExpectancyUsd?: number | null;
+  lastCausalCalibrationStatus?: string | null;
+  lastCausalRecommendation?: string | null;
 }
 
 export function isSyntheticSystemActor(actorIdOrEmail?: string | null): boolean {
@@ -143,6 +153,16 @@ export function createInitialCloudAutonomyState(): CloudAutonomyDurableState {
     totalAutoDemotions: 0,
     mcdeQuarantineCount: 0,
     mcdeExhaustionVetoCount: 0,
+    selfEvolutionEnabled: true,
+    lastL3ReadinessPct: 0,
+    lastL3ReadinessAtUtc: null,
+    lastL3PreflightVerdict: null,
+    lastL3PreflightSummary: null,
+    l3ReadinessProposalStagedAtUtc: null,
+    autoDriftReconciliationsCount: 0,
+    lastCausalExpectancyUsd: null,
+    lastCausalCalibrationStatus: null,
+    lastCausalRecommendation: null,
   };
 }
 

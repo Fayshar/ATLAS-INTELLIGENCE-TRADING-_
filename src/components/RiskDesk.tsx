@@ -19,7 +19,10 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { HourlyPnLPoint, MarketAsset } from '../types/atlas';
-import { CORRELATION_LABELS, BASE_CORRELATION_MATRIX } from '../data/mockMarketData';
+import {
+  REFERENCE_CORRELATION_LABELS as CORRELATION_LABELS,
+  REFERENCE_CORRELATION_MATRIX as BASE_CORRELATION_MATRIX,
+} from '../data/referenceCatalog';
 import {
   PaperFillRecord,
   PaperPosition,
@@ -844,16 +847,28 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
             </span>
           </div>
 
-          <div className="w-full bg-slate-900/20 dark:bg-slate-950/70 border border-slate-300/70 dark:border-slate-700/60 h-2 rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all ${
-                portfolioSnapshot.varUtilizationPct > 85 ? 'bg-rose-400' : 'bg-gradient-to-r from-blue-500 to-emerald-500'
-              }`}
-              style={{ width: `${Math.max(2, parseFloat(varPct))}%` }}
-            />
+          <div className="w-full h-2.5 flex items-center" role="progressbar" aria-label="VaR 99% Utilization" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(parseFloat(varPct) || 0)}>
+            <svg viewBox="0 0 100 6" className="w-full h-2 overflow-visible" aria-hidden="true">
+              <rect x="0" y="0" width="100" height="6" rx="3" fill="var(--bg-elevated)" />
+              <rect
+                x="0"
+                y="0"
+                width={Math.min(100, Math.max(2, parseFloat(varPct) || 0))}
+                height="6"
+                rx="3"
+                fill={
+                  portfolioSnapshot.varUtilizationPct > 85
+                    ? 'var(--status-red)'
+                    : portfolioSnapshot.varUtilizationPct > 65
+                    ? 'var(--status-amber)'
+                    : 'var(--status-green)'
+                }
+              />
+              <line x1="85" y1="-1" x2="85" y2="7" stroke="var(--text-muted)" strokeWidth="0.9" strokeDasharray="1.5 1" />
+            </svg>
           </div>
 
-          <div className="text-[11px] text-slate-400 font-mono flex justify-between tabular-nums">
+          <div className="text-[11px] text-[var(--text-muted)] font-mono flex justify-between tabular-nums">
             <span>
               Buffer: ${Math.max(0, Math.round(var99Limit - var99Current)).toLocaleString()}
             </span>
@@ -864,27 +879,35 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
         {/* Gross Leverage */}
         <div className="p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono text-slate-400">Gross Portfolio Leverage</span>
-            <span className="text-xs font-mono font-bold text-blue-400 tabular-nums">
+            <span className="text-xs font-mono text-[var(--text-secondary)]">Gross Portfolio Leverage</span>
+            <span className="text-xs font-mono font-bold text-[var(--accent-cyan)] tabular-nums">
               {leveragePct}%
             </span>
           </div>
 
-          <div className="text-lg font-bold font-mono text-slate-50 tabular-nums">
+          <div className="text-lg font-bold font-mono text-[var(--text-primary)] tabular-nums">
             {leverageCurrent.toFixed(2)}x{' '}
-            <span className="text-xs text-slate-400 font-normal">
+            <span className="text-xs text-[var(--text-muted)] font-normal">
               / {leverageMax.toFixed(1)}x Hard Cap
             </span>
           </div>
 
-          <div className="w-full bg-slate-900/20 dark:bg-slate-950/70 border border-slate-300/70 dark:border-slate-700/60 h-2 rounded-full overflow-hidden">
-            <div
-              className="bg-gradient-to-r from-indigo-500 to-blue-400 h-full rounded-full transition-all"
-              style={{ width: `${Math.max(2, parseFloat(leveragePct))}%` }}
-            />
+          <div className="w-full h-2.5 flex items-center" role="progressbar" aria-label="Gross Leverage Utilization" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(parseFloat(leveragePct) || 0)}>
+            <svg viewBox="0 0 100 6" className="w-full h-2 overflow-visible" aria-hidden="true">
+              <rect x="0" y="0" width="100" height="6" rx="3" fill="var(--bg-elevated)" />
+              <rect
+                x="0"
+                y="0"
+                width={Math.min(100, Math.max(2, parseFloat(leveragePct) || 0))}
+                height="6"
+                rx="3"
+                fill={(parseFloat(leveragePct) || 0) > 85 ? 'var(--status-red)' : 'var(--accent-cyan)'}
+              />
+              <line x1="85" y1="-1" x2="85" y2="7" stroke="var(--text-muted)" strokeWidth="0.9" strokeDasharray="1.5 1" />
+            </svg>
           </div>
 
-          <div className="text-[11px] text-slate-400 font-mono flex justify-between tabular-nums">
+          <div className="text-[11px] text-[var(--text-muted)] font-mono flex justify-between tabular-nums">
             <span>
               Margin Used: ${(portfolioSnapshot.marginUsedUsd / 1_000_000).toFixed(2)}M
             </span>
@@ -897,37 +920,49 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
         {/* Daily Drawdown Hard Stop */}
         <div className="p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono text-slate-400">Daily Drawdown Stop</span>
+            <span className="text-xs font-mono text-[var(--text-secondary)]">Daily Drawdown Stop</span>
             <span
               className={`text-xs font-mono font-bold ${
                 portfolioSnapshot.dailyLossBreached
-                  ? 'text-rose-400'
+                  ? 'text-[var(--status-red)]'
                   : currentDailyLoss > dailyLossLimit * 0.6
-                  ? 'text-blue-400'
-                  : 'text-emerald-400'
+                  ? 'text-[var(--status-amber)]'
+                  : 'text-[var(--status-green)]'
               }`}
             >
               {portfolioSnapshot.dailyLossBreached ? 'BREACHED' : 'NOMINAL'}
             </span>
           </div>
 
-          <div className="text-lg font-bold font-mono text-slate-50 tabular-nums">
+          <div className="text-lg font-bold font-mono text-[var(--text-primary)] tabular-nums">
             ${currentDailyLoss.toLocaleString(undefined, { maximumFractionDigits: 2 })}{' '}
-            <span className="text-xs text-slate-400 font-normal">
+            <span className="text-xs text-[var(--text-muted)] font-normal">
               / ${dailyLossLimit.toLocaleString()} Max
             </span>
           </div>
 
-          <div className="w-full bg-slate-900/20 dark:bg-slate-950/70 border border-slate-300/70 dark:border-slate-700/60 h-2 rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all ${
-                portfolioSnapshot.dailyLossBreached ? 'bg-rose-500' : 'bg-emerald-400'
-              }`}
-              style={{ width: `${Math.max(4, parseFloat(dailyLossPct))}%` }}
-            />
+          <div className="w-full h-2.5 flex items-center" role="progressbar" aria-label="Daily Drawdown Stop Utilization" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(parseFloat(dailyLossPct) || 0)}>
+            <svg viewBox="0 0 100 6" className="w-full h-2 overflow-visible" aria-hidden="true">
+              <rect x="0" y="0" width="100" height="6" rx="3" fill="var(--bg-elevated)" />
+              <rect
+                x="0"
+                y="0"
+                width={Math.min(100, Math.max(3, parseFloat(dailyLossPct) || 0))}
+                height="6"
+                rx="3"
+                fill={
+                  portfolioSnapshot.dailyLossBreached
+                    ? 'var(--status-red)'
+                    : currentDailyLoss > dailyLossLimit * 0.6
+                    ? 'var(--status-amber)'
+                    : 'var(--status-green)'
+                }
+              />
+              <line x1="60" y1="-1" x2="60" y2="7" stroke="var(--text-muted)" strokeWidth="0.9" strokeDasharray="1.5 1" />
+            </svg>
           </div>
 
-          <div className="text-[11px] text-slate-400 font-mono flex justify-between tabular-nums">
+          <div className="text-[11px] text-[var(--text-muted)] font-mono flex justify-between tabular-nums">
             <span>
               Daily P&L:{' '}
               {dailyPnL >= 0
@@ -1375,12 +1410,25 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
                       </span>
                     </span>
                   </div>
-                  <div className="w-full bg-slate-900/20 dark:bg-slate-950/70 border border-slate-300/70 dark:border-slate-700/60 h-1.5 rounded-full overflow-hidden">
-                    <div
-                      className={`${classColorMap[item.category]} h-full rounded-full transition-all`}
-                      style={{ width: `${Math.max(2, item.sharePct)}%` }}
+                  <svg viewBox="0 0 100 6" className="w-full h-1.5 overflow-visible" aria-hidden="true">
+                    <rect x="0" y="0" width="100" height="6" rx="3" fill="var(--bg-elevated)" />
+                    <rect
+                      x="0"
+                      y="0"
+                      width={Math.min(100, Math.max(2, item.sharePct))}
+                      height="6"
+                      rx="3"
+                      fill={
+                        item.category === 'Forex'
+                          ? 'var(--accent-blue)'
+                          : item.category === 'Equities'
+                          ? 'var(--status-green)'
+                          : item.category === 'Commodities'
+                          ? 'var(--brand-gold)'
+                          : 'var(--accent-cyan)'
+                      }
                     />
-                  </div>
+                  </svg>
                 </div>
               ))}
             </div>

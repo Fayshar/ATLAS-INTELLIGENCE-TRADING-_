@@ -946,6 +946,20 @@ export function subscribeToNotifications(
   );
 }
 
+const VALID_NOTIFICATION_CATEGORIES = new Set<PersistedAtlasNotification['category']>([
+  'TRADE',
+  'INCIDENT',
+  'RISK',
+  'AI',
+  'APP',
+]);
+const VALID_NOTIFICATION_SEVERITIES = new Set<PersistedAtlasNotification['severity']>([
+  'CRITICAL',
+  'WARNING',
+  'INFO',
+  'SUCCESS',
+]);
+
 export async function persistNotification(
   userId: string,
   item: PersistedAtlasNotification
@@ -955,22 +969,40 @@ export async function persistNotification(
   const path = `users/${uid}/notifications/${notifId}`;
 
   try {
+    const category = VALID_NOTIFICATION_CATEGORIES.has(item.category) ? item.category : 'APP';
+    const severity = VALID_NOTIFICATION_SEVERITIES.has(item.severity) ? item.severity : 'INFO';
+    const title = truncateStr(String(item.title ?? '').trim() || 'ATLAS Notification', 140);
+    const message = truncateStr(
+      String(item.message ?? '').trim() || 'Operational event recorded.',
+      500
+    );
+    const rawTs = String(item.timestampIso ?? '').trim();
+    const timestampIso = truncateStr(rawTs || new Date().toISOString(), 64);
+
     const payload: Record<string, unknown> = {
       id: notifId,
       ownerId: uid,
-      category: item.category,
-      severity: item.severity,
-      title: truncateStr(item.title, 140),
-      message: truncateStr(item.message, 500),
+      category,
+      severity,
+      title,
+      message,
       read: Boolean(item.read),
-      timestampIso: truncateStr(item.timestampIso, 64),
+      timestampIso,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
-    if (item.targetTab) payload.targetTab = truncateStr(item.targetTab, 48);
-    if (item.symbol) payload.symbol = truncateStr(item.symbol, 32);
-    if (item.incidentId) payload.incidentId = truncateStr(item.incidentId, 128);
-    if (item.orderId) payload.orderId = truncateStr(item.orderId, 128);
+    if (typeof item.targetTab === 'string' && item.targetTab.trim()) {
+      payload.targetTab = truncateStr(item.targetTab.trim(), 48);
+    }
+    if (typeof item.symbol === 'string' && item.symbol.trim()) {
+      payload.symbol = truncateStr(item.symbol.trim(), 32);
+    }
+    if (typeof item.incidentId === 'string' && item.incidentId.trim()) {
+      payload.incidentId = truncateStr(item.incidentId.trim(), 128);
+    }
+    if (typeof item.orderId === 'string' && item.orderId.trim()) {
+      payload.orderId = truncateStr(item.orderId.trim(), 128);
+    }
 
     await setDoc(doc(db, 'users', uid, 'notifications', notifId), payload);
   } catch (err) {

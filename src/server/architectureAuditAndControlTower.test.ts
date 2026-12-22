@@ -55,9 +55,23 @@ describe('Read-Only Architecture Audit, Repository Tree, Import Rules & Seven-Pl
         treeJson.files.some((f) => f.path.includes('ATLAS/nonexistent_fake_directory'))
       ).toBe(false);
 
+      // Register Bootstrap Owner for auth-protected architecture audit POST routes
+      const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'audit-owner@atlas.local',
+          password: 'Owner!StrongPassword99',
+          displayName: 'Audit Owner',
+        }),
+      });
+      expect(regRes.status).toBe(201);
+      const { token } = (await regRes.json()) as { token: string };
+
       // 2. Read-only Import Rules R01..R10 verification
       const rulesRes = await fetch(`${baseUrl}/api/architecture/import-rules/verify`, {
         method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
       });
       expect(rulesRes.status).toBe(200);
       const rulesJson = (await rulesRes.json()) as {
@@ -158,7 +172,10 @@ describe('Read-Only Architecture Audit, Repository Tree, Import Rules & Seven-Pl
       const beforeKs = runtime.systemState.killSwitchActive;
       const simRes = await fetch(`${baseUrl}/api/architecture/simulate-failure`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({ targetNodeId: 'P2_RISK_GUARDIAN', faultState: 'HALTED' }),
       });
       expect(simRes.status).toBe(200);
@@ -171,19 +188,7 @@ describe('Read-Only Architecture Audit, Repository Tree, Import Rules & Seven-Pl
       expect(simJson.simulation.executionLockedAtL0).toBe(true);
       expect(runtime.systemState.killSwitchActive).toBe(beforeKs);
 
-      // 6. Control Tower Interventions: Register Owner -> Block S16.3 prohibited actions with 403, allow safe health probe
-      const regRes = await fetch(`${baseUrl}/api/auth/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: 'audit-owner@atlas.local',
-          password: 'Owner!StrongPassword99',
-          displayName: 'Audit Owner',
-        }),
-      });
-      expect(regRes.status).toBe(201);
-      const { token } = (await regRes.json()) as { token: string };
-
+      // 6. Control Tower Interventions: Block S16.3 prohibited actions with 403, allow safe health probe
       const blockedRes = await fetch(`${baseUrl}/api/architecture/interventions`, {
         method: 'POST',
         headers: {

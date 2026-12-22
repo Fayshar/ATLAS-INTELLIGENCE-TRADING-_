@@ -195,11 +195,7 @@ export function registerSecurityRoutes(app: express.Express, runtime: AtlasRunti
 
   // 9. ADIN — Isolated Decoy Honeypot Trap Endpoint (strictly synthetic bait, zero real state)
   app.all('/api/adin/decoy/:slug', (req, res) => {
-    const fwd = req.headers['x-forwarded-for'];
-    const sourceIp =
-      typeof fwd === 'string' && fwd.trim()
-        ? fwd.split(',')[0].trim()
-        : req.ip || req.socket?.remoteAddress || '0.0.0.0';
+    const sourceIp = req.ip || req.socket?.remoteAddress || '0.0.0.0';
     const slug = String(req.params.slug || 'admin-console').trim();
 
     const outcome = runtime.usf.adin.recordDecoyInteraction({

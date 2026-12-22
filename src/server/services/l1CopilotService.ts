@@ -4,11 +4,13 @@
 // paper executions through the mandatory 8-Step Risk Guardian + single-use ECDSA P-256 grant
 // + 12-State Order FSM + AUFLCGE double-entry ledger.
 
+import { evaluateCausalExecutionPolicy } from '../../domain/causalDecisionScorecard.ts';
+import { buildCausalDecisionScorecard } from './causalScorecardService.ts';
+import { buildRuntimeIntelligenceAttendance } from './intelligenceAttendanceService.ts';
 import {
   evaluateL1AtrAndFrictionGuardrail,
   normalizeAndRankL1CopilotProposals,
   type L1CopilotProposal,
-  type L1FundamentalAlignment,
 } from '../../domain/cloudAutonomyEngine.ts';
 import {
   buildMarketSnapshotRef,
@@ -158,36 +160,8 @@ export function upsertStagedL1CopilotProposal(
   return proposal;
 }
 
-function resolveFundamentalAlignment(
-  runtime: AtlasRuntime,
-  symbol: string,
-  side: 'BUY' | 'SELL'
-): L1FundamentalAlignment {
-  try {
-    const overview = runtime.getFundamentalOverviewPayload({ symbol });
-    const activeEventRisk = overview?.eventWindows?.some(
-      (w) => w.status === 'ACTIVE' && w.importance === 'HIGH'
-    );
-    if (activeEventRisk) {
-      return 'ADVERSE';
-    }
-    const bull =
-      overview?.observations?.filter((o) => {
-        if (o.quarantineReasons.length > 0) return false;
-        const role = String(o.primaryRole);
-        return (
-          role === 'CONTEXT' ||
-          role === 'CONDITIONING' ||
-          role === 'MACRO_RATE' ||
-          role === 'VALUATION'
-        );
-      }).length ?? 0;
-    if (bull === 0) return 'NEUTRAL';
-    return side === 'BUY' || side === 'SELL' ? 'SUPPORTIVE' : 'NEUTRAL';
-  } catch {
-    return 'UNAVAILABLE';
-  }
-}
+// Note: Fundamental alignment & RG-04 event risk are now evaluated centrally via
+// buildRuntimeIntelligenceAttendance() to avoid tautological directional checks.
 
 export function scanAndStageL1CopilotCandidate(
   runtime: AtlasRuntime,
@@ -235,6 +209,14 @@ export function scanAndStageL1CopilotCandidate(
       symbol: asset.symbol,
     });
     if (gmos.equityOrCmeMarketClosed || asset.sessionClosed || asset.feedSource === 'SESSION_CLOSED') {
+      continue;
+    }
+    const lastExtSyncMs = asset.lastExternalSyncIso ? Date.parse(asset.lastExternalSyncIso) : 0;
+    if (
+      asset.feedSource === 'SIMULATED_RANDOM_WALK' &&
+      (runtime.marketInfraState.externalSyncStats.liveCount > 0 ||
+        (lastExtSyncMs > 0 && nowMs - lastExtSyncMs > 60_000))
+    ) {
       continue;
     }
 
@@ -304,7 +286,27 @@ export function scanAndStageL1CopilotCandidate(
       });
       const mcdeDir = mcdeSnap?.purePriceActionBridge.compositeDirection ?? 'ABSTAIN';
       const smcBias = mcdeSnap?.purePriceActionBridge.smcStructuralBias ?? 'NEUTRAL';
-      const fundamentalAlignment = resolveFundamentalAlignment(runtime, asset.symbol, chosen.side);
+      const attendance = buildRuntimeIntelligenceAttendance({
+        runtime,
+        asset,
+        side: chosen.side,
+        asOfUtcIso: dualNow.utcIso,
+        arateRegime: arateSnap.regime.current,
+        arateConfidencePct: arateSnap.regime.confidencePct,
+        mcdeDirectionalState: mcdeSnap?.directionalState ?? null,
+        mcdeNetPressure: mcdeSnap?.netPressure ?? null,
+        smcBias,
+        fvgAnalysis: mcdeReport?.fvgAnalysis ?? null,
+        liquiditySweepAnalysis: mcdeReport?.liquiditySweepAnalysis ?? null,
+        ppaie: {
+          structuralBias: ppaieSnap.structuralBias,
+          mtfAligned: ppaieSnap.mtfAligned,
+          swingEfficiencyRatio: ppaieSnap.efficiency.swingEfficiencyRatio,
+          freshFvgCount: ppaieSnap.freshFvgCount,
+        },
+      });
+      if (attendance.blockNewEntries) continue;
+      const fundamentalAlignment = attendance.fundamentalAlignment;
       const mcdeAligned = mcdeDir === chosen.side;
       const smcAligned =
         (chosen.side === 'BUY' && (smcBias.includes('BULL') || ppaieSnap.structuralBias === 'BULLISH')) ||
@@ -356,9 +358,23 @@ export function scanAndStageL1CopilotCandidate(
         asOfTimestampIso: dualNow.utcIso,
       });
 
+      const l1Scorecard = buildCausalDecisionScorecard(runtime);
+      const causalPolicy = evaluateCausalExecutionPolicy(l1Scorecard, {
+        regime: arateSnap.regime.current,
+        orderType: chosen.entryType,
+      });
+      if (causalPolicy.shouldAbstain) continue;
+
       const targetNotionalUsd = Math.max(
         1500,
-        Math.min(25000, prePortfolio.snapshot.equityUsd * 0.0015 * cieeDossier.effectiveSizeMultiplier)
+        Math.min(
+          25000,
+          prePortfolio.snapshot.equityUsd *
+            0.0015 *
+            cieeDossier.effectiveSizeMultiplier *
+            (causalPolicy.sizingMultiplier > 0 ? causalPolicy.sizingMultiplier : 1) *
+            attendance.combinedSizeMultiplier
+        )
       );
       const qtyPrecision = asset.price > 5000 ? 3 : asset.price > 100 ? 2 : 0;
       const quantity = Math.max(
@@ -376,7 +392,8 @@ export function scanAndStageL1CopilotCandidate(
         decisionId: `DEC-L1-${proposalId}`,
         symbol: asset.symbol,
         side: chosen.side,
-        entryType: chosen.entryType === 'LIMIT' ? 'LIMIT' : 'MARKET',
+        entryType:
+          causalPolicy.preferPostOnlyLimit || chosen.entryType === 'LIMIT' ? 'LIMIT' : 'MARKET',
         strategyId: chosen.strategyId,
         strategyVersion: chosen.strategyVersion,
         proposedEntryPrice: asset.price,
@@ -901,6 +918,19 @@ export function decideL1CopilotProposal(
     capturedAtIso: arateSnap.timestampIso,
   });
 
+  const approvalAttendance = buildRuntimeIntelligenceAttendance({
+    runtime,
+    asset,
+    side: effectiveProposal.side,
+    asOfUtcIso: dualNow.utcIso,
+    snapshotRef,
+    arateRegime: arateSnap.regime.current,
+    arateConfidencePct: effectiveProposal.confidencePct,
+    mcdeDirectionalState: mcdeSnap?.directionalState ?? effectiveProposal.mcdeDirectionalState,
+    mcdeNetPressure: mcdeSnap?.netPressure ?? null,
+    smcBias: effectiveProposal.smcBias,
+  });
+
   const decision: TradeDecisionV1 = {
     schemaVersion: '1.0',
     decisionId: effectiveProposal.decisionId,
@@ -915,8 +945,8 @@ export function decideL1CopilotProposal(
     dossierId: effectiveProposal.dossierId,
     provenanceId: effectiveProposal.provenanceHash,
     snapshotRef,
-    supportingEvidence: [],
-    contradictingEvidence: [],
+    supportingEvidence: approvalAttendance.supportingEvidence,
+    contradictingEvidence: approvalAttendance.contradictingEvidence,
     abstentionOrWaitReasons: [],
     invalidationConditions: effectiveProposal.invalidationConditions,
     economics: {

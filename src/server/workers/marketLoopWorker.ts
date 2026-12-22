@@ -10,6 +10,7 @@ import {
 } from '../../domain/marketInfrastructure.ts';
 import { resolveAdapterIdForSymbol } from '../../domain/brokerIntegration.ts';
 import { evaluateGmosSessionWindow } from '../../domain/gmosCalendar.ts';
+import { buildDrawdownIncident } from '../../domain/stateConsistencyInvariants.ts';
 import type { AtlasRuntime } from '../state/atlasRuntime.ts';
 import {
   computeAggregateIngestionStats,
@@ -422,17 +423,30 @@ function createMarketLoopTickRunner(runtime: AtlasRuntime): () => void {
         nowIso,
       });
       paperPortfolio = runtime.getPaperPortfolioPayload();
+      const transitionId = trip.killSwitchFsm?.lastTransitionId ?? null;
+      const configuredLimit = runtime.paperTradingState.limits.dailyLossLimitUsd;
+      const drawdownIncident = buildDrawdownIncident({
+        realizedPnlUsd: paperPortfolio.snapshot.dailyPnlUsd,
+        windowId: nowIso.slice(0, 10),
+        dailyLossLimitUsd: configuredLimit,
+        transitionId,
+      });
+      const breachReason =
+        drawdownIncident?.message ??
+        `Daily loss limit ($${configuredLimit.toLocaleString()}) breached.`;
       runtime.appendServerAudit({
         actor: 'RISK_GUARDIAN',
         action: 'AUTO_KILL_SWITCH_DAILY_LOSS',
-        details: `Daily loss breached $${runtime.paperTradingState.limits.dailyLossLimitUsd.toLocaleString()} limit; Kill Switch TRIGGERED (${trip.preservedWorkingOrderIds.length} working orders preserved, ${trip.revokedAuthorizationIds.length} grants revoked).`,
+        details: `${breachReason}; Kill Switch TRIGGERED [transition=${transitionId ?? 'UNLINKED'}] (${trip.preservedWorkingOrderIds.length} working orders preserved, ${trip.revokedAuthorizationIds.length} grants revoked).`,
         plane: 'P3_INTELLIGENCE',
       });
       runtime.broadcastMarketMessage(
         {
           type: 'RISK_BREACH',
           rule: 'DAILY_LOSS_STOP',
-          reason: `Automatic circuit breaker trip: Daily loss exceeded $${runtime.paperTradingState.limits.dailyLossLimitUsd.toLocaleString()} limit.`,
+          transitionId,
+          drawdownIncident,
+          reason: `Automatic circuit breaker trip: ${breachReason}`,
           paperPortfolio,
           killSwitchFsm: trip.killSwitchFsm,
           serverTime: nowIso,

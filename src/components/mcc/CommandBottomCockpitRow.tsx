@@ -52,28 +52,37 @@ export const CommandBottomCockpitRow: React.FC<CommandBottomCockpitRowProps> = (
     {
       label: 'Data Health',
       pct: Math.max(0, Math.min(100, Math.round(dataHealthPct))),
-      tone: dataHealthPct >= 90 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500',
-      stroke: dataHealthPct >= 90 ? '#10b981' : '#f59e0b',
+      tone: dataHealthPct >= 90 ? 'text-[var(--status-green)]' : 'text-[var(--status-amber)]',
+      stroke: dataHealthPct >= 90 ? '#22c55e' : '#f59e0b',
     },
     {
       label: 'WS Connected',
       pct: Math.max(0, Math.min(100, Math.round(wsConnectedPct))),
-      tone: wsConnectedPct >= 90 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500',
-      stroke: wsConnectedPct >= 90 ? '#10b981' : '#f59e0b',
+      tone: wsConnectedPct >= 90 ? 'text-[var(--status-green)]' : 'text-[var(--status-amber)]',
+      stroke: wsConnectedPct >= 90 ? '#22c55e' : '#f59e0b',
     },
     {
       label: 'Recon Status',
       pct: Math.max(0, Math.min(100, Math.round(reconStatusPct))),
-      tone: reconStatusPct >= 90 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500',
-      stroke: reconStatusPct >= 90 ? '#10b981' : '#f59e0b',
+      tone: reconStatusPct >= 90 ? 'text-[var(--status-green)]' : 'text-[var(--status-amber)]',
+      stroke: reconStatusPct >= 90 ? '#22c55e' : '#f59e0b',
     },
     {
       label: 'Readiness',
       pct: Math.max(0, Math.min(100, Math.round(readinessPct))),
-      tone: readinessPct >= 80 ? 'text-blue-700 dark:text-blue-300' : 'text-blue-600',
-      stroke: readinessPct >= 80 ? '#3b82f6' : '#2563eb',
+      tone: readinessPct >= 80 ? 'text-[var(--accent-cyan)]' : 'text-[var(--accent-blue)]',
+      stroke: readinessPct >= 80 ? '#22d3ee' : '#3b82f6',
     },
   ];
+
+  // Live activity distribution counts
+  const cmdCount = Math.min(6, recentCommands.length);
+  const alertCount = incidents.filter((i) => !i.resolved).slice(0, 4).length;
+  const auditCount = Math.min(6, auditLogs.length);
+  const totalMix = Math.max(1, cmdCount + alertCount + auditCount);
+  const cmdShare = (cmdCount / totalMix) * 100;
+  const alertShare = (alertCount / totalMix) * 100;
+  const auditShare = (auditCount / totalMix) * 100;
 
   // Unified real-time activity feed (non-synthetic records only)
   const feedItems = useMemo(() => {
@@ -87,10 +96,10 @@ export const CommandBottomCockpitRow: React.FC<CommandBottomCockpitRowProps> = (
         text: `${cmd.commandType} · ${cmd.state.replace('COMMAND_', '')}`,
         tone:
           cmd.state === 'COMMAND_COMPLETED'
-            ? 'text-emerald-600 dark:text-emerald-400'
+            ? 'text-[var(--status-green)]'
             : cmd.state === 'COMMAND_REJECTED'
-            ? 'text-rose-600 dark:text-rose-400'
-            : 'text-blue-700 dark:text-blue-300',
+              ? 'text-[var(--status-red)]'
+              : 'text-[var(--accent-cyan)]',
       });
     }
 
@@ -100,7 +109,7 @@ export const CommandBottomCockpitRow: React.FC<CommandBottomCockpitRowProps> = (
         kind: 'ALERT',
         time: inc.timestamp?.slice(0, 5) || 'ALERT',
         text: inc.title,
-        tone: inc.severity === 'CRITICAL' ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-blue-300',
+        tone: inc.severity === 'CRITICAL' ? 'text-[var(--status-red)]' : 'text-[var(--status-amber)]',
       });
     }
 
@@ -110,7 +119,7 @@ export const CommandBottomCockpitRow: React.FC<CommandBottomCockpitRowProps> = (
         kind: 'AUDIT',
         time: log.timestamp?.slice(0, 5) || 'AUDIT',
         text: `${log.action} · ${log.details}`,
-        tone: 'text-blue-700 dark:text-blue-300',
+        tone: 'text-[var(--accent-blue)]',
       });
     }
 
@@ -125,38 +134,38 @@ export const CommandBottomCockpitRow: React.FC<CommandBottomCockpitRowProps> = (
   return (
     <section
       aria-label="System Health, Quick Desk Tools and Activity Feed"
-      className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch"
+      className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch"
     >
       {/* Left (5 cols): System Health Gauges + Inline Utility Actions */}
-      <div className="xl:col-span-5 atlas-glass-panel rounded-xl p-5 sm:p-6 space-y-5 flex flex-col justify-between">
-        <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-700/60">
-          <h2 className="atlas-section-title text-slate-900 dark:text-slate-50">
+      <div className="xl:col-span-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-4 flex flex-col justify-between">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+          <h2 className="font-display text-[15px] font-semibold text-[var(--text-primary)] tracking-[-0.015em]">
             System Health Dashboard
           </h2>
           <span
-            className={`text-[11px] font-mono font-semibold ${
+            className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded border ${
               streamStatus === 'CONNECTED'
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-blue-600 dark:text-blue-300'
+                ? 'border-[var(--status-green)]/35 bg-[var(--status-green)]/10 text-[var(--status-green)]'
+                : 'border-[var(--status-amber)]/35 bg-[var(--status-amber)]/10 text-[var(--status-amber)]'
             }`}
           >
             {streamStatus === 'CONNECTED' ? 'Live Telemetry' : streamStatus}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-1">
           {gauges.map((g) => {
             const offset = circumference - (g.pct / 100) * circumference;
             return (
-              <div key={g.label} className="flex flex-col items-center text-center gap-2">
-                <div className="relative w-16 h-16 flex items-center justify-center">
-                  <svg viewBox="0 0 56 56" className="w-16 h-16 -rotate-90" aria-hidden="true">
+              <div key={g.label} className="flex flex-col items-center text-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-shell)] p-2.5">
+                <div className="relative w-14 h-14 flex items-center justify-center">
+                  <svg viewBox="0 0 56 56" className="w-14 h-14 -rotate-90" aria-hidden="true">
                     <circle
                       cx="28"
                       cy="28"
                       r={radius}
                       fill="transparent"
-                      stroke="rgba(148, 163, 154, 0.2)"
+                      stroke="rgba(148, 163, 184, 0.2)"
                       strokeWidth="4.5"
                     />
                     <circle
@@ -171,11 +180,11 @@ export const CommandBottomCockpitRow: React.FC<CommandBottomCockpitRowProps> = (
                       strokeDashoffset={offset}
                     />
                   </svg>
-                  <span className={`absolute text-xs font-bold font-mono tabular-nums ${g.tone}`}>
+                  <span className={`absolute text-[11px] font-semibold font-mono tabular-nums ${g.tone}`}>
                     {g.pct}%
                   </span>
                 </div>
-                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 leading-tight">
+                <span className="text-[10px] font-mono text-[var(--text-secondary)] leading-tight">
                   {g.label}
                 </span>
               </div>
@@ -183,11 +192,11 @@ export const CommandBottomCockpitRow: React.FC<CommandBottomCockpitRowProps> = (
           })}
         </div>
 
-        <div className="pt-3 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center gap-2 text-xs">
+        <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-2 text-[11px] font-mono">
           <button
             type="button"
             onClick={() => onRunAnalysis?.(selectedSymbol)}
-            className="px-3 py-1.5 rounded-md atlas-btn-primary font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+            className="px-3 py-1.5 rounded-lg border border-[var(--accent-cyan)]/50 bg-[var(--accent-cyan)]/12 hover:bg-[var(--accent-cyan)]/20 text-[var(--accent-cyan)] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
           >
             <Play className="w-3.5 h-3.5 shrink-0" />
             <span>Run Analysis</span>
@@ -195,81 +204,107 @@ export const CommandBottomCockpitRow: React.FC<CommandBottomCockpitRowProps> = (
           <button
             type="button"
             onClick={() => onNavigateTab?.('PNL_FORENSICS')}
-            className="px-3 py-1.5 rounded-md border border-slate-300 dark:border-blue-500/25 text-slate-700 dark:text-slate-200 hover:border-blue-500/50 inline-flex items-center gap-1.5 font-medium whitespace-nowrap"
+            className="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-shell)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 font-medium whitespace-nowrap transition-colors"
           >
-            <FileBarChart className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" />
+            <FileBarChart className="w-3.5 h-3.5 text-[var(--accent-cyan)] shrink-0" />
             <span>PnL Reports</span>
           </button>
           <button
             type="button"
             onClick={() => onExportTelemetry?.()}
-            className="px-3 py-1.5 rounded-md border border-slate-300 dark:border-blue-500/25 text-slate-700 dark:text-slate-200 hover:border-blue-500/50 inline-flex items-center gap-1.5 font-medium whitespace-nowrap"
+            className="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-shell)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 font-medium whitespace-nowrap transition-colors"
           >
-            <Download className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-            <span>Export Snapshot</span>
+            <Download className="w-3.5 h-3.5 text-[var(--accent-blue)] shrink-0" />
+            <span>Export</span>
           </button>
           <button
             type="button"
             onClick={() => onNavigateTab?.('SYSTEM_ADMIN', 'SECURITY_FIREWALL')}
-            className="px-3 py-1.5 rounded-md border border-slate-300 dark:border-blue-500/25 text-slate-700 dark:text-slate-200 hover:border-blue-500/50 inline-flex items-center gap-1.5 font-medium whitespace-nowrap"
+            className="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-shell)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 font-medium whitespace-nowrap transition-colors"
           >
-            <Settings className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" />
+            <Settings className="w-3.5 h-3.5 text-[var(--brand-gold)] shrink-0" />
             <span>Control Plane</span>
           </button>
         </div>
       </div>
 
-      {/* Right (7 cols): Interactive ATLAS Activity Feed */}
-      <div className="xl:col-span-7 atlas-glass-panel rounded-xl p-5 sm:p-6 space-y-4 flex flex-col justify-between">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-700/60">
-          <div className="flex items-center gap-3">
-            <h2 className="atlas-section-title text-slate-900 dark:text-slate-50">
-              ATLAS Activity Feed
-            </h2>
-            <div className="flex items-center gap-0.5 p-0.5 rounded-lg atlas-segmented-group text-[11px]">
-              {(['ALL', 'CMD', 'ALERT', 'AUDIT'] as FeedFilter[]).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setFeedFilter(mode)}
-                  className={`px-2.5 py-0.5 rounded-md font-medium whitespace-nowrap ${
-                    feedFilter === mode
-                      ? 'bg-blue-500/20 text-blue-800 dark:text-blue-200 font-semibold border border-blue-500/40'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
-                  }`}
-                >
-                  {mode === 'ALL' ? 'All' : mode === 'CMD' ? 'Commands' : mode === 'ALERT' ? 'Alerts' : 'Audit'}
-                </button>
-              ))}
+      {/* Right (7 cols): Interactive ATLAS Activity Feed + Mix Bar */}
+      <div className="xl:col-span-7 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-3.5 flex flex-col justify-between">
+        <div className="space-y-3 pb-3 border-b border-[var(--border-subtle)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="font-display text-[15px] font-semibold text-[var(--text-primary)] tracking-[-0.015em]">
+                ATLAS Activity Feed
+              </h2>
+              <div className="flex items-center gap-0.5 p-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-shell)] font-mono text-[10px]">
+                {(['ALL', 'CMD', 'ALERT', 'AUDIT'] as FeedFilter[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setFeedFilter(mode)}
+                    className={`px-2 py-0.5 rounded-md font-medium whitespace-nowrap transition-colors ${
+                      feedFilter === mode
+                        ? 'bg-[var(--bg-elevated)] text-[var(--accent-cyan)] font-semibold border border-[var(--border-strong)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
+                    }`}
+                  >
+                    {mode === 'ALL' ? 'All' : mode === 'CMD' ? 'Cmd' : mode === 'ALERT' ? 'Alerts' : 'Audit'}
+                  </button>
+                ))}
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => onNavigateTab?.('AUDIT_GOVERNANCE', 'EVENT_CHAIN')}
+              className="text-[11px] font-mono text-[var(--status-green)] hover:underline whitespace-nowrap"
+            >
+              Event Chain &rarr;
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onNavigateTab?.('AUDIT_GOVERNANCE', 'EVENT_CHAIN')}
-            className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 hover:underline whitespace-nowrap"
-          >
-            Event Chain &rarr;
-          </button>
+          {/* Visual Activity Mix Bar */}
+          <div className="space-y-1">
+            <svg viewBox="0 0 100 4" preserveAspectRatio="none" className="w-full h-1.5 rounded-full overflow-hidden" aria-label="Activity breakdown bar">
+              <rect x="0" y="0" width="100" height="4" className="fill-slate-300/35 dark:fill-slate-800" />
+              <rect x="0" y="0" width={cmdShare} height="4" className="fill-cyan-400" />
+              <rect x={cmdShare} y="0" width={alertShare} height="4" className="fill-amber-500" />
+              <rect x={cmdShare + alertShare} y="0" width={auditShare} height="4" className="fill-blue-500" />
+            </svg>
+            <div className="flex flex-wrap items-center gap-3 font-mono text-[9.5px] text-[var(--text-muted)] tabular-nums">
+              <span className="inline-flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+                <span>{cmdCount} Commands</span>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                <span>{alertCount} Alerts</span>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                <span>{auditCount} Audit</span>
+              </span>
+            </div>
+          </div>
         </div>
 
         {feedItems.length === 0 ? (
-          <div className="py-8 text-center text-xs font-mono text-slate-400">
+          <div className="py-8 text-center text-xs font-mono text-[var(--text-muted)]">
             No {feedFilter === 'ALL' ? '' : `${feedFilter.toLowerCase()} `}activity recorded in the current window.
           </div>
         ) : (
-          <ul className="divide-y divide-slate-200 dark:divide-slate-700/50 text-xs">
+          <ul className="divide-y divide-[var(--border-subtle)] text-xs flex-1">
             {feedItems.map((item) => (
               <li key={item.id} className="py-2.5 flex items-center justify-between gap-3 min-w-0">
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className={`font-mono text-[10px] font-bold shrink-0 w-10 ${item.tone}`}>
+                  <span className={`font-mono text-[10px] font-semibold shrink-0 w-10 ${item.tone}`}>
                     {item.kind}
                   </span>
-                  <span className="text-slate-700 dark:text-slate-200 truncate">
+                  <span className="text-[var(--text-primary)] truncate">
                     {item.text}
                   </span>
                 </div>
-                <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                <span className="font-mono text-[10px] text-[var(--text-muted)] tabular-nums shrink-0">
                   {item.time}
                 </span>
               </li>

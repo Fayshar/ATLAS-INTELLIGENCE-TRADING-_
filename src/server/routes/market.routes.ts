@@ -7,6 +7,8 @@ import {
   evaluateTickIngestion,
 } from '../../domain/marketInfrastructure.ts';
 import { normalizeMarketTick, resolveCanonicalAssetSymbol } from '../../domain/riskInvariants.ts';
+import { validateSnapshotVintages } from '../../domain/stateConsistencyInvariants.ts';
+import { summarizeFeedHonesty } from '../../domain/persistenceTopology.ts';
 import type { AtlasRuntime, AuthedRequest } from '../state/atlasRuntime.ts';
 import {
   computeAggregateIngestionStats,
@@ -79,6 +81,33 @@ export function registerMarketRoutes(app: express.Express, runtime: AtlasRuntime
         trapSignal: snap.liquidityOrderFlow.trapSignal,
       };
     }
+    const serverTimeIso = new Date().toISOString();
+    const datedQuotes = runtime.marketInfraState.assets
+      .filter((a) => Boolean(a.lastExternalSyncIso))
+      .map((a) => ({ symbol: a.symbol, asOf: a.lastExternalSyncIso ?? serverTimeIso }));
+    let vintageCheck: {
+      valid: boolean;
+      skewSec: number;
+      allowedSec: number;
+      checkedAssets: number;
+      error: string | null;
+    };
+    try {
+      const resVintage = validateSnapshotVintages(datedQuotes, { mode: 'LIVE', maxSkewSec: 120 });
+      vintageCheck = {
+        ...resVintage,
+        checkedAssets: datedQuotes.length,
+      };
+    } catch (err) {
+      vintageCheck = {
+        valid: false,
+        skewSec: -1,
+        allowedSec: 120,
+        checkedAssets: datedQuotes.length,
+        error: err instanceof Error ? err.message : 'Mixed price vintage rejected',
+      };
+    }
+    const feedHonesty = summarizeFeedHonesty(runtime.marketInfraState.assets);
     return res.json({
       success: true,
       assets: runtime.marketInfraState.assets,
@@ -92,8 +121,10 @@ export function registerMarketRoutes(app: express.Express, runtime: AtlasRuntime
       totalTicksQuarantined: runtime.marketInfraState.totalTicksQuarantined,
       stats,
       arateMetricsBySymbol,
+      vintageCheck,
+      feedHonesty,
       partitions: TIMESCALE_PARTITIONS,
-      serverTime: new Date().toISOString(),
+      serverTime: serverTimeIso,
     });
   });
 

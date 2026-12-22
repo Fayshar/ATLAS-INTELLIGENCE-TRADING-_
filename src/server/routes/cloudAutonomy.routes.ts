@@ -9,6 +9,7 @@ import {
   evaluateReleaseGatesAtoF,
 } from '../../domain/phase3Readiness.ts';
 import { resolvePromotionRequester, verifyStepUpMfaForPrincipal } from '../../lib/serverAuth.ts';
+import { SodViolationError, checkApprovalSod } from '../../domain/stateConsistencyInvariants.ts';
 import { asyncRoute } from '../middleware/asyncHandler.ts';
 import { runAutopilotCycle } from '../services/autopilotService.ts';
 import { stepAutonomousProgression } from '../services/autonomousProgressionService.ts';
@@ -22,6 +23,11 @@ import {
   listL1CopilotProposals,
   scanAndStageL1CopilotCandidate,
 } from '../services/l1CopilotService.ts';
+import {
+  evaluateL3ReadinessChecklist,
+  runL3MicroSlicePreflight,
+} from '../services/l3SupervisedLiveService.ts';
+import { buildCausalDecisionScorecard } from '../services/causalScorecardService.ts';
 import {
   buildLiveDynamicRoadmapProgress,
   buildProductionReadinessReport,
@@ -71,11 +77,15 @@ export function registerCloudAutonomyRoutes(app: express.Express, runtime: Atlas
       const overview = buildCloudAutonomyOverview(runtime);
       const l0Checklist = evaluateL0ReadinessChecklist(runtime);
       const l1Checklist = evaluateL1ReadinessChecklist(runtime);
+      const l3Checklist = evaluateL3ReadinessChecklist(runtime);
+      const causalScorecard = buildCausalDecisionScorecard(runtime);
       return res.json({
         success: true,
         overview,
         l0Checklist,
         l1Checklist,
+        l3Checklist,
+        causalScorecard,
       });
     }
   );
@@ -100,6 +110,124 @@ export function registerCloudAutonomyRoutes(app: express.Express, runtime: Atlas
       return res.json({
         success: true,
         checklist,
+      });
+    }
+  );
+
+  app.get(
+    '/api/cloud/autonomy/l3-readiness',
+    runtime.requirePermission('PORTFOLIO_READ') as express.RequestHandler,
+    (_req, res) => {
+      const checklist = evaluateL3ReadinessChecklist(runtime);
+      return res.json({
+        success: true,
+        checklist,
+      });
+    }
+  );
+
+  app.get(
+    '/api/cloud/autonomy/causal-scorecard',
+    runtime.requirePermission('PORTFOLIO_READ') as express.RequestHandler,
+    (_req, res) => {
+      const scorecard = buildCausalDecisionScorecard(runtime);
+      return res.json({
+        success: true,
+        scorecard,
+      });
+    }
+  );
+
+  app.post(
+    '/api/cloud/autonomy/l3-preflight',
+    runtime.requirePermission('MAS_AUTONOMY_PROMOTE') as express.RequestHandler,
+    (req: AuthedRequest, res) => {
+      const principal = req.principal!;
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const symbol = String(body.symbol ?? '').trim().toUpperCase();
+      const side = String(body.side ?? '').trim().toUpperCase();
+      const quantity = Number(body.quantity);
+      const entryPrice = Number(body.entryPrice);
+      const stopPrice = Number(body.stopPrice);
+      const takeProfitPrice = Number(body.takeProfitPrice);
+      const atr14Raw = body.atr14 === undefined || body.atr14 === '' ? undefined : Number(body.atr14);
+      const feeRaw =
+        body.estimatedFeeUsd === undefined || body.estimatedFeeUsd === ''
+          ? undefined
+          : Number(body.estimatedFeeUsd);
+      const providerIdRaw = String(body.providerId ?? 'IBKR').trim().toUpperCase();
+      const orderTypeRaw = String(body.orderType ?? 'LIMIT').trim().toUpperCase();
+      const postOnly = Boolean(body.postOnly);
+
+      if (!/^[A-Z0-9/_-]{2,20}$/.test(symbol)) {
+        return res.status(400).json({
+          success: false,
+          error: 'INVALID_SYMBOL',
+          reason: 'Provide a valid instrument symbol (2–20 alphanumeric/slash characters).',
+        });
+      }
+      if (side !== 'BUY' && side !== 'SELL') {
+        return res.status(400).json({
+          success: false,
+          error: 'INVALID_SIDE',
+          reason: 'side must be BUY or SELL.',
+        });
+      }
+      if (
+        !Number.isFinite(quantity) ||
+        quantity <= 0 ||
+        !Number.isFinite(entryPrice) ||
+        entryPrice <= 0 ||
+        !Number.isFinite(stopPrice) ||
+        stopPrice <= 0 ||
+        !Number.isFinite(takeProfitPrice) ||
+        takeProfitPrice <= 0
+      ) {
+        return res.status(400).json({
+          success: false,
+          error: 'INVALID_SLICE_PARAMETERS',
+          reason: 'quantity, entryPrice, stopPrice, and takeProfitPrice must be positive finite numbers.',
+        });
+      }
+      const allowedProviders = new Set(['IBKR', 'BINANCE', 'ALPACA', 'OANDA', 'BYBIT', 'OKX', 'DERIV', 'METAAPI_MT5']);
+      if (!allowedProviders.has(providerIdRaw)) {
+        return res.status(400).json({
+          success: false,
+          error: 'INVALID_PROVIDER',
+          reason: `Unsupported providerId '${providerIdRaw}'.`,
+        });
+      }
+      const allowedOrderTypes = new Set(['LIMIT', 'MARKET', 'TWAP', 'ICEBERG']);
+      if (!allowedOrderTypes.has(orderTypeRaw)) {
+        return res.status(400).json({
+          success: false,
+          error: 'INVALID_ORDER_TYPE',
+          reason: `Unsupported orderType '${orderTypeRaw}'.`,
+        });
+      }
+
+      const { checklist, preflight } = runL3MicroSlicePreflight(
+        runtime,
+        {
+          symbol,
+          side,
+          quantity,
+          entryPrice,
+          stopPrice,
+          takeProfitPrice,
+          atr14: atr14Raw !== undefined && Number.isFinite(atr14Raw) && atr14Raw > 0 ? atr14Raw : undefined,
+          estimatedFeeUsd: feeRaw !== undefined && Number.isFinite(feeRaw) && feeRaw >= 0 ? feeRaw : undefined,
+          providerId: providerIdRaw,
+          orderType: orderTypeRaw as 'MARKET' | 'LIMIT' | 'TWAP' | 'ICEBERG',
+          postOnly,
+        },
+        { role: principal.role, email: principal.email }
+      );
+
+      return res.json({
+        success: true,
+        checklist,
+        preflight,
       });
     }
   );
@@ -251,6 +379,24 @@ export function registerCloudAutonomyRoutes(app: express.Express, runtime: Atlas
           ? principal.role === 'OWNER'
           : Boolean(body.allowSoloOwnerPaperProgression);
 
+      let sodCheck: ReturnType<typeof checkApprovalSod>;
+      try {
+        sodCheck = checkApprovalSod({
+          requesterId: requesterUid,
+          approverId: principal.uid,
+          enforce: !allowSoloOwnerPaperProgression,
+        });
+      } catch (err) {
+        if (err instanceof SodViolationError) {
+          return res.status(403).json({
+            success: false,
+            error: 'SOD_VIOLATION',
+            reason: err.message,
+          });
+        }
+        throw err;
+      }
+
       const outcome = await completeL0AndProgressToL1(runtime, {
         requesterUid,
         requesterEmail,
@@ -269,6 +415,7 @@ export function registerCloudAutonomyRoutes(app: express.Express, runtime: Atlas
           blockers: outcome.blockers,
           adr: outcome.adr,
           checklist: outcome.checklist,
+          sodCheck,
           overview: buildCloudAutonomyOverview(runtime),
         });
       }
@@ -281,6 +428,7 @@ export function registerCloudAutonomyRoutes(app: express.Express, runtime: Atlas
         l1Checklist: evaluateL1ReadinessChecklist(runtime),
         adr: outcome.adr,
         version: outcome.version,
+        sodCheck,
         overview: buildCloudAutonomyOverview(runtime),
       });
     }) as express.RequestHandler
@@ -304,6 +452,24 @@ export function registerCloudAutonomyRoutes(app: express.Express, runtime: Atlas
           ? principal.role === 'OWNER'
           : Boolean(body.allowSoloOwnerPaperProgression);
 
+      let sodCheck: ReturnType<typeof checkApprovalSod>;
+      try {
+        sodCheck = checkApprovalSod({
+          requesterId: requesterUid,
+          approverId: principal.uid,
+          enforce: !allowSoloOwnerPaperProgression,
+        });
+      } catch (err) {
+        if (err instanceof SodViolationError) {
+          return res.status(403).json({
+            success: false,
+            error: 'SOD_VIOLATION',
+            reason: err.message,
+          });
+        }
+        throw err;
+      }
+
       const outcome = await completeL1AndProgressToL2(runtime, {
         requesterUid,
         requesterEmail,
@@ -322,6 +488,7 @@ export function registerCloudAutonomyRoutes(app: express.Express, runtime: Atlas
           blockers: outcome.blockers,
           adr: outcome.adr,
           checklist: outcome.checklist,
+          sodCheck,
           overview: buildCloudAutonomyOverview(runtime),
         });
       }
@@ -332,6 +499,7 @@ export function registerCloudAutonomyRoutes(app: express.Express, runtime: Atlas
         checklist: outcome.checklist,
         adr: outcome.adr,
         version: outcome.version,
+        sodCheck,
         overview: buildCloudAutonomyOverview(runtime),
       });
     }) as express.RequestHandler

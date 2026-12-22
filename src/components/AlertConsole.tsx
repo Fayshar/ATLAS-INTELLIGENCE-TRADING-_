@@ -181,50 +181,49 @@ export const AlertConsole: React.FC<AlertConsoleProps> = ({
       )}
 
       {/* OpenTelemetry SLO Gauges */}
-      <div className="border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-xl overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-700/50">
+      <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
         {slos.map((slo) => {
           const isDegraded = slo.status === 'DEGRADED';
           const isWatch = slo.status === 'WATCH';
           const statusColorClass = isDegraded
-            ? 'text-rose-400'
+            ? 'text-[var(--status-red)]'
             : isWatch
-            ? 'text-blue-300'
-            : 'text-emerald-400';
-          const barColorClass = isDegraded
-            ? 'bg-rose-400'
+            ? 'text-[var(--status-amber)]'
+            : 'text-[var(--status-green)]';
+          const barFill = isDegraded
+            ? 'var(--status-red)'
             : isWatch
-            ? 'bg-blue-400'
-            : 'bg-emerald-400';
+            ? 'var(--status-amber)'
+            : 'var(--status-green)';
           const complianceLabel = isDegraded
             ? 'SLO breached'
             : isWatch
             ? 'Budget watch'
             : 'SLO compliant';
+          const pct = Math.min(100, Math.max(0, slo.budgetRemaining));
           return (
             <div
               key={slo.name}
               className="p-4 space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                <span className="text-slate-400 truncate">{slo.name}</span>
+                <span className="text-[var(--text-secondary)] truncate">{slo.name}</span>
                 <span className={`${statusColorClass} font-semibold shrink-0`}>{slo.status}</span>
               </div>
 
-              <div className="text-lg font-bold font-mono text-slate-100 tabular-nums">
+              <div className="text-lg font-bold font-mono text-[var(--text-primary)] tabular-nums">
                 {slo.current}{' '}
-                <span className="text-xs text-slate-500 font-normal">/ {slo.target}</span>
+                <span className="text-xs text-[var(--text-muted)] font-normal">/ {slo.target}</span>
               </div>
 
-              <div className="w-full bg-slate-900/15 dark:bg-slate-950/60 border border-slate-300/70 dark:border-slate-700/60 h-1.5 rounded overflow-hidden">
-                <div
-                  className={`${barColorClass} h-full rounded transition-all`}
-                  style={{ width: `${slo.budgetRemaining}%` }}
-                />
-              </div>
+              <svg viewBox="0 0 100 6" className="w-full h-1.5 overflow-visible" aria-hidden="true">
+                <rect x="0" y="0" width="100" height="6" rx="3" fill="var(--bg-elevated)" />
+                <rect x="0" y="0" width={Math.max(pct > 0 ? 2 : 0, pct)} height="6" rx="3" fill={barFill} />
+              </svg>
 
-              <div className="flex justify-between text-[11px] font-mono text-slate-500 tabular-nums">
-                <span>Budget: {slo.budgetRemaining}%</span>
-                <span className={isDegraded ? 'text-rose-400' : isWatch ? 'text-blue-300' : ''}>
+              <div className="flex justify-between text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                <span>Budget: {pct}%</span>
+                <span className={statusColorClass}>
                   {complianceLabel}
                 </span>
               </div>

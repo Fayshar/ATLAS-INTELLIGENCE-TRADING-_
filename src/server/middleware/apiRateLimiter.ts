@@ -55,7 +55,9 @@ export function applySecurityHeaders(app: express.Express) {
       req.path.startsWith('/api/ura') ||
       req.path.startsWith('/api/paper') ||
       req.path.startsWith('/api/audit') ||
-      req.path.startsWith('/api/gateway')
+      req.path.startsWith('/api/gateway') ||
+      req.path.startsWith('/api/security') ||
+      req.path.startsWith('/api/ledger')
     ) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
       res.setHeader('Pragma', 'no-cache');
@@ -102,11 +104,19 @@ export function applySecurityHeaders(app: express.Express) {
 export function applyApiRateLimiterAndMetrics(app: express.Express, runtime: AtlasRuntime) {
   app.use('/api', (req, res, next) => {
     const startedAtNs = process.hrtime.bigint();
+    const metricNormalizedPath = req.path.replace(/^\/v1(?=\/|$)/, '') || '/';
+    const isExcludedFromGatewayP99 =
+      metricNormalizedPath === '/auth/register' ||
+      metricNormalizedPath === '/auth/login' ||
+      metricNormalizedPath.startsWith('/auth/mfa/') ||
+      metricNormalizedPath === '/production/phase3/load-test';
     res.on('finish', () => {
-      const elapsedMs = Number(process.hrtime.bigint() - startedAtNs) / 1e6;
-      runtime.apiLatencySamplesMs.push(Number(elapsedMs.toFixed(2)));
-      if (runtime.apiLatencySamplesMs.length > 120) {
-        runtime.apiLatencySamplesMs.shift();
+      if (!isExcludedFromGatewayP99) {
+        const elapsedMs = Number(process.hrtime.bigint() - startedAtNs) / 1e6;
+        runtime.apiLatencySamplesMs.push(Number(elapsedMs.toFixed(2)));
+        if (runtime.apiLatencySamplesMs.length > 120) {
+          runtime.apiLatencySamplesMs.shift();
+        }
       }
       if (res.statusCode >= 500 && !res.locals.__atlas5xxCounted) {
         res.locals.__atlas5xxCounted = true;

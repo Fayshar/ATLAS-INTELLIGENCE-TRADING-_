@@ -1,4 +1,4 @@
-import { INITIAL_STRATEGIES } from '../../data/mockMarketData.ts';
+import { REFERENCE_STRATEGY_TEMPLATES as INITIAL_STRATEGIES } from '../../data/referenceCatalog.ts';
 import type { Strategy } from '../../types/atlas.ts';
 import { resolveAdapterIdForSymbol } from '../../domain/brokerIntegration.ts';
 import { buildMarketSnapshotRef } from '../../domain/contracts.ts';

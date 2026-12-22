@@ -33,7 +33,13 @@ import { buildQuantOverview, computeLiveArateSnapshot } from './quantIntelServic
 import { getOrCreateIsolatedReplaySession } from './replayEngineService.ts';
 import { getSelfInterrogationProjection } from './autonomousInterrogationService.ts';
 import { type CeiStressScenarioKey, evaluateAtlasCei } from '../../domain/atlasCeiIntelligence.ts';
-import { INITIAL_STRATEGIES } from '../../data/mockMarketData.ts';
+import {
+  type AuditSeverityLevel,
+  computeHealthBanner,
+  evaluateFreshnessGate,
+  getCanonicalCounts,
+} from '../../domain/stateConsistencyInvariants.ts';
+import { REFERENCE_STRATEGY_TEMPLATES as INITIAL_STRATEGIES } from '../../data/referenceCatalog.ts';
 
 function percentileStats(samples: number[]): { p50: number; p95: number; p99: number; max: number } {
   if (samples.length === 0) {
@@ -842,10 +848,44 @@ export function buildMccProjectionSnapshot(
     measuredAtUtc: dualNow.utcIso,
   };
 
+  const canonicalCounts = getCanonicalCounts({
+    incidents: runtime.usf.incidentManager.getIncidents().map((i) => ({
+      status: i.status === 'OPEN' ? 'OPEN' : i.status === 'CONTAINED' ? 'ESCALATED' : 'RESOLVED',
+    })),
+    approvals: runtime.aaciState.commands.map((c) => ({
+      status: c.state === 'AWAITING_APPROVAL' ? 'PENDING' : 'RESOLVED',
+    })),
+    copilotQueue: runtime.getL1CopilotProposals().map((p) => ({
+      status: p.status === 'PENDING_OPERATOR_SIGNOFF' ? 'PENDING' : 'RESOLVED',
+    })),
+    lastCompletedCycleId: runtime.autopilotState.cycleCount,
+  });
+
+  const liveFeedIds = feedConnectors
+    .filter((f) => f.feedKind === 'LIVE_PUBLIC_API' && f.status === 'CONNECTED')
+    .map((f) => f.feedId);
+  const freshnessGate = evaluateFreshnessGate({
+    feedSource: asset.feedSource ?? 'SIMULATED_RANDOM_WALK',
+    replayPaused: replaySession.status === 'PAUSED',
+    liveFeedIds,
+    totalFeeds: Math.max(1, feedConnectors.length),
+  });
+
+  const worstSeverity: AuditSeverityLevel =
+    killFsm.state !== 'ARMED'
+      ? 'CRITICAL'
+      : brokerOverview.summary.openDriftCount > 0 || !freshnessGate.valid
+      ? 'HIGH'
+      : macroShockState.volatilityShockGuardActive
+      ? 'MEDIUM'
+      : 'NONE';
+  const healthBanner = computeHealthBanner(worstSeverity, freshnessGate.dataHealthPct || (arateSnap.validAndFresh ? 92 : 70));
+
   return {
     generatedAtUtc: dualNow.utcIso,
     generatedAtEat: dualNow.eatIso,
     projectionComputeMs: Number(projDurationMs.toFixed(3)),
+    canonicalCounts,
     // Region 1: Global System Strip
     systemStrip: {
       operatingMode: requestedMode,
@@ -860,8 +900,12 @@ export function buildMccProjectionSnapshot(
           : brokerOverview.summary.openDriftCount > 0
           ? 'DEGRADED_DRIFT'
           : 'NOMINAL',
+      healthBanner,
+      freshnessGate,
       marketDataHealth:
-        arateSnap.validAndFresh && benchmarks.marketDataAgeMs < 30_000 ? 'HEALTHY' : 'DEGRADED',
+        freshnessGate.valid && arateSnap.validAndFresh && benchmarks.marketDataAgeMs < 30_000
+          ? 'HEALTHY'
+          : 'DEGRADED',
       brokerStatuses,
       feedConnectors,
       reconciliationCoveragePct: financialLedger.completenessPct,

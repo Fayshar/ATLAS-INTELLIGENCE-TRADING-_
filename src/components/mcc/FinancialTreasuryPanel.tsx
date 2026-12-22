@@ -293,12 +293,17 @@ export const FinancialTreasuryPanel: React.FC<FinancialTreasuryPanelProps> = ({
               <div className="text-sm font-bold text-blue-300">
                 {typeof annualObj?.perMinuteProgressPct === 'number' ? `${annualObj.perMinuteProgressPct}%` : '--'}
               </div>
-              <div className="h-1.5 w-full bg-slate-900/20 dark:bg-slate-950/70 border border-slate-300/70 dark:border-slate-700/60 rounded overflow-hidden mt-1">
-                <div
-                  className="h-full bg-blue-400 transition-all"
-                  style={{ width: `${Math.min(100, Math.max(0, annualObj?.perMinuteProgressPct ?? 0))}%` }}
+              <svg viewBox="0 0 100 6" className="w-full h-1.5 mt-1 overflow-visible" aria-hidden="true">
+                <rect x="0" y="0" width="100" height="6" rx="3" fill="var(--bg-elevated)" />
+                <rect
+                  x="0"
+                  y="0"
+                  width={Math.min(100, Math.max((annualObj?.perMinuteProgressPct ?? 0) > 0 ? 2 : 0, annualObj?.perMinuteProgressPct ?? 0))}
+                  height="6"
+                  rx="3"
+                  fill="var(--accent-cyan)"
                 />
-              </div>
+              </svg>
             </div>
             <div>
               <div className="text-[10px] text-slate-400">Capital Discipline</div>

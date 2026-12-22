@@ -35,21 +35,23 @@ export const AutonomyLevelBanner: React.FC<AutonomyLevelBannerProps> = ({
   const current = LEVELS.find((l) => l.id === autonomyLevel) ?? LEVELS[0];
   const progress = dynamicProgress ?? getMasterRoadmapProgressSummary();
 
+  const pct = Math.max(0, Math.min(100, progress.overallProgressPct));
+
   return (
-    <div className="border-b border-slate-200 dark:border-slate-700/60 bg-white/82 dark:bg-[#090d14]/86 backdrop-blur-md px-5 sm:px-7 lg:px-10 py-2.5">
-      <div className="max-w-[1480px] mx-auto flex items-center justify-between flex-wrap gap-x-6 gap-y-1.5 text-xs font-mono tabular-nums">
+    <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-shell)] px-5 sm:px-7 lg:px-10 py-2">
+      <div className="max-w-[1480px] mx-auto flex items-center justify-between flex-wrap gap-x-6 gap-y-1.5 text-[11px] font-mono tabular-nums">
         {/* Always-Visible Active Phase & Progress Indicator */}
-        <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-200 flex-wrap min-w-0">
+        <div className="flex items-center gap-2.5 text-[var(--text-secondary)] flex-wrap min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
-            <Layers className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
-            <span className="font-semibold text-blue-800 dark:text-blue-300 whitespace-nowrap">
+            <Layers className="w-3.5 h-3.5 text-[var(--accent-cyan)] shrink-0" />
+            <span className="font-semibold text-[var(--accent-cyan)] whitespace-nowrap">
               {progress.activePhase.phaseLabel}/{progress.maxPhaseNumber}
             </span>
-            <span className="text-slate-600 dark:text-slate-300 truncate max-w-[200px] sm:max-w-[280px]">
+            <span className="text-[var(--text-primary)] truncate max-w-[200px] sm:max-w-[280px]">
               {progress.activePhase.engineeringFocus}
             </span>
-            <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">·</span>
-            <span className="text-blue-700 dark:text-blue-300 font-semibold whitespace-nowrap">
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+            <span className="text-[var(--text-secondary)] font-medium whitespace-nowrap">
               {progress.activePhase.gateStatus} ({progress.activeTrimester})
             </span>
           </div>
@@ -60,18 +62,18 @@ export const AutonomyLevelBanner: React.FC<AutonomyLevelBannerProps> = ({
               aria-label="Master Roadmap Progress"
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={progress.overallProgressPct}
-              className="w-20 sm:w-24 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-sm overflow-hidden shrink-0"
+              aria-valuenow={pct}
+              className="w-20 sm:w-24 h-2 flex items-center shrink-0"
             >
-              <div
-                className="h-full bg-gradient-to-r from-blue-500 to-emerald-600 transition-all"
-                style={{ width: `${progress.overallProgressPct}%` }}
-              />
+              <svg viewBox="0 0 100 6" className="w-full h-1.5 overflow-visible" aria-hidden="true">
+                <rect x="0" y="0" width="100" height="6" rx="3" fill="var(--bg-elevated)" />
+                <rect x="0" y="0" width={pct} height="6" rx="3" fill="var(--status-green)" />
+              </svg>
             </div>
-            <span className="text-emerald-700 dark:text-emerald-300 font-semibold whitespace-nowrap">
-              {progress.overallProgressPct}%
+            <span className="text-[var(--status-green)] font-semibold whitespace-nowrap">
+              {pct}%
             </span>
-            <span className="text-slate-500 dark:text-slate-400 hidden lg:inline whitespace-nowrap">
+            <span className="text-[var(--text-muted)] hidden lg:inline whitespace-nowrap">
               ({progress.implementedOrBeyondCount}/{progress.totalPhases} Built · {progress.validatedCount}/{progress.totalPhases} Validated)
             </span>
           </div>
@@ -80,7 +82,7 @@ export const AutonomyLevelBanner: React.FC<AutonomyLevelBannerProps> = ({
             <button
               type="button"
               onClick={onOpenRoadmap}
-              className="text-blue-700 dark:text-blue-300 hover:underline whitespace-nowrap shrink-0"
+              className="text-[var(--accent-cyan)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
               Phase Map
             </button>
@@ -88,14 +90,14 @@ export const AutonomyLevelBanner: React.FC<AutonomyLevelBannerProps> = ({
         </div>
 
         {/* Autonomy & Governance Ceiling */}
-        <div className="flex items-center gap-2.5 text-slate-600 dark:text-slate-300 overflow-x-auto">
+        <div className="flex items-center gap-2.5 text-[var(--text-secondary)] overflow-x-auto">
           <div className="flex items-center gap-1.5 whitespace-nowrap">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-            <span className="font-semibold text-slate-900 dark:text-slate-100">
+            <ShieldCheck className="w-3.5 h-3.5 text-[var(--status-green)] shrink-0" />
+            <span className="font-semibold text-[var(--text-primary)]">
               {current.short} {current.label}
             </span>
-            <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">·</span>
-            <span className={liveTradingEnabled ? 'text-blue-700 dark:text-blue-300 font-semibold' : 'text-emerald-700 dark:text-emerald-400 font-semibold'}>
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+            <span className={liveTradingEnabled ? 'text-[var(--status-amber)] font-semibold' : 'text-[var(--status-green)] font-semibold'}>
               {liveTradingEnabled ? 'Live Armed' : 'Live Locked (L2 Max)'}
             </span>
           </div>
@@ -104,7 +106,7 @@ export const AutonomyLevelBanner: React.FC<AutonomyLevelBannerProps> = ({
             <button
               type="button"
               onClick={onOpenCloudAutonomy}
-              className="text-blue-700 dark:text-blue-300 font-semibold whitespace-nowrap shrink-0"
+              className="text-[var(--status-amber)] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               · {pendingCopilotCount} Co-Pilot Pending
             </button>
@@ -114,7 +116,7 @@ export const AutonomyLevelBanner: React.FC<AutonomyLevelBannerProps> = ({
             <button
               type="button"
               onClick={onOpenCloudAutonomy}
-              className="text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0"
+              className="text-[var(--status-green)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
               Cloud Autonomy
             </button>
@@ -124,7 +126,7 @@ export const AutonomyLevelBanner: React.FC<AutonomyLevelBannerProps> = ({
             <button
               type="button"
               onClick={onOpenControlPlane}
-              className="text-blue-700 dark:text-blue-300 hover:underline whitespace-nowrap shrink-0"
+              className="text-[var(--accent-cyan)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
               MAS Control Plane
             </button>

@@ -13,7 +13,7 @@ import { runPortfolioStressTest } from '../../domain/paperTradingEngine.ts';
 import { runStrategyResearchExperiment } from '../../domain/strategyBacktester.ts';
 import { verifyAuditChain } from '../../domain/auditChain.ts';
 import { hasPermission } from '../../domain/authSecurity.ts';
-import { INITIAL_STRATEGIES } from '../../data/mockMarketData.ts';
+import { REFERENCE_STRATEGY_TEMPLATES as INITIAL_STRATEGIES } from '../../data/referenceCatalog.ts';
 import {
   evaluateInterrogationAuthorityBoundary,
   formulateInternalInterrogationPlan,

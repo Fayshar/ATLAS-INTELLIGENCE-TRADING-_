@@ -202,30 +202,31 @@ export const RiskGuardianPillarsPanel: React.FC = () => {
             </form>
           ) : (
             <div className="space-y-3 text-xs font-mono tabular-nums">
-              {(riskAllocation?.assetClassAllocations ?? []).map((alloc) => (
-                <div key={alloc.assetClass} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-slate-300">
-                    <span>
-                      {alloc.label} · {alloc.positionsCount} pos
-                    </span>
-                    <span className={alloc.breached ? 'text-rose-400 font-semibold' : 'text-slate-200'}>
-                      ${Math.round(alloc.grossExposureUsd).toLocaleString()} / ${alloc.capUsd.toLocaleString()} ({alloc.utilizationPct}%)
-                    </span>
+              {(riskAllocation?.assetClassAllocations ?? []).map((alloc) => {
+                const pct = Math.min(100, Math.max(2, alloc.utilizationPct));
+                const barFill = alloc.breached
+                  ? 'var(--status-red)'
+                  : alloc.utilizationPct > 75
+                  ? 'var(--status-amber)'
+                  : 'var(--accent-cyan)';
+                return (
+                  <div key={alloc.assetClass} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[var(--text-secondary)]">
+                      <span>
+                        {alloc.label} · {alloc.positionsCount} pos
+                      </span>
+                      <span className={alloc.breached ? 'text-[var(--status-red)] font-semibold' : 'text-[var(--text-primary)]'}>
+                        ${Math.round(alloc.grossExposureUsd).toLocaleString()} / ${alloc.capUsd.toLocaleString()} ({alloc.utilizationPct}%)
+                      </span>
+                    </div>
+                    <svg viewBox="0 0 100 6" className="w-full h-1.5 overflow-visible" aria-hidden="true">
+                      <rect x="0" y="0" width="100" height="6" rx="3" fill="var(--bg-elevated)" />
+                      <rect x="0" y="0" width={pct} height="6" rx="3" fill={barFill} />
+                      <line x1="75" y1="-1" x2="75" y2="7" stroke="var(--text-muted)" strokeWidth="0.9" strokeDasharray="1.5 1" />
+                    </svg>
                   </div>
-                  <div className="w-full bg-slate-900/15 dark:bg-slate-950/60 border border-slate-300/70 dark:border-slate-700/60 h-1.5 rounded overflow-hidden">
-                    <div
-                      className={`h-full rounded transition-all ${
-                        alloc.breached
-                          ? 'bg-rose-500'
-                          : alloc.utilizationPct > 75
-                          ? 'bg-blue-400'
-                          : 'bg-blue-400'
-                      }`}
-                      style={{ width: `${Math.min(100, Math.max(2, alloc.utilizationPct))}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

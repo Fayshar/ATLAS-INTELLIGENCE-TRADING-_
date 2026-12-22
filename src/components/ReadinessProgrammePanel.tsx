@@ -331,12 +331,17 @@ export const ReadinessProgrammePanel: React.FC<ReadinessProgrammePanelProps> = (
               </div>
             </div>
 
-            <div className="w-full h-1.5 bg-slate-900/20 dark:bg-slate-950/70 border border-slate-300/70 dark:border-slate-700/60 rounded overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-300"
-                style={{ width: `${programme.overallCompletionPct}%` }}
+            <svg viewBox="0 0 100 4" className="w-full h-1.5 overflow-visible" aria-hidden="true">
+              <rect x="0" y="0" width="100" height="4" rx="2" fill="var(--bg-elevated)" />
+              <rect
+                x="0"
+                y="0"
+                width={Math.min(100, Math.max(0, programme.overallCompletionPct))}
+                height="4"
+                rx="2"
+                fill="var(--status-green)"
               />
-            </div>
+            </svg>
           </div>
 
           {/* Workstream 1 — Empirical Gates */}

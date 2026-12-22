@@ -1,22 +1,31 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   AlertTriangle,
+  BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Copy,
   Cpu,
   Database,
+  Download,
   ExternalLink,
   FileCode2,
   Folder,
   FolderOpen,
   GitBranch,
   Layers,
+  LayoutGrid,
+  Lock,
+  Network,
   Play,
   RefreshCw,
   Search,
   ShieldCheck,
   Workflow,
+  type LucideIcon,
 } from 'lucide-react';
 import {
   CANONICAL_44_ENTITIES,
@@ -51,6 +60,7 @@ import type { DynamicRoadmapProgressSummary } from '../domain/phase3Readiness';
 import type { DeskTab } from '../types/atlas';
 import { authorizedFetch, safeParseJson } from '../lib/apiClient';
 import { useAuth } from '../contexts/AuthContext';
+import { VsieIntelligenceWorkspace } from './vsie/VsieIntelligenceWorkspace';
 
 export interface CodebaseArchitectureViewProps {
   onNavigateTab?: (tab: DeskTab) => void;
@@ -60,6 +70,7 @@ export interface CodebaseArchitectureViewProps {
 
 type RepoGovernanceTab =
   | 'OVERVIEW'
+  | 'VSIE_GRAPH'
   | 'DIVISIONS'
   | 'DDD_LAYERS'
   | 'ORCHESTRATOR'
@@ -73,20 +84,44 @@ type RepoGovernanceTab =
   | 'PIPELINE_TRACES'
   | 'SPECS_ROADMAP';
 
-const GOVERNANCE_TABS: Array<{ id: RepoGovernanceTab; label: string }> = [
-  { id: 'OVERVIEW', label: 'Overview' },
-  { id: 'DIVISIONS', label: '10 Divisions' },
-  { id: 'DDD_LAYERS', label: 'DDD Layers' },
-  { id: 'ORCHESTRATOR', label: 'Orchestrator' },
-  { id: 'ENTITIES', label: 'Entities' },
-  { id: 'TREE', label: 'Repository Tree' },
-  { id: 'CONTRACTS', label: 'Contracts' },
-  { id: 'KNOWLEDGE_GRAPH', label: 'Knowledge Graph' },
-  { id: 'IMPORT_LINTER', label: 'Import Rules' },
-  { id: 'ADRS', label: 'ADRs' },
-  { id: 'RUNBOOKS', label: 'Runbooks' },
-  { id: 'PIPELINE_TRACES', label: 'Pipeline Traces' },
-  { id: 'SPECS_ROADMAP', label: 'Specs & Audit' },
+const GOVERNANCE_TAB_GROUPS: Array<{
+  group: string;
+  tabs: Array<{ id: RepoGovernanceTab; label: string; icon: LucideIcon }>;
+}> = [
+  {
+    group: 'Explore',
+    tabs: [
+      { id: 'OVERVIEW', label: 'Overview', icon: LayoutGrid },
+      { id: 'VSIE_GRAPH', label: 'VSIE Graph', icon: Network },
+      { id: 'DIVISIONS', label: '10 Divisions', icon: Layers },
+      { id: 'DDD_LAYERS', label: 'DDD Layers', icon: Cpu },
+    ],
+  },
+  {
+    group: 'Inventory',
+    tabs: [
+      { id: 'ENTITIES', label: 'Entities', icon: Database },
+      { id: 'TREE', label: 'Repo Tree', icon: FolderOpen },
+      { id: 'CONTRACTS', label: 'Contracts', icon: FileCode2 },
+      { id: 'KNOWLEDGE_GRAPH', label: 'Knowledge', icon: GitBranch },
+    ],
+  },
+  {
+    group: 'Verify',
+    tabs: [
+      { id: 'IMPORT_LINTER', label: 'Import Rules', icon: ShieldCheck },
+      { id: 'ORCHESTRATOR', label: 'Orchestrator', icon: Workflow },
+      { id: 'PIPELINE_TRACES', label: 'Traces', icon: Activity },
+    ],
+  },
+  {
+    group: 'Docs',
+    tabs: [
+      { id: 'ADRS', label: 'ADRs', icon: BookOpen },
+      { id: 'RUNBOOKS', label: 'Runbooks', icon: Play },
+      { id: 'SPECS_ROADMAP', label: 'Specs', icon: CheckCircle2 },
+    ],
+  },
 ];
 
 interface BlueprintDivision {
@@ -236,6 +271,37 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [outboxEvents, setOutboxEvents] = useState<OutboxEventRecord[]>([]);
   const [fetchedRoadmap, setFetchedRoadmap] = useState<DynamicRoadmapProgressSummary | null>(null);
+  const [copiedSha, setCopiedSha] = useState<boolean>(false);
+  const [exportingAudit, setExportingAudit] = useState<boolean>(false);
+
+  const handleCopySha = useCallback(() => {
+    const sha = fullAudit?.workspaceTreeFingerprintSha256;
+    if (!sha) return;
+    if (navigator?.clipboard?.writeText) {
+      void navigator.clipboard.writeText(sha);
+    }
+    setCopiedSha(true);
+    window.setTimeout(() => setCopiedSha(false), 1800);
+  }, [fullAudit]);
+
+  const handleExportAudit = useCallback(async () => {
+    setExportingAudit(true);
+    try {
+      const res = await fetch('/api/architecture/full-audit/export?format=json');
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `atlas-architecture-audit-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExportingAudit(false);
+    }
+  }, []);
 
   const specsSummary = summarizeArchitectureSpecsStatus();
   const roadmapProgress = getMasterRoadmapProgressSummary();
@@ -466,161 +532,384 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
 
   return (
     <div className="space-y-5">
-      {/* Command Header & 13-View EADI-10 v1.1 Bar */}
-      <div className="p-5 atlas-glass-panel-glow rounded-xl space-y-3.5">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <Cpu className="w-5 h-5 text-indigo-400 shrink-0" />
-              <h2 className="text-base font-bold text-slate-100">
-                EADI-10 v1.1 · Repository Architecture &amp; Governance Command Centre
-              </h2>
-              <span aria-hidden="true" className="text-slate-600">·</span>
-              <span className="text-xs font-mono font-semibold text-emerald-400">
-                Read-Only Verified
-              </span>
+      {/* Architecture Hub Header & Grouped Navigation */}
+      <div className="rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] overflow-hidden">
+        <div className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-[10px] border border-[#22D3EE]/35 bg-[#22D3EE]/12 text-[#22D3EE] flex items-center justify-center shrink-0">
+              <Cpu className="w-5 h-5" />
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              13-View Forensic Navigator · Real Disk Inventory · Fingerprint-Bound Import Rules · Separated Evidence &amp; Implementation States.
-            </p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h2 className="text-[18px] font-semibold tracking-tight text-[var(--text-primary)] leading-tight">
+                  Architecture Hub
+                </h2>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[5px] border border-[#22C55E]/35 bg-[#22C55E]/10 text-[10px] font-mono uppercase tracking-[0.06em] font-semibold text-[#4ADE80]">
+                  <Lock className="w-2.5 h-2.5" />
+                  Read-Only
+                </span>
+                {blueprint?.architectureVersion && (
+                  <span className="text-[10.5px] font-mono text-[var(--text-muted)]">
+                    v{blueprint.architectureVersion.replace(/^v/i, '')}
+                  </span>
+                )}
+              </div>
+              <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
+                Live codebase map, VSIE dependency graph, import boundaries &amp; governance invariants.
+              </p>
+            </div>
           </div>
 
+          {/* Crisp Action Button Toolbar */}
           <div className="flex items-center gap-2 flex-wrap shrink-0">
-            {onNavigateTab && (
-              <button
-                type="button"
-                onClick={() => onNavigateTab('AUDIT_GOVERNANCE')}
-                className="atlas-glass-subnode border-blue-500/35 px-3 py-1.5 text-xs font-mono font-semibold rounded-lg text-blue-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
-                <span>Open Full Read-Only Audit</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setActiveTab('VSIE_GRAPH')}
+              className="px-3 py-1.5 rounded-[8px] border border-[#22D3EE]/45 bg-[#22D3EE]/15 hover:bg-[#22D3EE]/25 text-[#22D3EE] text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <Network className="w-3.5 h-3.5" />
+              <span>VSIE Graph</span>
+            </button>
+
             <button
               type="button"
               onClick={() => {
                 void loadBlueprint();
                 void loadFullAudit(true);
               }}
-              className="atlas-glass-subnode px-3 py-1.5 text-xs font-mono font-medium rounded-lg text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] text-[var(--text-primary)] text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${blueprintLoading || auditLoading ? 'animate-spin' : ''}`} />
-              <span>Re-Scan Workspace</span>
+              <RefreshCw className={`w-3.5 h-3.5 text-[#60A5FA] ${blueprintLoading || auditLoading ? 'animate-spin' : ''}`} />
+              <span>Re-Scan</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => void handleExportAudit()}
+              disabled={exportingAudit}
+              title="Download full read-only audit JSON"
+              className="px-3 py-1.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export JSON</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopySha}
+              disabled={!fullAudit?.workspaceTreeFingerprintSha256}
+              title="Copy workspace SHA-256 fingerprint"
+              className="px-2.5 py-1.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11.5px] font-mono inline-flex items-center gap-1.5 transition-colors whitespace-nowrap disabled:opacity-40"
+            >
+              {copiedSha ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-[#22C55E]" />
+                  <span className="text-[#4ADE80]">Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy SHA</span>
+                </>
+              )}
+            </button>
+
+            {onNavigateTab && (
+              <>
+                <span className="hidden sm:block w-px h-5 bg-[var(--border-subtle)] mx-0.5" />
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('TOPOLOGY')}
+                  className="px-2.5 py-1.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-shell)] hover:border-[#3B82F6]/45 text-[var(--text-secondary)] hover:text-[#93C5FD] text-[11.5px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                >
+                  <Workflow className="w-3.5 h-3.5" />
+                  <span>Topology</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('AUDIT_GOVERNANCE')}
+                  className="px-2.5 py-1.5 rounded-[8px] border border-[#3B82F6]/35 bg-[#3B82F6]/12 hover:bg-[#3B82F6]/20 text-[#93C5FD] text-[11.5px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Full Audit</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap pt-3 border-t border-slate-300/70 dark:border-slate-700/60 text-xs font-mono">
-          {GOVERNANCE_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setActiveTab(t.id)}
-              className={`px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === t.id
-                  ? 'atlas-nav-active text-blue-300 font-semibold'
-                  : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              {t.label}
-            </button>
+        {/* Organized 4-Group Navigation Bar */}
+        <div className="px-4 sm:px-5 py-2.5 border-t border-[var(--border-subtle)] bg-[var(--bg-shell)]/65 flex items-center gap-3 overflow-x-auto">
+          {GOVERNANCE_TAB_GROUPS.map((grp, gIdx) => (
+            <div key={grp.group} className="flex items-center gap-1.5 shrink-0">
+              {gIdx > 0 && <span className="w-px h-5 bg-[var(--border-subtle)] mr-1.5" />}
+              <span className="text-[9.5px] font-mono uppercase tracking-[0.07em] text-[var(--text-muted)] mr-0.5">
+                {grp.group}
+              </span>
+              {grp.tabs.map((t) => {
+                const Icon = t.icon;
+                const active = activeTab === t.id;
+                const badge =
+                  t.id === 'IMPORT_LINTER' && fullAudit
+                    ? `${fullAudit.importRulesSummary.verifiedCount}/${fullAudit.importRulesSummary.totalRules}`
+                    : t.id === 'ENTITIES' && fullAudit
+                    ? String(fullAudit.entityAudit.discoveredSourceCount)
+                    : null;
+
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setActiveTab(t.id)}
+                    className={`px-2.5 py-1.5 rounded-[7px] text-[11.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors border ${
+                      active
+                        ? 'bg-[#22D3EE]/12 text-[#22D3EE] border-[#22D3EE]/35 font-semibold'
+                        : 'text-[var(--text-secondary)] border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0 opacity-85" />
+                    <span>{t.label}</span>
+                    {badge && (
+                      <span
+                        className={`text-[9.5px] font-mono tabular-nums px-1 py-[0.5px] rounded ${
+                          active
+                            ? 'bg-[#22D3EE]/15 text-[#22D3EE]'
+                            : 'bg-[var(--bg-panel)] text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           ))}
         </div>
       </div>
 
-      {/* VIEW 1: OVERVIEW */}
+      {/* Interactive VSIE Canonical Architecture Graph */}
+      {activeTab === 'VSIE_GRAPH' && (
+        <VsieIntelligenceWorkspace onNavigateTab={onNavigateTab} />
+      )}
+
+      {/* VIEW 1: OVERVIEW COCKPIT */}
       {activeTab === 'OVERVIEW' && (
-        <div className="space-y-5">
-          <div className="atlas-glass-panel rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 font-mono text-xs tabular-nums">
-            <div className="p-4 space-y-1">
-              <span className="text-slate-400">System Health &amp; Lock</span>
-              <div className="text-base font-bold text-slate-100">
+        <div className="space-y-4">
+          {/* 4-Card KPI Summary Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 flex flex-col justify-between gap-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  Health &amp; Live Lock
+                </span>
+                <ShieldCheck className="w-4 h-4 text-[#22C55E]" />
+              </div>
+              <div className="text-[21px] font-semibold tabular-nums text-[var(--text-primary)] leading-tight">
                 {blueprint?.health.overallState ?? 'CHECKING'}
               </div>
-              <div className="text-[11px] text-emerald-400">
-                ATLAS_LIVE_TRADING_ENABLED={blueprint?.health.liveTradingEnabled ? 'true' : 'false'}
+              <div className="text-[11px] font-mono text-[#4ADE80]">
+                LIVE_TRADING={blueprint?.health.liveTradingEnabled ? 'true' : 'false'}
               </div>
             </div>
 
-            <div className="p-4 space-y-1">
-              <span className="text-slate-400">Workspace Fingerprint</span>
-              <div className="text-sm font-bold text-blue-300 truncate">
-                {fullAudit?.workspaceTreeFingerprintSha256?.slice(0, 16) ?? '—'}
+            <button
+              type="button"
+              onClick={handleCopySha}
+              className="text-left rounded-[10px] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] p-4 flex flex-col justify-between gap-2 transition-colors"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  Workspace Fingerprint
+                </span>
+                {copiedSha ? (
+                  <Check className="w-4 h-4 text-[#22C55E]" />
+                ) : (
+                  <Copy className="w-4 h-4 text-[#60A5FA]" />
+                )}
               </div>
-              <div className="text-[11px] text-blue-300">
-                {fullAudit?.gitRepositoryPresent ? `Git HEAD ${fullAudit.gitHeadSha}` : 'No .git repo — SHA-256 tree hash'}
+              <div className="text-[18px] font-mono font-semibold text-[#60A5FA] truncate">
+                {fullAudit?.workspaceTreeFingerprintSha256?.slice(0, 14) ?? '—'}
               </div>
-            </div>
+              <div className="text-[11px] font-mono text-[var(--text-muted)] truncate">
+                {fullAudit?.gitRepositoryPresent ? `Git ${fullAudit.gitHeadSha}` : 'Click to copy SHA-256'}
+              </div>
+            </button>
 
-            <div className="p-4 space-y-1">
-              <span className="text-slate-400">Entities Discovered / Target</span>
-              <div className="text-base font-bold text-blue-300">
-                {fullAudit ? `${fullAudit.entityAudit.discoveredSourceCount} / ${fullAudit.entityAudit.targetEntityCount}` : '— / 44'}
+            <button
+              type="button"
+              onClick={() => setActiveTab('ENTITIES')}
+              className="text-left rounded-[10px] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] p-4 flex flex-col justify-between gap-2 transition-colors"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  Domain Entities
+                </span>
+                <Database className="w-4 h-4 text-[#22D3EE]" />
               </div>
-              <div className="text-[11px] text-slate-400">
-                Honest source match · zero padding
-              </div>
-            </div>
-
-            <div className="p-4 space-y-1">
-              <span className="text-slate-400">Read-Only Import Rules</span>
-              <div className="text-base font-bold text-emerald-400">
+              <div className="text-[21px] font-semibold tabular-nums text-[var(--text-primary)] leading-tight">
                 {fullAudit
-                  ? `${fullAudit.importRulesSummary.verifiedCount}/${fullAudit.importRulesSummary.totalRules} VERIFIED`
-                  : '10 Rules (R01–R10)'}
+                  ? `${fullAudit.entityAudit.discoveredSourceCount} / ${fullAudit.entityAudit.targetEntityCount}`
+                  : '— / 44'}
               </div>
-              <div className="text-[11px] text-slate-400">
-                {fullAudit?.importRulesSummary.failedCount ?? 0} violations detected
+              <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                Source-verified · zero padding
               </div>
-            </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('IMPORT_LINTER')}
+              className="text-left rounded-[10px] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] p-4 flex flex-col justify-between gap-2 transition-colors"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)]">
+                  Import Rules
+                </span>
+                <CheckCircle2 className="w-4 h-4 text-[#22C55E]" />
+              </div>
+              <div className="text-[21px] font-semibold tabular-nums text-[#4ADE80] leading-tight">
+                {fullAudit
+                  ? `${fullAudit.importRulesSummary.verifiedCount}/${fullAudit.importRulesSummary.totalRules} OK`
+                  : 'R01–R10'}
+              </div>
+              <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                {fullAudit?.importRulesSummary.failedCount ?? 0} boundary violations
+              </div>
+            </button>
           </div>
 
+          {/* Quick Jump Module Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {(
+              [
+                {
+                  tab: 'VSIE_GRAPH' as RepoGovernanceTab,
+                  title: 'VSIE Intelligence Graph',
+                  desc: 'Interactive system map, dependency blast radius & 5 visual modes.',
+                  icon: Network,
+                  accent: 'text-[#22D3EE] border-[#22D3EE]/30 bg-[#22D3EE]/10',
+                },
+                {
+                  tab: 'DIVISIONS' as RepoGovernanceTab,
+                  title: '10 Architectural Divisions',
+                  desc: 'Authority boundaries, canonical folders & entity ownership.',
+                  icon: Layers,
+                  accent: 'text-[#60A5FA] border-[#3B82F6]/30 bg-[#3B82F6]/12',
+                },
+                {
+                  tab: 'TREE' as RepoGovernanceTab,
+                  title: 'Live Repository Tree',
+                  desc: 'Real disk scanner browsing src/, domain, server & ATLAS/.',
+                  icon: FolderOpen,
+                  accent: 'text-[#EAB308] border-[#C9A227]/35 bg-[#C9A227]/10',
+                },
+                {
+                  tab: 'IMPORT_LINTER' as RepoGovernanceTab,
+                  title: 'Import Rule Verifier',
+                  desc: 'Fingerprint-bound R01–R10 architectural boundary checks.',
+                  icon: ShieldCheck,
+                  accent: 'text-[#4ADE80] border-[#22C55E]/30 bg-[#22C55E]/10',
+                },
+                {
+                  tab: 'PIPELINE_TRACES' as RepoGovernanceTab,
+                  title: 'Pipeline Traces',
+                  desc: 'Step-by-step stage transitions, abstentions & veto lineage.',
+                  icon: Activity,
+                  accent: 'text-[#22D3EE] border-[#22D3EE]/30 bg-[#22D3EE]/10',
+                },
+                {
+                  tab: 'SPECS_ROADMAP' as RepoGovernanceTab,
+                  title: 'Specs & Audit Matrix',
+                  desc: 'Roadmap readiness, ADRs, Risk Guardian 2.0 & PPAIE specs.',
+                  icon: BookOpen,
+                  accent: 'text-[#93C5FD] border-[#3B82F6]/30 bg-[#3B82F6]/12',
+                },
+              ]
+            ).map(({ tab, title, desc, icon: Icon, accent }) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                className="group text-left rounded-[10px] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)]/80 p-3.5 transition-all flex items-start gap-3"
+              >
+                <div className={`w-9 h-9 rounded-[8px] border flex items-center justify-center shrink-0 ${accent}`}>
+                  <Icon className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
+                      {title}
+                    </span>
+                    <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[#22D3EE] group-hover:translate-x-0.5 transition-all shrink-0" />
+                  </div>
+                  <p className="text-[11.5px] text-[var(--text-secondary)] mt-0.5 leading-snug">
+                    {desc}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          {/* Architectural Invariants Card */}
           {blueprint && (
-            <div className="p-5 atlas-glass-panel rounded-xl space-y-4">
-              <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-300/70 dark:border-slate-700/60 pb-3">
-                <h3 className="text-sm font-bold text-slate-100">
-                  Architectural Invariants &amp; Governance Posture ({blueprint.architectureVersion})
+            <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 space-y-3.5">
+              <div className="flex items-center justify-between flex-wrap gap-2 pb-2.5 border-b border-[var(--border-subtle)]">
+                <h3 className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                  Governance Invariants ({blueprint.architectureVersion})
                 </h3>
-                <span className={`text-xs font-mono font-semibold ${blueprint.invariants.valid ? 'text-emerald-400' : 'text-rose-400'}`}>
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-mono uppercase tracking-[0.06em] font-semibold ${
+                    blueprint.invariants.valid
+                      ? 'border-[#22C55E]/35 bg-[#22C55E]/10 text-[#4ADE80]'
+                      : 'border-[#EF4444]/35 bg-[#EF4444]/12 text-[#FCA5A5]'
+                  }`}
+                >
                   {blueprint.invariants.valid ? 'INVARIANTS VERIFIED' : 'INVARIANT VIOLATION'}
                 </span>
               </div>
 
-              <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50 text-xs font-mono">
-                <div className="p-3 space-y-1">
-                  <div className="text-slate-400">Risk Guardian Exclusive Grant</div>
-                  <div className="text-emerald-400 font-bold">
-                    {blueprint.invariants.riskGuardianExclusiveAuthVerified ? 'VERIFIED (Div 07 Exclusive)' : 'UNVERIFIED'}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[11.5px] font-mono">
+                <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-shell)]/70 p-3 space-y-1">
+                  <div className="text-[var(--text-muted)] text-[10.5px] uppercase tracking-[0.05em]">
+                    Risk Guardian Exclusive
+                  </div>
+                  <div className="text-[#4ADE80] font-semibold">
+                    {blueprint.invariants.riskGuardianExclusiveAuthVerified ? 'VERIFIED (Div 07)' : 'UNVERIFIED'}
                   </div>
                 </div>
-                <div className="p-3 space-y-1">
-                  <div className="text-slate-400">Execution Authority Boundary</div>
-                  <div className="text-emerald-400 font-bold">
-                    {blueprint.invariants.executionAuthorityExclusiveVerified ? 'VERIFIED (Div 08 + Server Only)' : 'UNVERIFIED'}
+                <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-shell)]/70 p-3 space-y-1">
+                  <div className="text-[var(--text-muted)] text-[10.5px] uppercase tracking-[0.05em]">
+                    Execution Boundary
+                  </div>
+                  <div className="text-[#4ADE80] font-semibold">
+                    {blueprint.invariants.executionAuthorityExclusiveVerified ? 'VERIFIED (Server Only)' : 'UNVERIFIED'}
                   </div>
                 </div>
-                <div className="p-3 space-y-1">
-                  <div className="text-slate-400">No Silent Live Strategy Mutation</div>
-                  <div className="text-emerald-400 font-bold">
+                <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-shell)]/70 p-3 space-y-1">
+                  <div className="text-[var(--text-muted)] text-[10.5px] uppercase tracking-[0.05em]">
+                    No Silent Live Mutation
+                  </div>
+                  <div className="text-[#4ADE80] font-semibold">
                     {blueprint.invariants.noSilentLiveMutationVerified ? 'ENFORCED' : 'ALERT'}
                   </div>
                 </div>
               </div>
 
               {fullAudit && (
-                <div className="text-xs font-mono text-slate-400 flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-300/70 dark:border-slate-700/60">
+                <div className="text-[11.5px] font-mono text-[var(--text-secondary)] flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-[var(--border-subtle)]">
                   <span>
-                    Audit Summary: {fullAudit.summaryCounts.functionalCount} Functional ·{' '}
+                    {fullAudit.summaryCounts.functionalCount} Functional ·{' '}
                     {fullAudit.summaryCounts.partialCount} Partial ·{' '}
-                    {fullAudit.summaryCounts.criticalGapsCount} Non-Functional / Missing Disk Gaps
+                    {fullAudit.summaryCounts.criticalGapsCount} Gaps
                   </span>
                   {onOpenInvestigation && (
                     <button
                       type="button"
                       onClick={() => onOpenInvestigation({ kind: 'ADR', id: 'ADR-001', label: 'Governance Audit Probe' })}
-                      className="text-blue-300 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
+                      className="text-[#22D3EE] hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                     >
-                      <span>Inspect in Forensic Drawer</span>
+                      <span>Open Forensic Drawer</span>
                       <ExternalLink className="w-3 h-3" />
                     </button>
                   )}
@@ -1387,9 +1676,17 @@ export const CodebaseArchitectureView: React.FC<CodebaseArchitectureViewProps> =
                         <span className="text-xs font-semibold text-slate-100">{tri.name}</span>
                         <span className="text-xs font-mono text-blue-300 tabular-nums shrink-0">{pct}%</span>
                       </div>
-                      <div className="w-full h-1.5 bg-slate-900/20 dark:bg-slate-950/70 rounded-full overflow-hidden">
-                        <div className="h-full bg-gradient-to-r from-blue-500 to-emerald-400" style={{ width: `${pct}%` }} />
-                      </div>
+                      <svg viewBox="0 0 100 6" className="w-full h-1.5 overflow-visible" aria-hidden="true">
+                        <rect x="0" y="0" width="100" height="6" rx="3" fill="var(--bg-elevated)" />
+                        <rect
+                          x="0"
+                          y="0"
+                          width={Math.min(100, Math.max(pct > 0 ? 2 : 0, pct))}
+                          height="6"
+                          rx="3"
+                          fill="var(--status-green)"
+                        />
+                      </svg>
                       <p className="text-xs text-slate-300">{tri.scope}</p>
                     </div>
                   );

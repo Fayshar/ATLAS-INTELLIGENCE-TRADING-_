@@ -27,6 +27,8 @@ import type {
   TradeCandidate,
 } from '../../domain/strategyOrchestrator';
 import { MasterChartRegistry } from '../charts/MasterChartRegistry';
+import { AtlasCandleChart } from '../charts/AtlasCandleChart';
+import type { ChartOverlayAnnotation } from '../../domain/mccTelemetry';
 
 export interface ArateOverviewCockpitProps {
   selectedAsset: MarketAsset;
@@ -133,29 +135,41 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
   riskAuthNode,
 }) => {
   const [chartTab, setChartTab] = useState<'PRICE_STRUCTURE' | 'CVD_FLOW'>('PRICE_STRUCTURE');
-  const [hoveredCandleIdx, setHoveredCandleIdx] = useState<number | null>(null);
+  const vp = snapshot.liquidityOrderFlow.volumeProfile;
 
-  const visibleCandles = useMemo(() => candles.slice(-42), [candles]);
-
-  const candleGeometry = useMemo(() => {
-    if (visibleCandles.length === 0) return null;
-    const highs = visibleCandles.map((c) => c.high);
-    const lows = visibleCandles.map((c) => c.low);
-    const refLevels = [
-      snapshot.liquidityOrderFlow.volumeProfile.valueAreaHigh,
-      snapshot.liquidityOrderFlow.volumeProfile.valueAreaLow,
-      snapshot.liquidityOrderFlow.volumeProfile.pocPrice,
-      snapshot.indicators.vwap,
-    ].filter((v) => Number.isFinite(v) && v > 0);
-
-    const rawMax = Math.max(...highs, ...refLevels);
-    const rawMin = Math.min(...lows, ...refLevels);
-    const span = Math.max(1e-6, rawMax - rawMin);
-    const maxPx = rawMax + span * 0.08;
-    const minPx = Math.max(0, rawMin - span * 0.08);
-    const maxVol = Math.max(1, ...visibleCandles.map((c) => c.volume));
-    return { minPx, maxPx, span: Math.max(1e-6, maxPx - minPx), maxVol };
-  }, [visibleCandles, snapshot]);
+  const arateOverlays = useMemo<ChartOverlayAnnotation[]>(() => {
+    const out: ChartOverlayAnnotation[] = [];
+    if (
+      Number.isFinite(vp.valueAreaLow) &&
+      Number.isFinite(vp.valueAreaHigh) &&
+      vp.valueAreaHigh > vp.valueAreaLow &&
+      vp.valueAreaLow > 0
+    ) {
+      out.push({
+        overlayId: 'ARATE-VA-BAND',
+        category: 'REGIME_BAND',
+        label: 'Value Area',
+        priceLow: vp.valueAreaLow,
+        priceHigh: vp.valueAreaHigh,
+        validityStatus: 'CONFIRMED_OBSERVATION',
+        explanation: 'Auction Value Area (70% volume envelope)',
+        causalConfirmed: true,
+      });
+    }
+    if (Number.isFinite(vp.pocPrice) && vp.pocPrice > 0) {
+      out.push({
+        overlayId: 'ARATE-POC',
+        category: 'LIQUIDITY_LEVEL',
+        label: 'POC',
+        priceLow: vp.pocPrice,
+        priceHigh: vp.pocPrice,
+        validityStatus: 'PROVISIONAL_CALCULATION',
+        explanation: 'Point of Control (highest traded volume node)',
+        causalConfirmed: true,
+      });
+    }
+    return out;
+  }, [vp.valueAreaLow, vp.valueAreaHigh, vp.pocPrice]);
 
   const l2Pressure = useMemo(() => {
     const bids = orderBook?.bids ?? [];
@@ -184,12 +198,7 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
     return { count: Math.min(25, recentTrades.length), net };
   }, [recentTrades]);
 
-  const inspectedCandle =
-    hoveredCandleIdx !== null && visibleCandles[hoveredCandleIdx]
-      ? visibleCandles[hoveredCandleIdx]
-      : visibleCandles[visibleCandles.length - 1] ?? null;
-
-  const vp = snapshot.liquidityOrderFlow.volumeProfile;
+  // Volume profile reference resolved above
 
   return (
     <div className="space-y-5">
@@ -203,7 +212,7 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
                 : `Cumulative Volume Delta (CVD) & Order-Flow Absorption (${selectedAsset.symbol})`
             }
             source={
-              chartTab === 'PRICE_STRUCTURE' && visibleCandles.length > 0
+              chartTab === 'PRICE_STRUCTURE' && candles.length > 0
                 ? 'Live OHLCV + ARATE Auction Overlay'
                 : 'ARATE Incremental Stream'
             }
@@ -238,151 +247,19 @@ export const ArateOverviewCockpit: React.FC<ArateOverviewCockpitProps> = ({
               </div>
             }
           >
-            {chartTab === 'PRICE_STRUCTURE' && visibleCandles.length > 1 && candleGeometry ? (
+            {chartTab === 'PRICE_STRUCTURE' && candles.length > 1 ? (
               <div className="space-y-2.5">
-                {/* OHLC Bar Readout */}
-                {inspectedCandle && (
-                  <div className="flex items-center justify-between flex-wrap gap-2 px-2.5 py-1.5 border-y border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-[11px] font-mono tabular-nums">
-                    <span className="text-slate-600 dark:text-slate-400">
-                      Bar {inspectedCandle.time}
-                    </span>
-                    <div className="flex items-center flex-wrap gap-3 text-slate-800 dark:text-slate-200">
-                      <span>O ${inspectedCandle.open}</span>
-                      <span>H ${inspectedCandle.high}</span>
-                      <span>L ${inspectedCandle.low}</span>
-                      <span
-                        className={
-                          inspectedCandle.close >= inspectedCandle.open
-                            ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
-                            : 'text-rose-600 dark:text-rose-400 font-semibold'
-                        }
-                      >
-                        C ${inspectedCandle.close}
-                      </span>
-                      <span className="text-blue-700 dark:text-blue-300">
-                        VWAP ${snapshot.indicators.vwap}
-                      </span>
-                      <span className="text-blue-700 dark:text-blue-300">
-                        POC ${vp.pocPrice}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                <div className="h-60 w-full border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] rounded-lg p-2 relative">
-                  <svg
-                    viewBox="0 0 680 220"
-                    className="w-full h-full overflow-visible"
-                    role="img"
-                    aria-label={`${selectedAsset.symbol} price candlesticks with VWAP and auction profile levels`}
-                  >
-                    {/* Value Area Shaded Band */}
-                    {(() => {
-                      const yVah =
-                        12 +
-                        ((candleGeometry.maxPx - vp.valueAreaHigh) / candleGeometry.span) * 165;
-                      const yVal =
-                        12 +
-                        ((candleGeometry.maxPx - vp.valueAreaLow) / candleGeometry.span) * 165;
-                      const yPoc =
-                        12 + ((candleGeometry.maxPx - vp.pocPrice) / candleGeometry.span) * 165;
-                      const yVwap =
-                        12 +
-                        ((candleGeometry.maxPx - snapshot.indicators.vwap) / candleGeometry.span) *
-                          165;
-
-                      const bandTop = Math.max(8, Math.min(yVah, yVal));
-                      const bandHeight = Math.max(2, Math.abs(yVal - yVah));
-
-                      return (
-                        <g>
-                          <rect
-                            x="10"
-                            y={bandTop}
-                            width="606"
-                            height={bandHeight}
-                            fill="rgba(34, 211, 238, 0.07)"
-                          />
-                          <line
-                            x1="10"
-                            y1={yPoc}
-                            x2="616"
-                            y2={yPoc}
-                            stroke="#f59e0b"
-                            strokeWidth="1.2"
-                            strokeDasharray="4 3"
-                          />
-                          <text
-                            x="620"
-                            y={yPoc + 3}
-                            className="fill-amber-600 dark:fill-amber-300 text-[9px] font-mono"
-                          >
-                            POC
-                          </text>
-                          <line
-                            x1="10"
-                            y1={yVwap}
-                            x2="616"
-                            y2={yVwap}
-                            stroke="#3b82f6"
-                            strokeWidth="1.2"
-                          />
-                          <text
-                            x="620"
-                            y={yVwap + 3}
-                            className="fill-amber-700 dark:fill-amber-300 text-[9px] font-mono"
-                          >
-                            VWAP
-                          </text>
-                        </g>
-                      );
-                    })()}
-
-                    {/* OHLC Candlesticks + Volume */}
-                    {visibleCandles.map((c, idx) => {
-                      const slotW = 606 / Math.max(1, visibleCandles.length);
-                      const cx = 10 + idx * slotW + slotW / 2;
-                      const barW = Math.max(3, Math.min(10, slotW * 0.62));
-                      const yHigh = 12 + ((candleGeometry.maxPx - c.high) / candleGeometry.span) * 165;
-                      const yLow = 12 + ((candleGeometry.maxPx - c.low) / candleGeometry.span) * 165;
-                      const yOpen = 12 + ((candleGeometry.maxPx - c.open) / candleGeometry.span) * 165;
-                      const yClose =
-                        12 + ((candleGeometry.maxPx - c.close) / candleGeometry.span) * 165;
-                      const isUp = c.close >= c.open;
-                      const color = isUp ? '#10b981' : '#f43f5e';
-                      const bodyTop = Math.min(yOpen, yClose);
-                      const bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
-                      const volH = Math.max(2, (c.volume / candleGeometry.maxVol) * 28);
-
-                      return (
-                        <g
-                          key={`${c.time}-${idx}`}
-                          onMouseEnter={() => setHoveredCandleIdx(idx)}
-                          onMouseLeave={() => setHoveredCandleIdx(null)}
-                          className="cursor-crosshair"
-                        >
-                          <line x1={cx} y1={yHigh} x2={cx} y2={yLow} stroke={color} strokeWidth="1.1" />
-                          <rect
-                            x={cx - barW / 2}
-                            y={bodyTop}
-                            width={barW}
-                            height={bodyH}
-                            fill={color}
-                            rx="0.5"
-                          />
-                          <rect
-                            x={cx - barW / 2}
-                            y={214 - volH}
-                            width={barW}
-                            height={volH}
-                            fill={color}
-                            fillOpacity={0.28}
-                          />
-                        </g>
-                      );
-                    })}
-                  </svg>
-                </div>
+                <AtlasCandleChart
+                  symbol={selectedAsset.symbol}
+                  timeframe={snapshot.timeframe}
+                  candles={candles}
+                  decimals={selectedAsset.decimals}
+                  lastPrice={selectedAsset.price}
+                  variant="standard"
+                  height={272}
+                  maxBars={48}
+                  externalOverlays={arateOverlays}
+                />
 
                 {/* Structural Level Legend Strip */}
                 <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-400">

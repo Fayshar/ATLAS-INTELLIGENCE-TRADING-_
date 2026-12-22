@@ -50,6 +50,10 @@ import {
 } from '../../lib/brokerCredentialVault.ts';
 import { asyncRoute } from '../middleware/asyncHandler.ts';
 import type { AtlasRuntime, AuthedRequest } from '../state/atlasRuntime.ts';
+import {
+  BROKER_ONBOARDING_CATALOG,
+  evaluateBrokerOnboardingReadiness,
+} from '../../domain/brokerOnboardingReadiness.ts';
 
 function validateSafeExternalConnectorUrl(rawUrl: unknown, fieldName: string): string {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
@@ -1417,6 +1421,43 @@ export function registerBrokerRoutes(app: express.Express, runtime: AtlasRuntime
           auditRecord,
         })
       );
+    }
+  );
+
+  app.get(
+    '/api/brokers/readiness',
+    runtime.requirePermission('PORTFOLIO_READ') as express.RequestHandler,
+    (_req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      const presentKeys: Record<string, boolean> = {};
+      const disabledKeys: Record<string, boolean> = {};
+      const modeValues: Record<string, string | undefined> = {};
+
+      for (const spec of BROKER_ONBOARDING_CATALOG) {
+        for (const key of spec.requiredEnvKeys) {
+          presentKeys[key] = Boolean(process.env[key] && process.env[key]!.trim().length > 0);
+        }
+        if (spec.enabledEnvKey) {
+          disabledKeys[spec.enabledEnvKey] =
+            String(process.env[spec.enabledEnvKey] ?? '').trim().toLowerCase() === 'false';
+        }
+        if (spec.modeEnvKey) {
+          modeValues[spec.modeEnvKey] = process.env[spec.modeEnvKey];
+        }
+      }
+
+      const readiness = evaluateBrokerOnboardingReadiness({
+        presentKeys,
+        disabledKeys,
+        modeValues,
+        liveTradingEnabled: process.env.ATLAS_LIVE_TRADING_ENABLED === 'true',
+      });
+
+      return res.json({
+        success: true,
+        ...readiness,
+        serverTime: new Date().toISOString(),
+      });
     }
   );
 }

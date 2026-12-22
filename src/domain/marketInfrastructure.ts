@@ -398,11 +398,16 @@ export function buildServerOrderBook(midPrice: number, decimals: number = 2) {
   const bids: { price: number; size: number; total: number }[] = [];
   const asks: { price: number; size: number; total: number }[] = [];
   const step = midPrice * 0.0003;
+  // Scale unit depth for low-unit-price instruments (e.g. FX pairs around ~1.08) so a single micro-lot does not sweep the entire book.
+  const depthMultiplier =
+    midPrice > 0 && midPrice < 20 ? Math.max(1, Math.round(25_000 / midPrice)) : 1;
 
   let cumBid = 0;
   let cumAsk = 0;
   for (let i = 1; i <= 8; i++) {
-    const bidSize = Number((0.45 + ((i * 7 + Math.floor(midPrice)) % 23) * 0.1).toFixed(3));
+    const bidSize = Number(
+      ((0.45 + ((i * 7 + Math.floor(midPrice)) % 23) * 0.1) * depthMultiplier).toFixed(3)
+    );
     cumBid += bidSize;
     bids.push({
       price: Number((midPrice - i * step).toFixed(decimals)),
@@ -410,7 +415,9 @@ export function buildServerOrderBook(midPrice: number, decimals: number = 2) {
       total: Number(cumBid.toFixed(3)),
     });
 
-    const askSize = Number((0.42 + ((i * 11 + Math.floor(midPrice)) % 21) * 0.1).toFixed(3));
+    const askSize = Number(
+      ((0.42 + ((i * 11 + Math.floor(midPrice)) % 21) * 0.1) * depthMultiplier).toFixed(3)
+    );
     cumAsk += askSize;
     asks.push({
       price: Number((midPrice + i * step).toFixed(decimals)),

@@ -1,3 +1,5 @@
+// Demo & unit-test fixture data only.
+// Server runtime services and institutional catalog views MUST import from ./referenceCatalog.ts.
 import { MarketAsset, AIAgent, Strategy, Order, SystemIncident, AuditRecord, Candle, OrderBookEntry, TradeTick, HourlyPnLPoint } from '../types/atlas';
 
 export const INITIAL_ASSETS: MarketAsset[] = [

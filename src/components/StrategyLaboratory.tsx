@@ -21,6 +21,7 @@ import { SimulatedTradeBlotter } from './backtesting/SimulatedTradeBlotter';
 import { BacktestComparePanel } from './backtesting/BacktestComparePanel';
 import { MonteCarloFanPanel } from './backtesting/MonteCarloFanPanel';
 import { SensitivityHeatmapPanel } from './backtesting/SensitivityHeatmapPanel';
+import { ProbabilisticDnaEvolutionLab } from './backtesting/ProbabilisticDnaEvolutionLab';
 import {
   FlaskConical,
   AlertTriangle,
@@ -42,7 +43,8 @@ type LabSubTab =
   | 'PORTFOLIOS_VALIDATION'
   | 'DUAL_LANE_ENGINES'
   | 'FORENSIC_AUDIT'
-  | 'ATTRIBUTION';
+  | 'ATTRIBUTION'
+  | 'DNA_EVOLUTION';
 
 interface StrategyLaboratoryProps {
   strategies: Strategy[];
@@ -93,7 +95,8 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
       key === 'MONTE_CARLO' ||
       key === 'SENSITIVITY_GRID' ||
       key === 'EXPERIMENT_LEDGER' ||
-      key === 'ATTRIBUTION'
+      key === 'ATTRIBUTION' ||
+      key === 'DNA_EVOLUTION'
     ) {
       setSubTab(key);
     }
@@ -545,6 +548,7 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
             {(
               [
                 { id: 'BACKTEST_EQUITY', label: 'Backtest & Equity Lab' },
+                { id: 'DNA_EVOLUTION', label: 'DNA Evolution Lab' },
                 { id: 'TRADE_BLOTTER', label: 'Simulated Trade Blotter' },
                 { id: 'MONTE_CARLO', label: 'Monte Carlo Distribution' },
                 { id: 'SENSITIVITY_GRID', label: 'Sensitivity Grid' },
@@ -841,6 +845,20 @@ export const StrategyLaboratory: React.FC<StrategyLaboratoryProps> = ({
       {/* SUBTAB 0: Instrument Strategy Portfolios, Statistical Validation & Shadow Research */}
       {subTab === 'PORTFOLIOS_VALIDATION' && (
         <StrategyValidationPanel onRecordResearchAudit={onRecordResearchAudit} />
+      )}
+
+      {/* SUBTAB 0C: Shadow-Only Probabilistic DNA Evolution Lab */}
+      {subTab === 'DNA_EVOLUTION' && (
+        <ProbabilisticDnaEvolutionLab
+          defaultAsset={selectedStrategy?.targetAsset ?? 'BTC/USD'}
+          defaultStrategyType={selectedStrategy?.type ?? 'MOMENTUM'}
+          availableAssets={
+            liveAssetsSnapshot.length > 0
+              ? liveAssetsSnapshot.map((a) => a.symbol)
+              : undefined
+          }
+          onRecordResearchAudit={onRecordResearchAudit}
+        />
       )}
 
       {/* SUBTAB 0B: Migrated Strategy Candidate Queue */}

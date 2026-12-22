@@ -17,6 +17,8 @@ import { asyncRoute } from '../middleware/asyncHandler.ts';
 import type { AtlasRuntime, AuthedRequest } from '../state/atlasRuntime.ts';
 import { computeAggregateIngestionStats } from '../services/marketEngineService.ts';
 import { readKnowledgeGraphArchiveMeta } from '../services/cognitiveCalibrationService.ts';
+import { evaluatePersistenceTopology } from '../../domain/persistenceTopology.ts';
+import { inspectDurableStoreMetrics } from '../../lib/durableServerStore.ts';
 
 function collectWorkerStats(container?: AtlasDependencyContainer) {
   const workers = container?.workers;
@@ -70,6 +72,21 @@ export function registerSystemRoutes(app: express.Express, runtime: AtlasRuntime
   app.get('/api/health', (_req, res) => {
     const auditCheck = verifyAuditChain(runtime.auditLedger);
     const outboxPendingCount = runtime.outboxEvents.filter((e) => e.status === 'PENDING').length;
+    const hasExplicitFastApi = Boolean(process.env.FASTAPI_BASE_URL && process.env.FASTAPI_BASE_URL.trim());
+    const hasPostgresUrl = Boolean(process.env.DATABASE_URL && process.env.DATABASE_URL.trim());
+    const isCloudStandalone =
+      (Boolean(process.env.K_SERVICE) || process.env.ATLAS_CLOUD_STANDALONE === 'true') &&
+      !hasExplicitFastApi;
+    const storeMetrics = inspectDurableStoreMetrics(runtime.stateFilePath);
+    const persistenceTopology = evaluatePersistenceTopology({
+      cloudStandalone: isCloudStandalone,
+      postgresConfigured: hasPostgresUrl,
+      fastApiConfigured: hasExplicitFastApi,
+      firebaseConfigured: runtime.firebaseConfigured,
+      stateFileExists: storeMetrics.exists,
+      stateFileBytes: storeMetrics.bytes,
+      lastSavedIso: storeMetrics.lastModifiedIso,
+    });
     return res.json({
       status: 'ok',
       service: 'atlas-command-centre',
@@ -81,6 +98,13 @@ export function registerSystemRoutes(app: express.Express, runtime: AtlasRuntime
       killSwitchState: runtime.getKillSwitchFsm().state,
       liveOrderSubmissionEnabled: process.env.ATLAS_LIVE_TRADING_ENABLED === 'true',
       durablePersistence: true,
+      durableAcrossRestarts: persistenceTopology.durableAcrossContainerRestarts,
+      persistenceTopology,
+      storageMetrics: {
+        exists: storeMetrics.exists,
+        bytes: storeMetrics.bytes,
+        lastModifiedIso: storeMetrics.lastModifiedIso,
+      },
       restoredFromDisk: runtime.durableRestoredFromDisk,
       auditChainValid: auditCheck.valid,
       outboxPendingCount,

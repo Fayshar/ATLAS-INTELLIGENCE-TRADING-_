@@ -65,12 +65,10 @@ export const IntelligenceDomainsAndModulesGrid: React.FC<IntelligenceDomainsAndM
       );
     });
     return [...list].sort((a, b) => {
-      let cmp = 0;
-      if (sortField === 'symbol') {
-        cmp = a.symbol.localeCompare(b.symbol);
-      } else {
-        cmp = a[sortField] - b[sortField];
-      }
+      const cmp =
+        sortField === 'symbol'
+          ? a.symbol.localeCompare(b.symbol)
+          : a[sortField] - b[sortField];
       return sortAsc ? cmp : -cmp;
     });
   }, [assets, searchQuery, categoryFilter, sortField, sortAsc]);
@@ -80,39 +78,69 @@ export const IntelligenceDomainsAndModulesGrid: React.FC<IntelligenceDomainsAndM
     [assets]
   );
 
+  // Market breadth visual (advancers vs decliners vs flat across filtered set)
+  const breadth = useMemo(() => {
+    let adv = 0;
+    let dec = 0;
+    let flat = 0;
+    for (const a of filteredAssets) {
+      if (a.change24h > 0.01) adv++;
+      else if (a.change24h < -0.01) dec++;
+      else flat++;
+    }
+    const total = Math.max(1, filteredAssets.length);
+    return {
+      adv,
+      dec,
+      flat,
+      advPct: (adv / total) * 100,
+      decPct: (dec / total) * 100,
+      flatPct: (flat / total) * 100,
+    };
+  }, [filteredAssets]);
+
   return (
     <section
       aria-label="Interactive Market Watch and Execution Screener"
-      className="atlas-glass-panel rounded-xl p-5 sm:p-6 flex flex-col justify-between gap-4 h-full"
+      className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 flex flex-col justify-between gap-4 h-full"
     >
       <div className="space-y-3.5">
         {/* Header & Context Summary */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-300/70 dark:border-slate-700/60">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
           <div>
-            <h2 className="atlas-section-title text-slate-900 dark:text-slate-50">
+            <h2 className="font-display text-[15px] font-semibold text-[var(--text-primary)] tracking-[-0.015em]">
               Live Market Watch &amp; Execution Screener
             </h2>
-            <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
-              Focus {selectedSymbol} · {dominantRegime} · {liveCount}/{assets.length} Live Feeds · {strategiesCount} Strategies
+            <p className="text-[11px] font-mono text-[var(--text-secondary)] mt-0.5 tabular-nums">
+              Focus <span className="text-[var(--accent-cyan)] font-semibold">{selectedSymbol}</span> · {dominantRegime} · {liveCount}/{assets.length} Live · {strategiesCount} Strategies
             </p>
           </div>
-          <div className="flex items-center gap-3 text-xs font-mono tabular-nums">
+          <div className="flex items-center gap-3 text-[11px] font-mono tabular-nums">
             <span
-              className={
+              className={`inline-flex items-center gap-1.5 font-semibold ${
                 streamStatus === 'CONNECTED'
-                  ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                  ? 'text-[var(--status-green)]'
                   : streamStatus === 'RECONNECTING'
-                  ? 'text-blue-600 dark:text-blue-300 font-semibold'
-                  : 'text-rose-600 dark:text-rose-400 font-semibold'
-              }
+                    ? 'text-[var(--status-amber)]'
+                    : 'text-[var(--status-red)]'
+              }`}
             >
-              {streamStatus}
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  streamStatus === 'CONNECTED'
+                    ? 'bg-[var(--status-green)]'
+                    : streamStatus === 'RECONNECTING'
+                      ? 'bg-[var(--status-amber)]'
+                      : 'bg-[var(--status-red)]'
+                }`}
+              />
+              <span>{streamStatus}</span>
             </span>
             {onNavigateTab && (
               <button
                 type="button"
                 onClick={() => onNavigateTab('MARKET_HEATMAP')}
-                className="text-blue-700 dark:text-blue-300 hover:underline flex items-center gap-1 font-sans font-medium whitespace-nowrap"
+                className="text-[var(--accent-cyan)] hover:underline flex items-center gap-1 font-sans font-medium whitespace-nowrap"
               >
                 <span>Heatmap</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -123,22 +151,22 @@ export const IntelligenceDomainsAndModulesGrid: React.FC<IntelligenceDomainsAndM
 
         {/* Search + Asset Class Filter Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="relative flex-1 min-w-[190px]">
+            <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter symbol, venue, or instrument name..."
+              placeholder="Filter symbol, venue, or name..."
               aria-label="Filter market watchlist"
-              className="w-full pl-8 pr-3 py-1.5 rounded-lg atlas-input text-xs font-mono"
+              className="w-full pl-8 pr-3 py-1.5 rounded-lg atlas-input text-[11px] font-mono placeholder:text-[var(--text-muted)]"
             />
           </div>
 
           <div
             role="tablist"
             aria-label="Watchlist asset class filter"
-            className="flex items-center gap-0.5 p-0.5 rounded-lg atlas-segmented-group overflow-x-auto text-[11px]"
+            className="flex items-center gap-0.5 p-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-shell)] overflow-x-auto font-mono text-[10px]"
           >
             {CATEGORY_TABS.map((tab) => {
               const active = categoryFilter === tab.id;
@@ -149,10 +177,10 @@ export const IntelligenceDomainsAndModulesGrid: React.FC<IntelligenceDomainsAndM
                   role="tab"
                   aria-selected={active}
                   onClick={() => setCategoryFilter(tab.id)}
-                  className={`px-2.5 py-1 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors ${
+                  className={`px-2 py-1 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors border ${
                     active
-                      ? 'bg-blue-500/20 text-blue-700 dark:text-blue-200 font-semibold border border-blue-500/35'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
+                      ? 'bg-[var(--bg-elevated)] text-[var(--accent-cyan)] font-semibold border-[var(--border-strong)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-transparent'
                   }`}
                 >
                   {tab.label}
@@ -162,9 +190,28 @@ export const IntelligenceDomainsAndModulesGrid: React.FC<IntelligenceDomainsAndM
           </div>
         </div>
 
-        {/* Interactive Sortable Screener Table (No Nested Cards) */}
+        {/* Live Market Breadth Strip */}
+        {filteredAssets.length > 0 && (
+          <div className="space-y-1 font-mono text-[10px] tabular-nums">
+            <svg viewBox="0 0 100 4" preserveAspectRatio="none" className="w-full h-1.5 rounded-full overflow-hidden" aria-label="Filtered market breadth bar">
+              <rect x="0" y="0" width={breadth.advPct} height="4" className="fill-emerald-500" />
+              <rect x={breadth.advPct} y="0" width={breadth.flatPct} height="4" className="fill-slate-500/60" />
+              <rect x={breadth.advPct + breadth.flatPct} y="0" width={breadth.decPct} height="4" className="fill-rose-500" />
+            </svg>
+            <div className="flex items-center justify-between text-[var(--text-muted)]">
+              <span className="flex items-center gap-3">
+                <span className="text-[var(--status-green)]">▲ {breadth.adv} Adv</span>
+                <span className="text-[var(--status-red)]">▼ {breadth.dec} Dec</span>
+                {breadth.flat > 0 && <span>• {breadth.flat} Flat</span>}
+              </span>
+              <span>{filteredAssets.length} instruments</span>
+            </div>
+          </div>
+        )}
+
+        {/* Interactive Sortable Screener Table */}
         {filteredAssets.length === 0 ? (
-          <div className="py-8 px-4 text-center border-y border-slate-300/70 dark:border-slate-700/60 text-xs font-mono text-slate-400 space-y-2">
+          <div className="py-8 px-4 text-center border-y border-[var(--border-subtle)] text-xs font-mono text-[var(--text-muted)] space-y-2">
             <div>
               {assets.length === 0
                 ? 'Market instrument feed initializing...'
@@ -177,62 +224,62 @@ export const IntelligenceDomainsAndModulesGrid: React.FC<IntelligenceDomainsAndM
                   setSearchQuery('');
                   setCategoryFilter('ALL');
                 }}
-                className="text-blue-400 hover:underline font-sans font-medium"
+                className="text-[var(--accent-cyan)] hover:underline font-sans font-medium"
               >
                 Reset filters
               </button>
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto max-h-[360px] overflow-y-auto border-y border-slate-300/70 dark:border-slate-700/60">
+          <div className="overflow-x-auto max-h-[380px] overflow-y-auto border-y border-[var(--border-subtle)]">
             <table className="w-full text-left text-xs font-mono tabular-nums">
-              <thead className="sticky top-0 z-10 atlas-table-head border-b border-slate-300/70 dark:border-slate-700/60 text-[11px] font-sans text-slate-500 dark:text-slate-400">
+              <thead className="sticky top-0 z-10 atlas-table-head">
                 <tr>
-                  <th className="py-2.5 pr-3 font-semibold whitespace-nowrap">
+                  <th>
                     <button
                       type="button"
                       onClick={() => handleSort('symbol')}
-                      className="inline-flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-300"
+                      className="inline-flex items-center gap-1 hover:text-[var(--accent-cyan)]"
                     >
                       <span>Instrument</span>
                       <ArrowDownUp className="w-3 h-3 opacity-60" />
                     </button>
                   </th>
-                  <th className="py-2.5 px-3.5 font-semibold text-right whitespace-nowrap">
+                  <th className="text-right">
                     <button
                       type="button"
                       onClick={() => handleSort('price')}
-                      className="inline-flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-300"
+                      className="inline-flex items-center gap-1 hover:text-[var(--accent-cyan)]"
                     >
                       <span>Last</span>
                       <ArrowDownUp className="w-3 h-3 opacity-60" />
                     </button>
                   </th>
-                  <th className="py-2.5 px-3.5 font-semibold text-right whitespace-nowrap">
+                  <th className="text-right">
                     <button
                       type="button"
                       onClick={() => handleSort('change24h')}
-                      className="inline-flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-300"
+                      className="inline-flex items-center gap-1 hover:text-[var(--accent-cyan)]"
                     >
                       <span>24h</span>
                       <ArrowDownUp className="w-3 h-3 opacity-60" />
                     </button>
                   </th>
-                  <th className="py-2.5 px-3.5 font-semibold text-right hidden sm:table-cell whitespace-nowrap">
+                  <th className="text-right hidden sm:table-cell">
                     <button
                       type="button"
                       onClick={() => handleSort('spreadBps')}
-                      className="inline-flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-300"
+                      className="inline-flex items-center gap-1 hover:text-[var(--accent-cyan)]"
                     >
                       <span>Spread</span>
                       <ArrowDownUp className="w-3 h-3 opacity-60" />
                     </button>
                   </th>
-                  <th className="py-2.5 px-3.5 font-semibold hidden md:table-cell whitespace-nowrap">24h Range</th>
-                  <th className="py-2.5 pl-2 font-semibold text-right whitespace-nowrap">Inspect</th>
+                  <th className="hidden md:table-cell">24h Range</th>
+                  <th className="text-right">Inspect</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/50">
+              <tbody>
                 {filteredAssets.map((asset) => {
                   const isSelected = asset.symbol === selectedSymbol;
                   const rangeSpan = Math.max(1e-9, asset.high24h - asset.low24h);
@@ -244,55 +291,64 @@ export const IntelligenceDomainsAndModulesGrid: React.FC<IntelligenceDomainsAndM
                     <tr
                       key={asset.symbol}
                       onClick={() => onSelectAsset?.(asset)}
-                      className={`cursor-pointer transition-colors ${
-                        isSelected
-                          ? 'bg-blue-500/12 text-slate-900 dark:text-slate-50'
-                          : 'hover:bg-slate-500/10 text-slate-700 dark:text-slate-200'
+                      className={`cursor-pointer ${
+                        isSelected ? '!bg-[var(--accent-cyan)]/10' : ''
                       }`}
                     >
-                      <td className="py-2.5 pr-3">
+                      <td>
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className={`font-bold ${isSelected ? 'text-blue-700 dark:text-blue-300' : ''}`}>
+                          <span className={`font-semibold ${isSelected ? 'text-[var(--accent-cyan)]' : 'text-[var(--text-primary)]'}`}>
                             {asset.symbol}
                           </span>
-                          <span className="text-[10px] font-sans text-slate-500 dark:text-slate-400 truncate max-w-[140px]">
+                          <span className="text-[10px] font-sans text-[var(--text-muted)] truncate max-w-[130px]">
                             {asset.name}
                           </span>
                         </div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        <div className="text-[9.5px] text-[var(--text-muted)] mt-0.5">
                           {asset.category} · {asset.externalVenue ?? 'STREAM'}
                         </div>
                       </td>
-                      <td className="py-2.5 px-3.5 text-right font-semibold">
+                      <td className="text-right font-semibold text-[var(--text-primary)]">
                         ${asset.price.toFixed(Math.min(4, asset.decimals))}
                       </td>
                       <td
-                        className={`py-2.5 px-3.5 text-right font-semibold ${
+                        className={`text-right font-semibold ${
                           asset.change24h >= 0
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-rose-600 dark:text-rose-400'
+                            ? 'text-[var(--status-green)]'
+                            : 'text-[var(--status-red)]'
                         }`}
                       >
                         {asset.change24h >= 0 ? '+' : ''}
                         {asset.change24h.toFixed(2)}%
                       </td>
-                      <td className="py-2.5 px-3.5 text-right text-slate-500 dark:text-slate-400 hidden sm:table-cell">
+                      <td className="text-right text-[var(--text-secondary)] hidden sm:table-cell">
                         {asset.spreadBps.toFixed(1)} bps
                       </td>
-                      <td className="py-2.5 px-3.5 hidden md:table-cell min-w-[116px]">
+                      <td className="hidden md:table-cell min-w-[120px]">
                         <div className="flex items-center gap-1.5">
-                          <div className="flex-1 h-1.5 rounded-full bg-slate-500/20 overflow-hidden">
-                            <div
-                              className="h-full bg-gradient-to-r from-emerald-600 to-blue-400 rounded-full"
-                              style={{ width: `${rangePosPct.toFixed(0)}%` }}
+                          <svg viewBox="0 0 100 8" className="flex-1 h-2 overflow-visible" aria-hidden="true">
+                            <rect x="0" y="2.5" width="100" height="3" rx="1.5" className="fill-slate-300/35 dark:fill-slate-800" />
+                            <rect
+                              x="0"
+                              y="2.5"
+                              width={rangePosPct}
+                              height="3"
+                              rx="1.5"
+                              className={asset.change24h >= 0 ? 'fill-emerald-500/60' : 'fill-rose-500/60'}
                             />
-                          </div>
-                          <span className="text-[10px] text-slate-400 w-7 text-right">
+                            <circle
+                              cx={rangePosPct}
+                              cy="4"
+                              r="2.8"
+                              className={asset.change24h >= 0 ? 'fill-emerald-400' : 'fill-rose-400'}
+                            />
+                          </svg>
+                          <span className="text-[9.5px] text-[var(--text-muted)] w-7 text-right">
                             {rangePosPct.toFixed(0)}%
                           </span>
                         </div>
                       </td>
-                      <td className="py-2.5 pl-2 text-right">
+                      <td className="text-right">
                         {onNavigateTab ? (
                           <button
                             type="button"
@@ -301,12 +357,12 @@ export const IntelligenceDomainsAndModulesGrid: React.FC<IntelligenceDomainsAndM
                               onSelectAsset?.(asset);
                               onNavigateTab('MARKET_OBSERVATORY');
                             }}
-                            className="px-2 py-1 rounded text-[11px] font-sans font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-500/15 transition-colors whitespace-nowrap"
+                            className="px-2 py-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-shell)] hover:border-[var(--accent-cyan)] text-[10px] font-sans font-medium text-[var(--accent-cyan)] transition-colors whitespace-nowrap"
                           >
-                            Observatory
+                            Chart
                           </button>
                         ) : (
-                          <span className="text-[10px] text-slate-400">
+                          <span className="text-[10px] text-[var(--text-muted)]">
                             {isSelected ? 'Focused' : 'Select'}
                           </span>
                         )}
@@ -320,51 +376,51 @@ export const IntelligenceDomainsAndModulesGrid: React.FC<IntelligenceDomainsAndM
         )}
       </div>
 
-      {/* Compact Desk Posture Footer Strip (Replaces 18 Screen Cards) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs font-mono tabular-nums">
-        <div className="flex flex-wrap items-center gap-3 text-slate-500 dark:text-slate-400">
+      {/* Compact Desk Posture Footer Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[11px] font-mono tabular-nums">
+        <div className="flex flex-wrap items-center gap-3 text-[var(--text-secondary)]">
           <span>
-            Positions <strong className="text-slate-900 dark:text-slate-100">{openPositionsCount}</strong>
+            Positions <strong className="text-[var(--text-primary)]">{openPositionsCount}</strong>
           </span>
-          <span aria-hidden="true">·</span>
+          <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
           <span>
             Approvals{' '}
-            <strong className={awaitingApprovalsCount > 0 ? 'text-blue-500 dark:text-blue-300' : 'text-emerald-600 dark:text-emerald-400'}>
+            <strong className={awaitingApprovalsCount > 0 ? 'text-[var(--accent-cyan)]' : 'text-[var(--status-green)]'}>
               {awaitingApprovalsCount}
             </strong>
           </span>
-          <span aria-hidden="true">·</span>
+          <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
           <span>
             Incidents{' '}
-            <strong className={openIncidentsCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}>
+            <strong className={openIncidentsCount > 0 ? 'text-[var(--status-red)]' : 'text-[var(--status-green)]'}>
               {openIncidentsCount}
             </strong>
           </span>
         </div>
 
         {onNavigateTab && (
-          <div className="flex flex-wrap items-center gap-2 font-sans text-[11px]">
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
             <button
               type="button"
               onClick={() => onNavigateTab('ARATE_ENGINE')}
-              className="px-2.5 py-1 rounded-md hover:bg-blue-500/10 text-blue-700 dark:text-blue-300 font-medium inline-flex items-center gap-1 whitespace-nowrap"
+              className="px-2 py-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-shell)] hover:border-[var(--accent-cyan)] text-[var(--accent-cyan)] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors"
             >
               <SlidersHorizontal className="w-3 h-3" />
-              <span>ARATE Engine</span>
+              <span>ARATE</span>
             </button>
             <button
               type="button"
               onClick={() => onNavigateTab('STRATEGY_LAB')}
-              className="px-2.5 py-1 rounded-md hover:bg-blue-500/10 text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap"
+              className="px-2 py-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-shell)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium whitespace-nowrap transition-colors"
             >
               Strategy Lab
             </button>
             <button
               type="button"
               onClick={() => onNavigateTab('EXECUTION_DESK')}
-              className="px-2.5 py-1 rounded-md hover:bg-blue-500/10 text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap"
+              className="px-2 py-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-shell)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium whitespace-nowrap transition-colors"
             >
-              Execution Desk
+              Execution
             </button>
           </div>
         )}

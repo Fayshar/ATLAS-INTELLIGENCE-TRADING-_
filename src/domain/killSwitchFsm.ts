@@ -6,6 +6,7 @@
 export type KillSwitchState = 'ARMED' | 'TRIGGERED' | 'RECOVERY_REQUIRED';
 
 export interface KillSwitchTransitionEntry {
+  transitionId: string;
   from: KillSwitchState;
   to: KillSwitchState;
   actor: string;
@@ -15,6 +16,7 @@ export interface KillSwitchTransitionEntry {
 
 export interface KillSwitchFsmSnapshot {
   state: KillSwitchState;
+  lastTransitionId: string | null;
   triggeredAtIso: string | null;
   triggeredBy: string | null;
   triggerReason: string | null;
@@ -27,9 +29,16 @@ export interface KillSwitchFsmSnapshot {
   history: KillSwitchTransitionEntry[];
 }
 
+function nextKillSwitchTransitionId(nowIso: string): string {
+  const compact = nowIso.replace(/[^0-9]/g, '').slice(0, 14) || Date.now().toString();
+  const suffix = Math.random().toString(36).slice(2, 8).toUpperCase();
+  return `KST-${compact}-${suffix}`;
+}
+
 export function createInitialKillSwitchSnapshot(): KillSwitchFsmSnapshot {
   return {
     state: 'ARMED',
+    lastTransitionId: null,
     triggeredAtIso: null,
     triggeredBy: null,
     triggerReason: null,
@@ -65,9 +74,12 @@ export function triggerKillSwitchFsm(
     new Set([...current.revokedAuthorizationIds, ...params.activeUnconsumedAuthIds])
   );
 
+  const transitionId = nextKillSwitchTransitionId(params.nowIso);
+
   return {
     ...current,
     state: 'TRIGGERED',
+    lastTransitionId: transitionId,
     triggeredAtIso: current.triggeredAtIso ?? params.nowIso,
     triggeredBy: current.triggeredBy ?? params.actor,
     triggerReason: params.reason,
@@ -77,6 +89,7 @@ export function triggerKillSwitchFsm(
     history: [
       ...current.history.slice(-24),
       {
+        transitionId,
         from: prevState,
         to: 'TRIGGERED',
         actor: params.actor,
@@ -110,17 +123,21 @@ export function beginKillSwitchRecoveryFsm(
     };
   }
 
+  const transitionId = nextKillSwitchTransitionId(params.nowIso);
+
   return {
     ok: true,
     snapshot: {
       ...current,
       state: 'RECOVERY_REQUIRED',
+      lastTransitionId: transitionId,
       recoveryStartedAtIso: params.nowIso,
       recoveryStartedBy: params.actor,
       reconciliationVerified: params.reconciliationVerified,
       history: [
         ...current.history.slice(-24),
         {
+          transitionId,
           from: current.state,
           to: 'RECOVERY_REQUIRED',
           actor: params.actor,
@@ -183,11 +200,14 @@ export function completeKillSwitchRecoveryFsm(
     };
   }
 
+  const transitionId = nextKillSwitchTransitionId(params.nowIso);
+
   return {
     ok: true,
     snapshot: {
       ...current,
       state: 'ARMED',
+      lastTransitionId: transitionId,
       triggeredAtIso: null,
       triggeredBy: null,
       triggerReason: null,
@@ -199,6 +219,7 @@ export function completeKillSwitchRecoveryFsm(
       history: [
         ...current.history.slice(-24),
         {
+          transitionId,
           from: current.state,
           to: 'ARMED',
           actor: params.actor,

@@ -192,25 +192,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onOpenVerificationCenter }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 dark:bg-slate-950/80 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
       aria-label="ATLAS Operator Authentication and MFA"
       onClick={closeAuthModal}
     >
       <div
-        className="w-full max-w-lg atlas-glass-panel-glow rounded-xl shadow-2xl overflow-hidden"
+        className="w-full max-w-lg rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-panel)] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-shell)]">
           <div className="flex items-center gap-2.5">
-            <Lock className="w-4 h-4 text-blue-700 dark:text-blue-300" />
+            <span className="w-7 h-7 rounded-md border border-[var(--accent-cyan)]/30 bg-[var(--accent-cyan)]/10 flex items-center justify-center shrink-0">
+              <Lock className="w-3.5 h-3.5 text-[var(--accent-cyan)]" />
+            </span>
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              <h3 className="text-sm font-bold text-[var(--text-primary)]">
                 ATLAS Operator Authentication &amp; MFA
               </h3>
-              <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] font-mono text-[var(--text-muted)]">
                 Scrypt Salted Credentials · RBAC Governance · RFC 6238 TOTP
               </p>
             </div>

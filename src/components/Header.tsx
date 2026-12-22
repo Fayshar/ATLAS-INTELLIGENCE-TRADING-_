@@ -63,17 +63,17 @@ export const Header: React.FC<HeaderProps> = ({
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 atlas-header-surface backdrop-blur-xl shadow-[0_8px_28px_-16px_rgba(0,0,0,0.42)]">
-      <div className="flex items-center justify-between gap-4 px-5 sm:px-7 py-3">
+    <header className="sticky top-0 z-40 h-12 sm:h-[52px] flex items-center bg-[var(--bg-shell)] border-b border-[var(--border-subtle)]">
+      <div className="w-full flex items-center justify-between gap-3 px-3.5 sm:px-5">
         {/* Zone 1: Brand Wordmark & Contextual Workspace Breadcrumb */}
-        <div className="flex items-center gap-3 min-w-0 flex-1 overflow-hidden">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden">
           {onToggleMobileNav && (
             <button
               type="button"
               onClick={onToggleMobileNav}
               aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileNavOpen}
-              className="lg:hidden p-2 rounded-lg atlas-glass-subnode text-slate-600 dark:text-slate-300 hover:text-blue-700 dark:hover:text-blue-300 transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center shrink-0"
+              className="lg:hidden p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0"
             >
               {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
@@ -85,43 +85,43 @@ export const Header: React.FC<HeaderProps> = ({
               e.preventDefault();
               onTabChange('COMMAND_CENTRE');
             }}
-            className="atlas-display-title text-[16px] sm:text-[17px] text-slate-900 dark:text-transparent dark:bg-clip-text dark:bg-gradient-to-r dark:from-white dark:via-blue-100 dark:to-blue-400 hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+            className="atlas-display-title text-[15px] sm:text-[16px] text-[var(--text-primary)] hover:text-[var(--accent-cyan)] transition-colors whitespace-nowrap shrink-0"
           >
             ATLAS Command Centre
           </a>
 
           <nav
             aria-label="Current workspace breadcrumb"
-            className="hidden md:flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 min-w-0 overflow-hidden"
+            className="hidden md:flex items-center gap-2 text-xs text-[var(--text-muted)] min-w-0 overflow-hidden"
           >
             {activeEadiModule && (
               <>
-                <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">/</span>
-                <span className="font-mono text-blue-700 dark:text-blue-300 whitespace-nowrap">
+                <span aria-hidden="true">/</span>
+                <span className="font-mono text-[var(--accent-cyan)] whitespace-nowrap">
                   M{String(activeEadiModule.moduleNumber).padStart(2, '0')}
                 </span>
               </>
             )}
-            <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">/</span>
-            <span className="truncate whitespace-nowrap text-slate-600 dark:text-slate-300">{breadcrumb.groupLabel}</span>
-            <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">/</span>
-            <span className="text-blue-800 dark:text-blue-200 font-semibold truncate whitespace-nowrap">
+            <span aria-hidden="true">/</span>
+            <span className="truncate whitespace-nowrap text-[var(--text-secondary)]">{breadcrumb.groupLabel}</span>
+            <span aria-hidden="true">/</span>
+            <span className="text-[var(--text-primary)] font-semibold truncate whitespace-nowrap">
               {breadcrumb.screenLabel}
             </span>
           </nav>
 
-          <div className="hidden 2xl:flex items-center gap-2.5 pl-3 ml-1 border-l border-slate-200 dark:border-slate-700/60 text-[11px] font-mono whitespace-nowrap shrink-0">
+          <div className="hidden 2xl:flex items-center gap-2.5 pl-3 ml-1 border-l border-[var(--border-subtle)] text-[11px] font-mono whitespace-nowrap shrink-0">
             <span
               className={`font-semibold flex items-center gap-1.5 ${
-                liveTradingEnabled ? 'text-blue-700 dark:text-blue-300' : 'text-emerald-700 dark:text-emerald-400'
+                liveTradingEnabled ? 'text-[var(--status-amber)]' : 'text-[var(--status-green)]'
               }`}
               title="ATLAS_LIVE_TRADING_ENABLED=false"
             >
               <Lock className="w-3 h-3 shrink-0" />
               <span>{liveTradingEnabled ? 'LIVE UNLOCKED' : 'L0 Shadow/Paper · Live Locked'}</span>
             </span>
-            <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">·</span>
-            <span className="text-slate-500 dark:text-slate-400 tabular-nums">{clockText}</span>
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+            <span className="text-[var(--text-secondary)] tabular-nums">{clockText}</span>
           </div>
         </div>
 
@@ -129,15 +129,15 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center gap-2 shrink-0">
           <PWAInstallButton />
 
-          <div className="hidden sm:flex items-center gap-1 p-1 rounded-lg atlas-segmented-group">
+          <div className="hidden sm:flex items-center gap-0.5 p-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)]">
             {onOpenCopilot && (
               <button
                 type="button"
                 onClick={onOpenCopilot}
                 title="Open ATLAS Intelligence Copilot"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-blue-800 dark:text-blue-200 hover:bg-blue-500/15 transition-colors whitespace-nowrap shrink-0"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-cyan)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Bot className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" />
+                <Bot className="w-3.5 h-3.5 text-[var(--accent-cyan)] shrink-0" />
                 <span>Copilot</span>
               </button>
             )}
@@ -147,11 +147,11 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 onClick={onOpenCommandPalette}
                 title="Quick Jump across Pipeline Workspaces & Assets (Ctrl+K)"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-blue-800 dark:hover:text-blue-200 hover:bg-blue-500/10 transition-colors whitespace-nowrap shrink-0"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Search className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300 shrink-0" />
+                <Search className="w-3.5 h-3.5 text-[var(--accent-cyan)] shrink-0" />
                 <span>Jump</span>
-                <span className="hidden lg:inline text-[10px] font-mono text-slate-500">Ctrl+K</span>
+                <span className="hidden lg:inline text-[10px] font-mono text-[var(--text-muted)]">Ctrl+K</span>
               </button>
             )}
 
@@ -160,9 +160,9 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 onClick={onOpenInvestigation}
                 title="Open Cross-Cutting Investigation Drawer"
-                className="hidden 2xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-blue-800 dark:hover:text-blue-200 hover:bg-blue-500/10 transition-colors whitespace-nowrap shrink-0"
+                className="hidden 2xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Compass className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                <Compass className="w-3.5 h-3.5 text-[var(--status-green)] shrink-0" />
                 <span>Inspect</span>
               </button>
             )}
@@ -174,7 +174,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onOpenShortcuts}
               aria-label="Open keyboard shortcuts"
               title="Keyboard Shortcuts (?)"
-              className="hidden md:flex items-center justify-center px-2.5 py-1.5 min-h-[36px] text-xs font-mono rounded-lg atlas-glass-subnode text-slate-600 dark:text-slate-300 hover:text-blue-800 dark:hover:text-blue-200 transition-colors whitespace-nowrap shrink-0"
+              className="hidden md:flex items-center justify-center px-2.5 py-1.5 min-h-[34px] text-xs font-mono rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Keyboard className="w-3.5 h-3.5 shrink-0" />
             </button>
@@ -186,21 +186,21 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={themeCtx.toggleTheme}
               aria-label={`Switch to ${themeCtx.theme === 'dark' ? 'light' : 'dark'} theme`}
               title={`Theme: ${themeCtx.theme.toUpperCase()} (Click to toggle)`}
-              className="flex items-center justify-center px-2.5 py-1.5 min-h-[36px] text-xs font-mono rounded-lg atlas-glass-subnode text-slate-600 dark:text-slate-300 hover:text-blue-800 dark:hover:text-blue-200 transition-colors whitespace-nowrap shrink-0"
+              className="flex items-center justify-center px-2.5 py-1.5 min-h-[34px] text-xs font-mono rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {themeCtx.theme === 'dark' ? (
-                <Sun className="w-3.5 h-3.5 text-blue-300 shrink-0" />
+                <Sun className="w-3.5 h-3.5 text-[var(--brand-gold)] shrink-0" />
               ) : (
-                <Moon className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <Moon className="w-3.5 h-3.5 text-[var(--accent-blue)] shrink-0" />
               )}
             </button>
           )}
 
-          <div className="hidden md:flex items-center gap-2 px-2.5 py-1 text-xs font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap border-l border-slate-300/70 dark:border-slate-700/60 ml-0.5">
+          <div className="hidden md:flex items-center gap-2 px-2.5 py-1 text-xs font-mono text-[var(--text-muted)] whitespace-nowrap border-l border-[var(--border-subtle)] ml-0.5">
             <span>Paper P&amp;L</span>
             <span
               className={`font-semibold tabular-nums ${
-                dailyPnL >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
+                dailyPnL >= 0 ? 'text-[var(--status-green)]' : 'text-[var(--status-red)]'
               }`}
             >
               {formatSignedUsd(dailyPnL, 2)}
@@ -208,16 +208,16 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {user ? (
-            <div className="hidden sm:flex items-center gap-1.5 text-xs font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0">
+            <div className="hidden sm:flex items-center gap-1 text-xs font-mono text-[var(--text-secondary)] whitespace-nowrap shrink-0">
               <button
                 type="button"
                 onClick={() => openAuthModal('SECURITY')}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg atlas-glass-subnode text-blue-800 dark:text-blue-200 font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[36px]"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] hover:border-[var(--border-strong)] text-[var(--text-primary)] font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[34px] cursor-pointer"
                 title={user.email || 'Operator Security & MFA'}
               >
                 <ShieldCheck
                   className={`w-3.5 h-3.5 shrink-0 ${
-                    mfaEnabled || authProvider === 'firebase' ? 'text-emerald-600 dark:text-emerald-400' : 'text-blue-600 dark:text-blue-400'
+                    mfaEnabled || authProvider === 'firebase' ? 'text-[var(--status-green)]' : 'text-[var(--accent-cyan)]'
                   }`}
                 />
                 <span>{roleLabel}</span>
@@ -225,7 +225,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="flex items-center justify-center p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-500/10 transition-colors shrink-0 min-h-[36px]"
+                className="flex items-center justify-center p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors shrink-0 min-h-[34px] cursor-pointer"
                 title="Sign out"
                 aria-label="Sign out"
               >
@@ -237,7 +237,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={() => openAuthModal('SIGN_IN')}
               disabled={signingIn}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg atlas-glass-subnode text-slate-800 dark:text-slate-200 hover:text-blue-800 dark:hover:text-blue-200 transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] hover:border-[var(--border-strong)] text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
             >
               <LogIn className="w-3.5 h-3.5 shrink-0" />
               <span>{signingIn ? 'Signing In...' : 'Sign In'}</span>
@@ -247,10 +247,10 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onOpenKillSwitch}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               killSwitchActive
-                ? 'bg-rose-700 hover:bg-rose-600 text-white shadow-[0_0_22px_-4px_rgba(225,29,72,0.55)]'
-                : 'atlas-glass-subnode border-rose-500/35 hover:border-rose-500 text-rose-700 dark:text-rose-200'
+                ? 'bg-[var(--status-red)] hover:brightness-110 text-white'
+                : 'border border-[var(--status-red)]/40 bg-[var(--status-red)]/10 hover:bg-[var(--status-red)]/18 text-[var(--status-red)]'
             }`}
           >
             <ShieldAlert className="w-3.5 h-3.5 shrink-0" />

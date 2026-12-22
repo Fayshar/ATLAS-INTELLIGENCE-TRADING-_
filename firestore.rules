@@ -334,21 +334,28 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // Persisted Risk & Capital State
+      // Persisted Risk & Capital State (Admins govern limits/re-arm; owners may sync PnL or fail-safe trip kill switch)
       match /risk_state/current {
         allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
         allow list: if false;
         allow create: if isValidId(userId) && isOwner(userId) && isEmailVerified()
           && isValidRiskState(incoming(), userId)
           && incoming().updatedAt == request.time;
-        allow update: if isValidId(userId) && (isOwner(userId) || isAdmin()) && isEmailVerified()
+        allow update: if isValidId(userId) && isEmailVerified()
           && isValidRiskState(incoming(), userId)
           && incoming().ownerId == existing().ownerId
           && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly([
-            'killSwitchActive', 'dailyPnL', 'var99Limit', 'leverageCap',
-            'dailyLossLimit', 'singleTicketLimit', 'maxConcentrationPct', 'reason', 'updatedAt'
-          ]);
+          && (
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+              'killSwitchActive', 'dailyPnL', 'var99Limit', 'leverageCap',
+              'dailyLossLimit', 'singleTicketLimit', 'maxConcentrationPct', 'reason', 'updatedAt'
+            ])) ||
+            (
+              isOwner(userId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['killSwitchActive', 'dailyPnL', 'reason', 'updatedAt']) &&
+              (incoming().killSwitchActive == existing().killSwitchActive || incoming().killSwitchActive == true)
+            )
+          );
         allow delete: if false;
       }
 
@@ -859,7 +866,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && !(existing().status in ['APPROVED', 'REJECTED', 'ROLLED_BACK'])
         && (
-          (incoming().status == 'APPROVED' && incoming().approverId != existing().ownerId && isAdmin()) ||
+          (incoming().status == 'APPROVED' && 'approverId' in incoming() && incoming().approverId == request.auth.uid && incoming().approverId != existing().ownerId && isAdmin()) ||
           (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'updatedAt']))
         );
       allow delete: if false;

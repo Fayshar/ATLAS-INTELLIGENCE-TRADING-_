@@ -5,6 +5,7 @@ import type {
   BrokerStatementSnapshot,
 } from '../../domain/unifiedFinancialLedger.ts';
 import { readLedgerArchiveSummary } from '../services/ledgerArchiveService.ts';
+import { reconcileEquityDelta } from '../../domain/stateConsistencyInvariants.ts';
 import type { AtlasRuntime, AuthedRequest } from '../state/atlasRuntime.ts';
 
 const VALID_CORRECTION_KINDS: readonly AuflcgeCorrectionKind[] = [
@@ -458,9 +459,40 @@ export function registerFinancialLedgerRoutes(
         actorRole: principal.role,
       });
 
+      const portfolio = runtime.getPaperPortfolioPayload();
+      const equityDeltaUsd = Number(
+        (portfolio.snapshot.equityUsd - runtime.paperTradingState.initialCapitalUsd).toFixed(2)
+      );
+      const totalFeesUsd = portfolio.snapshot.totalFeesUsd;
+      let pnlAncestry: {
+        reconciled: boolean;
+        explainedUsd: number;
+        driftUsd: number;
+        contributingFillIds: string[];
+        error: string | null;
+      };
+      try {
+        const rec = reconcileEquityDelta({
+          equityDeltaUsd,
+          fills: portfolio.fills.map((f) => ({ id: f.fillId, realizedPnl: f.realizedPnlDeltaUsd })),
+          mtmUsd: portfolio.snapshot.unrealizedPnlUsd,
+          feesUsd: totalFeesUsd,
+        });
+        pnlAncestry = { reconciled: true, ...rec, error: null };
+      } catch (err) {
+        pnlAncestry = {
+          reconciled: false,
+          explainedUsd: 0,
+          driftUsd: equityDeltaUsd,
+          contributingFillIds: portfolio.fills.map((f) => f.fillId),
+          error: err instanceof Error ? err.message : 'Unexplained P&L drift',
+        };
+      }
+
       return res.json({
         success: true,
         reconciliationReport: outcome.report,
+        pnlAncestry,
         brokers: outcome.brokers,
         auflcge: runtime.getAuflcgeStatePayload(),
         auditRecord: outcome.auditRecord,

@@ -699,12 +699,26 @@ export const LiquidityAuctionWorkspace: React.FC<LiquidityAuctionWorkspaceProps>
                         {st.probabilityPct}% [{st.confidenceIntervalPct[0]}–{st.confidenceIntervalPct[1]}%]
                       </span>
                     </div>
-                    <div className="w-full h-1.5 bg-slate-900/20 dark:bg-slate-950/70 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-gradient-to-r from-blue-500 to-emerald-300"
-                        style={{ width: `${Math.min(100, Math.round(st.probabilityPct))}%` }}
+                    <svg viewBox="0 0 100 8" className="w-full h-2 overflow-visible" aria-hidden="true">
+                      <rect x="0" y="1" width="100" height="6" rx="3" fill="var(--bg-elevated)" />
+                      <rect
+                        x={Math.max(0, Math.min(100, st.confidenceIntervalPct[0]))}
+                        y="0"
+                        width={Math.max(2, Math.min(100, st.confidenceIntervalPct[1]) - Math.max(0, st.confidenceIntervalPct[0]))}
+                        height="8"
+                        rx="2"
+                        fill="var(--accent-cyan)"
+                        fillOpacity="0.24"
                       />
-                    </div>
+                      <rect
+                        x="0"
+                        y="1"
+                        width={Math.min(100, Math.max(2, Math.round(st.probabilityPct)))}
+                        height="6"
+                        rx="3"
+                        fill="var(--accent-cyan)"
+                      />
+                    </svg>
                     <div className="text-[11px] text-slate-300">{st.supportingMetrics.join(' · ')}</div>
                     <div className="text-[11px] text-slate-400">
                       Alternative: {st.competingExplanation}

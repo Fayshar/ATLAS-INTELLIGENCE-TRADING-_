@@ -25,7 +25,7 @@ import { Phase3ReadinessPanel } from './Phase3ReadinessPanel';
 import { ReadinessProgrammePanel } from './ReadinessProgrammePanel';
 import { DashboardEvolutionHubView } from './DashboardEvolutionHubView';
 import { CyberSecurityControlCenter } from './CyberSecurityControlCenter';
-import { INITIAL_ASSETS } from '../data/mockMarketData';
+import { REFERENCE_INSTRUMENT_UNIVERSE as INITIAL_ASSETS } from '../data/referenceCatalog';
 import type { DashboardSpec } from '../domain/dashboardRegistry';
 import type { MarketAsset } from '../types/atlas';
 import {

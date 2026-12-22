@@ -8,7 +8,7 @@ import { formatDualTimestamps, type MccOperatingMode } from '../../domain/mccTel
 import { runPortfolioStressTest } from '../../domain/paperTradingEngine.ts';
 import { runStrategyResearchExperiment } from '../../domain/strategyBacktester.ts';
 import { evaluateAtlasCei } from '../../domain/atlasCeiIntelligence.ts';
-import { INITIAL_STRATEGIES } from '../../data/mockMarketData.ts';
+import { REFERENCE_STRATEGY_TEMPLATES as INITIAL_STRATEGIES } from '../../data/referenceCatalog.ts';
 import {
   AACI_SCHEMA_VERSION,
   type AaciAgentId,

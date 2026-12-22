@@ -48,6 +48,9 @@ import { computeLiveArateSnapshot } from './quantIntelService.ts';
 import { evaluateLiveTradingLock } from '../../config/liveTradingLock.ts';
 import { atlasMetrics } from '../../observability/metrics.ts';
 import { evaluateAutonomousTradeAction } from '../../domain/autonomy/autopilotPolicy.ts';
+import { evaluateCausalExecutionPolicy } from '../../domain/causalDecisionScorecard.ts';
+import { buildCausalDecisionScorecard } from './causalScorecardService.ts';
+import { buildRuntimeIntelligenceAttendance } from './intelligenceAttendanceService.ts';
 import { buildPhase3ReadinessOverview } from './productionService.ts';
 import {
   defaultOrchestrator,
@@ -319,6 +322,42 @@ export function runAutopilotCycle(
   });
   if (gmosSession.equityOrCmeMarketClosed || asset.sessionClosed || asset.feedSource === 'SESSION_CLOSED') {
     const reason = `Market session closed (${gmosSession.statusLabel}): ${asset.symbol} blocked outside active venue hours`;
+    pipelineRun = advanceStageOrThrow(pipelineRun, 'VALIDATE', {
+      divisionId: '01_MARKET_INTELLIGENCE',
+      outcome: 'ABSTAINED',
+      detail: reason,
+      atUtcIso: dualNow.utcIso,
+    });
+    runtime.recordOrchestratorRun(pipelineRun);
+    runtime.autopilotState.autoOrdersSkippedOrVetoed += 1;
+    runtime.autopilotState.lastActionSummary = reason;
+    runtime.persistServerState();
+    return {
+      executed: true,
+      cycleCount: runtime.autopilotState.cycleCount,
+      autoReconciledCount,
+      maintenanceRan,
+      orderSubmittedId: null,
+      orderSymbol: asset.symbol,
+      orderStatus: null,
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
+      skippedReason: reason,
+      summary: reason,
+      pipelineRun,
+    };
+  }
+
+  // Block new autonomous entries on SIMULATED_RANDOM_WALK fallback when live feed is active or previously synced went stale
+  const existingLotBeforeValidate = runtime.paperTradingState.lots.find(
+    (l) => l.symbol === asset.symbol && Math.abs(l.quantity) > 1e-8
+  );
+  const lastExtSyncMs = asset.lastExternalSyncIso ? Date.parse(asset.lastExternalSyncIso) : 0;
+  const isSimulatedFallbackUnsafe =
+    asset.feedSource === 'SIMULATED_RANDOM_WALK' &&
+    (runtime.marketInfraState.externalSyncStats.liveCount > 0 ||
+      (lastExtSyncMs > 0 && nowMs - lastExtSyncMs > 60_000));
+  if (isSimulatedFallbackUnsafe && !existingLotBeforeValidate) {
+    const reason = `Live-feed integrity guard: ${asset.symbol} fell back to SIMULATED_RANDOM_WALK; new autonomous entries paused until LIVE_PUBLIC_API resumes`;
     pipelineRun = advanceStageOrThrow(pipelineRun, 'VALIDATE', {
       divisionId: '01_MARKET_INTELLIGENCE',
       outcome: 'ABSTAINED',
@@ -616,6 +655,36 @@ export function runAutopilotCycle(
     Boolean(chosenCand) &&
     ((chosenCand.side === 'BUY' && smcBiasStr.includes('BULL')) ||
       (chosenCand.side === 'SELL' && smcBiasStr.includes('BEAR')));
+  const decisionSnapshotRef = buildMarketSnapshotRef({
+    instrumentId: asset.symbol.replace('/', '-'),
+    canonicalSymbol: asset.symbol,
+    arateSequence: arateSnap.sequence,
+    capturedAtIso: arateSnap.timestampIso,
+  });
+  const attendance = chosenCand
+    ? buildRuntimeIntelligenceAttendance({
+        runtime,
+        asset,
+        side: chosenCand.side,
+        asOfUtcIso: dualNow.utcIso,
+        snapshotRef: decisionSnapshotRef,
+        arateRegime: arateSnap.regime.current,
+        arateConfidencePct: arbitration.confidencePct,
+        intermarketBias: intermarket.macroRegimeBias,
+        intermarketPairsCount: intermarket.pairs.length,
+        mcdeDirectionalState: mcdeSnap?.directionalState ?? null,
+        mcdeNetPressure: mcdeSnap?.netPressure ?? null,
+        smcBias: smcBiasStr,
+        fvgAnalysis: mcdeReport?.fvgAnalysis ?? null,
+        liquiditySweepAnalysis: mcdeReport?.liquiditySweepAnalysis ?? null,
+        ppaie: {
+          structuralBias: ppaieSnap.structuralBias,
+          mtfAligned: ppaieSnap.mtfAligned,
+          swingEfficiencyRatio: ppaieSnap.efficiency.swingEfficiencyRatio,
+          freshFvgCount: ppaieSnap.freshFvgCount,
+        },
+      })
+    : null;
   const l1Guardrail = chosenCand
     ? evaluateL1AtrAndFrictionGuardrail({
         side: chosenCand.side,
@@ -627,7 +696,7 @@ export function runAutopilotCycle(
         confidencePct: 0,
         mcdeAligned,
         smcAligned,
-        fundamentalAlignment: 'NEUTRAL',
+        fundamentalAlignment: attendance?.fundamentalAlignment ?? 'UNAVAILABLE',
         decimals: asset.decimals,
       })
     : null;
@@ -736,10 +805,26 @@ export function runAutopilotCycle(
     atUtcIso: dualNow.utcIso,
   });
 
-  // Compute bounded paper ticket size (0.15% of equity, clamped cleanly)
+  // Closed-loop causal scorecard feedback: throttle sizing, prefer LIMIT on high cost drag, and abstain negative-expectancy regimes
+  const causalScorecard = buildCausalDecisionScorecard(runtime);
+  const causalPolicy = evaluateCausalExecutionPolicy(causalScorecard, {
+    regime: arateSnap.regime.current,
+    orderType: chosenCand.entryType,
+  });
+  const effectiveEntryType: 'LIMIT' | 'MARKET' =
+    causalPolicy.preferPostOnlyLimit ? 'LIMIT' : chosenCand.entryType === 'LIMIT' ? 'LIMIT' : 'MARKET';
+
+  // Compute bounded paper ticket size (0.15% of equity, scaled by CIEE, causal calibration, and unified intelligence attendance)
   const targetNotionalUsd = Math.max(
     1500,
-    Math.min(25000, prePortfolio.snapshot.equityUsd * 0.0015 * cieeDossier.effectiveSizeMultiplier)
+    Math.min(
+      25000,
+      prePortfolio.snapshot.equityUsd *
+        0.0015 *
+        cieeDossier.effectiveSizeMultiplier *
+        (causalPolicy.sizingMultiplier > 0 ? causalPolicy.sizingMultiplier : 1) *
+        (attendance?.combinedSizeMultiplier ?? 1)
+    )
   );
   const qtyPrecision = asset.price > 5000 ? 3 : asset.price > 100 ? 2 : 0;
   const quantity = Math.max(
@@ -777,8 +862,8 @@ export function runAutopilotCycle(
       dossierId: cieeDossier.dossierId,
       provenanceId: cieeDossier.inputHash,
       snapshotRef: shadowRef,
-      supportingEvidence: [],
-      contradictingEvidence: [],
+      supportingEvidence: attendance?.supportingEvidence ?? [],
+      contradictingEvidence: attendance?.contradictingEvidence ?? [],
       abstentionOrWaitReasons: ['L0_SHADOW_PAPER observe-only mode'],
       invalidationConditions: chosenCand.invalidationConditions,
       economics: {
@@ -834,7 +919,7 @@ export function runAutopilotCycle(
       confidencePct: arbitration.confidencePct,
       mcdeAligned,
       smcAligned,
-      fundamentalAlignment: 'NEUTRAL',
+      fundamentalAlignment: attendance?.fundamentalAlignment ?? 'UNAVAILABLE',
       decimals: asset.decimals,
     });
     const proposalId = `L1P-${nowMs.toString(36).toUpperCase()}-${runtime.autopilotState.cycleCount}`;
@@ -865,7 +950,7 @@ export function runAutopilotCycle(
       regime: arateSnap.regime.current,
       mcdeDirectionalState: mcdeSnap?.directionalState ?? 'UNAVAILABLE',
       smcBias: smcBiasStr,
-      fundamentalAlignment: 'NEUTRAL',
+      fundamentalAlignment: attendance?.fundamentalAlignment ?? 'UNAVAILABLE',
       dossierId: cieeDossier.dossierId,
       provenanceHash: cieeDossier.inputHash,
       invalidationConditions: chosenCand.invalidationConditions.slice(0, 4),
@@ -905,8 +990,8 @@ export function runAutopilotCycle(
       dossierId: cieeDossier.dossierId,
       provenanceId: cieeDossier.inputHash,
       snapshotRef: l1Ref,
-      supportingEvidence: [],
-      contradictingEvidence: [],
+      supportingEvidence: attendance?.supportingEvidence ?? [],
+      contradictingEvidence: attendance?.contradictingEvidence ?? [],
       abstentionOrWaitReasons: ['Awaiting operator L1 Assisted Co-Pilot sign-off'],
       invalidationConditions: chosenCand.invalidationConditions,
       economics: {
@@ -1031,6 +1116,66 @@ export function runAutopilotCycle(
   const plannedSide = tradePlan.orderSide;
   const plannedQty = tradePlan.orderQuantity;
 
+  if (!tradePlan.isPositionExit && attendance?.blockNewEntries) {
+    const blockNote =
+      attendance.blockReason ??
+      `Unified intelligence gate blocked new entry on ${asset.symbol}`;
+    pipelineRun = advanceStageOrThrow(pipelineRun, 'AUTHORIZE', {
+      divisionId: '07_RISK_GUARDIAN',
+      outcome: 'ABSTAINED',
+      detail: `${blockNote} (${attendance.auditSummary})`,
+      atUtcIso: dualNow.utcIso,
+    });
+    runtime.recordOrchestratorRun(pipelineRun);
+    runtime.autopilotState.autoOrdersSkippedOrVetoed += 1;
+    runtime.autopilotState.lastActionSummary = blockNote;
+    atlasMetrics.observeDuration('lastAutopilotCycleMs', performance.now() - cycleStartedMs);
+    runtime.persistServerState();
+    return {
+      executed: true,
+      cycleCount: runtime.autopilotState.cycleCount,
+      autoReconciledCount,
+      maintenanceRan,
+      orderSubmittedId: null,
+      orderSymbol: asset.symbol,
+      orderStatus: null,
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
+      skippedReason: blockNote,
+      summary: blockNote,
+      pipelineRun,
+    };
+  }
+
+  if (!tradePlan.isPositionExit && causalPolicy.shouldAbstain) {
+    const abstainReason =
+      causalPolicy.reason ??
+      `Causal policy abstained from new entry in regime ${arateSnap.regime.current}`;
+    pipelineRun = advanceStageOrThrow(pipelineRun, 'AUTHORIZE', {
+      divisionId: '07_RISK_GUARDIAN',
+      outcome: 'ABSTAINED',
+      detail: abstainReason,
+      atUtcIso: dualNow.utcIso,
+    });
+    runtime.recordOrchestratorRun(pipelineRun);
+    runtime.autopilotState.autoOrdersSkippedOrVetoed += 1;
+    runtime.autopilotState.lastActionSummary = abstainReason;
+    atlasMetrics.observeDuration('lastAutopilotCycleMs', performance.now() - cycleStartedMs);
+    runtime.persistServerState();
+    return {
+      executed: true,
+      cycleCount: runtime.autopilotState.cycleCount,
+      autoReconciledCount,
+      maintenanceRan,
+      orderSubmittedId: null,
+      orderSymbol: asset.symbol,
+      orderStatus: null,
+      liveOrderSubmissionAllowed: liveLockStatus.liveOrderSubmissionAllowed,
+      skippedReason: abstainReason,
+      summary: abstainReason,
+      pipelineRun,
+    };
+  }
+
   // Stage 7: AUTHORIZE (07_RISK_GUARDIAN — Mandatory Exclusive Gate, Never Bypassed)
   const authDecision = runtime.authorizeRiskPipeline({
     orgId: 'ORG-ATLAS-DEFAULT',
@@ -1042,7 +1187,7 @@ export function runAutopilotCycle(
     correlationId,
     symbol: asset.symbol,
     side: plannedSide,
-    orderType: tradePlan.isPositionExit ? 'MARKET' : chosenCand.entryType,
+    orderType: tradePlan.isPositionExit ? 'MARKET' : effectiveEntryType,
     quantity: plannedQty,
     price: asset.price,
     stopPrice: tradePlan.isPositionExit ? undefined : Number(chosenCand.stopPrice),
@@ -1189,8 +1334,8 @@ export function runAutopilotCycle(
     dossierId: cieeDossier.dossierId,
     provenanceId: cieeDossier.inputHash,
     snapshotRef,
-    supportingEvidence: [],
-    contradictingEvidence: [],
+    supportingEvidence: attendance?.supportingEvidence ?? [],
+    contradictingEvidence: attendance?.contradictingEvidence ?? [],
     abstentionOrWaitReasons: [],
     invalidationConditions: chosenCand.invalidationConditions,
     economics: {
@@ -1212,7 +1357,7 @@ export function runAutopilotCycle(
   };
   runtime.recordTradeDecision(decision);
 
-  const plannedOrderType = tradePlan.isPositionExit ? 'MARKET' : chosenCand.entryType;
+  const plannedOrderType = tradePlan.isPositionExit ? 'MARKET' : effectiveEntryType;
   const orderId = `ORD-AUTO-${nowMs.toString().slice(-6)}-${Math.floor(Math.random() * 89 + 10)}`;
   runtime.initOrderFsm({
     orderId,

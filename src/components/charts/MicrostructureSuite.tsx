@@ -98,16 +98,25 @@ export const FootprintOrderFlowChart: React.FC<FootprintOrderFlowChartProps> = (
                   <span className="w-16 shrink-0 text-slate-400 truncate">
                     {bin.price.toFixed(dec)}
                   </span>
-                  <div className="flex-1 h-2.5 bg-slate-900/20 dark:bg-slate-950/70 border border-slate-300/70 dark:border-slate-700/60 rounded-sm overflow-hidden flex">
-                    <div
-                      className="h-full bg-rose-500/75"
-                      style={{ width: `${Math.min(100, bidShare)}%` }}
+                  <svg viewBox="0 0 100 8" preserveAspectRatio="none" className="flex-1 h-2.5 rounded-sm overflow-hidden" aria-hidden="true">
+                    <rect x="0" y="0" width="100" height="8" fill="var(--bg-elevated)" />
+                    <rect
+                      x="0"
+                      y="0"
+                      width={Math.min(100, Math.max(0, bidShare))}
+                      height="8"
+                      fill="var(--status-red)"
+                      fillOpacity="0.72"
                     />
-                    <div
-                      className="h-full bg-emerald-500/75"
-                      style={{ width: `${Math.min(100, askShare)}%` }}
+                    <rect
+                      x={Math.min(100, Math.max(0, bidShare))}
+                      y="0"
+                      width={Math.min(100, Math.max(0, askShare))}
+                      height="8"
+                      fill="var(--status-green)"
+                      fillOpacity="0.72"
                     />
-                  </div>
+                  </svg>
                   <span
                     className={`w-9 text-right shrink-0 ${
                       bin.delta >= 0 ? 'text-emerald-400' : 'text-rose-400'
@@ -637,17 +646,28 @@ export const VerticalDomLadder: React.FC<VerticalDomLadderProps> = ({
                 <div className="relative pr-2 text-left">
                   {row.bidSize > 0 ? (
                     <>
-                      <div
-                        className="absolute left-0 top-0 bottom-0 bg-emerald-500/20 rounded-r"
-                        style={{ width: `${Math.min(100, bidPct)}%` }}
-                      />
-                      <span className="relative z-10 text-emerald-400 font-semibold">
+                      <svg
+                        viewBox="0 0 100 10"
+                        preserveAspectRatio="none"
+                        className="absolute inset-0 w-full h-full pointer-events-none"
+                        aria-hidden="true"
+                      >
+                        <rect
+                          x="0"
+                          y="0"
+                          width={Math.min(100, Math.max(0, bidPct))}
+                          height="10"
+                          fill="var(--status-green)"
+                          fillOpacity="0.18"
+                        />
+                      </svg>
+                      <span className="relative z-10 text-[var(--status-green)] font-semibold">
                         {row.bidSize.toFixed(3)}
                         {row.isThickWall ? ' · WALL' : ''}
                       </span>
                     </>
                   ) : (
-                    <span className="text-slate-600">—</span>
+                    <span className="text-[var(--text-muted)]">—</span>
                   )}
                 </div>
 
@@ -655,10 +675,10 @@ export const VerticalDomLadder: React.FC<VerticalDomLadderProps> = ({
                 <div
                   className={`text-center font-semibold ${
                     row.isBestBid
-                      ? 'text-emerald-300'
+                      ? 'text-[var(--status-green)]'
                       : row.isBestAsk
-                      ? 'text-rose-300'
-                      : 'text-slate-200'
+                      ? 'text-[var(--status-red)]'
+                      : 'text-[var(--text-primary)]'
                   }`}
                 >
                   ${row.price.toFixed(dec)}
@@ -668,11 +688,22 @@ export const VerticalDomLadder: React.FC<VerticalDomLadderProps> = ({
                 <div className="relative pl-2 text-right">
                   {row.askSize > 0 ? (
                     <>
-                      <div
-                        className="absolute right-0 top-0 bottom-0 bg-rose-500/20 rounded-l"
-                        style={{ width: `${Math.min(100, askPct)}%` }}
-                      />
-                      <span className="relative z-10 text-rose-400 font-semibold">
+                      <svg
+                        viewBox="0 0 100 10"
+                        preserveAspectRatio="none"
+                        className="absolute inset-0 w-full h-full pointer-events-none"
+                        aria-hidden="true"
+                      >
+                        <rect
+                          x={100 - Math.min(100, Math.max(0, askPct))}
+                          y="0"
+                          width={Math.min(100, Math.max(0, askPct))}
+                          height="10"
+                          fill="var(--status-red)"
+                          fillOpacity="0.18"
+                        />
+                      </svg>
+                      <span className="relative z-10 text-[var(--status-red)] font-semibold">
                         {row.isThickWall ? 'WALL · ' : ''}
                         {row.askSize.toFixed(3)}
                       </span>

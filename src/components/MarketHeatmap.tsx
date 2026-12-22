@@ -1,6 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, Minus, RotateCcw, Search } from 'lucide-react';
 import type { MarketAsset } from '../types/atlas';
+import {
+  formatInstrumentChange,
+  formatInstrumentQuote,
+  formatInstrumentRange,
+} from '../lib/formatters';
 
 export type BubbleSizeMetric = 'MAGNITUDE' | 'VOLUME';
 
@@ -746,10 +751,7 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
                           fontSize="9.5"
                           className="font-mono pointer-events-none"
                         >
-                          ${b.asset.price.toLocaleString(undefined, {
-                            minimumFractionDigits: b.asset.decimals,
-                            maximumFractionDigits: b.asset.decimals,
-                          })}
+                          {formatInstrumentQuote(b.asset)}
                         </text>
                       )}
                       {showCategory && (
@@ -789,11 +791,7 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
               </div>
               <div className="text-right font-mono tabular-nums">
                 <div className="text-base font-bold text-slate-100">
-                  $
-                  {focusedAsset.price.toLocaleString(undefined, {
-                    minimumFractionDigits: focusedAsset.decimals,
-                    maximumFractionDigits: focusedAsset.decimals,
-                  })}
+                  {formatInstrumentQuote(focusedAsset)}
                 </div>
                 <div
                   className={`text-xs font-semibold inline-flex items-center gap-0.5 justify-end ${
@@ -811,7 +809,7 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
                   ) : (
                     <Minus className="w-3.5 h-3.5" />
                   )}
-                  <span>{formatSignedPct(focusedAsset.change24h)}</span>
+                  <span>{formatInstrumentChange(focusedAsset)}</span>
                 </div>
               </div>
             </div>
@@ -834,18 +832,28 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
                 <div className="flex items-center justify-between text-slate-400 mb-1.5">
                   <span>24h Range</span>
                   <span className="font-mono text-slate-300">
-                    ${focusedAsset.low24h.toFixed(focusedAsset.decimals)} – $
-                    {focusedAsset.high24h.toFixed(focusedAsset.decimals)}
+                    {formatInstrumentRange(focusedAsset)}
                   </span>
                 </div>
-                <div className="h-1.5 w-full bg-slate-900/15 dark:bg-slate-950/60 border border-slate-300/70 dark:border-slate-700/60 rounded-xs overflow-hidden">
-                  <div
-                    className={`h-full ${
-                      focusedAsset.change24h >= 0 ? 'bg-emerald-500' : 'bg-rose-500'
-                    }`}
-                    style={{ width: `${rangeProgress}%` }}
+                <svg viewBox="0 0 100 10" className="w-full h-2.5 overflow-visible" aria-hidden="true">
+                  <rect x="0" y="3" width="100" height="4" rx="2" fill="var(--bg-elevated)" />
+                  <rect
+                    x="0"
+                    y="3"
+                    width={Math.min(100, Math.max(2, rangeProgress))}
+                    height="4"
+                    rx="2"
+                    fill={focusedAsset.change24h >= 0 ? 'var(--status-green)' : 'var(--status-red)'}
                   />
-                </div>
+                  <circle
+                    cx={Math.min(98, Math.max(2, rangeProgress))}
+                    cy="5"
+                    r="3.2"
+                    fill={focusedAsset.change24h >= 0 ? 'var(--status-green)' : 'var(--status-red)'}
+                    stroke="var(--bg-panel)"
+                    strokeWidth="1.2"
+                  />
+                </svg>
               </div>
             </dl>
 
@@ -960,13 +968,13 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
                         </td>
                         <td className="py-2.5 px-3 text-slate-400">{asset.category}</td>
                         <td className="py-2.5 px-3 text-right font-mono text-slate-200">
-                          ${asset.price.toFixed(asset.decimals)}
+                          {formatInstrumentQuote(asset)}
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono text-slate-400">
                           {asset.volume24h}
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono font-semibold text-emerald-400">
-                          {formatSignedPct(asset.change24h)}
+                          {formatInstrumentChange(asset)}
                         </td>
                       </tr>
                     );
@@ -1018,13 +1026,13 @@ export const MarketHeatmap: React.FC<MarketHeatmapProps> = ({
                         </td>
                         <td className="py-2.5 px-3 text-slate-400">{asset.category}</td>
                         <td className="py-2.5 px-3 text-right font-mono text-slate-200">
-                          ${asset.price.toFixed(asset.decimals)}
+                          {formatInstrumentQuote(asset)}
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono text-slate-400">
                           {asset.volume24h}
                         </td>
                         <td className="py-2.5 px-3 text-right font-mono font-semibold text-rose-400">
-                          {formatSignedPct(asset.change24h)}
+                          {formatInstrumentChange(asset)}
                         </td>
                       </tr>
                     );

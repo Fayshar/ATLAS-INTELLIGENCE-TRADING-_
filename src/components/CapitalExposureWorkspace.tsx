@@ -156,26 +156,34 @@ export const CapitalExposureWorkspace: React.FC<CapitalExposureWorkspaceProps> =
           </span>
           <span className="text-slate-400">Experimental models blocked from active trading reserve</span>
         </div>
-        <div className="border border-slate-300/70 dark:border-slate-700/60 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2 md:grid-cols-3 2xl:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/50">
-          {cei.capitalSegregation.map((b) => (
-            <div key={b.bucketId} className="p-3 space-y-1.5 text-xs font-mono">
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-slate-100 font-semibold text-[11px]">{b.label}</span>
-                <span className="text-blue-300 tabular-nums">{b.targetSharePct}%</span>
+        <div className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] overflow-hidden grid grid-cols-1 md:grid-cols-3 2xl:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
+          {cei.capitalSegregation.map((b) => {
+            const pct = Math.min(100, Math.max(0, Math.round(b.utilizationPct)));
+            return (
+              <div key={b.bucketId} className="p-3.5 space-y-2 text-xs font-mono">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[var(--text-primary)] font-semibold text-[11px]">{b.label}</span>
+                  <span className="text-[var(--accent-cyan)] tabular-nums">{b.targetSharePct}%</span>
+                </div>
+                <div className="text-sm font-bold text-[var(--text-primary)] tabular-nums">{fmtUsd(b.amountUsd)}</div>
+                <div className="text-[10px] text-[var(--text-muted)] tabular-nums">
+                  Utilized: {fmtUsd(b.utilizedUsd)} ({b.utilizationPct}%)
+                </div>
+                <svg viewBox="0 0 100 6" className="w-full h-1.5 overflow-visible" aria-hidden="true">
+                  <rect x="0" y="0" width="100" height="6" rx="3" fill="var(--bg-elevated)" />
+                  <rect
+                    x="0"
+                    y="0"
+                    width={Math.max(pct > 0 ? 2 : 0, pct)}
+                    height="6"
+                    rx="3"
+                    fill={pct > 85 ? 'var(--status-red)' : pct > 65 ? 'var(--status-amber)' : 'var(--accent-cyan)'}
+                  />
+                </svg>
+                <p className="text-[10px] font-sans text-[var(--text-secondary)] leading-snug">{b.ruleSummary}</p>
               </div>
-              <div className="text-sm font-bold text-slate-100 tabular-nums">{fmtUsd(b.amountUsd)}</div>
-              <div className="text-[10px] text-slate-400 tabular-nums">
-                Utilized: {fmtUsd(b.utilizedUsd)} ({b.utilizationPct}%)
-              </div>
-              <div className="w-full h-1 bg-slate-900/20 dark:bg-slate-950/70 rounded overflow-hidden">
-                <div
-                  className="h-full bg-blue-400"
-                  style={{ width: `${Math.min(100, Math.round(b.utilizationPct))}%` }}
-                />
-              </div>
-              <p className="text-[10px] font-sans text-slate-400 leading-snug">{b.ruleSummary}</p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

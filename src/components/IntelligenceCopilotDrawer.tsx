@@ -176,14 +176,16 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
         onClick={onClose}
         aria-hidden="true"
       />
-      <aside className="relative z-10 w-full max-w-lg atlas-glass-panel-glow border-l border-blue-500/25 flex flex-col h-full shadow-2xl">
+      <aside className="relative z-10 w-full max-w-lg bg-[var(--bg-shell)] border-l border-[var(--border-subtle)] flex flex-col h-full shadow-2xl">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-300/70 dark:border-slate-700/60 flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <Bot className="w-5 h-5 text-blue-700 dark:text-blue-300 shrink-0" />
+            <span className="w-8 h-8 rounded-lg border border-[var(--accent-cyan)]/30 bg-[var(--accent-cyan)]/10 flex items-center justify-center shrink-0">
+              <Bot className="w-4 h-4 text-[var(--accent-cyan)] shrink-0" />
+            </span>
             <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">ATLAS Intelligence Copilot</h2>
-              <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              <h2 className="text-sm font-bold text-[var(--text-primary)]">ATLAS Intelligence Copilot</h2>
+              <p className="text-[11px] font-mono text-[var(--text-muted)]">
                 Advisory-Only · Grounded in Live Telemetry &amp; Risk Limits
               </p>
             </div>
@@ -194,14 +196,14 @@ export const IntelligenceCopilotDrawer: React.FC<IntelligenceCopilotDrawerProps>
             type="button"
             onClick={onClose}
             aria-label="Close Copilot"
-            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded-lg hover:bg-slate-500/10"
+            className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-lg hover:bg-[var(--bg-elevated)] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Mode Selector & Prompt Input */}
-        <div className="p-4 border-b border-slate-300/70 dark:border-slate-700/60 space-y-3">
+        <div className="p-4 border-b border-[var(--border-subtle)] space-y-3">
           <div className="atlas-segmented-group overflow-x-auto text-xs font-mono">
             {(
               [

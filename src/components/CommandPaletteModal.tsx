@@ -248,18 +248,18 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4 bg-slate-950/65 dark:bg-slate-950/80 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 px-4 bg-black/70 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Global Command Palette"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl atlas-glass-panel-glow rounded-xl shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl rounded-[10px] border border-[var(--border-strong)] bg-[var(--bg-panel)] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-300/70 dark:border-slate-700/60 bg-slate-50/95 dark:bg-slate-950/90">
-          <Search className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-shell)]">
+          <Search className="w-4 h-4 text-[var(--accent-cyan)] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -271,13 +271,13 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleInputKeyDown}
             placeholder="Jump to any workspace screen, capability, or symbol (e.g. Risk, FxPro, EURUSD, Forensics)..."
-            className="w-full bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 focus:outline-none"
+            className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close Command Palette"
-            className="p-1 rounded text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+            className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

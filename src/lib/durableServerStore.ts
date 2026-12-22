@@ -714,6 +714,31 @@ export function saveDurableAtlasState(state: DurableAtlasState, customPath?: str
   fs.renameSync(tmpPath, filePath);
 }
 
+export function inspectDurableStoreMetrics(customPath?: string): {
+  filePath: string;
+  exists: boolean;
+  bytes: number;
+  lastModifiedIso: string | null;
+} {
+  const filePath = resolveStateFilePath(customPath);
+  try {
+    const stat = fs.statSync(filePath);
+    return {
+      filePath,
+      exists: stat.isFile(),
+      bytes: stat.size,
+      lastModifiedIso: stat.mtime.toISOString(),
+    };
+  } catch {
+    return {
+      filePath,
+      exists: false,
+      bytes: 0,
+      lastModifiedIso: null,
+    };
+  }
+}
+
 export interface EncryptedStateBackupBundle {
   backupId: string;
   orgId: string;

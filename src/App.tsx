@@ -247,8 +247,16 @@ function AtlasWorkspace() {
   const [assets, setAssets] = useState<MarketAsset[]>(INITIAL_ASSETS);
   const [selectedAsset, setSelectedAsset] = useState<MarketAsset>(INITIAL_ASSETS[0]);
   const [candles, setCandles] = useState<Candle[]>(() =>
-    generateHistoricalCandles(INITIAL_ASSETS[0].price, 36)
+    generateHistoricalCandles(INITIAL_ASSETS[0].price, 120)
   );
+  const [candleSourceMeta, setCandleSourceMeta] = useState<{
+    source: 'LIVE' | 'HIST' | 'SYNTH';
+    provenance: 'VENUE_OHLCV' | 'HISTORICAL_DATASET' | 'REBASED_SYNTHETIC' | 'SYNTHETIC_WARMUP';
+    isSyntheticOhlcv: boolean;
+    orderBookSource: 'LIVE_ORDER_BOOK' | 'SYNTHETIC_BOOK';
+    effectiveSpreadBps: number | null;
+    spreadSource: 'LIVE_ORDER_BOOK' | 'STATIC_FALLBACK';
+  } | null>(null);
   const [orderBook, setOrderBook] = useState<{
     bids: OrderBookEntry[];
     asks: OrderBookEntry[];
@@ -554,10 +562,42 @@ function AtlasWorkspace() {
         const data = await safeParseJson(res);
         if (cancelled || !data.success) return;
         if (Array.isArray(data.candles)) setCandles(data.candles);
+        if (data.candleSource || data.candleProvenance || typeof data.effectiveSpreadBps === 'number') {
+          setCandleSourceMeta({
+            source:
+              data.candleSource === 'LIVE' || data.candleSource === 'HIST' || data.candleSource === 'SYNTH'
+                ? data.candleSource
+                : 'SYNTH',
+            provenance:
+              data.candleProvenance === 'VENUE_OHLCV' ||
+              data.candleProvenance === 'HISTORICAL_DATASET' ||
+              data.candleProvenance === 'REBASED_SYNTHETIC' ||
+              data.candleProvenance === 'SYNTHETIC_WARMUP'
+                ? data.candleProvenance
+                : 'SYNTHETIC_WARMUP',
+            isSyntheticOhlcv: Boolean(data.isSyntheticOhlcv),
+            orderBookSource:
+              data.orderBookSource === 'LIVE_ORDER_BOOK' ? 'LIVE_ORDER_BOOK' : 'SYNTHETIC_BOOK',
+            effectiveSpreadBps:
+              typeof data.effectiveSpreadBps === 'number' && Number.isFinite(data.effectiveSpreadBps)
+                ? data.effectiveSpreadBps
+                : null,
+            spreadSource:
+              data.spreadSource === 'LIVE_ORDER_BOOK' ? 'LIVE_ORDER_BOOK' : 'STATIC_FALLBACK',
+          });
+        }
         if (data.orderBook) setOrderBook(data.orderBook);
       } catch {
         if (!cancelled) {
-          setCandles(generateHistoricalCandles(selectedAsset.price, 36));
+          setCandles(generateHistoricalCandles(selectedAsset.price, 120));
+          setCandleSourceMeta({
+            source: 'SYNTH',
+            provenance: 'SYNTHETIC_WARMUP',
+            isSyntheticOhlcv: true,
+            orderBookSource: 'SYNTHETIC_BOOK',
+            effectiveSpreadBps: null,
+            spreadSource: 'STATIC_FALLBACK',
+          });
           setOrderBook(generateOrderBook(selectedAsset.price, selectedAsset.decimals));
         }
       }
@@ -2202,6 +2242,10 @@ function AtlasWorkspace() {
           onCloseMobile={() => setMobileNavOpen(false)}
           openIncidentsCount={openIncidentsCount}
           dailyPnL={dailyPnL}
+          killSwitchActive={killSwitchActive}
+          liveTradingEnabled={liveTradingEnabled}
+          onOpenKillSwitch={() => setActiveTab('RISK_CAPITAL')}
+          onToggleKillSwitch={handleToggleKillSwitch}
         />
 
         <div className="flex-1 min-w-0 flex flex-col atlas-hud-grid">
@@ -2335,6 +2379,7 @@ function AtlasWorkspace() {
               dashboardSubViewTrigger?.tab === 'COMMAND_CENTRE' ? dashboardSubViewTrigger : null
             }
             candles={candles}
+            candleSourceMeta={candleSourceMeta}
             hourlyPnLSeries={hourlyPnLSeries}
             streamStats={streamStats}
             brokerReconciliations={brokerReconciliations}

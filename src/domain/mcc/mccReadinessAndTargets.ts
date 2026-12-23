@@ -89,6 +89,11 @@ export interface ConfiguredMacroEvent {
   scheduledAtUtc: string;
   blackoutMinutesBefore: number;
   blackoutMinutesAfter: number;
+  actualValue?: number | null;
+  consensusValue?: number | null;
+  priorValue?: number | null;
+  consensusStdDev?: number | null;
+  unit?: string;
 }
 
 export interface MacroCalendarAndShockGuardState {

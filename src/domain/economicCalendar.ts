@@ -118,6 +118,59 @@ export const RG04_ECONOMIC_EVENT_CATEGORIES: readonly EconomicCategoryMeta[] = [
   },
 ];
 
+export interface MacroSurpriseAssessment {
+  hasRelease: boolean;
+  surpriseDelta: number | null;
+  surpriseZScore: number | null;
+  severity: 'NONE' | 'INLINE' | 'MODERATE' | 'SHOCK';
+  extraBlackoutAfterMin: number;
+}
+
+export function evaluateMacroSurprise(ev: ConfiguredMacroEvent): MacroSurpriseAssessment {
+  const hasActual = typeof ev.actualValue === 'number' && Number.isFinite(ev.actualValue);
+  const hasConsensus = typeof ev.consensusValue === 'number' && Number.isFinite(ev.consensusValue);
+  if (!hasActual || !hasConsensus) {
+    return {
+      hasRelease: false,
+      surpriseDelta: null,
+      surpriseZScore: null,
+      severity: 'NONE',
+      extraBlackoutAfterMin: 0,
+    };
+  }
+  const delta = ev.actualValue! - ev.consensusValue!;
+  const explicitStd =
+    typeof ev.consensusStdDev === 'number' &&
+    Number.isFinite(ev.consensusStdDev) &&
+    ev.consensusStdDev > 1e-9
+      ? ev.consensusStdDev
+      : null;
+  // Conservative fallback dispersion when no consensus standard deviation is published
+  const priorRef =
+    typeof ev.priorValue === 'number' && Number.isFinite(ev.priorValue)
+      ? Math.abs(ev.priorValue - ev.consensusValue!)
+      : 0;
+  const scale = explicitStd ?? Math.max(Math.abs(ev.consensusValue!) * 0.05, priorRef, 0.1);
+  const zScore = delta / scale;
+  const absZ = Math.abs(zScore);
+  let severity: MacroSurpriseAssessment['severity'] = 'INLINE';
+  let extraBlackoutAfterMin = 0;
+  if (absZ >= 2.0) {
+    severity = 'SHOCK';
+    extraBlackoutAfterMin = ev.impact === 'HIGH' ? 30 : 15;
+  } else if (absZ >= 1.0) {
+    severity = 'MODERATE';
+    extraBlackoutAfterMin = ev.impact === 'HIGH' ? 15 : 5;
+  }
+  return {
+    hasRelease: true,
+    surpriseDelta: Number(delta.toFixed(4)),
+    surpriseZScore: Number(zScore.toFixed(2)),
+    severity,
+    extraBlackoutAfterMin,
+  };
+}
+
 export interface CategorizedEconomicEvent extends ConfiguredMacroEvent {
   category: EconomicEventCategory11;
   categoryLabel: string;
@@ -127,6 +180,8 @@ export interface CategorizedEconomicEvent extends ConfiguredMacroEvent {
   eatTimeDisplay: string;
   daysUntil: number;
   minutesUntil: number;
+  effectiveBlackoutAfterMin: number;
+  surprise: MacroSurpriseAssessment;
   inBlackoutWindow: boolean;
   sourceProvenance: 'OPERATOR_CONFIGURED' | 'STANDARD_SCHEDULE_REFERENCE';
 }
@@ -141,6 +196,7 @@ export interface EconomicCalendarViewProjection {
   totalConfiguredCount: number;
   visibleEvents: CategorizedEconomicEvent[];
   activeBlackoutsCount: number;
+  activeShockSurprisesCount: number;
   countsByCategory: Record<EconomicEventCategory11, number>;
 }
 
@@ -212,15 +268,17 @@ export function buildEconomicCalendarProjection(params: {
     const diffMs = evMs - nowMs;
     const minutesUntil = Math.round(diffMs / 60_000);
     const daysUntil = Number((diffMs / 86_400_000).toFixed(2));
+    const surprise = evaluateMacroSurprise(ev);
+    const effectiveBlackoutAfterMin = ev.blackoutMinutesAfter + surprise.extraBlackoutAfterMin;
     const inBlackoutWindow =
-      minutesUntil <= ev.blackoutMinutesBefore && minutesUntil >= -ev.blackoutMinutesAfter;
+      minutesUntil <= ev.blackoutMinutesBefore && minutesUntil >= -effectiveBlackoutAfterMin;
 
     const category = inferEconomicCategory(ev.title, ev.currency);
     const meta = RG04_ECONOMIC_EVENT_CATEGORIES.find((m) => m.id === category)!;
     countsByCategory[category] += 1;
 
     if (daysUntil > horizonMaxDays) continue;
-    if (horizon === 'HORIZON_7_90D' ? daysUntil < horizonMinDays : minutesUntil < -ev.blackoutMinutesAfter) {
+    if (horizon === 'HORIZON_7_90D' ? daysUntil < horizonMinDays : minutesUntil < -effectiveBlackoutAfterMin) {
       continue;
     }
     if (params.categoryFilter && params.categoryFilter !== 'ALL' && category !== params.categoryFilter) {
@@ -238,6 +296,8 @@ export function buildEconomicCalendarProjection(params: {
       eatTimeDisplay: `${dual.eatIso.slice(0, 16).replace('T', ' ')} EAT`,
       daysUntil,
       minutesUntil,
+      effectiveBlackoutAfterMin,
+      surprise,
       inBlackoutWindow,
       sourceProvenance: 'OPERATOR_CONFIGURED',
     });
@@ -255,6 +315,7 @@ export function buildEconomicCalendarProjection(params: {
     totalConfiguredCount: params.configuredEvents.length,
     visibleEvents: categorized,
     activeBlackoutsCount: categorized.filter((e) => e.inBlackoutWindow).length,
+    activeShockSurprisesCount: categorized.filter((e) => e.surprise.severity === 'SHOCK').length,
     countsByCategory,
   };
 }

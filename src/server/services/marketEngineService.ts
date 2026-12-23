@@ -15,6 +15,7 @@ import {
   saveHistoricalDatasets,
 } from '../../lib/historicalDataStore.ts';
 import { evaluateGmosSessionWindow } from '../../domain/gmosCalendar.ts';
+import { computeOrderBookSpreadBps } from '../../domain/accuracyCalibration.ts';
 import type { AtlasRuntime } from '../state/atlasRuntime.ts';
 
 export function pruneLegacyFlatBars(bars: PersistedMarketBar[]): PersistedMarketBar[] {
@@ -62,16 +63,64 @@ export function getOrBuildCandles(
     const sliced = mapped.slice(-160);
     runtime.marketInfraState.candlesCache.set(key, sliced);
     runtime.marketInfraState.candlesSourceByKey.set(key, 'HIST');
+    runtime.marketInfraState.candlesProvenanceByKey.set(key, 'HISTORICAL_DATASET');
     return sliced;
   }
 
+  // Synthetic warmup bars MUST remain explicitly tagged SYNTH (never LIVE)
   const built = buildServerCandles(asset.price, asset.decimals, timeframe, 160);
   runtime.marketInfraState.candlesCache.set(key, built);
-  runtime.marketInfraState.candlesSourceByKey.set(
-    key,
-    asset.feedSource === 'LIVE_PUBLIC_API' ? 'LIVE' : 'SYNTH'
-  );
+  runtime.marketInfraState.candlesSourceByKey.set(key, 'SYNTH');
+  runtime.marketInfraState.candlesProvenanceByKey.set(key, 'SYNTHETIC_WARMUP');
   return built;
+}
+
+export type CandleProvenanceDetail =
+  | 'VENUE_OHLCV'
+  | 'HISTORICAL_DATASET'
+  | 'REBASED_SYNTHETIC'
+  | 'SYNTHETIC_WARMUP';
+
+export function getCandleProvenance(
+  runtime: AtlasRuntime,
+  symbol: string,
+  timeframe: MarketTimeframe
+): {
+  source: 'LIVE' | 'HIST' | 'SYNTH';
+  provenance: CandleProvenanceDetail;
+  isSyntheticOhlcv: boolean;
+} {
+  const key = `${symbol}::${timeframe}`;
+  const source = runtime.marketInfraState.candlesSourceByKey.get(key) ?? 'SYNTH';
+  const provenance =
+    runtime.marketInfraState.candlesProvenanceByKey.get(key) ??
+    (source === 'HIST'
+      ? 'HISTORICAL_DATASET'
+      : source === 'LIVE'
+      ? 'REBASED_SYNTHETIC'
+      : 'SYNTHETIC_WARMUP');
+  return {
+    source,
+    provenance,
+    isSyntheticOhlcv: provenance === 'SYNTHETIC_WARMUP' || provenance === 'REBASED_SYNTHETIC',
+  };
+}
+
+export function getEffectiveSpreadBps(
+  runtime: AtlasRuntime,
+  asset: Pick<MarketAsset, 'symbol' | 'spreadBps'>
+): { spreadBps: number; spreadSource: 'LIVE_ORDER_BOOK' | 'STATIC_FALLBACK' } {
+  const ext = runtime.marketInfraState.externalOrderBooks.get(asset.symbol);
+  if (ext && ext.bids.length > 0 && ext.asks.length > 0) {
+    const ageMs = Date.now() - Date.parse(ext.fetchedAtIso);
+    if (ageMs < 60_000) {
+      return computeOrderBookSpreadBps(ext.bids, ext.asks, asset.spreadBps);
+    }
+  }
+  return {
+    spreadBps: Number.isFinite(asset.spreadBps) ? Number(asset.spreadBps.toFixed(2)) : 0,
+    spreadSource: 'STATIC_FALLBACK',
+  };
 }
 
 export function getAssetOrderBook(
@@ -165,6 +214,7 @@ export function rebaseSyntheticCandlesForSymbol(
     }
     runtime.marketInfraState.candlesCache.set(key, rebased);
     runtime.marketInfraState.candlesSourceByKey.set(key, 'LIVE');
+    runtime.marketInfraState.candlesProvenanceByKey.set(key, 'REBASED_SYNTHETIC');
   }
 }
 
@@ -261,10 +311,15 @@ export async function syncExternalMarketsOnce(
         runtime.quantIntelState.priceHistoryMap[cur.symbol] = [snap.price];
       }
 
+      const liveBookSpread =
+        snap.orderBook && snap.orderBook.bids.length > 0 && snap.orderBook.asks.length > 0
+          ? computeOrderBookSpreadBps(snap.orderBook.bids, snap.orderBook.asks, snap.spreadBps)
+          : null;
+
       runtime.marketInfraState.assets[idx] = {
         ...cur,
         price: snap.price,
-        spreadBps: snap.spreadBps,
+        spreadBps: liveBookSpread ? liveBookSpread.spreadBps : snap.spreadBps,
         high24h: snap.high24h ?? Math.max(cur.high24h, snap.price),
         low24h: snap.low24h ?? Math.min(cur.low24h, snap.price),
         change24h: snap.change24h ?? cur.change24h,

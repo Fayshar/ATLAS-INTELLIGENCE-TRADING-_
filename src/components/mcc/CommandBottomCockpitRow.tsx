@@ -53,25 +53,25 @@ export const CommandBottomCockpitRow: React.FC<CommandBottomCockpitRowProps> = (
       label: 'Data Health',
       pct: Math.max(0, Math.min(100, Math.round(dataHealthPct))),
       tone: dataHealthPct >= 90 ? 'text-[var(--status-green)]' : 'text-[var(--status-amber)]',
-      stroke: dataHealthPct >= 90 ? '#22c55e' : '#f59e0b',
+      stroke: dataHealthPct >= 90 ? 'var(--status-green-fill)' : 'var(--status-amber-fill)',
     },
     {
       label: 'WS Connected',
       pct: Math.max(0, Math.min(100, Math.round(wsConnectedPct))),
       tone: wsConnectedPct >= 90 ? 'text-[var(--status-green)]' : 'text-[var(--status-amber)]',
-      stroke: wsConnectedPct >= 90 ? '#22c55e' : '#f59e0b',
+      stroke: wsConnectedPct >= 90 ? 'var(--status-green-fill)' : 'var(--status-amber-fill)',
     },
     {
       label: 'Recon Status',
       pct: Math.max(0, Math.min(100, Math.round(reconStatusPct))),
       tone: reconStatusPct >= 90 ? 'text-[var(--status-green)]' : 'text-[var(--status-amber)]',
-      stroke: reconStatusPct >= 90 ? '#22c55e' : '#f59e0b',
+      stroke: reconStatusPct >= 90 ? 'var(--status-green-fill)' : 'var(--status-amber-fill)',
     },
     {
       label: 'Readiness',
       pct: Math.max(0, Math.min(100, Math.round(readinessPct))),
       tone: readinessPct >= 80 ? 'text-[var(--accent-cyan)]' : 'text-[var(--accent-blue)]',
-      stroke: readinessPct >= 80 ? '#22d3ee' : '#3b82f6',
+      stroke: readinessPct >= 80 ? 'var(--status-cyan-fill)' : '#5b7fb8',
     },
   ];
 
@@ -137,28 +137,28 @@ export const CommandBottomCockpitRow: React.FC<CommandBottomCockpitRowProps> = (
       className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch"
     >
       {/* Left (5 cols): System Health Gauges + Inline Utility Actions */}
-      <div className="xl:col-span-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-4 flex flex-col justify-between">
-        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+      <div className="xl:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-4 flex flex-col justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
           <h2 className="font-display text-[15px] font-semibold text-[var(--text-primary)] tracking-[-0.015em]">
             System Health Dashboard
           </h2>
           <span
-            className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded border ${
+            className={`text-[11px] font-mono font-semibold ${
               streamStatus === 'CONNECTED'
-                ? 'border-[var(--status-green)]/35 bg-[var(--status-green)]/10 text-[var(--status-green)]'
-                : 'border-[var(--status-amber)]/35 bg-[var(--status-amber)]/10 text-[var(--status-amber)]'
+                ? 'text-[var(--status-green)]'
+                : 'text-[var(--status-amber)]'
             }`}
           >
             {streamStatus === 'CONNECTED' ? 'Live Telemetry' : streamStatus}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-1">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 py-1">
           {gauges.map((g) => {
             const offset = circumference - (g.pct / 100) * circumference;
             return (
-              <div key={g.label} className="flex flex-col items-center text-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-shell)] p-2.5">
-                <div className="relative w-14 h-14 flex items-center justify-center">
+              <div key={g.label} className="flex flex-col items-center text-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-shell)]/75 px-2 py-3 min-w-0">
+                <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
                   <svg viewBox="0 0 56 56" className="w-14 h-14 -rotate-90" aria-hidden="true">
                     <circle
                       cx="28"
@@ -166,7 +166,7 @@ export const CommandBottomCockpitRow: React.FC<CommandBottomCockpitRowProps> = (
                       r={radius}
                       fill="transparent"
                       stroke="rgba(148, 163, 184, 0.2)"
-                      strokeWidth="4.5"
+                      strokeWidth="4"
                     />
                     <circle
                       cx="28"
@@ -174,7 +174,7 @@ export const CommandBottomCockpitRow: React.FC<CommandBottomCockpitRowProps> = (
                       r={radius}
                       fill="transparent"
                       stroke={g.stroke}
-                      strokeWidth="4.5"
+                      strokeWidth="4"
                       strokeLinecap="round"
                       strokeDasharray={circumference}
                       strokeDashoffset={offset}
@@ -184,7 +184,7 @@ export const CommandBottomCockpitRow: React.FC<CommandBottomCockpitRowProps> = (
                     {g.pct}%
                   </span>
                 </div>
-                <span className="text-[10px] font-mono text-[var(--text-secondary)] leading-tight">
+                <span className="text-[11px] font-medium text-[var(--text-secondary)] leading-snug break-words w-full">
                   {g.label}
                 </span>
               </div>
@@ -229,7 +229,7 @@ export const CommandBottomCockpitRow: React.FC<CommandBottomCockpitRowProps> = (
       </div>
 
       {/* Right (7 cols): Interactive ATLAS Activity Feed + Mix Bar */}
-      <div className="xl:col-span-7 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-3.5 flex flex-col justify-between">
+      <div className="xl:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-3.5 flex flex-col justify-between">
         <div className="space-y-3 pb-3 border-b border-[var(--border-subtle)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-3">

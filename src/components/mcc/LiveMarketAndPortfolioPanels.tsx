@@ -1,16 +1,25 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { Candle, DeskTab, HourlyPnLPoint, MarketAsset } from '../../types/atlas';
 import type { PaperPosition, PaperRiskLimits, PortfolioRiskSnapshot } from '../../domain/paperTradingEngine';
 import type { CeiCapitalBucket } from '../../domain/atlasCeiIntelligence';
 import { formatInstrumentQuote, formatSignedPct, formatSignedUsd, formatUsd } from '../../lib/formatters';
-import { ArrowRight, CheckCircle2, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CheckCircle2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { AtlasCandleChart } from '../charts/AtlasCandleChart';
+import { SegmentedMeterBar } from './SegmentedMeterBar';
 
 export interface LiveMarketAndPortfolioPanelsProps {
   assets: MarketAsset[];
   selectedAsset: MarketAsset;
   onSelectAsset: (asset: MarketAsset) => void;
   candles: Candle[];
+  candleSourceMeta?: {
+    source: 'LIVE' | 'HIST' | 'SYNTH';
+    provenance: 'VENUE_OHLCV' | 'HISTORICAL_DATASET' | 'REBASED_SYNTHETIC' | 'SYNTHETIC_WARMUP';
+    isSyntheticOhlcv: boolean;
+    orderBookSource: 'LIVE_ORDER_BOOK' | 'SYNTHETIC_BOOK';
+    effectiveSpreadBps: number | null;
+    spreadSource: 'LIVE_ORDER_BOOK' | 'STATIC_FALLBACK';
+  } | null;
   hourlyPnLSeries: HourlyPnLPoint[];
   consolidatedEquityUsd: number;
   netPnlUsd: number;
@@ -27,6 +36,50 @@ export interface LiveMarketAndPortfolioPanelsProps {
 
 type MarketFilter = 'ALL' | 'Forex' | 'Prediction' | 'Commodities' | 'Crypto' | 'Equities';
 type PerfFilter = 'Total' | 'Long' | 'Short';
+type MarketTimeframe = '15M' | '30M' | '1H' | '4H' | '1D';
+
+const MARKET_TIMEFRAMES: Array<{ id: MarketTimeframe; groupSize: number }> = [
+  { id: '15M', groupSize: 1 },
+  { id: '30M', groupSize: 2 },
+  { id: '1H', groupSize: 4 },
+  { id: '4H', groupSize: 8 },
+  { id: '1D', groupSize: 16 },
+];
+
+const MIN_RESAMPLED_BARS = 4;
+
+function canResampleTo(sourceLength: number, groupSize: number): boolean {
+  if (groupSize <= 1) return sourceLength > 0;
+  return Math.ceil(sourceLength / groupSize) >= MIN_RESAMPLED_BARS;
+}
+
+function resampleCandles(source: Candle[], groupSize: number): Candle[] {
+  if (groupSize <= 1 || !canResampleTo(source.length, groupSize)) return source;
+  const out: Candle[] = [];
+  for (let i = 0; i < source.length; i += groupSize) {
+    const chunk = source.slice(i, i + groupSize);
+    if (chunk.length === 0) continue;
+    const first = chunk[0];
+    const last = chunk[chunk.length - 1];
+    let high = first.high;
+    let low = first.low;
+    let volume = 0;
+    for (const bar of chunk) {
+      if (bar.high > high) high = bar.high;
+      if (bar.low < low) low = bar.low;
+      volume += bar.volume;
+    }
+    out.push({
+      time: last.time,
+      open: first.open,
+      high,
+      low,
+      close: last.close,
+      volume,
+    });
+  }
+  return out;
+}
 
 const MARKET_FILTER_LABELS: Array<{ id: MarketFilter; label: string }> = [
   { id: 'ALL', label: 'All' },
@@ -37,13 +90,14 @@ const MARKET_FILTER_LABELS: Array<{ id: MarketFilter; label: string }> = [
   { id: 'Prediction', label: 'Macro' },
 ];
 
-const BUCKET_COLORS = ['#22c55e', '#22d3ee', '#3b82f6', '#c9a227', '#64748b'];
+const BUCKET_COLORS = ['#4f8571', '#4f92a3', '#5b7fb8', '#b8914a', '#64748b'];
 
 export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanelsProps> = ({
   assets,
   selectedAsset,
   onSelectAsset,
   candles,
+  candleSourceMeta = null,
   hourlyPnLSeries,
   consolidatedEquityUsd,
   netPnlUsd,
@@ -58,6 +112,7 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
   onNavigateTab,
 }) => {
   const [marketFilter, setMarketFilter] = useState<MarketFilter>('ALL');
+  const [timeframe, setTimeframe] = useState<MarketTimeframe>('15M');
   const [perfFilter, setPerfFilter] = useState<PerfFilter>('Total');
   const [activeBucketId, setActiveBucketId] = useState<string | null>(null);
 
@@ -65,6 +120,35 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
     if (marketFilter === 'ALL') return assets;
     return assets.filter((a) => a.category === marketFilter);
   }, [assets, marketFilter]);
+
+  const activeCategoryLabel =
+    MARKET_FILTER_LABELS.find((c) => c.id === marketFilter)?.label ?? marketFilter;
+
+  const activeTimeframeMeta =
+    MARKET_TIMEFRAMES.find((t) => t.id === timeframe) ?? MARKET_TIMEFRAMES[0];
+
+  const effectiveTimeframe: MarketTimeframe = canResampleTo(
+    candles.length,
+    activeTimeframeMeta.groupSize
+  )
+    ? activeTimeframeMeta.id
+    : '15M';
+
+  useEffect(() => {
+    if (
+      marketFilter !== 'ALL' &&
+      filteredAssets.length > 0 &&
+      !filteredAssets.some((a) => a.symbol === selectedAsset.symbol)
+    ) {
+      setMarketFilter('ALL');
+    }
+  }, [marketFilter, filteredAssets, selectedAsset.symbol]);
+
+  const displayedCandles = useMemo(() => {
+    const groupSize =
+      MARKET_TIMEFRAMES.find((t) => t.id === effectiveTimeframe)?.groupSize ?? 1;
+    return resampleCandles(candles, groupSize);
+  }, [candles, effectiveTimeframe]);
 
   const handleSelectCategory = (cat: MarketFilter) => {
     setMarketFilter(cat);
@@ -75,7 +159,50 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
     }
   };
 
-  const dec = Math.min(4, selectedAsset.decimals ?? 2);
+  const dec = Math.min(4, Math.max(0, selectedAsset.decimals ?? 2));
+  const priceFmt = (v: number) =>
+    Number.isFinite(v)
+      ? v.toLocaleString(undefined, { minimumFractionDigits: dec, maximumFractionDigits: dec })
+      : '—';
+  const safeChange24h = Number.isFinite(selectedAsset.change24h) ? selectedAsset.change24h : 0;
+  const effectiveSpread =
+    candleSourceMeta?.effectiveSpreadBps !== null &&
+    candleSourceMeta?.effectiveSpreadBps !== undefined &&
+    Number.isFinite(candleSourceMeta.effectiveSpreadBps)
+      ? candleSourceMeta.effectiveSpreadBps
+      : selectedAsset.spreadBps;
+  const spreadLabel = Number.isFinite(effectiveSpread)
+    ? `${effectiveSpread.toFixed(1)} bps${candleSourceMeta?.spreadSource === 'LIVE_ORDER_BOOK' ? ' L2' : ''}`
+    : '—';
+  const provenanceBadge = useMemo(() => {
+    if (!candleSourceMeta) return null;
+    if (candleSourceMeta.provenance === 'VENUE_OHLCV') {
+      return {
+        label: 'Live',
+        title: 'Real venue OHLCV candles',
+        className: 'bg-[#e8f2ee] text-[#3f6b5b] border-[#c8ded6] dark:bg-[#22352f] dark:text-[#9ec2b3] dark:border-[#324d44]',
+      };
+    }
+    if (candleSourceMeta.provenance === 'HISTORICAL_DATASET') {
+      return {
+        label: 'Hist',
+        title: 'Persisted real historical dataset candles',
+        className: 'bg-[#e8f2ee] text-[#3f6b5b] border-[#c8ded6] dark:bg-[#22352f] dark:text-[#9ec2b3] dark:border-[#324d44]',
+      };
+    }
+    if (candleSourceMeta.provenance === 'REBASED_SYNTHETIC') {
+      return {
+        label: 'Rebased',
+        title: 'Warmup bars rebased to live spot price (not venue OHLCV)',
+        className: 'bg-[#e8f2f7] text-[#3b6a82] border-[#c6dce7] dark:bg-[#1f303a] dark:text-[#9bc0d3] dark:border-[#2f4957]',
+      };
+    }
+    return {
+      label: 'Warmup',
+      title: 'Synthetic warmup candles — awaiting live venue bars',
+      className: 'bg-[var(--bg-shell)] text-[var(--text-muted)] border-[var(--border-subtle)]',
+    };
+  }, [candleSourceMeta]);
 
   // Portfolio Performance calculation by side
   const filteredPerf = useMemo(() => {
@@ -178,55 +305,187 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
           className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 space-y-3 flex-1 flex flex-col justify-between"
         >
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h2 className="font-display text-[15px] font-semibold text-[var(--text-primary)] tracking-[-0.015em]">
-                Live Market Overview
-              </h2>
+            {/* Title, Symbol Selector & Observatory Link */}
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h2 className="font-display text-[15px] font-semibold text-[var(--text-primary)] tracking-[-0.015em] whitespace-nowrap">
+                    Live Market Overview
+                  </h2>
+                  {provenanceBadge && (
+                    <span
+                      title={provenanceBadge.title}
+                      className={`inline-flex items-center px-1.5 py-0.5 rounded border font-mono text-[9.5px] font-medium whitespace-nowrap shrink-0 ${provenanceBadge.className}`}
+                    >
+                      {provenanceBadge.label}
+                    </span>
+                  )}
+                  <span className="text-[11px] text-[var(--text-muted)] truncate hidden sm:inline">
+                    {selectedAsset.name}
+                  </span>
+                </div>
+
+                {onNavigateTab && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('MARKET_OBSERVATORY')}
+                    title="Open full Market Observatory chart"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-shell)] text-[10.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <span>Observatory</span>
+                    <ArrowUpRight className="w-3 h-3 shrink-0" />
+                  </button>
+                )}
+              </div>
+
               <select
                 aria-label="Chart symbol selector"
-                value={selectedAsset.symbol}
+                value={filteredAssets.some((a) => a.symbol === selectedAsset.symbol) ? selectedAsset.symbol : ''}
+                disabled={filteredAssets.length === 0}
                 onChange={(e) => {
                   const found = assets.find((a) => a.symbol === e.target.value);
                   if (found) onSelectAsset(found);
                 }}
-                className="px-2.5 py-1 rounded-md atlas-input text-[11px] font-mono font-semibold"
+                className="w-full min-w-0 px-2.5 py-1.5 rounded-md atlas-input text-[11px] font-mono font-semibold disabled:opacity-60"
               >
-                {filteredAssets.map((a) => (
-                  <option key={a.symbol} value={a.symbol}>
-                    {a.symbol} ({formatInstrumentQuote(a)})
-                  </option>
-                ))}
+                {filteredAssets.length === 0 ? (
+                  <option value="">No {activeCategoryLabel} assets</option>
+                ) : (
+                  filteredAssets.map((a) => (
+                    <option key={a.symbol} value={a.symbol}>
+                      {a.symbol} ({formatInstrumentQuote(a)})
+                    </option>
+                  ))
+                )}
               </select>
             </div>
 
-            {/* Category Filter Tabs */}
-            <div className="flex items-center gap-0.5 p-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-shell)] overflow-x-auto font-mono text-[10px]">
-              {MARKET_FILTER_LABELS.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => handleSelectCategory(cat.id)}
-                  className={`px-2 py-1 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors border ${
-                    marketFilter === cat.id
-                      ? 'bg-[var(--bg-elevated)] text-[var(--accent-cyan)] font-semibold border-[var(--border-strong)]'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-transparent'
-                  }`}
+            {/* Compact Live Quote Strip */}
+            <div className="space-y-1 py-2 border-y border-[var(--border-subtle)] font-mono tabular-nums">
+              <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-[15px] font-semibold text-[var(--text-primary)]">
+                    {formatInstrumentQuote(selectedAsset)}
+                  </span>
+                  <span
+                    className={`text-[11px] font-semibold ${
+                      safeChange24h >= 0
+                        ? 'text-[var(--status-green)]'
+                        : 'text-[var(--status-red)]'
+                    }`}
+                  >
+                    {formatSignedPct(safeChange24h)}
+                  </span>
+                </div>
+                <span className="text-[10px] text-[var(--text-muted)]">
+                  Vol <strong className="text-[var(--text-secondary)] font-medium">{selectedAsset.volume24h || '—'}</strong>
+                </span>
+              </div>
+
+              <div className="flex items-center flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-[var(--text-muted)]">
+                <span>
+                  H <strong className="text-[var(--text-secondary)] font-medium">{priceFmt(selectedAsset.high24h)}</strong>
+                </span>
+                <span>
+                  L <strong className="text-[var(--text-secondary)] font-medium">{priceFmt(selectedAsset.low24h)}</strong>
+                </span>
+                <span>
+                  Spread <strong className="text-[var(--text-secondary)] font-medium">{spreadLabel}</strong>
+                </span>
+              </div>
+            </div>
+
+            {/* Category Filter & Timeframe Toolbar */}
+            <div className="flex flex-col gap-1.5">
+              <div
+                role="tablist"
+                aria-label="Filter instruments by market category"
+                className="flex items-center gap-0.5 p-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-shell)] overflow-x-auto font-mono text-[10px]"
+              >
+                {MARKET_FILTER_LABELS.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={marketFilter === cat.id}
+                    onClick={() => handleSelectCategory(cat.id)}
+                    className={`px-2 py-1 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors border cursor-pointer ${
+                      marketFilter === cat.id
+                        ? 'border-sky-500/40 bg-sky-50/85 dark:bg-sky-950/35 text-sky-900 dark:text-sky-200 font-semibold'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-transparent'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                  Interval ({displayedCandles.length} bars)
+                </span>
+                <div
+                  role="tablist"
+                  aria-label="Chart timeframe"
+                  className="flex items-center gap-0.5 p-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-shell)] font-mono text-[10px]"
                 >
-                  {cat.label}
-                </button>
-              ))}
+                  {MARKET_TIMEFRAMES.map((tf) => {
+                    const available = canResampleTo(candles.length, tf.groupSize);
+                    const selected = effectiveTimeframe === tf.id;
+                    return (
+                      <button
+                        key={tf.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        disabled={!available}
+                        title={
+                          available
+                            ? `View ${tf.id} resampled candles`
+                            : `Requires at least ${tf.groupSize * (MIN_RESAMPLED_BARS - 1) + 1} source bars`
+                        }
+                        onClick={() => setTimeframe(tf.id)}
+                        className={`px-2 py-0.5 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors border ${
+                          selected
+                            ? 'border-slate-400/50 dark:border-slate-500/55 bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold cursor-pointer'
+                            : available
+                            ? 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border-transparent cursor-pointer'
+                            : 'text-[var(--text-muted)]/40 border-transparent cursor-not-allowed'
+                        }`}
+                      >
+                        {tf.id}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
 
-          <AtlasCandleChart
-            symbol={selectedAsset.symbol}
-            timeframe="15M"
-            candles={candles}
-            decimals={dec}
-            lastPrice={selectedAsset.price}
-            variant="compact"
-            height={196}
-          />
+          {filteredAssets.length === 0 ? (
+            <div className="flex-1 min-h-[248px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-shell)]/60 flex flex-col items-center justify-center gap-2.5 p-6 text-center">
+              <p className="text-xs text-[var(--text-secondary)]">
+                No {activeCategoryLabel} instruments are currently loaded in the feed.
+              </p>
+              <button
+                type="button"
+                onClick={() => setMarketFilter('ALL')}
+                className="px-3 py-1.5 rounded-md border border-sky-500/40 bg-sky-50/85 dark:bg-sky-950/35 text-sky-900 dark:text-sky-200 text-[11px] font-medium hover:bg-sky-100/80 dark:hover:bg-sky-900/40 transition-colors cursor-pointer"
+              >
+                Show All Markets
+              </button>
+            </div>
+          ) : (
+            <AtlasCandleChart
+              symbol={selectedAsset.symbol}
+              timeframe={effectiveTimeframe}
+              candles={displayedCandles}
+              decimals={dec}
+              lastPrice={selectedAsset.price}
+              variant="compact"
+              height={248}
+            />
+          )}
         </section>
 
         {/* Portfolio Performance Card with Zero Baseline & Endpoint Marker */}
@@ -281,13 +540,13 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
                   <linearGradient id="atlasEquityFill" x1="0" y1="0" x2="0" y2="1">
                     <stop
                       offset="0%"
-                      stopColor={equityCurve.isPositive ? '#22c55e' : '#ef4444'}
-                      stopOpacity="0.32"
+                      stopColor={equityCurve.isPositive ? '#4f8571' : '#c47c82'}
+                      stopOpacity="0.24"
                     />
                     <stop
                       offset="100%"
-                      stopColor={equityCurve.isPositive ? '#22c55e' : '#ef4444'}
-                      stopOpacity="0.02"
+                      stopColor={equityCurve.isPositive ? '#4f8571' : '#c47c82'}
+                      stopOpacity="0.01"
                     />
                   </linearGradient>
                 </defs>
@@ -304,15 +563,16 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
                 <path
                   d={equityCurve.linePath}
                   fill="none"
-                  stroke={equityCurve.isPositive ? '#22c55e' : '#ef4444'}
-                  strokeWidth="2"
+                  stroke={equityCurve.isPositive ? '#5d9983' : '#c47c82'}
+                  strokeWidth="1.8"
+                  strokeDasharray="4 2"
                   strokeLinejoin="round"
                 />
                 <circle
                   cx={equityCurve.lastPt.x}
                   cy={equityCurve.lastPt.y}
-                  r="3.2"
-                  fill={equityCurve.isPositive ? '#22c55e' : '#ef4444'}
+                  r="2.8"
+                  fill={equityCurve.isPositive ? '#5d9983' : '#c47c82'}
                 />
               </svg>
               <div className="w-full flex items-center justify-between text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
@@ -360,10 +620,14 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
               const dailyLossLimit = Math.max(1, riskLimits?.dailyLossLimitUsd ?? 60000);
               const dailyLossUsed = Math.max(0, -(portfolioSnapshot?.dailyPnlUsd ?? 0));
               const ddPct = Math.max(0, Math.min(100, (dailyLossUsed / dailyLossLimit) * 100));
-              const meterClass = (pct: number) =>
-                pct >= 85 ? 'fill-rose-500' : pct >= 60 ? 'fill-amber-500' : 'fill-emerald-500';
+              const meterFill = (pct: number) =>
+                pct >= 85
+                  ? 'var(--status-red-fill)'
+                  : pct >= 60
+                    ? 'var(--status-amber-fill)'
+                    : 'var(--status-green-fill)';
               return (
-                <div className="space-y-2.5 font-mono tabular-nums">
+                <div className="space-y-3 font-mono tabular-nums">
                   {[
                     {
                       label: 'VaR (99%) Budget',
@@ -384,17 +648,19 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
                       pct: ddPct,
                     },
                   ].map((m) => (
-                    <div key={m.label} className="space-y-1">
-                      <div className="flex items-center justify-between text-[10px]">
+                    <div key={m.label} className="space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
                         <span className="text-[var(--text-secondary)]">{m.label}</span>
                         <span className="text-[var(--text-primary)] font-semibold">
                           {m.used} <span className="text-[var(--text-muted)] font-normal">/ {m.cap}</span>
                         </span>
                       </div>
-                      <svg viewBox="0 0 100 4" preserveAspectRatio="none" className="w-full h-1.5 rounded-full overflow-hidden">
-                        <rect x="0" y="0" width="100" height="4" className="fill-slate-300/40 dark:fill-slate-800" />
-                        <rect x="0" y="0" width={m.pct} height="4" className={meterClass(m.pct)} />
-                      </svg>
+                      <SegmentedMeterBar
+                        value={m.pct}
+                        segments={10}
+                        label={m.label}
+                        fill={meterFill(m.pct)}
+                      />
                     </div>
                   ))}
                 </div>
@@ -428,8 +694,8 @@ export const LiveMarketAndPortfolioPanels: React.FC<LiveMarketAndPortfolioPanels
             onClick={() => onNavigateTab?.('RISK_CAPITAL', 'SURVIVAL_CEI_GATES')}
             className={`w-full py-2 px-3 rounded-lg border font-mono font-semibold text-[11px] flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
               serverKsTripped
-                ? 'border-[var(--status-red)]/50 bg-[var(--status-red)]/15 text-[var(--status-red)] hover:bg-[var(--status-red)]/25'
-                : 'border-[var(--status-green)]/40 bg-[var(--status-green)]/12 text-[var(--status-green)] hover:bg-[var(--status-green)]/20'
+                ? 'border-[var(--status-red-border)] bg-[var(--status-red-bg)] text-[var(--status-red)] hover:bg-[var(--status-red)]/12'
+                : 'border-[var(--status-green)]/30 bg-[var(--status-green)]/8 text-[var(--status-green)] hover:bg-[var(--status-green)]/14'
             }`}
           >
             {serverKsTripped ? (

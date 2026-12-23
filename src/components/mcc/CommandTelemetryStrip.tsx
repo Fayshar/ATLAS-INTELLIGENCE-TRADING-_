@@ -1,18 +1,8 @@
 import React from 'react';
 import type { DeskTab } from '../../types/atlas';
 import { formatSignedUsd, formatUsd } from '../../lib/formatters';
-import {
-  Activity,
-  ArrowRight,
-  Clock,
-  Cpu,
-  Network,
-  ShieldAlert,
-  ShieldCheck,
-  TrendingDown,
-  TrendingUp,
-  Zap,
-} from 'lucide-react';
+import { ArrowUpRight, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { SegmentedMeterBar } from './SegmentedMeterBar';
 
 export interface CommandTelemetryStripProps {
   ticksPerSec: number;
@@ -39,6 +29,10 @@ export interface CommandTelemetryStripProps {
   varUtilizationPct: number;
   grossLeverage: number;
   onNavigateTab?: (tab: DeskTab, subViewKey?: string) => void;
+  /** When true (default under Owner Capital Command), merges duplicate equity/gate cards into a compact footer row. */
+  deduplicated?: boolean;
+  /** Tightens card padding and spacing when Executive Compact density is active. */
+  compact?: boolean;
 }
 
 function clampPct(value: number): number {
@@ -71,301 +65,304 @@ export const CommandTelemetryStrip: React.FC<CommandTelemetryStripProps> = ({
   varUtilizationPct,
   grossLeverage,
   onNavigateTab,
+  deduplicated = true,
+  compact = false,
 }) => {
   const latencyLabel =
     projectionLatencyP95Ms !== null && Number.isFinite(projectionLatencyP95Ms)
       ? `${projectionLatencyP95Ms.toFixed(1)} ms`
       : '—';
   const feedDegraded = streamStatus !== 'CONNECTED' || connectedVenues < totalVenues;
-  const domainsPct = clampPct((nominalDomainsCount / 9) * 100);
-  const oosPct = clampPct((oosSampleSize / 30) * 100);
   const feedsPct = totalVenues > 0 ? clampPct((connectedVenues / totalVenues) * 100) : 0;
-  const gatesPct = totalGates > 0 ? clampPct((passedGates / totalGates) * 100) : 0;
-  const safeVarPct = clampPct(varUtilizationPct);
   const pnlPctOfEquity =
     consolidatedEquityUsd > 0 ? (netPnlUsd / consolidatedEquityUsd) * 100 : 0;
+
+  const cardPad = compact ? 'p-3 sm:p-3.5 gap-2.5' : 'p-4 sm:p-5 gap-3.5';
 
   return (
     <section
       id="mcc-zone-verdicts"
       aria-label="Executive System Verdicts"
-      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 tabular-nums"
+      className="space-y-3 tabular-nums"
     >
-      {/* 1: Consolidated Equity */}
-      <button
-        type="button"
-        onClick={() => onNavigateTab?.('RISK_CAPITAL', 'CAPITAL_TREASURY')}
-        className="group min-w-0 rounded-[10px] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] p-4 text-left flex flex-col justify-between gap-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+      <div
+        className={`grid grid-cols-1 sm:grid-cols-2 ${
+          deduplicated ? 'xl:grid-cols-4' : 'xl:grid-cols-3'
+        } ${compact ? 'gap-2.5' : 'gap-3.5'}`}
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-6 h-6 rounded-md border border-[var(--brand-gold)]/30 bg-[var(--brand-gold)]/10 flex items-center justify-center shrink-0">
-              {netPnlUsd >= 0 ? (
-                <TrendingUp className="w-3.5 h-3.5 text-[var(--brand-gold)]" />
-              ) : (
-                <TrendingDown className="w-3.5 h-3.5 text-[var(--status-red)]" />
-              )}
+        {/* Non-deduplicated full Equity card (hidden when Owner Capital sits directly above) */}
+        {!deduplicated && (
+          <button
+            type="button"
+            onClick={() => onNavigateTab?.('RISK_CAPITAL', 'CAPITAL_TREASURY')}
+            className={`group min-w-0 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] ${cardPad} text-left flex flex-col justify-between transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <span className="text-[12px] font-medium text-[var(--text-secondary)] leading-snug">
+                Net Consolidated Equity
+              </span>
+              <ArrowUpRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--accent-cyan)] transition-colors shrink-0 mt-0.5" />
+            </div>
+            <div className="font-mono text-[clamp(1.08rem,1.4vw,1.3rem)] font-semibold tracking-[-0.025em] text-[var(--text-primary)] leading-snug break-words">
+              {formatUsd(consolidatedEquityUsd)}
+            </div>
+            <div className="space-y-2">
+              <SegmentedMeterBar
+                value={clampPct(Math.abs(pnlPctOfEquity) * 4 + 12)}
+                segments={10}
+                label="Equity momentum ratio"
+                fill={netPnlUsd >= 0 ? 'var(--status-green-fill)' : 'var(--status-red-fill)'}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 font-mono text-[10.5px]">
+                <span className={netPnlUsd >= 0 ? 'text-[var(--status-green)] font-semibold' : 'text-[var(--status-red)] font-semibold'}>
+                  {formatSignedUsd(netPnlUsd)}
+                </span>
+                <span className="text-[var(--text-muted)]">
+                  {ticksPerSec > 0 ? `${ticksPerSec.toLocaleString()} t/s` : `${totalTicksNormalized.toLocaleString()} ticks`}
+                </span>
+              </div>
+            </div>
+          </button>
+        )}
+
+        {/* Regime & Projection P95 */}
+        <button
+          type="button"
+          onClick={() => onNavigateTab?.('MARKET_OBSERVATORY')}
+          className={`group min-w-0 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] ${cardPad} text-left flex flex-col justify-between transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[12px] font-medium text-[var(--text-secondary)] leading-snug">
+              Regime &amp; Projection P95
             </span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--text-secondary)] truncate">
-              Net Consolidated Equity
+            <span className="font-mono text-[10.5px] text-[var(--status-green)] font-semibold leading-snug shrink-0">
+              {latencyLabel}
             </span>
           </div>
-          <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[var(--accent-cyan)] transition-colors shrink-0" />
-        </div>
-        <div className="font-mono text-[20px] font-semibold tracking-[-0.02em] text-[var(--text-primary)] leading-tight truncate">
-          {formatUsd(consolidatedEquityUsd)}
-        </div>
-        <div className="space-y-1.5">
-          <svg viewBox="0 0 100 3.5" preserveAspectRatio="none" className="w-full h-1.5 rounded-full overflow-hidden">
-            <rect x="0" y="0" width="100" height="3.5" className="fill-slate-300/50 dark:fill-slate-800" />
-            <rect
-              x="0"
-              y="0"
-              width={clampPct(Math.abs(pnlPctOfEquity) * 4 + 12)}
-              height="3.5"
-              className={netPnlUsd >= 0 ? 'fill-emerald-500' : 'fill-rose-500'}
+          <div className="font-mono text-[clamp(1rem,1.3vw,1.22rem)] font-semibold tracking-[-0.025em] text-[var(--accent-cyan)] leading-snug break-words">
+            {dominantRegime}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 pt-2 border-t border-[var(--border-subtle)] font-mono text-[10.5px]">
+            <span className="text-[var(--text-primary)] font-semibold break-words">{utilityVerdict}</span>
+            <span className="text-[var(--text-secondary)] shrink-0">{posteriorLabel}</span>
+          </div>
+        </button>
+
+        {/* Autopilot & OMS */}
+        <button
+          type="button"
+          onClick={() => onNavigateTab?.('EXECUTION_DESK')}
+          className={`group min-w-0 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] ${cardPad} text-left flex flex-col justify-between transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[12px] font-medium text-[var(--text-secondary)] leading-snug">
+              Autopilot &amp; OMS
+            </span>
+            <span className="font-mono text-[10.5px] text-[var(--accent-blue)] font-semibold leading-snug shrink-0">
+              PAPER
+            </span>
+          </div>
+          <div className="font-mono text-[clamp(1rem,1.3vw,1.22rem)] font-semibold tracking-[-0.025em] text-[var(--text-primary)] leading-snug break-words">
+            {autopilotEnabled ? 'AUTOPILOT ON' : 'SUPERVISORY'}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 pt-2 border-t border-[var(--border-subtle)] font-mono text-[10.5px] text-[var(--text-secondary)]">
+            <span>{openPositionsCount} Open Pos</span>
+            <span>{workingOrdersCount} Working Orders</span>
+          </div>
+        </button>
+
+        {/* Event Bus & Integrity */}
+        <button
+          type="button"
+          onClick={() => onNavigateTab?.('AUDIT_GOVERNANCE', 'EVENT_CHAIN')}
+          className={`group min-w-0 rounded-xl border ${cardPad} text-left flex flex-col justify-between transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+            !auditChainValid
+              ? 'border-[var(--status-red-border)] bg-[var(--status-red-bg)] hover:border-[var(--status-red)]/40'
+              : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)]'
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[12px] font-medium text-[var(--text-secondary)] leading-snug">
+              Event Bus &amp; Integrity
+            </span>
+            <span
+              className={`font-mono text-[10.5px] font-semibold leading-snug shrink-0 ${
+                auditChainValid ? 'text-[var(--status-green)]' : 'text-[var(--status-red)]'
+              }`}
+            >
+              SHA-256 {auditChainValid ? 'INTACT' : 'ALERT'}
+            </span>
+          </div>
+          <div className="font-mono text-[clamp(1rem,1.3vw,1.22rem)] font-semibold tracking-[-0.025em] text-[var(--text-primary)] leading-snug break-words">
+            {nominalDomainsCount}/9 Nominal
+          </div>
+          <div className="space-y-2">
+            <SegmentedMeterBar
+              completed={nominalDomainsCount}
+              total={9}
+              label={`Plane integrity coverage: ${nominalDomainsCount} of 9 nominal`}
+              fill={
+                nominalDomainsCount >= 8
+                  ? 'var(--status-green-fill)'
+                  : nominalDomainsCount >= 5
+                    ? 'var(--status-amber-fill)'
+                    : 'var(--status-red-fill)'
+              }
             />
-          </svg>
-          <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-mono text-[10.5px] text-[var(--text-muted)]">
+              <span>Plane integrity coverage</span>
+              <span>{connectedVenues}/{totalVenues} Feeds ({feedsPct.toFixed(0)}%)</span>
+            </div>
+          </div>
+        </button>
+
+        {/* OOS Gate & Feed Link */}
+        <button
+          type="button"
+          onClick={() => onNavigateTab?.('QUANTITATIVE_RESEARCH')}
+          className={`group min-w-0 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] ${cardPad} text-left flex flex-col justify-between transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[12px] font-medium text-[var(--text-secondary)] leading-snug">
+              OOS Gate &amp; Feed Link
+            </span>
+            <span
+              className={`font-mono text-[10.5px] font-semibold leading-snug shrink-0 ${
+                streamStatus === 'CONNECTED'
+                  ? 'text-[var(--status-green)]'
+                  : streamStatus === 'RECONNECTING'
+                    ? 'text-[var(--status-amber)]'
+                    : 'text-[var(--status-red)]'
+              }`}
+            >
+              {streamStatus}
+            </span>
+          </div>
+          <div className="font-mono text-[clamp(1rem,1.3vw,1.22rem)] font-semibold tracking-[-0.025em] text-[var(--text-primary)] leading-snug break-words">
+            N = {oosSampleSize}
+          </div>
+          <div className="space-y-2">
+            <SegmentedMeterBar
+              completed={Math.min(30, Math.max(0, oosSampleSize))}
+              total={30}
+              label={`Out-of-sample evidence: ${oosSampleSize} of 30 target`}
+              fill={oosSampleSize >= 30 && calibrationPassed ? 'var(--status-green-fill)' : 'var(--status-amber-fill)'}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-mono text-[10.5px]">
+              <span
+                className={
+                  feedDegraded || !calibrationPassed
+                    ? 'text-[var(--status-amber)] font-semibold'
+                    : 'text-[var(--status-green)] font-semibold'
+                }
+              >
+                {feedDegraded ? streamStatus : calibrationPassed ? 'CALIBRATED' : 'OOS < 30 GUARD'}
+              </span>
+              <span className="text-[var(--text-muted)]">Target N ≥ 30</span>
+            </div>
+          </div>
+        </button>
+
+        {/* Non-deduplicated Risk Guardian Authority card */}
+        {!deduplicated && (
+          <button
+            type="button"
+            onClick={() => onNavigateTab?.('RISK_CAPITAL', 'SURVIVAL_CEI_GATES')}
+            className={`group min-w-0 rounded-xl border ${cardPad} text-left flex flex-col justify-between transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+              serverKsTripped
+                ? 'border-[var(--status-red-border)] bg-[var(--status-red-bg)] hover:border-[var(--status-red)]/40'
+                : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)]'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--text-secondary)] leading-snug">
+                {serverKsTripped ? (
+                  <ShieldAlert className="w-3.5 h-3.5 text-[var(--status-red)] shrink-0" />
+                ) : (
+                  <ShieldCheck className="w-3.5 h-3.5 text-[var(--status-green)] shrink-0" />
+                )}
+                <span>Risk Guardian Authority</span>
+              </span>
+              <span className="font-mono text-[10.5px] text-[var(--text-muted)] leading-snug shrink-0">
+                {grossLeverage.toFixed(2)}x Lev
+              </span>
+            </div>
+            <div
+              className={`font-mono text-[clamp(1.08rem,1.4vw,1.3rem)] font-semibold tracking-[-0.025em] leading-snug break-words ${
+                serverKsTripped ? 'text-[var(--status-red)]' : 'text-[var(--status-green)]'
+              }`}
+            >
+              {serverKsTripped ? 'HALTED' : 'ARMED'}
+            </div>
+            <div className="space-y-2">
+              <SegmentedMeterBar
+                completed={passedGates}
+                total={totalGates > 0 ? totalGates : 1}
+                label={`Risk Guardian gates passed: ${passedGates} of ${totalGates}`}
+                fill={
+                  serverKsTripped || varUtilizationPct > 85
+                    ? 'var(--status-red-fill)'
+                    : varUtilizationPct > 60
+                      ? 'var(--status-amber-fill)'
+                      : 'var(--status-green-fill)'
+                }
+              />
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 font-mono text-[10.5px]">
+                <span className="text-[var(--text-primary)] font-semibold">
+                  {passedGates}/{totalGates} Gates Passed
+                </span>
+                <span className="text-[var(--text-muted)]">VaR {varUtilizationPct.toFixed(0)}%</span>
+              </div>
+            </div>
+          </button>
+        )}
+      </div>
+
+      {/* Deduplicated single-line summary bar tying Equity & Risk Guardian cleanly without repeating full cards */}
+      {deduplicated && (
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4 py-2.5 text-[11.5px] font-mono">
+          <button
+            type="button"
+            onClick={() => onNavigateTab?.('RISK_CAPITAL', 'CAPITAL_TREASURY')}
+            className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-left hover:text-[var(--accent-cyan)] transition-colors"
+          >
+            <span className="font-sans text-[var(--text-secondary)]">Net Consolidated Equity</span>
+            <span className="font-semibold text-[var(--text-primary)]">{formatUsd(consolidatedEquityUsd)}</span>
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
             <span className={netPnlUsd >= 0 ? 'text-[var(--status-green)] font-semibold' : 'text-[var(--status-red)] font-semibold'}>
               {formatSignedUsd(netPnlUsd)}
             </span>
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
             <span className="text-[var(--text-muted)]">
               {ticksPerSec > 0 ? `${ticksPerSec.toLocaleString()} t/s` : `${totalTicksNormalized.toLocaleString()} ticks`}
             </span>
-          </div>
-        </div>
-      </button>
+          </button>
 
-      {/* 2: Regime & Projection P95 */}
-      <button
-        type="button"
-        onClick={() => onNavigateTab?.('MARKET_OBSERVATORY')}
-        className="group min-w-0 rounded-[10px] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] p-4 text-left flex flex-col justify-between gap-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-6 h-6 rounded-md border border-[var(--accent-cyan)]/30 bg-[var(--accent-cyan)]/10 flex items-center justify-center shrink-0">
-              <Zap className="w-3.5 h-3.5 text-[var(--accent-cyan)]" />
-            </span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--text-secondary)] truncate">
-              Regime &amp; Projection P95
-            </span>
-          </div>
-          <span className="font-mono text-[10px] text-[var(--status-green)] font-semibold shrink-0">
-            {latencyLabel}
-          </span>
-        </div>
-        <div className="font-mono text-[20px] font-semibold tracking-[-0.02em] text-[var(--accent-cyan)] leading-tight truncate">
-          {dominantRegime}
-        </div>
-        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--border-subtle)] font-mono text-[10px]">
-          <span className="text-[var(--text-primary)] font-semibold truncate">{utilityVerdict}</span>
-          <span className="text-[var(--text-secondary)] shrink-0">{posteriorLabel}</span>
-        </div>
-      </button>
-
-      {/* 3: Autopilot & OMS */}
-      <button
-        type="button"
-        onClick={() => onNavigateTab?.('EXECUTION_DESK')}
-        className="group min-w-0 rounded-[10px] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] p-4 text-left flex flex-col justify-between gap-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-6 h-6 rounded-md border border-[var(--accent-blue)]/30 bg-[var(--accent-blue)]/10 flex items-center justify-center shrink-0">
-              <Cpu className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
-            </span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--text-secondary)] truncate">
-              Autopilot &amp; OMS
-            </span>
-          </div>
-          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded border border-[var(--accent-blue)]/35 bg-[var(--accent-blue)]/10 text-[var(--accent-blue)] font-semibold shrink-0">
-            PAPER
-          </span>
-        </div>
-        <div className="font-mono text-[20px] font-semibold tracking-[-0.02em] text-[var(--text-primary)] leading-tight">
-          {autopilotEnabled ? 'AUTOPILOT ON' : 'SUPERVISORY'}
-        </div>
-        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--border-subtle)] font-mono text-[10px]">
-          <span className="text-[var(--text-secondary)]">{openPositionsCount} Open Pos</span>
-          <span className="text-[var(--text-secondary)]">{workingOrdersCount} Working Orders</span>
-        </div>
-      </button>
-
-      {/* 4: Event Bus & Integrity */}
-      <button
-        type="button"
-        onClick={() => onNavigateTab?.('AUDIT_GOVERNANCE', 'EVENT_CHAIN')}
-        className={`group min-w-0 rounded-[10px] border p-4 text-left flex flex-col justify-between gap-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
-          !auditChainValid
-            ? 'atlas-critical-node bg-[var(--status-red)]/6'
-            : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)]'
-        }`}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-6 h-6 rounded-md border border-[var(--accent-blue)]/30 bg-[var(--accent-blue)]/10 flex items-center justify-center shrink-0">
-              <Network className="w-3.5 h-3.5 text-[var(--accent-blue)]" />
-            </span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--text-secondary)] truncate">
-              Event Bus &amp; Integrity
-            </span>
-          </div>
-          <span
-            className={`font-mono text-[10px] font-semibold shrink-0 ${
-              auditChainValid ? 'text-[var(--status-green)]' : 'text-[var(--status-red)]'
-            }`}
+          <button
+            type="button"
+            onClick={() => onNavigateTab?.('RISK_CAPITAL', 'SURVIVAL_CEI_GATES')}
+            className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-left hover:text-[var(--accent-cyan)] transition-colors"
           >
-            SHA-256 {auditChainValid ? 'INTACT' : 'ALERT'}
-          </span>
-        </div>
-        <div className="font-mono text-[20px] font-semibold tracking-[-0.02em] text-[var(--text-primary)] leading-tight">
-          {nominalDomainsCount}/9 Nominal
-        </div>
-        <div className="space-y-1.5">
-          <svg viewBox="0 0 100 3.5" preserveAspectRatio="none" className="w-full h-1.5 rounded-full overflow-hidden">
-            <rect x="0" y="0" width="100" height="3.5" className="fill-slate-300/50 dark:fill-slate-800" />
-            <rect
-              x="0"
-              y="0"
-              width={domainsPct}
-              height="3.5"
-              className={nominalDomainsCount >= 8 ? 'fill-emerald-500' : nominalDomainsCount >= 5 ? 'fill-amber-500' : 'fill-rose-500'}
-            />
-          </svg>
-          <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-[var(--text-muted)]">
-            <span>Plane integrity coverage</span>
-            <span>{connectedVenues}/{totalVenues} Feeds ({feedsPct.toFixed(0)}%)</span>
-          </div>
-        </div>
-      </button>
-
-      {/* 5: OOS Gate & Feed Link */}
-      <button
-        type="button"
-        onClick={() => onNavigateTab?.('QUANTITATIVE_RESEARCH')}
-        className="group min-w-0 rounded-[10px] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)] p-4 text-left flex flex-col justify-between gap-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-6 h-6 rounded-md border border-[var(--border-strong)] bg-[var(--bg-shell)] flex items-center justify-center shrink-0">
-              {feedDegraded ? (
-                <Clock className="w-3.5 h-3.5 text-[var(--status-amber)]" />
-              ) : (
-                <Activity className="w-3.5 h-3.5 text-[var(--accent-cyan)]" />
-              )}
-            </span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--text-secondary)] truncate">
-              OOS Gate &amp; Feed Link
-            </span>
-          </div>
-          <span
-            className={`font-mono text-[10px] font-semibold shrink-0 ${
-              streamStatus === 'CONNECTED'
-                ? 'text-[var(--status-green)]'
-                : streamStatus === 'RECONNECTING'
-                  ? 'text-[var(--status-amber)]'
-                  : 'text-[var(--status-red)]'
-            }`}
-          >
-            {streamStatus}
-          </span>
-        </div>
-        <div className="font-mono text-[20px] font-semibold tracking-[-0.02em] text-[var(--text-primary)] leading-tight">
-          N = {oosSampleSize}
-        </div>
-        <div className="space-y-1.5">
-          <svg viewBox="0 0 100 3.5" preserveAspectRatio="none" className="w-full h-1.5 rounded-full overflow-hidden">
-            <rect x="0" y="0" width="100" height="3.5" className="fill-slate-300/50 dark:fill-slate-800" />
-            <rect
-              x="0"
-              y="0"
-              width={oosPct}
-              height="3.5"
-              className={oosSampleSize >= 30 && calibrationPassed ? 'fill-emerald-500' : 'fill-amber-500'}
-            />
-          </svg>
-          <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-            <span
-              className={
-                feedDegraded || !calibrationPassed
-                  ? 'text-[var(--status-amber)] font-semibold'
-                  : 'text-[var(--status-green)] font-semibold'
-              }
-            >
-              {feedDegraded ? streamStatus : calibrationPassed ? 'CALIBRATED' : 'OOS < 30 GUARD'}
-            </span>
-            <span className="text-[var(--text-muted)]">Target N ≥ 30</span>
-          </div>
-        </div>
-      </button>
-
-      {/* 6: Risk Guardian Authority */}
-      <button
-        type="button"
-        onClick={() => onNavigateTab?.('RISK_CAPITAL', 'SURVIVAL_CEI_GATES')}
-        className={`group min-w-0 rounded-[10px] border p-4 text-left flex flex-col justify-between gap-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
-          serverKsTripped
-            ? 'atlas-critical-node bg-[var(--status-red)]/6'
-            : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--bg-panel)] hover:bg-[var(--bg-elevated)]'
-        }`}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <span
-              className={`w-6 h-6 rounded-md border flex items-center justify-center shrink-0 ${
-                serverKsTripped
-                  ? 'border-[var(--status-red)]/40 bg-[var(--status-red)]/15 text-[var(--status-red)]'
-                  : 'border-[var(--status-green)]/30 bg-[var(--status-green)]/10 text-[var(--status-green)]'
-              }`}
-            >
+            <span className="inline-flex items-center gap-1.5 font-sans text-[var(--text-secondary)]">
               {serverKsTripped ? (
-                <ShieldAlert className="w-3.5 h-3.5" />
+                <ShieldAlert className="w-3.5 h-3.5 text-[var(--status-red)] shrink-0" />
               ) : (
-                <ShieldCheck className="w-3.5 h-3.5" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[var(--status-green)] shrink-0" />
               )}
+              <span>Risk Guardian Authority</span>
             </span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--text-secondary)] truncate">
-              Risk Guardian Authority
+            <span className={serverKsTripped ? 'text-[var(--status-red)] font-semibold' : 'text-[var(--status-green)] font-semibold'}>
+              {serverKsTripped ? 'HALTED' : 'ARMED'}
             </span>
-          </div>
-          <span className="font-mono text-[10px] text-[var(--text-muted)] shrink-0">
-            {grossLeverage.toFixed(2)}x Lev
-          </span>
-        </div>
-        <div
-          className={`font-mono text-[20px] font-semibold tracking-[-0.02em] leading-tight ${
-            serverKsTripped ? 'text-[var(--status-red)]' : 'text-[var(--status-green)]'
-          }`}
-        >
-          {serverKsTripped ? 'HALTED' : 'ARMED'}
-        </div>
-        <div className="space-y-1.5">
-          <svg viewBox="0 0 100 3.5" preserveAspectRatio="none" className="w-full h-1.5 rounded-full overflow-hidden">
-            <rect x="0" y="0" width="100" height="3.5" className="fill-slate-300/50 dark:fill-slate-800" />
-            <rect
-              x="0"
-              y="0"
-              width={safeVarPct > 0 ? safeVarPct : gatesPct}
-              height="3.5"
-              className={
-                serverKsTripped || varUtilizationPct > 85
-                  ? 'fill-rose-500'
-                  : varUtilizationPct > 60
-                    ? 'fill-amber-500'
-                    : 'fill-emerald-500'
-              }
-            />
-          </svg>
-          <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-            <span className="text-[var(--text-primary)] font-semibold">
-              {passedGates}/{totalGates} Gates Passed
-            </span>
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+            <span className="text-[var(--text-primary)]">{passedGates}/{totalGates} Gates</span>
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
             <span className="text-[var(--text-muted)]">VaR {varUtilizationPct.toFixed(0)}%</span>
-          </div>
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+            <span className="text-[var(--text-muted)]">{grossLeverage.toFixed(2)}x Lev</span>
+          </button>
         </div>
-      </button>
+      )}
     </section>
   );
 };

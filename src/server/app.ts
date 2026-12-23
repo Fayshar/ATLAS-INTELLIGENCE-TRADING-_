@@ -28,6 +28,7 @@ import { registerFundamentalRoutes } from './routes/fundamental.routes.ts';
 import { registerArchitectureAuditRoutes } from './routes/architectureAudit.routes.ts';
 import { registerSharedCollabRoutes } from './routes/sharedCollab.routes.ts';
 import { registerSecurityRoutes } from './routes/security.routes.ts';
+import { registerCnmRoutes } from './routes/cnm.routes.ts';
 import {
   AtlasRuntime,
   AtlasRuntimeOptions,
@@ -94,6 +95,7 @@ export function createAtlasApp(options: AtlasRuntimeOptions): {
   registerArchitectureAuditRoutes(app, runtime);
   registerSharedCollabRoutes(app, runtime);
   registerSecurityRoutes(app, runtime);
+  registerCnmRoutes(app, runtime);
 
   app.use('/api', (req, res) => {
     return res.status(404).json({

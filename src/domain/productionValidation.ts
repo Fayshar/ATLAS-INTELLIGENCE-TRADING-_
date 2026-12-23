@@ -75,6 +75,14 @@ export interface ProductionReadinessInput {
   authEnforced?: boolean;
   liveExternalFeedsCount?: number;
   historicalDatasetsCount?: number;
+  cnmValidation?: {
+    availability: 'AVAILABLE' | 'DEGRADED' | 'UNAVAILABLE';
+    independentOosCount: number;
+    ece: number;
+    psi: number;
+    dsr: number | null;
+    governanceLocksIntact: boolean;
+  };
 }
 
 export interface ProductionReadinessReport {
@@ -307,6 +315,30 @@ export function evaluateProductionReadiness(
     threshold: '4/4 Chaos Invariant Drills Passed',
     remediation: 'Execute "Run Full Validation & Chaos Drills" to certify fault-recovery paths.',
   });
+
+  // 11. Optional CNM/EADI Validation Doctrine Gate
+  if (input.cnmValidation) {
+    const cv = input.cnmValidation;
+    const doctrineFail =
+      !cv.governanceLocksIntact ||
+      cv.availability === 'UNAVAILABLE' ||
+      cv.psi > 0.25;
+    const doctrineWarn =
+      !doctrineFail &&
+      (cv.independentOosCount < 30 || cv.ece > 0.05 || cv.psi >= 0.1 || (cv.dsr !== null && cv.dsr < 0.95));
+    checks.push({
+      id: 'CNM_EADI_VALIDATION_DOCTRINE',
+      category: 'QUANT_INTELLIGENCE',
+      name: 'CNM/EADI Structural & Validation Doctrine Gate',
+      status: doctrineFail ? 'FAIL' : doctrineWarn ? 'WARN' : 'PASS',
+      observed: `Avail=${cv.availability} · OOS=${cv.independentOosCount} · ECE=${cv.ece.toFixed(3)} · PSI=${cv.psi.toFixed(3)} · DSR=${cv.dsr !== null ? cv.dsr.toFixed(3) : 'n/a'}`,
+      threshold: 'OOS >= 30, ECE <= 0.05, PSI < 0.10, DSR >= 0.95, Hard Locks Intact',
+      remediation:
+        cv.independentOosCount < 30
+          ? 'Collect >= 30 independent out-of-sample observations before deployment eligibility.'
+          : 'Review CNM Structural Intelligence workspace to resolve drift or calibration warnings.',
+    });
+  }
 
   const passedCount = checks.filter((c) => c.status === 'PASS').length;
   const warnCount = checks.filter((c) => c.status === 'WARN').length;

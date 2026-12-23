@@ -26,7 +26,8 @@ import {
 } from '../../../ATLAS/intelligence/knowledge_graph/knowledgeGraph.ts';
 import { resolveStateFilePath, type LearningCycleRecord } from '../../lib/durableServerStore.ts';
 import type { AtlasRuntime } from '../state/atlasRuntime.ts';
-import { getOrBuildCandles } from './marketEngineService.ts';
+import { runPurgedWalkForwardCalibration } from '../../domain/accuracyCalibration.ts';
+import { getEffectiveSpreadBps, getOrBuildCandles } from './marketEngineService.ts';
 import { computeLiveArateSnapshot } from './quantIntelService.ts';
 
 export function resolveKnowledgeGraphArchivePath(stateFilePath?: string): string {
@@ -221,6 +222,23 @@ export function runEmpiricalCalibrationCycle(
   const driftAlertCount = liveDrift.filter((f) => f.status === 'DRIFT_ALERT').length;
   const maxPsi = liveDrift.reduce((m, f) => Math.max(m, f.psi), 0);
 
+  // Run purged & embargoed walk-forward calibration scored net of effective L2 spread + slippage + commission
+  const spreadMeta = getEffectiveSpreadBps(runtime, asset);
+  const roundTripCostBps = Number((spreadMeta.spreadBps + 4.0 + 3.5).toFixed(2));
+  const learnedProfile = runPurgedWalkForwardCalibration({
+    symbol: asset.symbol,
+    timeframe,
+    bars: candles,
+    horizonBars: Math.max(4, Math.min(16, options.horizonBars ?? 6)),
+    roundTripCostBps,
+    triggeredByDrift: driftAlertCount > 0,
+    nowIso,
+  });
+  if (!runtime.cognitiveState.learnedCalibrationProfiles) {
+    runtime.cognitiveState.learnedCalibrationProfiles = {};
+  }
+  runtime.cognitiveState.learnedCalibrationProfiles[asset.symbol] = learnedProfile;
+
   const cycleId = `CYC-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
   const kgSnapshot = buildAndSnapshotKnowledgeGraph(runtime, asset.symbol, timeframe);
   appendKnowledgeGraphArchiveRecord(kgSnapshot, cycleId, runtime.stateFilePath);
@@ -297,6 +315,7 @@ export function runEmpiricalCalibrationCycle(
     concepts,
     posteriors,
     featureDrift: liveDrift,
+    learnedCalibration: learnedProfile,
     knowledgeGraph: kgSnapshot,
     archiveMeta: readKnowledgeGraphArchiveMeta(runtime.stateFilePath),
   };

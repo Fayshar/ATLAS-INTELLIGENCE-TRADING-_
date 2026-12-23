@@ -527,6 +527,10 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
     recentTrades: [] as TradeTick[],
     candlesCache: new Map<string, Candle[]>(),
     candlesSourceByKey: new Map<string, 'LIVE' | 'HIST' | 'SYNTH'>(),
+    candlesProvenanceByKey: new Map<
+      string,
+      'VENUE_OHLCV' | 'HISTORICAL_DATASET' | 'REBASED_SYNTHETIC' | 'SYNTHETIC_WARMUP'
+    >(),
     lastSequenceBySymbol: new Map<string, number>(),
   };
 
@@ -574,6 +578,9 @@ export function createAtlasRuntime(options: AtlasRuntimeOptions) {
         candidateModels: [...(durableStore.cognitiveState.candidateModels ?? [])],
         learningCycles: [...(durableStore.cognitiveState.learningCycles ?? [])],
         latestKnowledgeGraph: durableStore.cognitiveState.latestKnowledgeGraph ?? null,
+        learnedCalibrationProfiles: {
+          ...(durableStore.cognitiveState.learnedCalibrationProfiles ?? {}),
+        },
       }
     : {
         conceptOutcomes: [],

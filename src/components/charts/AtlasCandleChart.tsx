@@ -110,6 +110,11 @@ export const AtlasCandleChart: React.FC<AtlasCandleChartProps> = ({
     return () => ro.disconnect();
   }, []);
 
+  useEffect(() => {
+    setHoveredIdx(null);
+    setPointerY(null);
+  }, [symbol, timeframe]);
+
   const analysis = useMemo(
     () =>
       analyzeCandlesForChart(candles, {

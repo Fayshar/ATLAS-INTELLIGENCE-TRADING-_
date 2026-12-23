@@ -13,6 +13,8 @@ import type { AtlasRuntime, AuthedRequest } from '../state/atlasRuntime.ts';
 import {
   computeAggregateIngestionStats,
   getAssetOrderBook,
+  getCandleProvenance,
+  getEffectiveSpreadBps,
   getOrBuildCandles,
   syncExternalMarketsOnce,
 } from '../services/marketEngineService.ts';
@@ -163,7 +165,17 @@ export function registerMarketRoutes(app: express.Express, runtime: AtlasRuntime
       runtime.marketInfraState.assets.find((a) => a.symbol === symbol) ??
       runtime.marketInfraState.assets[0];
     const candles = getOrBuildCandles(runtime, asset.symbol, timeframe);
+    const provenance = getCandleProvenance(runtime, asset.symbol, timeframe);
     const orderBook = getAssetOrderBook(runtime, asset.symbol, asset.price, asset.decimals);
+    const spreadMeta = getEffectiveSpreadBps(runtime, asset);
+    const extBook = runtime.marketInfraState.externalOrderBooks.get(asset.symbol);
+    const orderBookSource: 'LIVE_ORDER_BOOK' | 'SYNTHETIC_BOOK' =
+      extBook &&
+      extBook.bids.length > 0 &&
+      extBook.asks.length > 0 &&
+      Date.now() - Date.parse(extBook.fetchedAtIso) < 60_000
+        ? 'LIVE_ORDER_BOOK'
+        : 'SYNTHETIC_BOOK';
     const canonical = asset.symbol.replace('/', '-');
     const symbolTicks = runtime.marketInfraState.tickRingBuffer
       .filter((t) => t.canonicalSymbol === canonical)
@@ -175,7 +187,13 @@ export function registerMarketRoutes(app: express.Express, runtime: AtlasRuntime
       symbol: asset.symbol,
       timeframe,
       candles,
+      candleSource: provenance.source,
+      candleProvenance: provenance.provenance,
+      isSyntheticOhlcv: provenance.isSyntheticOhlcv,
       orderBook,
+      orderBookSource,
+      effectiveSpreadBps: spreadMeta.spreadBps,
+      spreadSource: spreadMeta.spreadSource,
       recentTicks:
         symbolTicks.length > 0
           ? symbolTicks

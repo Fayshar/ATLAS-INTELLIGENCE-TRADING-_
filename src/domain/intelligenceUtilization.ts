@@ -80,6 +80,24 @@ export interface UnifiedIntelligenceAttendanceInput {
     criticalPendingCount: number;
     recentVerifiedLessonsCount: number;
   } | null;
+  cnmStructural?: {
+    availability: 'AVAILABLE' | 'DEGRADED' | 'UNAVAILABLE';
+    liquidityStress?: 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL';
+    anomalyCount?: number;
+    topAnomalyCode?: string | null;
+    eadiValidationStatus?: 'VALIDATED' | 'UNVERIFIED' | 'WATCH' | 'QUARANTINED' | 'REJECTED';
+    featureDriftPsi?: number;
+    ece?: number;
+    independentAnaloguesCount?: number;
+    contradictoryDisagreementsCount?: number;
+  } | null;
+  optimizationContext?: {
+    availability: 'ACTIVE' | 'FAIL_SAFE_EXHAUSTIVE';
+    computeTier: 'MINIMAL' | 'STANDARD' | 'ELEVATED' | 'EXHAUSTIVE';
+    estimatedComputeSavingsPct: number;
+    prunedOrDeferredCount: number;
+    protectedSafetyViolations: number;
+  } | null;
 }
 
 export interface UnifiedIntelligenceAttendanceResult {
@@ -572,6 +590,150 @@ export function evaluateUnifiedIntelligenceAttendance(
           asOfUtcIso: input.asOfUtcIso,
           snapshotRef: input.snapshotRef,
           transformation: 'unresolved_escalation_safety_throttle',
+        })
+      );
+    }
+  }
+
+  // 10. Core Neutral Matrix (CNM) & EADI Validation Doctrine (Strictly Conservative)
+  if (input.cnmStructural) {
+    attendedDomains.add('CNM_STRUCTURAL');
+    const cnm = input.cnmStructural;
+    if (cnm.availability === 'UNAVAILABLE') {
+      combinedSizeMultiplier *= 0.85;
+      throttleNotes.push('cnm_unavailable(0.85x)');
+      contradictingEvidence.push(
+        makeEvidenceItem({
+          idSuffix: 'CNMNA',
+          domainId: 'MARKET_STRUCTURAL',
+          epistemicStatus: 'HYPOTHESIS',
+          qualityState: 'UNAVAILABLE',
+          stance: 'NEUTRAL',
+          sourceIdentity: 'atlas.cnm',
+          summary: 'CNM structural intelligence unavailable — degraded safely without fabricated results',
+          metricValue: 0,
+          metricUnit: 'flag',
+          confidence: 0.4,
+          asOfUtcIso: input.asOfUtcIso,
+          snapshotRef: input.snapshotRef,
+          transformation: 'cnm_failure_isolation_guard',
+        })
+      );
+    } else {
+      if (cnm.eadiValidationStatus === 'QUARANTINED' || (typeof cnm.featureDriftPsi === 'number' && cnm.featureDriftPsi > 0.25)) {
+        combinedSizeMultiplier *= 0.5;
+        throttleNotes.push('cnm_psi_quarantine(0.50x)');
+        contradictingEvidence.push(
+          makeEvidenceItem({
+            idSuffix: 'CNMQ',
+            domainId: 'DERIVATIVES_VOL',
+            epistemicStatus: 'MODEL_OUTPUT',
+            qualityState: 'CONFLICTING',
+            stance: 'CONTRADICTING',
+            sourceIdentity: 'atlas.cnm.eadi',
+            summary: `EADI feature drift quarantine active (PSI=${(cnm.featureDriftPsi ?? 0).toFixed(3)})`,
+            metricValue: Number((cnm.featureDriftPsi ?? 0).toFixed(3)),
+            metricUnit: 'psi',
+            confidence: 0.9,
+            asOfUtcIso: input.asOfUtcIso,
+            snapshotRef: input.snapshotRef,
+            transformation: 'validation_doctrine_psi_gate',
+          })
+        );
+      } else if (cnm.eadiValidationStatus === 'UNVERIFIED') {
+        combinedSizeMultiplier *= 0.75;
+        throttleNotes.push('cnm_oos_unverified(0.75x)');
+      }
+
+      if (cnm.liquidityStress === 'CRITICAL') {
+        combinedSizeMultiplier *= 0.6;
+        throttleNotes.push('cnm_liq_critical(0.60x)');
+        contradictingEvidence.push(
+          makeEvidenceItem({
+            idSuffix: 'CNMLIQ',
+            domainId: 'MARKET_STRUCTURAL',
+            epistemicStatus: 'OBSERVED_FACT',
+            qualityState: 'CONFLICTING',
+            stance: 'CONTRADICTING',
+            sourceIdentity: 'atlas.cnm.xmie',
+            summary: 'CNM/XMIE liquidity topology reports CRITICAL liquidity stress',
+            metricValue: 1,
+            metricUnit: 'flag',
+            confidence: 0.85,
+            asOfUtcIso: input.asOfUtcIso,
+            snapshotRef: input.snapshotRef,
+            transformation: 'liquidity_topology_stress_throttle',
+          })
+        );
+      } else if ((cnm.anomalyCount ?? 0) > 0) {
+        combinedSizeMultiplier *= 0.85;
+        throttleNotes.push(`cnm_anomalies_${cnm.anomalyCount}(0.85x)`);
+        contradictingEvidence.push(
+          makeEvidenceItem({
+            idSuffix: 'CNMANOM',
+            domainId: 'MARKET_STRUCTURAL',
+            epistemicStatus: 'MODEL_OUTPUT',
+            qualityState: 'CONFLICTING',
+            stance: 'CONTRADICTING',
+            sourceIdentity: 'atlas.cnm.discovery',
+            summary: `CNM detected ${cnm.anomalyCount} structural anomaly(ies)${cnm.topAnomalyCode ? `: ${cnm.topAnomalyCode}` : ''}`,
+            metricValue: cnm.anomalyCount ?? 0,
+            metricUnit: 'anomalies',
+            confidence: 0.75,
+            asOfUtcIso: input.asOfUtcIso,
+            snapshotRef: input.snapshotRef,
+            transformation: 'structural_anomaly_throttle',
+          })
+        );
+      }
+      if ((cnm.contradictoryDisagreementsCount ?? 0) > 0) {
+        combinedSizeMultiplier *= 0.9;
+        throttleNotes.push(`cnm_disagree_${cnm.contradictoryDisagreementsCount}(0.90x)`);
+      }
+    }
+  }
+
+  // 11. Unified Cross-System Optimization Context (Dynamic Pruning / Adaptive Compute / Fail-Safe)
+  if (input.optimizationContext) {
+    attendedDomains.add('UNIFIED_OPTIMIZATION');
+    const opt = input.optimizationContext;
+    if (opt.protectedSafetyViolations > 0) {
+      blockNewEntries = true;
+      blockReason = 'Unified optimization protected safety floor violation — fail-closed.';
+    } else if (opt.availability === 'FAIL_SAFE_EXHAUSTIVE') {
+      supportingEvidence.push(
+        makeEvidenceItem({
+          idSuffix: 'OPTFS',
+          domainId: 'OPERATIONAL_VENUE',
+          epistemicStatus: 'OBSERVED_FACT',
+          qualityState: 'STALE',
+          stance: 'NEUTRAL',
+          sourceIdentity: 'atlas.optimization',
+          summary: 'Optimizer unavailable — fail-safe EXHAUSTIVE posture active (zero risk evidence pruned)',
+          metricValue: 100,
+          metricUnit: 'pct_budget',
+          confidence: 0.9,
+          asOfUtcIso: input.asOfUtcIso,
+          snapshotRef: input.snapshotRef,
+          transformation: 'optimization_fail_safe_exhaustive',
+        })
+      );
+    } else {
+      supportingEvidence.push(
+        makeEvidenceItem({
+          idSuffix: 'OPT',
+          domainId: 'OPERATIONAL_VENUE',
+          epistemicStatus: 'OBSERVED_FACT',
+          qualityState: 'VERIFIED',
+          stance: 'NEUTRAL',
+          sourceIdentity: 'atlas.optimization',
+          summary: `Unified optimization tier=${opt.computeTier}, savings=${opt.estimatedComputeSavingsPct.toFixed(1)}%, pruned/deferred=${opt.prunedOrDeferredCount} (0 protected safety violations)`,
+          metricValue: Number(opt.estimatedComputeSavingsPct.toFixed(1)),
+          metricUnit: 'pct_saved',
+          confidence: 0.92,
+          asOfUtcIso: input.asOfUtcIso,
+          snapshotRef: input.snapshotRef,
+          transformation: 'unified_dynamic_pruning_telemetry',
         })
       );
     }

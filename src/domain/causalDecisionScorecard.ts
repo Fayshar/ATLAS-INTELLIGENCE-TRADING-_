@@ -73,6 +73,21 @@ export interface RegimeExpectancyRow {
   avgR: number | null;
 }
 
+export interface SymbolRegimeSliceRow {
+  symbol: string;
+  regime: string;
+  tradesCount: number;
+  winsCount: number;
+  winRatePct: number;
+  grossPnlUsd: number;
+  totalCostsUsd: number;
+  netPnlUsd: number;
+  expectancyUsd: number;
+  avgR: number | null;
+  costDragPct: number;
+  gateAction: 'ALLOW' | 'RESTRICT' | 'WAIT';
+}
+
 export interface VetoStepTallyRow {
   step: AuthorizationStepId;
   count: number;
@@ -148,6 +163,7 @@ export interface CausalDecisionScorecard {
     totalVetoes: number;
     vetoesByStep: VetoStepTallyRow[];
     regimeBreakdown: RegimeExpectancyRow[];
+    symbolRegimeSlices: SymbolRegimeSliceRow[];
   };
   recommendations: string[];
 }
@@ -355,6 +371,48 @@ export function buildCausalDecisionScorecardDomain(
     })
     .sort((a, b) => b.expectancyUsd - a.expectancyUsd);
 
+  // Per-(symbol, regime) slice expectancy & automatic gate action (ALLOW | RESTRICT | WAIT)
+  const sliceMap = new Map<string, ClosedTradeAttribution[]>();
+  for (const a of attributions) {
+    const key = `${a.symbol}::${a.regime}`;
+    const list = sliceMap.get(key) ?? [];
+    list.push(a);
+    sliceMap.set(key, list);
+  }
+  const symbolRegimeSlices: SymbolRegimeSliceRow[] = Array.from(sliceMap.entries())
+    .map(([, list]) => {
+      const sample = list[0];
+      const sliceWins = list.filter((x) => x.netPnlAfterCostsUsd > 0).length;
+      const gross = round2(list.reduce((s, x) => s + x.grossRealizedPnlUsd, 0));
+      const costs = round2(list.reduce((s, x) => s + x.feeUsd + x.estimatedSlippageUsd, 0));
+      const net = round2(list.reduce((s, x) => s + x.netPnlAfterCostsUsd, 0));
+      const expectancy = round2(net / list.length);
+      const absGross = list.reduce((s, x) => s + Math.abs(x.grossRealizedPnlUsd), 0);
+      const costDragPct = absGross > 1e-6 ? round2((costs / absGross) * 100) : 0;
+      const rs = list.map((x) => x.realizedR).filter((r): r is number => r !== null);
+      const gateAction: SymbolRegimeSliceRow['gateAction'] =
+        list.length >= 3 && expectancy < 0
+          ? 'WAIT'
+          : list.length >= 2 && costDragPct > 35
+          ? 'RESTRICT'
+          : 'ALLOW';
+      return {
+        symbol: sample.symbol,
+        regime: sample.regime,
+        tradesCount: list.length,
+        winsCount: sliceWins,
+        winRatePct: round2((sliceWins / list.length) * 100),
+        grossPnlUsd: gross,
+        totalCostsUsd: costs,
+        netPnlUsd: net,
+        expectancyUsd: expectancy,
+        avgR: rs.length > 0 ? Number((rs.reduce((s, r) => s + r, 0) / rs.length).toFixed(2)) : null,
+        costDragPct,
+        gateAction,
+      };
+    })
+    .sort((a, b) => a.expectancyUsd - b.expectancyUsd);
+
   // 5. Calibration & sample adequacy status
   const q = input.quantEvidence;
   const requiredOosSample = 30;
@@ -449,6 +507,7 @@ export function buildCausalDecisionScorecardDomain(
       totalVetoes,
       vetoesByStep,
       regimeBreakdown,
+      symbolRegimeSlices,
     },
     recommendations,
   };
@@ -468,8 +527,31 @@ export interface CausalExecutionPolicyDecision {
  */
 export function evaluateCausalExecutionPolicy(
   scorecard: CausalDecisionScorecard,
-  context: { regime: string; orderType?: string }
+  context: { regime: string; symbol?: string; orderType?: string }
 ): CausalExecutionPolicyDecision {
+  // Check exact (symbol, regime) slice first for sharper execution gating
+  if (context.symbol) {
+    const slice = scorecard.decisions.symbolRegimeSlices.find(
+      (s) => s.symbol === context.symbol && s.regime === context.regime
+    );
+    if (slice && slice.gateAction === 'WAIT') {
+      return {
+        shouldAbstain: true,
+        sizingMultiplier: 0,
+        preferPostOnlyLimit: true,
+        reason: `Causal policy abstained on ${context.symbol} in ${context.regime}: negative net expectancy ($${slice.expectancyUsd.toFixed(2)}/trade over ${slice.tradesCount} closed fills).`,
+      };
+    }
+    if (slice && slice.gateAction === 'RESTRICT') {
+      return {
+        shouldAbstain: false,
+        sizingMultiplier: 0.5,
+        preferPostOnlyLimit: true,
+        reason: `Causal policy restricted ${context.symbol} in ${context.regime} to 0.50x LIMIT: cost drag ${slice.costDragPct.toFixed(1)}% of gross move.`,
+      };
+    }
+  }
+
   const regimeRow = scorecard.decisions.regimeBreakdown.find(
     (r) => r.regime === context.regime
   );

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { DeskTab } from '../types/atlas';
 import {
   Activity,
@@ -6,8 +6,10 @@ import {
   Bell,
   BookOpen,
   Bot,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Cloud,
   Cpu,
   Database,
@@ -19,11 +21,15 @@ import {
   Inbox,
   LayoutDashboard,
   LineChart,
+  Lock,
   MessageSquare,
   Network,
+  OctagonX,
+  RotateCcw,
   Server,
   ShieldAlert,
   ShieldCheck,
+  Unlock,
   Users,
   Workflow,
   X,
@@ -149,6 +155,10 @@ interface WorkspaceSidebarProps {
   onCloseMobile: () => void;
   openIncidentsCount: number;
   dailyPnL: number;
+  killSwitchActive?: boolean;
+  liveTradingEnabled?: boolean;
+  onOpenKillSwitch?: () => void;
+  onToggleKillSwitch?: (action: 'TRIGGER' | 'RESET', reason?: string) => void | Promise<void>;
 }
 
 export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
@@ -160,12 +170,24 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   onCloseMobile,
   openIncidentsCount,
   dailyPnL,
+  killSwitchActive = false,
+  liveTradingEnabled = false,
+  onOpenKillSwitch,
+  onToggleKillSwitch,
 }) => {
   const { user, roleLabel, mfaEnabled, authProvider, signingIn, openAuthModal, signOut } = useAuth();
   const notifCtx = useOptionalNotifications();
   const mobileCloseBtnRef = useRef<HTMLButtonElement | null>(null);
   const [filterQuery, setFilterQuery] = useState('');
   const [filtersExpanded, setFiltersExpanded] = useState(false);
+  const [safetyExpanded, setSafetyExpanded] = useState(killSwitchActive);
+  const [confirmingHalt, setConfirmingHalt] = useState(false);
+
+  useEffect(() => {
+    if (killSwitchActive) {
+      setSafetyExpanded(true);
+    }
+  }, [killSwitchActive]);
 
   useDialogA11y(mobileOpen, onCloseMobile, mobileCloseBtnRef);
 
@@ -194,6 +216,204 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
   const handleSelect = (tab: DeskTab) => {
     onTabChange(tab);
     onCloseMobile();
+  };
+
+  const handleOpenSafety = () => {
+    if (onOpenKillSwitch) {
+      onOpenKillSwitch();
+    } else {
+      onTabChange('RISK_CAPITAL');
+    }
+    onCloseMobile();
+  };
+
+  const isSafetyOpen = safetyExpanded;
+
+  const renderSafetyControl = (isCollapsed: boolean) => {
+    if (isCollapsed) {
+      return (
+        <button
+          type="button"
+          onClick={handleOpenSafety}
+          aria-label={
+            killSwitchActive
+              ? 'Kill Switch: HALTED — Open Risk Desk safety controls'
+              : `Kill Switch: Armed · ${liveTradingEnabled ? 'Live Unlocked' : 'Live Locked'}`
+          }
+          title={
+            killSwitchActive
+              ? 'Kill Switch: HALTED — Open Risk Desk'
+              : `Kill Switch: Armed · ${liveTradingEnabled ? 'Live Unlocked' : 'Live Locked'} · ${openIncidentsCount} open alerts`
+          }
+          className={`w-full flex items-center justify-center px-2 py-2 min-h-[36px] rounded-lg transition-colors cursor-pointer ${
+            killSwitchActive
+              ? 'border border-[var(--status-red-border)] bg-[var(--status-red-bg)] text-[var(--status-red)]'
+              : 'border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--status-green)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
+          }`}
+        >
+          {killSwitchActive ? (
+            <ShieldAlert className="w-4 h-4 shrink-0" />
+          ) : (
+            <ShieldCheck className="w-4 h-4 shrink-0" />
+          )}
+        </button>
+      );
+    }
+
+    return (
+      <div
+        className={`rounded-lg border overflow-hidden transition-colors ${
+          killSwitchActive
+            ? 'border-[var(--status-red-border)] bg-[var(--status-red-bg)]'
+            : 'border-[var(--border-subtle)] bg-[var(--bg-panel)]/80'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setSafetyExpanded((open) => !open);
+            setConfirmingHalt(false);
+          }}
+          aria-expanded={isSafetyOpen}
+          aria-label={`Safety Control · Kill Switch ${killSwitchActive ? 'Halted' : 'Armed'}`}
+          className="w-full flex items-center justify-between gap-2 px-2.5 py-2 text-left transition-colors hover:bg-[var(--bg-elevated)]/50 cursor-pointer"
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            {killSwitchActive ? (
+              <ShieldAlert className="w-3.5 h-3.5 text-[var(--status-red)] shrink-0" />
+            ) : (
+              <ShieldCheck className="w-3.5 h-3.5 text-[var(--status-green)] shrink-0" />
+            )}
+            <span className="text-[11.5px] font-semibold text-[var(--text-primary)] truncate">
+              Safety Control
+            </span>
+          </span>
+          <span className="flex items-center gap-1.5 shrink-0">
+            <span
+              className={`text-[10px] font-mono font-semibold uppercase tracking-wide ${
+                killSwitchActive ? 'text-[var(--status-red)]' : 'text-[var(--status-green)]'
+              }`}
+            >
+              {killSwitchActive ? 'Halted' : 'Armed'}
+            </span>
+            {isSafetyOpen ? (
+              <ChevronUp className="w-3 h-3 text-[var(--text-muted)]" />
+            ) : (
+              <ChevronDown className="w-3 h-3 text-[var(--text-muted)]" />
+            )}
+          </span>
+        </button>
+
+        <div className="px-2.5 pb-1.5 flex items-center justify-between gap-2 text-[10px] font-mono text-[var(--text-muted)]">
+          <span className="flex items-center gap-1 truncate">
+            {liveTradingEnabled ? (
+              <Unlock className="w-2.5 h-2.5 text-[var(--status-amber)] shrink-0" />
+            ) : (
+              <Lock className="w-2.5 h-2.5 text-[var(--status-green)] shrink-0" />
+            )}
+            <span className={liveTradingEnabled ? 'text-[var(--status-amber)]' : ''}>
+              {liveTradingEnabled ? 'Live Unlocked' : 'Live Locked'}
+            </span>
+          </span>
+          <span className={`tabular-nums shrink-0 ${openIncidentsCount > 0 ? 'text-[var(--status-red)]' : ''}`}>
+            {openIncidentsCount} {openIncidentsCount === 1 ? 'alert' : 'alerts'}
+          </span>
+        </div>
+
+        {isSafetyOpen && (
+          <div className="px-2.5 pb-2.5 pt-2 border-t border-[var(--border-subtle)]/80 space-y-2">
+            {onToggleKillSwitch ? (
+              killSwitchActive ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void onToggleKillSwitch('RESET', 'Operator reset from sidebar Safety Control');
+                    setConfirmingHalt(false);
+                  }}
+                  className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[var(--status-green)]/35 bg-[var(--status-green)]/10 text-[var(--status-green)] hover:bg-[var(--status-green)]/18 text-[11px] font-semibold transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3 shrink-0" />
+                  <span>Reset Kill Switch</span>
+                </button>
+              ) : confirmingHalt ? (
+                <div className="space-y-1.5">
+                  <p className="text-[10px] text-[var(--text-secondary)] leading-snug">
+                    Halt all automated &amp; assisted order routing now?
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingHalt(false)}
+                      className="px-2 py-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-shell)] text-[10.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void onToggleKillSwitch('TRIGGER', 'Manual emergency halt from sidebar Safety Control');
+                        setConfirmingHalt(false);
+                      }}
+                      className="px-2 py-1 rounded-md border border-[var(--status-red-border)] bg-[var(--status-red-bg)] text-[10.5px] font-semibold text-[var(--status-red)] hover:brightness-105 cursor-pointer"
+                    >
+                      Confirm Halt
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingHalt(true)}
+                  className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[var(--status-red-border)] bg-[var(--status-red-bg)] text-[var(--status-red)] hover:brightness-105 text-[11px] font-semibold transition-colors cursor-pointer"
+                >
+                  <OctagonX className="w-3 h-3 shrink-0" />
+                  <span>Emergency Halt</span>
+                </button>
+              )
+            ) : (
+              <button
+                type="button"
+                onClick={handleOpenSafety}
+                className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-shell)] text-[var(--text-primary)] hover:border-[var(--border-strong)] text-[11px] font-medium transition-colors cursor-pointer"
+              >
+                <ShieldAlert className="w-3 h-3 shrink-0 text-[var(--status-red)]" />
+                <span>Open Kill Switch Desk</span>
+              </button>
+            )}
+
+            <div className="grid grid-cols-3 gap-1">
+              <button
+                type="button"
+                onClick={handleOpenSafety}
+                title="Open Risk Desk & Survival Gates"
+                className="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-shell)]/70 text-[10px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+              >
+                <ShieldAlert className="w-3 h-3 text-[var(--accent-cyan)]" />
+                <span>Risk</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelect('ALERT_CONSOLE')}
+                title="Open Alert & Incident Console"
+                className="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-shell)]/70 text-[10px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+              >
+                <Bell className={`w-3 h-3 ${openIncidentsCount > 0 ? 'text-[var(--status-red)]' : 'text-[var(--text-muted)]'}`} />
+                <span>Alerts</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelect('AUDIT_GOVERNANCE')}
+                title="Open Full Audit & Compliance Trail"
+                className="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-shell)]/70 text-[10px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+              >
+                <ShieldCheck className="w-3 h-3 text-[var(--status-green)]" />
+                <span>Audit</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
   };
 
   const renderGroupList = (isCollapsed: boolean) => (
@@ -277,6 +497,8 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
         </div>
 
         <div className="border-t border-[var(--border-subtle)] p-2.5 space-y-1.5">
+          {renderSafetyControl(collapsed)}
+
           {/* Reference bottom Filters affordance */}
           {!collapsed && (
             <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-panel)]/75 overflow-hidden">
@@ -406,6 +628,8 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
               </div>
 
               <div className="border-t border-[var(--border-subtle)] p-4 space-y-3 text-xs font-mono">
+                <div className="font-sans">{renderSafetyControl(false)}</div>
+
                 {notifCtx && (
                   <button
                     type="button"

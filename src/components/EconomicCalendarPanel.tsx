@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Calendar, Clock, Plus, RefreshCw, ShieldAlert } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Calendar, ChevronDown, ChevronUp, Clock, Plus, RefreshCw, X } from 'lucide-react';
 import { authorizedFetch, safeParseJson } from '../lib/apiClient';
 import { useAuth } from '../contexts/AuthContext';
 import type { ConfiguredMacroEvent } from '../domain/mccTelemetry';
@@ -9,45 +9,101 @@ import {
   RG04_ECONOMIC_EVENT_CATEGORIES,
   buildEconomicCalendarProjection,
 } from '../domain/economicCalendar';
-import {
-  type RgDecisionOutcome8,
-  classifyRiskGuardianDecision8,
-} from '../domain/riskAuthorization';
 import { ProvenanceBadge } from './ProvenanceBadge';
+import { Rg08DecisionTaxonomyPanel } from './Rg08DecisionTaxonomyPanel';
+
+const CATEGORY_SHORT_LABELS: Record<EconomicEventCategory11, string> = {
+  CENTRAL_BANK: 'Central Bank',
+  INFLATION: 'Inflation (CPI/PCE)',
+  EMPLOYMENT: 'Labor & Payrolls',
+  GROWTH_GDP: 'Growth & GDP',
+  TREASURY_BOND_AUCTION: 'Bond Auctions',
+  ENERGY_INVENTORY: 'Energy Supply',
+  CORP_MACRO_EARNINGS: 'Macro Earnings',
+  EXCHANGE_OUTAGE: 'Exchange Outage',
+  GEOPOLITICAL: 'Geopolitical',
+  SYSTEMIC_BANKING: 'Banking Stress',
+  UGANDA_REGIONAL_BOU: 'Uganda & BoU',
+};
+
+const CATEGORY_GROUPS: Array<{
+  id: string;
+  label: string;
+  ids: readonly EconomicEventCategory11[];
+}> = [
+  {
+    id: 'macro',
+    label: 'Macro & Monetary',
+    ids: ['CENTRAL_BANK', 'INFLATION', 'EMPLOYMENT', 'GROWTH_GDP'],
+  },
+  {
+    id: 'markets',
+    label: 'Markets & Liquidity',
+    ids: ['TREASURY_BOND_AUCTION', 'ENERGY_INVENTORY', 'CORP_MACRO_EARNINGS', 'EXCHANGE_OUTAGE'],
+  },
+  {
+    id: 'risk',
+    label: 'Shocks & Regional',
+    ids: ['GEOPOLITICAL', 'SYSTEMIC_BANKING', 'UGANDA_REGIONAL_BOU'],
+  },
+];
 
 interface EconomicCalendarPanelProps {
   killSwitchActive: boolean;
   dailyLossBreached: boolean;
+  authCount?: number;
+  rejectionCount?: number;
+  onToggleKillSwitch?: (action: 'TRIGGER' | 'RESET', reason?: string) => void;
+  onNavigateToExecution?: () => void;
+  onRefreshAudit?: () => void;
 }
-
-const OUTCOME_LABELS: Record<RgDecisionOutcome8, { tone: string; summary: string }> = {
-  APPROVE: { tone: 'text-emerald-400 border-emerald-800/70 bg-emerald-950/40', summary: 'Full risk clearance' },
-  APPROVE_WITH_RESTRICTIONS: { tone: 'text-blue-300 border-blue-700/70 bg-blue-950/40', summary: 'Paper/Shadow bounds active' },
-  WAIT: { tone: 'text-blue-300 border-blue-800/70 bg-blue-950/40', summary: 'Hold non-reducing entries' },
-  REJECT: { tone: 'text-rose-300 border-rose-800/70 bg-rose-950/40', summary: 'Trade rejected by gate' },
-  RESTRICT: { tone: 'text-blue-300 border-blue-700/70 bg-blue-950/50', summary: 'Size/horizon throttled' },
-  SUSPEND: { tone: 'text-rose-300 border-rose-700/70 bg-rose-950/50', summary: 'Venue/strategy suspended' },
-  HALT: { tone: 'text-rose-200 border-rose-600 bg-rose-900/50', summary: 'Hard kill/drawdown halt' },
-  REASSESS: { tone: 'text-indigo-300 border-indigo-700/70 bg-indigo-950/40', summary: 'Vol shock re-evaluation' },
-};
 
 export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
   killSwitchActive,
   dailyLossBreached,
+  authCount,
+  rejectionCount,
+  onToggleKillSwitch,
+  onNavigateToExecution,
+  onRefreshAudit,
 }) => {
   const { sessionVersion, isAuthenticated } = useAuth();
   const [horizon, setHorizon] = useState<EconomicCalendarHorizon>('MONTHLY');
   const [categoryFilter, setCategoryFilter] = useState<EconomicEventCategory11 | 'ALL'>('ALL');
+  const [categoriesOpen, setCategoriesOpen] = useState<boolean>(true);
   const [events, setEvents] = useState<ConfiguredMacroEvent[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [showAddForm, setShowAddForm] = useState<boolean>(false);
+  const addFormRef = useRef<HTMLFormElement | null>(null);
+  const titleInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingFocusRef = useRef<boolean>(false);
   const [titleInput, setTitleInput] = useState<string>('');
   const [currencyInput, setCurrencyInput] = useState<string>('USD');
   const [impactInput, setImpactInput] = useState<'HIGH' | 'MEDIUM' | 'LOW'>('HIGH');
+  const [blackoutBeforeInput, setBlackoutBeforeInput] = useState<number>(15);
+  const [blackoutAfterInput, setBlackoutAfterInput] = useState<number>(20);
   const [scheduledUtcInput, setScheduledUtcInput] = useState<string>(() =>
     new Date(Date.now() + 2 * 3600_000).toISOString().slice(0, 16)
   );
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (showAddForm && pendingFocusRef.current) {
+      pendingFocusRef.current = false;
+      addFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      titleInputRef.current?.focus();
+    }
+  }, [showAddForm]);
+
+  const openAndFocusAddForm = useCallback(() => {
+    if (showAddForm) {
+      addFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      titleInputRef.current?.focus();
+      return;
+    }
+    pendingFocusRef.current = true;
+    setShowAddForm(true);
+  }, [showAddForm]);
   const [fundamentalSources, setFundamentalSources] = useState<
     Array<{
       sourceId: string;
@@ -119,19 +175,6 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
     [events, horizon, categoryFilter]
   );
 
-  const rg8Preview = useMemo(
-    () =>
-      classifyRiskGuardianDecision8({
-        authorized: !killSwitchActive && !dailyLossBreached,
-        killSwitchActive,
-        dailyLossBreached,
-        executionMode: 'PAPER',
-        macroBlackoutActive: projection.activeBlackoutsCount > 0,
-        calibrationSampleCount: 18,
-      }),
-    [killSwitchActive, dailyLossBreached, projection.activeBlackoutsCount]
-  );
-
   const handleScheduleEvent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!titleInput.trim()) {
@@ -139,9 +182,13 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
       return;
     }
     setFeedback(null);
-    const isoUtc = scheduledUtcInput.endsWith('Z')
-      ? scheduledUtcInput
-      : `${scheduledUtcInput}:00Z`;
+    const trimmedDate = scheduledUtcInput.trim();
+    const parsedMs = Date.parse(trimmedDate.endsWith('Z') ? trimmedDate : `${trimmedDate}Z`);
+    if (!trimmedDate || !Number.isFinite(parsedMs)) {
+      setFeedback('Please enter a valid UTC date and time.');
+      return;
+    }
+    const isoUtc = new Date(parsedMs).toISOString();
     try {
       const res = await authorizedFetch('/api/mcc/command', {
         method: 'POST',
@@ -153,8 +200,8 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
             currency: currencyInput.trim().toUpperCase() || 'USD',
             impact: impactInput,
             scheduledAtUtc: isoUtc,
-            blackoutMinutesBefore: 15,
-            blackoutMinutesAfter: 20,
+            blackoutMinutesBefore: Math.max(0, Math.round(blackoutBeforeInput)),
+            blackoutMinutesAfter: Math.max(0, Math.round(blackoutAfterInput)),
           },
         }),
       });
@@ -249,34 +296,18 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
         </div>
       </div>
 
-      {/* RG-08 8-Decision Risk Taxonomy Live Posture */}
-      <div className="border-t border-slate-300/70 dark:border-slate-700/60 pt-3.5 space-y-2.5">
-        <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono">
-          <span className="font-bold text-slate-200 flex items-center gap-1.5">
-            <ShieldAlert className="w-3.5 h-3.5 text-blue-400" />
-            RG-08 8-Decision Risk Taxonomy Posture:
-            <span className={`font-bold ${OUTCOME_LABELS[rg8Preview.outcome].tone.split(' ')[0]}`}>
-              {rg8Preview.outcome}
-            </span>
-          </span>
-          <span className="text-slate-400">{rg8Preview.reasons.join(' · ')}</span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5 text-[10px] font-mono">
-          {(Object.keys(OUTCOME_LABELS) as RgDecisionOutcome8[]).map((out) => (
-            <div
-              key={out}
-              className={`px-2 py-1.5 rounded-lg border transition-colors ${
-                rg8Preview.outcome === out
-                  ? OUTCOME_LABELS[out].tone
-                  : 'border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-slate-500'
-              }`}
-            >
-              <div className="font-bold truncate">{out}</div>
-              <div className="truncate opacity-80">{OUTCOME_LABELS[out].summary}</div>
-            </div>
-          ))}
-        </div>
-      </div>
+      {/* RG-08 8-Decision Risk Taxonomy Live Posture & Interactive Console */}
+      <Rg08DecisionTaxonomyPanel
+        killSwitchActive={killSwitchActive}
+        dailyLossBreached={dailyLossBreached}
+        activeBlackoutsCount={projection.activeBlackoutsCount}
+        authCount={authCount}
+        rejectionCount={rejectionCount}
+        onToggleKillSwitch={onToggleKillSwitch}
+        onNavigateToExecution={onNavigateToExecution}
+        onRefreshAudit={onRefreshAudit}
+        onOpenAddEvent={openAndFocusAddForm}
+      />
 
       {feedback && (
         <div className="p-3 rounded-lg border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04] text-xs font-mono text-blue-300 flex items-center justify-between">
@@ -293,12 +324,14 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
 
       {showAddForm && (
         <form
+          ref={addFormRef}
           onSubmit={handleScheduleEvent}
           className="p-3.5 rounded-xl border border-blue-500/25 bg-slate-500/[0.04] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-3 text-xs font-mono items-end"
         >
           <div className="lg:col-span-2">
             <label className="text-slate-400 block mb-1">Event Title (e.g. US CPI YoY, BoU CBR)</label>
             <input
+              ref={titleInputRef}
               type="text"
               value={titleInput}
               onChange={(e) => setTitleInput(e.target.value)}
@@ -346,40 +379,175 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
         </form>
       )}
 
-      {/* 11-Category Filter Strip */}
-      <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-mono">
-        <button
-          type="button"
-          onClick={() => setCategoryFilter('ALL')}
-          className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
-            categoryFilter === 'ALL'
-              ? 'atlas-nav-active text-blue-200 font-semibold'
-              : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          All 11 Categories ({projection.totalConfiguredCount})
-        </button>
-        {RG04_ECONOMIC_EVENT_CATEGORIES.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            onClick={() => setCategoryFilter(cat.id)}
-            className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
-              categoryFilter === cat.id
-                ? 'atlas-nav-active text-blue-200 font-semibold'
-                : 'atlas-glass-subnode text-slate-400 hover:text-slate-200'
-            }`}
-            title={cat.label}
-          >
-            {cat.id.replace(/_/g, ' ')} ({projection.countsByCategory[cat.id] ?? 0})
-          </button>
-        ))}
-      </div>
+      {/* Organized 11-Category Directory */}
+      {(() => {
+        const categoryMap = new Map(RG04_ECONOMIC_EVENT_CATEGORIES.map((c) => [c.id, c]));
+        const selectedMeta = categoryFilter === 'ALL' ? null : categoryMap.get(categoryFilter) ?? null;
+
+        return (
+          <div className="rounded-xl border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.03] overflow-hidden">
+            {/* Compact Toolbar */}
+            <div className="px-3.5 py-2.5 flex items-center justify-between flex-wrap gap-2 border-b border-slate-200/80 dark:border-slate-700/50">
+              <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+                <span className="text-[11.5px] font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                  Event Categories
+                </span>
+                <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                  {projection.totalConfiguredCount} scheduled across 11 classes
+                </span>
+                {selectedMeta && (
+                  <button
+                    type="button"
+                    onClick={() => setCategoryFilter('ALL')}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-700/90 dark:text-sky-300/85 hover:underline cursor-pointer"
+                  >
+                    <span>Clear: {CATEGORY_SHORT_LABELS[selectedMeta.id]}</span>
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCategoryFilter('ALL')}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                    categoryFilter === 'ALL'
+                      ? 'border-sky-500/45 bg-sky-50/80 dark:bg-sky-950/30 text-sky-900 dark:text-sky-100'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  All 11 Categories ({projection.totalConfiguredCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCategoriesOpen((v) => !v)}
+                  aria-expanded={categoriesOpen}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-slate-500/10 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <span>{categoriesOpen ? 'Hide' : 'Browse'}</span>
+                  {categoriesOpen ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Tidy 3-Group Grid */}
+            {categoriesOpen && (
+              <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 dark:divide-slate-700/50">
+                {CATEGORY_GROUPS.map((group) => (
+                  <div key={group.id} className="p-3 space-y-1.5">
+                    <div className="px-2 pb-1 text-[10.5px] font-semibold text-[var(--text-muted)] tracking-wide">
+                      {group.label}
+                    </div>
+                    <div className="space-y-0.5">
+                      {group.ids.map((id) => {
+                        const cat = categoryMap.get(id);
+                        if (!cat) return null;
+                        const count = projection.countsByCategory[id] ?? 0;
+                        const isSelected = categoryFilter === id;
+
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() =>
+                              setCategoryFilter((prev) => (prev === id ? 'ALL' : id))
+                            }
+                            aria-pressed={isSelected}
+                            title={`${cat.label} · Blackout −${cat.defaultBlackoutBeforeMin}/+${cat.defaultBlackoutAfterMin}m`}
+                            className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer border ${
+                              isSelected
+                                ? 'border-sky-500/45 bg-sky-50/80 dark:bg-sky-950/30 text-sky-950 dark:text-sky-100'
+                                : 'border-transparent hover:bg-slate-200/50 dark:hover:bg-slate-800/50 text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-[11.5px] font-medium truncate leading-tight">
+                                {CATEGORY_SHORT_LABELS[id]}
+                              </span>
+                              <span className="block text-[10px] font-mono text-[var(--text-muted)] truncate">
+                                −{cat.defaultBlackoutBeforeMin}/+{cat.defaultBlackoutAfterMin}m ·{' '}
+                                {cat.defaultImpact === 'LOW' ? 'Low' : cat.defaultImpact === 'MEDIUM' ? 'Med' : 'High'}
+                              </span>
+                            </span>
+                            <span
+                              className={`text-[11px] font-mono tabular-nums font-semibold shrink-0 px-1.5 py-0.5 rounded ${
+                                isSelected
+                                  ? 'text-sky-800 dark:text-sky-200'
+                                  : count > 0
+                                  ? 'text-emerald-700/90 dark:text-emerald-300/85'
+                                  : 'text-[var(--text-muted)]/75'
+                              }`}
+                            >
+                              {count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Selected Category Context Footer */}
+            {selectedMeta && (
+              <div className="px-3.5 py-2 border-t border-slate-200/80 dark:border-slate-700/50 bg-sky-50/40 dark:bg-sky-950/15 flex items-center justify-between flex-wrap gap-2 text-[11px]">
+                <div className="text-[var(--text-secondary)] min-w-0">
+                  <span className="font-semibold text-[var(--text-primary)]">
+                    {selectedMeta.label}
+                  </span>
+                  <span className="text-[var(--text-muted)]">
+                    {' · '}
+                    {selectedMeta.affectedAssetClasses.join(', ')}
+                    {' · '}Default blackout −{selectedMeta.defaultBlackoutBeforeMin}/+
+                    {selectedMeta.defaultBlackoutAfterMin}m
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImpactInput(selectedMeta.defaultImpact);
+                    setBlackoutBeforeInput(selectedMeta.defaultBlackoutBeforeMin);
+                    setBlackoutAfterInput(selectedMeta.defaultBlackoutAfterMin);
+                    setCurrencyInput(
+                      selectedMeta.id === 'UGANDA_REGIONAL_BOU' ? 'UGX' : 'USD'
+                    );
+                    openAndFocusAddForm();
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-sky-500/40 bg-sky-50/90 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 hover:bg-sky-100/80 dark:hover:bg-sky-900/40 font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Schedule in Category</span>
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Scheduled Events Table */}
       {projection.visibleEvents.length === 0 ? (
         <div className="p-4 border-t border-slate-300/70 dark:border-slate-700/60 text-xs font-mono text-slate-400">
-          No operator-scheduled macro events inside the {horizon} window. Use <strong className="text-slate-200">Schedule Event</strong> to register FOMC, CPI, NFP, or Bank of Uganda CBR blackout windows.
+          {categoryFilter !== 'ALL' && (projection.countsByCategory[categoryFilter] ?? 0) > 0 ? (
+            <>
+              {projection.countsByCategory[categoryFilter]} scheduled{' '}
+              <strong className="text-slate-200">{CATEGORY_SHORT_LABELS[categoryFilter]}</strong>{' '}
+              event{projection.countsByCategory[categoryFilter] === 1 ? '' : 's'} fall outside the{' '}
+              {horizon} window. Switch horizon to <strong className="text-slate-200">Monthly</strong>{' '}
+              or <strong className="text-slate-200">7–90d</strong> to view them.
+            </>
+          ) : (
+            <>
+              No operator-scheduled macro events inside the {horizon} window. Use{' '}
+              <strong className="text-slate-200">Schedule Event</strong> to register FOMC, CPI, NFP,
+              or Bank of Uganda CBR blackout windows.
+            </>
+          )}
         </div>
       ) : (
         <div className="overflow-x-auto border border-slate-300/70 dark:border-slate-700/60 rounded-xl bg-slate-500/[0.04]">
@@ -400,9 +568,11 @@ export const EconomicCalendarPanel: React.FC<EconomicCalendarPanelProps> = ({
                   <td className="py-2.5 px-3 font-semibold text-slate-200">{ev.title}</td>
                   <td className="py-2.5 px-3 text-slate-400">{ev.category}</td>
                   <td className="py-2.5 px-3 text-blue-300 font-bold">{ev.currency}</td>
-                  <td className="py-2.5 px-3 text-slate-200 flex items-center gap-1.5">
-                    <Clock className="w-3 h-3 text-slate-500 shrink-0" />
-                    <span>{ev.eatTimeDisplay}</span>
+                  <td className="py-2.5 px-3 text-slate-200 whitespace-nowrap">
+                    <div className="flex items-center gap-1.5">
+                      <Clock className="w-3 h-3 text-slate-500 shrink-0" />
+                      <span>{ev.eatTimeDisplay}</span>
+                    </div>
                   </td>
                   <td className="py-2.5 px-3 text-slate-400">{ev.utcDisplay}</td>
                   <td className="py-2.5 px-3 text-right">

@@ -17,6 +17,7 @@ import type { RiskRejectionRecord, ShortLivedAuthorizationToken } from '../domai
 import type { AtlasEventEnvelope, OutboxEventRecord } from '../domain/eventOutboxCatalog.ts';
 import type { DataQualityEvent, VenueFeedConnector } from '../domain/marketInfrastructure.ts';
 import type { AlphaModelRecord, EnsembleAlphaWeights, FeatureDriftMetric, IsolatedCandidateModelRecord } from '../domain/quantAnalytics.ts';
+import type { LearnedCalibrationProfile } from '../domain/accuracyCalibration.ts';
 import type { KnowledgeGraphSnapshot } from '../../ATLAS/intelligence/knowledge_graph/knowledgeGraph.ts';
 import type { ChaosDrillResult } from '../domain/productionValidation.ts';
 import type { OmsExecutionEventBaseV1, TradeDecisionV1 } from '../domain/contracts.ts';
@@ -149,6 +150,7 @@ export interface DurableCognitiveState {
   candidateModels: IsolatedCandidateModelRecord[];
   learningCycles: LearningCycleRecord[];
   latestKnowledgeGraph: KnowledgeGraphSnapshot | null;
+  learnedCalibrationProfiles?: Record<string, LearnedCalibrationProfile>;
 }
 
 export interface DurableQuantIntelConfig {

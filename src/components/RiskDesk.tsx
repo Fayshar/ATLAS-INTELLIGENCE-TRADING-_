@@ -1583,6 +1583,11 @@ export const RiskDesk: React.FC<RiskDeskProps> = ({
         <EconomicCalendarPanel
           killSwitchActive={killSwitchActive}
           dailyLossBreached={portfolioSnapshot.dailyLossBreached}
+          authCount={authHistory.length}
+          rejectionCount={rejHistory.length}
+          onToggleKillSwitch={onToggleKillSwitch}
+          onNavigateToExecution={onNavigateToExecution}
+          onRefreshAudit={() => void fetchAuthorizations()}
         />
       </div>
 

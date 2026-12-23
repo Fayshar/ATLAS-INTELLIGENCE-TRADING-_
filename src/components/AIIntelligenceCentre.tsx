@@ -28,6 +28,7 @@ import { LiquidityAuctionWorkspace } from './LiquidityAuctionWorkspace';
 import { GeminiResearchGatewayPanel } from './GeminiResearchGatewayPanel';
 import { CognitiveIntelligencePanel } from './CognitiveIntelligencePanel';
 import { GlobalIntelligenceWorkspace } from './intelligence/GlobalIntelligenceWorkspace';
+import { CnmIntelligenceWorkspace } from './intelligence/CnmIntelligenceWorkspace';
 import { DoctrineDossierTabPanel } from './intelligence/DoctrineDossierTabPanel';
 import { QuantCoreTabPanel } from './intelligence/QuantCoreTabPanel';
 import { MlopsRegistryTabPanel } from './intelligence/MlopsRegistryTabPanel';
@@ -87,7 +88,8 @@ type IntelSubTab =
   | 'GEMINI_RESEARCH'
   | 'COGNITIVE_LINEAGE'
   | 'MLOPS_REGISTRY'
-  | 'GLOBAL_INTELLIGENCE';
+  | 'GLOBAL_INTELLIGENCE'
+  | 'CNM_MATRIX';
 
 type IntelDomainId = 'SIGNAL_DOSSIER' | 'QUANT_MICRO' | 'AGENTS_RESEARCH' | 'MLOPS_GOV';
 
@@ -115,6 +117,7 @@ const INTEL_DOMAINS: Array<{
     tabs: [
       { id: 'QUANT_CORE', label: 'Quant & Regime Core' },
       { id: 'MICROSTRUCTURE', label: 'Microstructure & Correlations' },
+      { id: 'CNM_MATRIX', label: 'CNM Structural Matrix' },
     ],
   },
   {
@@ -198,7 +201,8 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
       key === 'GEMINI_RESEARCH' ||
       key === 'COGNITIVE_LINEAGE' ||
       key === 'MLOPS_REGISTRY' ||
-      key === 'GLOBAL_INTELLIGENCE'
+      key === 'GLOBAL_INTELLIGENCE' ||
+      key === 'CNM_MATRIX'
     ) {
       setSubTab(key);
     }
@@ -1097,6 +1101,15 @@ export const AIIntelligenceCentre: React.FC<AIIntelligenceCentreProps> = ({
 
       {/* TAB 0D: Global Macro & Architecture */}
       {subTab === 'GLOBAL_INTELLIGENCE' && <GlobalIntelligenceWorkspace />}
+
+      {/* TAB 0E: Core Neutral Matrix (CNM-01..08), Enhanced EADI/XMIE & Shared MSM */}
+      {subTab === 'CNM_MATRIX' && (
+        <CnmIntelligenceWorkspace
+          selectedAsset={selectedAsset}
+          candles={candles}
+          timeframe={timeframe}
+        />
+      )}
 
       {/* TAB 0B: CIEE 15-Family Concept Inventory & 4-Way Utility Pipeline */}
       {subTab === 'CIEE_DOSSIER' && (

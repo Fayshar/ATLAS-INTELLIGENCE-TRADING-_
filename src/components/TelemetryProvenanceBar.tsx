@@ -18,17 +18,17 @@ export const TelemetryProvenanceBar: React.FC<TelemetryProvenanceBarProps> = ({
 }) => {
   const stateTone =
     meta.operationalState === 'NOMINAL'
-      ? 'text-emerald-400'
+      ? 'text-[var(--status-green)]'
       : meta.operationalState === 'GUARDED'
-      ? 'text-blue-300'
-      : 'text-rose-400';
+      ? 'text-[var(--accent-blue)]'
+      : 'text-[var(--status-red)]';
 
   const connTone =
     meta.connectionStatus === 'CONNECTED'
-      ? 'text-emerald-400'
+      ? 'text-[var(--status-green)]'
       : meta.connectionStatus === 'RECONNECTING'
-      ? 'text-blue-300'
-      : 'text-rose-400';
+      ? 'text-[var(--accent-blue)]'
+      : 'text-[var(--status-red)]';
 
   const freshnessText =
     meta.freshnessState === 'HISTORICAL'
@@ -46,38 +46,36 @@ export const TelemetryProvenanceBar: React.FC<TelemetryProvenanceBarProps> = ({
       role="status"
       aria-label="Unified Telemetry Contract Status"
       className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 font-mono text-[11px] tabular-nums ${
-        compact ? 'py-1.5' : 'px-3.5 py-2 rounded-lg border border-slate-300/70 dark:border-slate-700/60 bg-slate-500/[0.04]'
+        compact ? 'py-1.5' : 'px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)]'
       } ${className}`}
     >
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-300 min-w-0">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[var(--text-secondary)] min-w-0">
         {scopeLabel && (
           <>
-            <span className="font-sans font-semibold text-slate-100">{scopeLabel}</span>
-            <span aria-hidden="true" className="text-slate-600">·</span>
+            <span className="font-sans font-semibold text-[var(--text-primary)]">{scopeLabel}</span>
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
           </>
         )}
-        <span className="text-slate-400">
-          Source <strong className="text-slate-100">{meta.sourceLabel}</strong>
+        <span className="text-[var(--text-muted)]">
+          Source <strong className="text-[var(--text-primary)] font-semibold">{meta.sourceLabel}</strong>
         </span>
         <ProvenanceBadge tag={meta.provenance} />
-        <span aria-hidden="true" className="text-slate-600">·</span>
-        <span className="text-slate-400">
+        <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+        <span className="text-[var(--text-muted)]">
           Updated{' '}
-          <strong className="text-slate-200">
+          <strong className="text-[var(--text-secondary)] font-medium">
             {meta.lastUpdatedUtc ?? 'Pending'}
             {meta.lastUpdatedEat ? ` / ${meta.lastUpdatedEat}` : ''}
           </strong>
         </span>
-        <span aria-hidden="true" className="text-slate-600">·</span>
-        <span className="text-slate-400">
+        <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+        <span className="text-[var(--text-muted)]">
           Freshness{' '}
           <strong
             className={
               meta.freshnessState === 'LIVE'
-                ? 'text-emerald-400'
-                : meta.freshnessState === 'STALE' || meta.freshnessState === 'UNAVAILABLE'
-                ? 'text-blue-300'
-                : 'text-blue-300'
+                ? 'text-[var(--status-green)] font-semibold'
+                : 'text-[var(--accent-blue)] font-medium'
             }
           >
             {freshnessText}
@@ -90,7 +88,7 @@ export const TelemetryProvenanceBar: React.FC<TelemetryProvenanceBarProps> = ({
           <Radio className="w-3 h-3 shrink-0" />
           <span>{meta.connectionStatus}</span>
         </span>
-        <span aria-hidden="true" className="text-slate-600">·</span>
+        <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
         <span className={`inline-flex items-center gap-1 font-semibold ${stateTone}`}>
           {meta.operationalState === 'NOMINAL' ? (
             <CheckCircle2 className="w-3 h-3 shrink-0" />
@@ -103,8 +101,8 @@ export const TelemetryProvenanceBar: React.FC<TelemetryProvenanceBarProps> = ({
         </span>
         {meta.degradationReason && (
           <>
-            <span aria-hidden="true" className="text-slate-600">·</span>
-            <span className="text-blue-300 truncate max-w-[340px]" title={meta.degradationReason}>
+            <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+            <span className="text-[var(--accent-blue)] break-words max-w-full" title={meta.degradationReason}>
               {meta.degradationReason}
             </span>
           </>

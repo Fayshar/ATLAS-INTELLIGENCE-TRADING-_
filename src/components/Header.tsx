@@ -247,14 +247,27 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onOpenKillSwitch}
-            className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            aria-label={
               killSwitchActive
-                ? 'bg-[var(--status-red)] hover:brightness-110 text-white'
-                : 'border border-[var(--status-red)]/40 bg-[var(--status-red)]/10 hover:bg-[var(--status-red)]/18 text-[var(--status-red)]'
+                ? 'Kill Switch: HALTED — Open safety controls'
+                : 'Kill Switch: Armed — Open safety controls'
+            }
+            title={
+              killSwitchActive
+                ? 'Kill Switch: HALTED — Click to manage recovery in Risk Desk'
+                : 'Kill Switch: Armed — Click to open Risk & Safety controls'
+            }
+            className={`relative flex items-center justify-center p-2 min-h-[34px] min-w-[34px] rounded-lg transition-colors shrink-0 cursor-pointer ${
+              killSwitchActive
+                ? 'border border-[var(--status-red-border)] bg-[var(--status-red-bg)] text-[var(--status-red)] hover:brightness-105'
+                : 'border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--status-green)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
             }`}
           >
-            <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-            <span>{killSwitchActive ? 'Kill Switch: HALTED' : 'Kill Switch: NORMAL'}</span>
+            {killSwitchActive ? (
+              <ShieldAlert className="w-4 h-4 shrink-0" />
+            ) : (
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+            )}
           </button>
         </div>
       </div>

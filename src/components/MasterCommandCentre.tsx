@@ -54,6 +54,8 @@ import {
   ArrowRight,
   Bot,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   CornerDownLeft,
   Cpu,
   Database,
@@ -110,6 +112,14 @@ export interface MasterCommandCentreProps {
   onNavigateTab?: (tab: DeskTab, subViewKey?: string) => void;
   subViewTrigger?: { key?: string; ts: number } | null;
   candles?: Candle[];
+  candleSourceMeta?: {
+    source: 'LIVE' | 'HIST' | 'SYNTH';
+    provenance: 'VENUE_OHLCV' | 'HISTORICAL_DATASET' | 'REBASED_SYNTHETIC' | 'SYNTHETIC_WARMUP';
+    isSyntheticOhlcv: boolean;
+    orderBookSource: 'LIVE_ORDER_BOOK' | 'SYNTHETIC_BOOK';
+    effectiveSpreadBps: number | null;
+    spreadSource: 'LIVE_ORDER_BOOK' | 'STATIC_FALLBACK';
+  } | null;
   hourlyPnLSeries?: HourlyPnLPoint[];
   streamStats?: {
     connectedVenues: number;
@@ -164,6 +174,7 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
   onNavigateTab,
   subViewTrigger = null,
   candles = [],
+  candleSourceMeta = null,
   hourlyPnLSeries = [],
   streamStats,
   brokerReconciliations = [],
@@ -176,6 +187,54 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   // Command Center Local Control States
+  type ExecFocusTab = 'ALL' | 'OVERVIEW' | 'MARKET' | 'RISK' | 'EVIDENCE';
+  const [execFocusTab, setExecFocusTab] = useState<ExecFocusTab>(() => {
+    if (typeof window === 'undefined') return 'ALL';
+    try {
+      const saved = window.localStorage.getItem('atlas_exec_focus_tab_v1');
+      if (saved === 'ALL' || saved === 'OVERVIEW' || saved === 'MARKET' || saved === 'RISK' || saved === 'EVIDENCE') {
+        return saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return 'ALL';
+  });
+  const [isCompact, setIsCompact] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem('atlas_exec_density_v1') === 'compact';
+    } catch {
+      return false;
+    }
+  });
+  const [oosSectionOpen, setOosSectionOpen] = useState<boolean>(false);
+  const [planeSummaryOpen, setPlaneSummaryOpen] = useState<boolean>(false);
+  const [commandLedgerOpen, setCommandLedgerOpen] = useState<boolean>(false);
+
+  const handleSelectFocusTab = (tab: ExecFocusTab) => {
+    setExecFocusTab(tab);
+    if (tab === 'EVIDENCE') {
+      setOosSectionOpen(true);
+      setPlaneSummaryOpen(true);
+      setCommandLedgerOpen(true);
+    }
+    try {
+      window.localStorage.setItem('atlas_exec_focus_tab_v1', tab);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleToggleDensity = (compactNext: boolean) => {
+    setIsCompact(compactNext);
+    try {
+      window.localStorage.setItem('atlas_exec_density_v1', compactNext ? 'compact' : 'comfortable');
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   const [nlInput, setNlInput] = useState<string>('');
   const [execQueueFilter, setExecQueueFilter] = useState<'ALL' | 'COMMANDS' | 'RECOMMENDATIONS' | 'INCIDENTS'>('ALL');
   const [commandBanner, setCommandBanner] = useState<{
@@ -794,7 +853,7 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
       division: 'Execution Desk & Brokers',
       tab: 'EXECUTION_DESK',
       status: serverKsTripped ? 'HALTED' : 'PAPER ARMED',
-      statusTone: serverKsTripped ? 'text-rose-400' : 'text-emerald-400',
+      statusTone: serverKsTripped ? 'text-[var(--status-red)]' : 'text-[var(--status-green)]',
       metric: `${paperPositions.length} Pos · ${workingOrders.length} Working`,
       cta: 'Execution',
     },
@@ -803,7 +862,7 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
       tab: 'RISK_CAPITAL',
       subView: 'CAPITAL_TREASURY',
       status: `${passedGates}/${totalGates} Gates`,
-      statusTone: passedGates === totalGates ? 'text-emerald-400' : 'text-rose-400',
+      statusTone: passedGates === totalGates ? 'text-[var(--status-green)]' : 'text-[var(--status-red)]',
       metric: formatUsd(consolidatedEquityUsd),
       cta: 'Treasury',
     },
@@ -819,12 +878,87 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
     },
   ];
 
+  const showOverview = execFocusTab === 'ALL' || execFocusTab === 'OVERVIEW';
+  const showMarket = execFocusTab === 'ALL' || execFocusTab === 'MARKET';
+  const showRisk = execFocusTab === 'ALL' || execFocusTab === 'RISK';
+  const showOperationalCore = execFocusTab === 'ALL' || execFocusTab === 'MARKET' || execFocusTab === 'RISK';
+  const showEvidence = execFocusTab === 'ALL' || execFocusTab === 'EVIDENCE';
+
   return (
-    <div ref={rootRef} id="mcc-zone-top" className="space-y-6">
+    <div ref={rootRef} id="mcc-zone-top" className={isCompact ? 'space-y-3.5' : 'space-y-5'}>
       {/* Unified Telemetry Provenance Strip */}
       <TelemetryProvenanceBar meta={commandTelemetryMeta} scopeLabel={`${selectedAsset.symbol} (${timeframe})`} />
 
+      {/* Executive Focus Tabs & Density Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 py-2">
+        <div
+          role="tablist"
+          aria-label="Executive workspace focus tabs"
+          className="inline-flex flex-wrap items-center gap-1 font-mono text-[11px]"
+        >
+          {(
+            [
+              { id: 'ALL', label: 'All Views' },
+              { id: 'OVERVIEW', label: 'Overview' },
+              { id: 'MARKET', label: 'Market & Execution' },
+              { id: 'RISK', label: 'Risk & Health' },
+              { id: 'EVIDENCE', label: 'Evidence & Ledger' },
+            ] as const
+          ).map((tab) => {
+            const active = execFocusTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => handleSelectFocusTab(tab.id)}
+                className={`px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  active
+                    ? 'bg-[var(--bg-elevated)] text-[var(--accent-cyan)] font-semibold border border-[var(--border-strong)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          role="group"
+          aria-label="Layout density"
+          className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-shell)] p-0.5 font-mono text-[10.5px] shrink-0"
+        >
+          <button
+            type="button"
+            aria-pressed={!isCompact}
+            onClick={() => handleToggleDensity(false)}
+            className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              !isCompact
+                ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-sm'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            Comfortable
+          </button>
+          <button
+            type="button"
+            aria-pressed={isCompact}
+            onClick={() => handleToggleDensity(true)}
+            className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              isCompact
+                ? 'bg-[var(--bg-panel)] text-[var(--text-primary)] font-semibold shadow-sm'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            Compact
+          </button>
+        </div>
+      </div>
+
       {/* PRIMARY OWNER CAPITAL & OUTCOME COMMAND SURFACE */}
+      {showOverview && (
       <OwnerCapitalCommandPanel
         isAuthenticated={isAuthenticated}
         verifiedCapitalUsd={consolidatedEquityUsd}
@@ -849,22 +983,22 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
         onResolveEscalation={mcc.handleResolveEscalation}
         onOpenAuth={() => openAuthModal('SIGN_IN')}
         onNavigateTab={onNavigateTab}
+        compact={isCompact}
       />
+      )}
 
       {/* Exceptional Owner-Only Priority Alerts (Critical / High unresolved safeguards) */}
-      {exceptionalPriorityConditions.length > 0 && (
+      {showOverview && exceptionalPriorityConditions.length > 0 && (
         <section
           aria-label="Interface Intelligence Priority Conditions"
-          className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] overflow-hidden"
+          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] overflow-hidden"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/45">
-            <div className="flex items-center gap-2.5 text-xs font-semibold text-[var(--text-primary)]">
-              <span className="w-6 h-6 rounded-md border border-[var(--status-amber)]/35 bg-[var(--status-amber)]/10 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-3.5 h-3.5 text-[var(--status-amber)]" />
-              </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-shell)]/60">
+            <div className="flex items-center gap-2 text-[13px] font-display font-semibold text-[var(--text-primary)]">
+              <AlertTriangle className="w-4 h-4 text-[var(--status-amber)] shrink-0" />
               <span>Exceptional Safeguard Alerts ({exceptionalPriorityConditions.length} Active)</span>
             </div>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+            <span className="text-[11px] text-[var(--text-muted)]">
               Owner attention queue · Routine checks automated internally
             </span>
           </div>
@@ -872,36 +1006,33 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
             {exceptionalPriorityConditions.slice(0, 6).map((cond) => {
               const isCritical = cond.severity === 'CRITICAL';
               const isHigh = cond.severity === 'HIGH';
-              const accentClass = isCritical
-                ? 'border-l-[var(--status-red)]'
+              const rowBg = isCritical
+                ? 'bg-[var(--status-red-bg)]/60 hover:bg-[var(--status-red-bg)]'
+                : 'hover:bg-[var(--bg-elevated)]/40';
+              const labelTone = isCritical
+                ? 'text-[var(--status-red)]'
                 : isHigh
-                ? 'border-l-[var(--status-amber)]'
-                : 'border-l-[var(--accent-cyan)]';
-              const badgeClass = isCritical
-                ? 'border-[var(--status-red)]/35 bg-[var(--status-red)]/10 text-[var(--status-red)]'
-                : isHigh
-                ? 'border-[var(--status-amber)]/35 bg-[var(--status-amber)]/10 text-[var(--status-amber)]'
-                : 'border-[var(--accent-cyan)]/35 bg-[var(--accent-cyan)]/10 text-[var(--accent-cyan)]';
+                ? 'text-[var(--status-amber)]'
+                : 'text-[var(--accent-cyan)]';
 
               return (
                 <div
                   key={cond.id}
-                  className={`px-4 py-3 border-l-2 ${accentClass} flex flex-wrap items-center justify-between gap-3 hover:bg-[var(--bg-elevated)]/35 transition-colors`}
+                  className={`px-4 sm:px-5 py-3.5 ${rowBg} flex flex-wrap items-center justify-between gap-3 transition-colors`}
                 >
                   <div className="min-w-0 space-y-1 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`inline-flex items-center px-1.5 py-0.5 rounded border font-mono text-[10px] font-semibold uppercase tracking-wide ${badgeClass}`}
-                      >
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-snug">
+                      <span className={`font-mono text-[10.5px] font-semibold uppercase tracking-wide ${labelTone}`}>
                         {cond.severity}
                       </span>
-                      <span className="font-mono text-[10px] uppercase tracking-wide text-[var(--text-muted)]">
+                      <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                      <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
                         {cond.category.replace(/_/g, ' ')}
                       </span>
-                      <span className="text-[var(--text-muted)]">·</span>
-                      <span className="font-semibold text-[var(--text-primary)]">{cond.title}</span>
+                      <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                      <span className="font-semibold text-[var(--text-primary)] break-words">{cond.title}</span>
                     </div>
-                    <div className="font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
+                    <div className="font-mono text-[11px] text-[var(--text-secondary)] tabular-nums break-words">
                       {cond.evidence}
                     </div>
                   </div>
@@ -909,7 +1040,7 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
                     <button
                       type="button"
                       onClick={() => onNavigateTab(cond.target.tab, cond.target.subViewKey)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] hover:border-[var(--accent-cyan)]/60 text-[11px] font-medium text-[var(--accent-cyan)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-panel)] hover:border-[var(--accent-cyan)]/50 text-[11px] font-medium text-[var(--accent-cyan)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <span>{cond.target.actionLabel}</span>
                       <ArrowRight className="w-3 h-3" />
@@ -923,18 +1054,21 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
       )}
 
       {/* ZONE 1: Sovereign Command Strip & Global Controls */}
+      {showOverview && (
       <section
         aria-label="Sovereign Command Strip"
-        className="rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-4 shadow-[0_14px_34px_-22px_rgba(0,0,0,0.65)]"
+        className={`rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] ${
+          isCompact ? 'p-3.5 sm:p-4 space-y-3' : 'p-4 sm:p-5 space-y-4'
+        }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-start gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg border border-[var(--accent-cyan)]/35 bg-[var(--accent-cyan)]/10 flex items-center justify-center shrink-0 mt-0.5">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <div className="w-9 h-9 rounded-lg border border-[var(--accent-cyan)]/30 bg-[var(--accent-cyan)]/8 flex items-center justify-center shrink-0 mt-0.5">
               <Terminal className="w-4 h-4 text-[var(--accent-cyan)]" />
             </div>
             <div className="space-y-1 min-w-0">
-              <div className="flex items-center gap-2 text-xs font-mono text-[var(--text-secondary)] flex-wrap">
-                <h1 className="text-[14px] sm:text-[15px] font-semibold tracking-[-0.01em] text-[var(--text-primary)] font-display">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-[var(--text-secondary)]">
+                <h1 className="text-[15px] sm:text-[16px] font-semibold tracking-[-0.015em] text-[var(--text-primary)] font-display leading-snug">
                   ATLAS SOVEREIGN COMMAND &amp; CONTROL PANEL
                 </h1>
                 <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
@@ -947,16 +1081,17 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
                 >
                   SYSTEM {serverKsTripped ? 'HALTED' : decomposedHealth.overallSystemState}
                 </span>
+                <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
                 <button
                   type="button"
                   onClick={() => onNavigateTab?.('RISK_CAPITAL', 'SURVIVAL_CEI_GATES')}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--status-green)]/35 bg-[var(--status-green)]/10 text-[var(--status-green)] font-semibold text-[10px] hover:bg-[var(--status-green)]/18 transition-colors"
+                  className="inline-flex items-center gap-1 text-[var(--status-green)] font-semibold text-[10.5px] hover:underline break-all text-left"
                 >
-                  <Lock className="w-2.5 h-2.5 shrink-0" />
+                  <Lock className="w-3 h-3 shrink-0" />
                   <span>ATLAS_LIVE_TRADING_ENABLED=false</span>
                 </button>
               </div>
-              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed max-w-3xl">
+              <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed max-w-3xl">
                 Central executive authority across Execution, Risk Guardian, Treasury, Data Plane, Strategy &amp; AACI Supervisory Intelligence.
               </p>
             </div>
@@ -1024,10 +1159,10 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
               type="button"
               disabled={busyAction === 'KILL_SWITCH'}
               onClick={() => void handleGlobalKillSwitchClick()}
-              className={`px-4 py-2 rounded-lg font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors disabled:opacity-50 ${
+              className={`px-4 py-2 rounded-lg font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors disabled:opacity-50 border ${
                 serverKsTripped
-                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                  : 'bg-rose-600 hover:bg-rose-500 text-white shadow-[0_6px_18px_-6px_rgba(244,63,94,0.55)]'
+                  ? 'bg-emerald-700/90 hover:bg-emerald-600 border-emerald-500/35 text-emerald-50'
+                  : 'bg-[var(--status-red-bg)] hover:bg-[var(--status-red)]/15 border-[var(--status-red-border)] text-[var(--status-red)]'
               }`}
             >
               {serverKsTripped ? (
@@ -1176,7 +1311,7 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
                     onClick={() =>
                       void mcc.handleAaciRejectCommand(mcc.nlLastResponse!.proposedCommand!.commandId)
                     }
-                    className="px-3 py-1.5 rounded-md atlas-glass-subnode border-rose-500/35 text-rose-300 font-semibold whitespace-nowrap shrink-0"
+                    className="px-3 py-1.5 rounded-md border border-[var(--status-red-border)] bg-[var(--status-red-bg)] text-[var(--status-red)] font-semibold whitespace-nowrap shrink-0"
                   >
                     Reject
                   </button>
@@ -1190,8 +1325,8 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
           <div
             className={`px-4 py-2.5 rounded-lg border text-xs font-mono flex items-center justify-between gap-2 ${
               commandBanner.kind === 'OK'
-                ? 'bg-emerald-950/35 border-emerald-500/35 text-emerald-300'
-                : 'bg-rose-950/35 border-rose-500/35 text-rose-300'
+                ? 'bg-[var(--status-green)]/10 border-[var(--status-green)]/30 text-[var(--status-green)]'
+                : 'bg-[var(--status-red-bg)] border-[var(--status-red-border)] text-[var(--status-red)]'
             }`}
           >
             <span>{commandBanner.message}</span>
@@ -1205,8 +1340,10 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
           </div>
         )}
       </section>
+      )}
 
-      {/* ZONE 2: 6-Card Real-Time Command Telemetry Strip */}
+      {/* ZONE 2: Deduplicated Real-Time Command Telemetry Strip */}
+      {showOverview && (
       <CommandTelemetryStrip
         ticksPerSec={effectiveStreamStats.ingestionRateMsgSec}
         totalTicksNormalized={Number(proj?.benchmarks?.totalTicksNormalized ?? 0)}
@@ -1236,9 +1373,13 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
         varUtilizationPct={portfolioSnapshot?.varUtilizationPct ?? 0}
         grossLeverage={portfolioSnapshot?.grossLeverage ?? 0}
         onNavigateTab={onNavigateTab}
+        deduplicated
+        compact={isCompact}
       />
+      )}
 
       {/* ZONE 2B: Interactive Market Watch & Execution Screener | Live Candlestick, Portfolio & Risk Guardian */}
+      {showMarket && (
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
         <div className="xl:col-span-7 flex flex-col justify-between">
           <IntelligenceDomainsAndModulesGrid
@@ -1262,6 +1403,7 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
               selectedAsset={selectedAsset}
               onSelectAsset={onSelectAsset}
               candles={candles}
+              candleSourceMeta={candleSourceMeta}
               hourlyPnLSeries={hourlyPnLSeries}
               consolidatedEquityUsd={consolidatedEquityUsd}
               netPnlUsd={netPnlUsd}
@@ -1286,8 +1428,10 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* ZONE 2C: System Health Gauges, Live Activity Feed, Active Workspaces & Quick Actions */}
+      {showRisk && (
       <CommandBottomCockpitRow
         dataHealthPct={freshnessGate.isLive ? effectiveStreamStats.dataQualityScore : 0}
         wsConnectedPct={wsConnectedPct}
@@ -1302,9 +1446,11 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
         onRunAnalysis={onOpenCopilot}
         onExportTelemetry={handleExportTelemetrySnapshot}
       />
+      )}
 
       {/* ZONE 3: Asymmetric Two-Column Operational Core */}
-      <div id="mcc-zone-bus" className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+      {showOperationalCore && (
+      <div id="mcc-zone-bus" className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
         {/* LEFT (7 cols): Direct Command & Execution Bus */}
         <section
           aria-label="App-Wide Command & Control Bus"
@@ -1364,8 +1510,8 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
                       onClick={() => setOrderSide('SELL')}
                       className={`py-1.5 rounded-md font-semibold transition-colors ${
                         orderSide === 'SELL'
-                          ? 'bg-rose-600 text-white'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-[var(--status-red-bg)] border border-[var(--status-red-border)] text-[var(--status-red)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       SELL
@@ -1450,7 +1596,7 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
                         y="0"
                         width={capPct}
                         height="3.5"
-                        className={overCap ? 'fill-rose-500' : capPct >= 75 ? 'fill-amber-500' : 'fill-cyan-400'}
+                        fill={overCap ? 'var(--status-red-fill)' : capPct >= 75 ? 'var(--status-amber)' : 'var(--accent-cyan)'}
                       />
                     </svg>
                   </div>
@@ -1468,10 +1614,10 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
                       key={pos.symbol}
                       type="button"
                       onClick={() => onClosePosition && void onClosePosition(pos.symbol)}
-                      className="px-3 py-1.5 rounded-lg atlas-glass-subnode hover:border-rose-500/60 text-slate-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                      className="px-3 py-1.5 rounded-lg atlas-glass-subnode hover:border-[var(--status-red-border)] text-[var(--text-primary)] flex items-center gap-1.5 whitespace-nowrap shrink-0"
                     >
                       <span>Close {pos.symbol}</span>
-                      <span className={pos.unrealizedPnlUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                      <span className={pos.unrealizedPnlUsd >= 0 ? 'text-[var(--status-green)]' : 'text-[var(--status-red)]'}>
                         ({pos.unrealizedPnlUsd >= 0 ? '+' : ''}
                         {formatUsd(pos.unrealizedPnlUsd)})
                       </span>
@@ -1631,19 +1777,19 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
         {/* RIGHT (5 cols): Unified Executive Decision Queue */}
         <section
           aria-label="Executive Decision Queue"
-          className="xl:col-span-5 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-4 flex flex-col justify-between"
+          className="xl:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-4 flex flex-col justify-between"
         >
           <div className="space-y-3.5">
-            <div className="flex items-start justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
-              <div>
+            <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+              <div className="min-w-0">
                 <h2 className="font-display text-[15px] font-semibold text-[var(--text-primary)] tracking-[-0.015em]">
                   Executive Decision &amp; Approval Queue
                 </h2>
-                <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                <p className="text-[11.5px] text-[var(--text-secondary)] mt-0.5 leading-snug">
                   Staged AACI proposals, safety recommendations &amp; live incidents awaiting authority.
                 </p>
               </div>
-              <span className="px-2 py-0.5 rounded border border-[var(--accent-cyan)]/35 bg-[var(--accent-cyan)]/10 text-[10px] font-mono text-[var(--accent-cyan)] font-semibold tabular-nums shrink-0">
+              <span className="text-[11px] font-mono text-[var(--accent-cyan)] font-semibold tabular-nums shrink-0">
                 {awaitingCommands.length + pendingRecs.length + openIncidents.length} Actionable
               </span>
             </div>
@@ -1722,7 +1868,7 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
                             <button
                               type="button"
                               onClick={() => void mcc.handleAaciRejectCommand(cmd.commandId)}
-                              className="px-3 py-1 rounded-md border border-rose-500/35 text-rose-300 font-semibold whitespace-nowrap"
+                              className="px-3 py-1 rounded-md border border-[var(--status-red-border)] bg-[var(--status-red-bg)] text-[var(--status-red)] font-semibold whitespace-nowrap"
                             >
                               Reject
                             </button>
@@ -1804,8 +1950,8 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
                     <div key={inc.id} className="py-2.5 space-y-1.5">
                       <div className="flex items-center justify-between gap-2 font-mono">
                         <span
-                          className={`font-semibold truncate ${
-                            inc.severity === 'CRITICAL' ? 'text-rose-400' : 'text-blue-300'
+                          className={`font-semibold break-words ${
+                            inc.severity === 'CRITICAL' ? 'text-[var(--status-red)]' : 'text-[var(--accent-blue)]'
                           }`}
                         >
                           {inc.severity} · {inc.title}
@@ -1873,149 +2019,220 @@ export const MasterCommandCentre: React.FC<MasterCommandCentreProps> = ({
           )}
         </section>
       </div>
+      )}
 
-      {/* ZONE 3B: Live Positions & SL/TP, OOS Statistical Evidence (N>=30), Risk Vetoes & Supervisor Health */}
-      <MccOosAndSupervisorSection
-        mcc={mcc}
-        proj={proj}
-        strip={strip}
-        math={math}
-        marketIntel={marketIntel}
-        risk={risk}
-        autopilot={autopilot}
-        supervisorSummary={supervisorSummary}
-        effectiveHealthBanner={effectiveHealthBanner}
-        liveOpenPositions={liveOpenPositions}
-        riskVetoes={riskVetoes}
-        assets={assets}
-        workingOrders={workingOrders}
-        isAuthenticated={isAuthenticated}
-        openAuthModal={openAuthModal}
-        onSelectAsset={onSelectAsset}
-        onClosePosition={onClosePosition}
-        onNavigateTab={onNavigateTab}
-      />
+      {/* ZONE 3B: Collapsible Live Positions & SL/TP, OOS Evidence (N>=30), Risk Vetoes & Supervisor Health */}
+      {showEvidence && (
+      <section
+        aria-label="Live Paper Positions, OOS Evidence and Supervisor Health"
+        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] overflow-hidden"
+      >
+        <button
+          type="button"
+          onClick={() => setOosSectionOpen((prev) => !prev)}
+          aria-expanded={oosSectionOpen}
+          className="w-full px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-[var(--bg-elevated)]/40 transition-colors cursor-pointer"
+        >
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 min-w-0">
+            <h2 className="font-display text-[14px] font-semibold text-[var(--text-primary)] tracking-[-0.015em]">
+              Live Paper Positions &amp; Protective Brackets · OOS Evidence
+            </h2>
+            <span className="font-mono text-[10.5px] text-[var(--text-muted)] tabular-nums">
+              {liveOpenPositions.length} Open · N = {Number(math?.sampleSize ?? 0)}/30 · {riskVetoes.length} Vetoes
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--accent-cyan)] shrink-0">
+            <span>{oosSectionOpen ? 'Collapse' : 'Expand'}</span>
+            {oosSectionOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </span>
+        </button>
 
-      {/* ZONE 4: Plane Telemetry Summary Table & Command Outcome Ledger */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        {oosSectionOpen && (
+          <div className="border-t border-[var(--border-subtle)] p-4 sm:p-5">
+            <MccOosAndSupervisorSection
+              mcc={mcc}
+              proj={proj}
+              strip={strip}
+              math={math}
+              marketIntel={marketIntel}
+              risk={risk}
+              autopilot={autopilot}
+              supervisorSummary={supervisorSummary}
+              effectiveHealthBanner={effectiveHealthBanner}
+              liveOpenPositions={liveOpenPositions}
+              riskVetoes={riskVetoes}
+              assets={assets}
+              workingOrders={workingOrders}
+              isAuthenticated={isAuthenticated}
+              openAuthModal={openAuthModal}
+              onSelectAsset={onSelectAsset}
+              onClosePosition={onClosePosition}
+              onNavigateTab={onNavigateTab}
+            />
+          </div>
+        )}
+      </section>
+      )}
+
+      {/* ZONE 4: Collapsible Plane Telemetry Summary Table & Command Outcome Ledger */}
+      {showEvidence && (
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         <section
           aria-label="Operational Plane Posture Summary"
-          className="xl:col-span-8 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-3.5"
+          className="xl:col-span-8 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] overflow-hidden"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
-            <div>
-              <h2 className="font-display text-[15px] font-semibold text-[var(--text-primary)] tracking-[-0.015em]">
+          <button
+            type="button"
+            onClick={() => setPlaneSummaryOpen((prev) => !prev)}
+            aria-expanded={planeSummaryOpen}
+            className="w-full px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-[var(--bg-elevated)]/40 transition-colors cursor-pointer"
+          >
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 min-w-0">
+              <h2 className="font-display text-[14px] font-semibold text-[var(--text-primary)] tracking-[-0.015em]">
                 Operational Plane Posture Summary
               </h2>
-              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+              <span className="font-mono text-[10.5px] text-[var(--text-muted)] tabular-nums">
+                {divisionAnswers.length} subsystems · {nominalDomainsCount}/9 nominal
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--accent-cyan)] shrink-0">
+              <span>{planeSummaryOpen ? 'Collapse' : 'Expand'}</span>
+              {planeSummaryOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </span>
+          </button>
+
+          {planeSummaryOpen && (
+            <div className="border-t border-[var(--border-subtle)] p-4 sm:p-5 space-y-3">
+              <p className="text-[11.5px] text-[var(--text-secondary)]">
                 Live posture across core operational subsystems; click any row to inspect the workspace.
               </p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs font-mono tabular-nums">
+                  <thead>
+                    <tr>
+                      <th>Operational Subsystem</th>
+                      <th>State</th>
+                      <th>Live Metric</th>
+                      <th className="text-right">Drill-Down</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {divisionAnswers.map((item) => (
+                      <tr
+                        key={item.division}
+                        onClick={() => onNavigateTab?.(item.tab, item.subView)}
+                        className="cursor-pointer"
+                      >
+                        <td className="font-sans font-semibold text-[var(--text-primary)]">{item.division}</td>
+                        <td className={`font-semibold whitespace-nowrap ${item.statusTone}`}>{item.status}</td>
+                        <td className="text-[var(--text-secondary)]">{item.metric}</td>
+                        <td className="text-right whitespace-nowrap">
+                          {onNavigateTab && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onNavigateTab(item.tab, item.subView);
+                              }}
+                              className="text-[11px] font-mono font-medium text-[var(--accent-cyan)] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                            >
+                              <span>{item.cta}</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono tabular-nums">
-              <thead>
-                <tr>
-                  <th>Operational Subsystem</th>
-                  <th>State</th>
-                  <th>Live Metric</th>
-                  <th className="text-right">Drill-Down</th>
-                </tr>
-              </thead>
-              <tbody>
-                {divisionAnswers.map((item) => (
-                  <tr
-                    key={item.division}
-                    onClick={() => onNavigateTab?.(item.tab, item.subView)}
-                    className="cursor-pointer"
-                  >
-                    <td className="font-sans font-semibold text-[var(--text-primary)]">{item.division}</td>
-                    <td className={`font-semibold whitespace-nowrap ${item.statusTone}`}>{item.status}</td>
-                    <td className="text-[var(--text-secondary)]">{item.metric}</td>
-                    <td className="text-right whitespace-nowrap">
-                      {onNavigateTab && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onNavigateTab(item.tab, item.subView);
-                          }}
-                          className="text-[11px] font-mono font-medium text-[var(--accent-cyan)] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
-                        >
-                          <span>{item.cta}</span>
-                          <ArrowRight className="w-3 h-3" />
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          )}
         </section>
 
         <section
           aria-label="Recent Command Execution Ledger"
-          className="xl:col-span-4 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5 space-y-3.5"
+          className="xl:col-span-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] overflow-hidden"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
-            <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setCommandLedgerOpen((prev) => !prev)}
+            aria-expanded={commandLedgerOpen}
+            className="w-full px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-[var(--bg-elevated)]/40 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-2 min-w-0">
               <Bot className="w-4 h-4 text-[var(--accent-cyan)] shrink-0" />
-              <h2 className="font-display text-[15px] font-semibold text-[var(--text-primary)] tracking-[-0.015em]">Recent Command Ledger</h2>
+              <h2 className="font-display text-[14px] font-semibold text-[var(--text-primary)] tracking-[-0.015em] truncate">
+                Recent Command Ledger
+              </h2>
+              <span className="font-mono text-[10.5px] text-[var(--text-muted)] tabular-nums shrink-0">
+                ({allCommandHistory.length})
+              </span>
             </div>
-            {onOpenInvestigation && (
-              <button
-                type="button"
-                onClick={() => onOpenInvestigation({ kind: 'EVENT_TRACE', id: '' })}
-                className="text-[11px] font-mono font-medium text-[var(--accent-cyan)] hover:underline whitespace-nowrap"
-              >
-                Forensic Trace
-              </button>
-            )}
-          </div>
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--accent-cyan)] shrink-0">
+              <span>{commandLedgerOpen ? 'Collapse' : 'Expand'}</span>
+              {commandLedgerOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </span>
+          </button>
 
-          {allCommandHistory.length === 0 ? (
-            <div className="py-3 text-xs text-[var(--text-muted)] leading-relaxed">
-              No commands issued in current window. Any action dispatched above records a server-verified audit outcome here.
-            </div>
-          ) : (
-            <div className="divide-y divide-[var(--border-subtle)] text-xs font-mono">
-              {allCommandHistory.map((cmd) => (
-                <div
-                  key={cmd.commandId}
-                  className="py-2.5 flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="text-[var(--text-primary)] font-semibold truncate">{cmd.commandType}</div>
-                    <div className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
-                      {cmd.actorRole} · {cmd.acceptedAtEat}
-                    </div>
-                  </div>
-                  <span
-                    className={`text-[10px] font-semibold shrink-0 flex items-center gap-1 ${
-                      cmd.state === 'COMMAND_COMPLETED'
-                        ? 'text-[var(--status-green)]'
-                        : cmd.state === 'COMMAND_REJECTED'
-                          ? 'text-[var(--status-red)]'
-                          : 'text-[var(--accent-cyan)]'
-                    }`}
+          {commandLedgerOpen && (
+            <div className="border-t border-[var(--border-subtle)] p-4 sm:p-5 space-y-3">
+              {onOpenInvestigation && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => onOpenInvestigation({ kind: 'EVENT_TRACE', id: '' })}
+                    className="text-[11px] font-mono font-medium text-[var(--accent-cyan)] hover:underline whitespace-nowrap"
                   >
-                    {cmd.state === 'COMMAND_COMPLETED' ? (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    ) : cmd.state === 'COMMAND_REJECTED' ? (
-                      <XCircle className="w-3.5 h-3.5" />
-                    ) : (
-                      <Activity className="w-3.5 h-3.5" />
-                    )}
-                    <span>{cmd.state.replace('COMMAND_', '')}</span>
-                  </span>
+                    Forensic Trace
+                  </button>
                 </div>
-              ))}
+              )}
+
+              {allCommandHistory.length === 0 ? (
+                <div className="py-2 text-xs text-[var(--text-muted)] leading-relaxed">
+                  No commands issued in current window. Any action dispatched above records a server-verified audit outcome here.
+                </div>
+              ) : (
+                <div className="divide-y divide-[var(--border-subtle)] text-xs font-mono">
+                  {allCommandHistory.map((cmd) => (
+                    <div
+                      key={cmd.commandId}
+                      className="py-2.5 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-[var(--text-primary)] font-semibold truncate">{cmd.commandType}</div>
+                        <div className="text-[10px] text-[var(--text-muted)] truncate mt-0.5">
+                          {cmd.actorRole} · {cmd.acceptedAtEat}
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[10px] font-semibold shrink-0 flex items-center gap-1 ${
+                          cmd.state === 'COMMAND_COMPLETED'
+                            ? 'text-[var(--status-green)]'
+                            : cmd.state === 'COMMAND_REJECTED'
+                              ? 'text-[var(--status-red)]'
+                              : 'text-[var(--accent-cyan)]'
+                        }`}
+                      >
+                        {cmd.state === 'COMMAND_COMPLETED' ? (
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        ) : cmd.state === 'COMMAND_REJECTED' ? (
+                          <XCircle className="w-3.5 h-3.5" />
+                        ) : (
+                          <Activity className="w-3.5 h-3.5" />
+                        )}
+                        <span>{cmd.state.replace('COMMAND_', '')}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </section>
       </div>
+      )}
     </div>
   );
 };

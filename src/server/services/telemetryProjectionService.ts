@@ -28,7 +28,16 @@ import {
 } from '../../domain/mccTelemetry.ts';
 import type { AtlasEventEnvelope } from '../../domain/eventOutboxCatalog.ts';
 import type { AtlasRuntime } from '../state/atlasRuntime.ts';
-import { getAssetOrderBook, getOrBuildCandles, getVenueForAsset } from './marketEngineService.ts';
+import {
+  applyLearnedTemperatureSoftmax,
+  calibrateDirectionProbability,
+} from '../../domain/accuracyCalibration.ts';
+import {
+  getAssetOrderBook,
+  getEffectiveSpreadBps,
+  getOrBuildCandles,
+  getVenueForAsset,
+} from './marketEngineService.ts';
 import { buildQuantOverview, computeLiveArateSnapshot } from './quantIntelService.ts';
 import { getOrCreateIsolatedReplaySession } from './replayEngineService.ts';
 import { getSelfInterrogationProjection } from './autonomousInterrogationService.ts';
@@ -343,15 +352,23 @@ export function buildMccProjectionSnapshot(
   const waitRaw = arbitration.hypotheses.find((h) => h.stance === 'NEUTRAL')?.score ?? 35;
   const noTradeRaw = arateSnap.noNewEntry || runtime.systemState.killSwitchActive ? 85 : 18;
 
-  // §12.3 Softmax calibration with temperature T=22 + probability simplex guard
+  // §12.3 Learned regime-aware softmax temperature scaling + probability simplex guard
+  const learnedProfile = runtime.cognitiveState.learnedCalibrationProfiles?.[asset.symbol] ?? null;
+  const activeRegimeBucket = hmm.dominantState;
+  const regimeCalib = learnedProfile?.regimeProfiles?.[activeRegimeBucket];
+  const activeTemp =
+    regimeCalib && regimeCalib.reliable
+      ? regimeCalib.temperature
+      : learnedProfile && learnedProfile.sampleSize >= 10
+      ? learnedProfile.learnedTemperature
+      : 22.0;
   const rawVec = [bullRaw, bearRaw, sweepRaw, waitRaw, noTradeRaw];
-  const temp = 22.0;
-  const maxLogit = Math.max(...rawVec);
-  const expVec = rawVec.map((s) => Math.exp((s - maxLogit) / temp));
-  const expSum = Math.max(1e-12, expVec.reduce((a, b) => a + b, 0));
-  const softmaxProbs = expVec.map((e) => e / expSum);
-  const simplexCheck = validateProbabilityDistribution(softmaxProbs);
-  const safeProbs = simplexCheck.valid ? softmaxProbs : softmaxProbs.map(() => 1 / softmaxProbs.length);
+  const softmaxResult = applyLearnedTemperatureSoftmax(rawVec, activeTemp);
+  const simplexCheck = validateProbabilityDistribution(softmaxResult.probs);
+  const safeProbs =
+    softmaxResult.valid && simplexCheck.valid
+      ? softmaxResult.probs
+      : softmaxResult.probs.map(() => 1 / softmaxResult.probs.length);
 
   const hypotheses: MathematicalHypothesisProjection[] = [
     {
@@ -421,19 +438,25 @@ export function buildMccProjectionSnapshot(
     ? Math.abs(Number(chosenUtilityCand.targetPrices[0] ?? asset.price) - asset.price)
     : utilityStopDist * 2;
   const utilityExpectedGainR = Number((utilityTargetDist / utilityStopDist).toFixed(3));
+  const effectiveSpreadMeta = getEffectiveSpreadBps(runtime, asset);
   const utilityFriction = evaluateFrictionGate({
-    spreadUsd: (asset.spreadBps / 10_000) * asset.price,
+    spreadUsd: (effectiveSpreadMeta.spreadBps / 10_000) * asset.price,
     slippageUsd: ((Number(chosenUtilityCand?.estimatedSlippage) || 2.0) / 10_000) * asset.price,
     commissionUsd: ((Number(chosenUtilityCand?.estimatedFees) || 3.5) / 10_000) * asset.price,
     stopRiskUsd: utilityStopDist,
     timeframe,
     executionMode: 'PAPER',
   });
+  const calibratedDirProb = calibration.calibrationGatePassed
+    ? calibrateDirectionProbability({
+        rawConfidencePct: arbitration.confidencePct,
+        profile: learnedProfile,
+        activeRegime: activeRegimeBucket,
+      })
+    : null;
   const fourWayUtility = evaluateFourWayUtility({
     candidateSide: chosenUtilityCand?.side ?? null,
-    calibratedProbability: calibration.calibrationGatePassed
-      ? Math.max(0.45, Math.min(0.74, arbitration.confidencePct / 100))
-      : null,
+    calibratedProbability: calibratedDirProb,
     expectedGainR: utilityExpectedGainR,
     expectedLossR: 1.0,
     hmmPosteriors: hmm.posteriors,
